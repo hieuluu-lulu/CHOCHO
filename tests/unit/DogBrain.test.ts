@@ -1,0 +1,752 @@
+import { describe, expect, it } from 'vitest';
+import { DOG_AI_CONFIG, DOG_PROFILES, type DogProfile } from '../../src/data/dogs';
+import { PLAYER_CONFIG } from '../../src/data/playerConfig';
+import {
+  DOG_TRANSITIONS,
+  DogBrain,
+  type DogSenses,
+  type DogTerrain,
+} from '../../src/game/entities/Dog/DogBrain';
+import type { TravelStatus } from '../../src/game/entities/Dog/DogNavigator';
+import { DOG_STATES, type DogState } from '../../src/game/entities/Dog/DogState';
+import type { Spot } from '../../src/game/navigation/Spot';
+import { createRandom } from '../../src/utils/createRandom';
+
+const DT = 1 / 60;
+const HOME = { x: 0, z: 0 };
+const VANG = DOG_PROFILES.vang;
+const CATCH_DISTANCE = VANG.radius + PLAYER_CONFIG.radius + DOG_AI_CONFIG.catchGap;
+
+interface Options {
+  readonly random?: () => number;
+}
+
+/** Ground without walls: there is a spot to stroll to and one to retreat to wherever asked. */
+class FakeTerrain implements DogTerrain {
+  strolls = true;
+  retreats = true;
+  /** Where every retreat is, if not simply away from the threat. */
+  retreatTo: Spot | null = null;
+  retreatCalls = 0;
+
+  pickSpotNear(
+    centerX: number,
+    centerZ: number,
+    _radius: number,
+    _random: () => number,
+    out: Spot,
+  ): boolean {
+    out.x = centerX + 2;
+    out.z = centerZ + 1;
+    return this.strolls;
+  }
+
+  pickRetreat(
+    fromX: number,
+    fromZ: number,
+    threatX: number,
+    _threatZ: number,
+    _homeX: number,
+    _homeZ: number,
+    _leash: number,
+    out: Spot,
+  ): boolean {
+    this.retreatCalls += 1;
+    // Six meters further away from the threat.
+    out.x = this.retreatTo?.x ?? fromX + (fromX >= threatX ? 6 : -6);
+    out.z = this.retreatTo?.z ?? fromZ;
+    return this.retreats;
+  }
+}
+
+function setup(overrides: Partial<DogProfile> = {}, { random = () => 0.5 }: Options = {}) {
+  const profile: DogProfile = { ...VANG, ...overrides };
+  const log: string[] = [];
+  const terrain = new FakeTerrain();
+  const brain = new DogBrain(profile, HOME, terrain, random, (from, to, reason) =>
+    log.push(`${from}>${to}:${reason}`),
+  );
+
+  const senses: DogSenses = {
+    playerX: 50,
+    playerZ: 0,
+    playerSpeed: 0,
+    distance: 50,
+    visible: false,
+    reachable: true,
+  };
+  const self = { x: 0, z: 0, travel: 'idle' as TravelStatus };
+  const step = (): void => {
+    brain.update(DT, senses, self.x, self.z, self.travel);
+  };
+  const run = (seconds: number): void => {
+    for (let i = 0; i < Math.round(seconds / DT); i += 1) step();
+  };
+  /** Puts the player in plain view, the given distance away. */
+  const show = (distance: number): void => {
+    senses.playerX = self.x + distance;
+    senses.playerZ = self.z;
+    senses.distance = distance;
+    senses.visible = true;
+  };
+  const hide = (): void => {
+    senses.visible = false;
+  };
+  /** Steps until a state is reached and returns the seconds that took. */
+  const until = (state: DogState, limit = 60): number => {
+    let seconds = 0;
+    while (brain.state !== state) {
+      step();
+      seconds += DT;
+      if (seconds > limit) throw new Error(`Still ${brain.state} instead of ${state}`);
+    }
+    return seconds;
+  };
+  return { brain, profile, terrain, senses, self, log, step, run, show, hide, until };
+}
+
+/** A dog that has just started to chase a player three meters away. */
+function chasing(overrides: Partial<DogProfile> = {}) {
+  const dog = setup(overrides);
+  dog.show(3);
+  dog.until('CHASE_PLAYER');
+  dog.self.travel = 'moving';
+  return dog;
+}
+
+function fleeing(overrides: Partial<DogProfile> = {}) {
+  const dog = setup({ reaction: 'flee', ...overrides });
+  dog.show(3);
+  dog.until('FLEE_PLAYER');
+  dog.self.travel = 'moving';
+  return dog;
+}
+
+describe('resting and strolling', () => {
+  it('rests, strolls to a spot near home at walking speed and rests again', () => {
+    const { brain, self, log, until, run, step } = setup();
+    expect([brain.state, brain.intent.action, brain.reason]).toEqual(['IDLE', 'rest', null]);
+
+    // The random source always says 0.5: halfway between the shortest and the longest rest.
+    const [shortest, longest] = VANG.restTime;
+    expect(until('WANDER')).toBeCloseTo((shortest + longest) / 2, 1);
+    expect(brain.intent).toMatchObject({
+      action: 'go',
+      x: 2,
+      z: 1,
+      speed: VANG.walkSpeed,
+      standOff: 0,
+      arrive: DOG_AI_CONFIG.arriveDistance,
+    });
+
+    self.travel = 'moving';
+    run(3);
+    expect(brain.state).toBe('WANDER');
+    self.travel = 'arrived';
+    step();
+    expect([brain.state, brain.intent.action]).toEqual(['IDLE', 'rest']);
+    expect(log).toEqual(['IDLE>WANDER:rested', 'WANDER>IDLE:arrived']);
+  });
+
+  it('gives up a stroll that is blocked or takes too long', () => {
+    const blocked = setup();
+    blocked.until('WANDER');
+    blocked.self.travel = 'blocked';
+    blocked.step();
+    expect(blocked.log.at(-1)).toBe('WANDER>IDLE:blocked');
+
+    const slow = setup();
+    slow.until('WANDER');
+    slow.self.travel = 'moving';
+    expect(slow.until('IDLE')).toBeCloseTo(DOG_AI_CONFIG.travelTimeout, 1);
+    expect(slow.log.at(-1)).toBe('WANDER>IDLE:timed-out');
+  });
+
+  it('ignores how the previous journey went when it sets out again', () => {
+    const { brain, self, until, step } = setup();
+    until('WANDER');
+    self.travel = 'arrived';
+    step();
+    // Still reported as arrived, but that was the last stroll.
+    self.travel = 'idle';
+    until('WANDER');
+    expect(brain.intent.action).toBe('go');
+  });
+
+  it('rests on if there is nowhere to stroll to', () => {
+    const { brain, terrain, log, run } = setup();
+    terrain.strolls = false;
+    run(30);
+    expect([brain.state, log]).toEqual(['IDLE', []]);
+    terrain.strolls = true;
+    run(VANG.restTime[1]);
+    expect(brain.state).toBe('WANDER');
+  });
+
+  it('draws the length of its rests from the random source', () => {
+    const [shortest, longest] = VANG.restTime;
+    expect(setup({}, { random: () => 0 }).until('WANDER')).toBeCloseTo(shortest, 1);
+    expect(setup({}, { random: () => 0.999 }).until('WANDER')).toBeCloseTo(longest, 1);
+  });
+});
+
+describe('noticing the player', () => {
+  it('notices a player in plain view inside the detection radius, and turns to look', () => {
+    const { brain, show, step } = setup();
+    show(VANG.detectionRadius - 0.1);
+    step();
+    expect([brain.state, brain.reason, brain.seesPlayer]).toEqual([
+      'NOTICE_PLAYER',
+      'noticed-player',
+      true,
+    ]);
+    expect(brain.intent).toMatchObject({ action: 'watch', x: VANG.detectionRadius - 0.1, z: 0 });
+  });
+
+  it('notices nobody who is too far away or hidden', () => {
+    const far = setup();
+    far.show(VANG.detectionRadius + 0.1);
+    far.run(2);
+    expect(far.brain.state).toBe('IDLE');
+    // In sight all the same, which is what keeps a reaction going once it has started.
+    expect(far.brain.seesPlayer).toBe(true);
+
+    const hidden = setup();
+    hidden.show(2);
+    hidden.hide();
+    hidden.run(2);
+    expect([hidden.brain.state, hidden.brain.seesPlayer]).toEqual(['IDLE', false]);
+  });
+
+  it('notices while strolling too', () => {
+    const { log, show, step, until } = setup();
+    until('WANDER');
+    show(4);
+    step();
+    expect(log.at(-1)).toBe('WANDER>NOTICE_PLAYER:noticed-player');
+  });
+
+  it('stares for its reaction delay before it barks', () => {
+    const { log, show, step, until } = setup();
+    show(5);
+    step();
+    expect(until('BARK_REACT')).toBeCloseTo(VANG.reactionDelay, 1);
+    expect(log.at(-1)).toBe('NOTICE_PLAYER>BARK_REACT:alerted');
+  });
+
+  it('loses interest in a player who vanishes, and does not look again at once', () => {
+    const { brain, log, show, hide, step, run } = setup();
+    show(5);
+    step();
+    hide();
+    run(VANG.reactionDelay);
+    expect(log.at(-1)).toBe('NOTICE_PLAYER>IDLE:lost-interest');
+
+    show(5);
+    run(0.8);
+    expect(brain.state).toBe('IDLE');
+    run(0.4);
+    expect(brain.state).toBe('NOTICE_PLAYER');
+  });
+
+  it('keeps reacting to a player who backs off to between the two radii', () => {
+    const { log, show, step, until } = setup();
+    show(VANG.detectionRadius - 0.1);
+    step();
+    show(VANG.loseSightRadius - 0.5);
+    until('BARK_REACT');
+    until('COOLDOWN');
+    expect(log.slice(-2)).toEqual([
+      'NOTICE_PLAYER>BARK_REACT:alerted',
+      'BARK_REACT>COOLDOWN:kept-distance',
+    ]);
+  });
+});
+
+describe('barking', () => {
+  it('goes after a player who is still inside the trigger radius when the barking ends', () => {
+    const { brain, log, show, until } = setup();
+    show(VANG.triggerRadius - 0.1);
+    until('BARK_REACT');
+    expect(brain.intent.action).toBe('watch');
+    expect(until('CHASE_PLAYER')).toBeCloseTo(VANG.barkDuration, 1);
+    expect(log.at(-1)).toBe('BARK_REACT>CHASE_PLAYER:provoked');
+  });
+
+  it('runs away instead if that is its way, after no more than a yelp', () => {
+    const { log, show, until } = setup({ reaction: 'flee' });
+    show(3);
+    until('BARK_REACT');
+    expect(until('FLEE_PLAYER')).toBeCloseTo(0.2, 1);
+    expect(log.at(-1)).toBe('BARK_REACT>FLEE_PLAYER:provoked');
+  });
+
+  it('bolts in the middle of its barking when the player comes too close', () => {
+    const { brain, log, show, run, until } = setup({ reaction: 'flee' });
+    show(VANG.triggerRadius + 0.5);
+    until('BARK_REACT');
+    run(VANG.barkDuration / 2);
+    expect(brain.state).toBe('BARK_REACT');
+    show(VANG.triggerRadius - 0.1);
+    run(DT);
+    expect(log.at(-1)).toBe('BARK_REACT>FLEE_PLAYER:provoked');
+  });
+
+  it('barks to the end before it chases, however close the player comes', () => {
+    const { brain, show, run, until } = setup();
+    show(VANG.triggerRadius + 0.5);
+    until('BARK_REACT');
+    show(1);
+    run(VANG.barkDuration - 0.1);
+    expect(brain.state).toBe('BARK_REACT');
+    run(0.2);
+    expect(brain.state).toBe('CHASE_PLAYER');
+  });
+
+  it('calms down when the player keeps the distance, ignoring everything until it is home', () => {
+    const { brain, self, log, show, run, step, until } = setup();
+    show(VANG.triggerRadius + 0.5);
+    until('COOLDOWN');
+    expect(brain.intent.action).toBe('rest');
+
+    // Right under its nose now, but the dog is catching its breath.
+    show(1);
+    run(VANG.cooldownDuration - 0.1);
+    expect(brain.state).toBe('COOLDOWN');
+    run(0.2);
+    expect(log.at(-1)).toBe('COOLDOWN>RETURN_HOME:calmed');
+    expect(brain.intent).toMatchObject({ action: 'go', ...HOME, standOff: 0 });
+    expect(brain.intent.speed).toBeGreaterThan(VANG.walkSpeed);
+    expect(brain.intent.speed).toBeLessThan(VANG.runSpeed);
+
+    self.travel = 'moving';
+    run(5);
+    expect(brain.state).toBe('RETURN_HOME');
+    self.travel = 'arrived';
+    step();
+    expect(log.at(-1)).toBe('RETURN_HOME>IDLE:arrived');
+  });
+
+  it('stops trying to get home if the way is blocked or endless', () => {
+    for (const [travel, reason] of [
+      ['blocked', 'blocked'],
+      ['moving', 'timed-out'],
+    ] as const) {
+      const { self, log, show, until } = setup();
+      show(VANG.triggerRadius + 0.5);
+      until('RETURN_HOME');
+      self.travel = travel;
+      until('IDLE');
+      expect(log.at(-1)).toBe(`RETURN_HOME>IDLE:${reason}`);
+    }
+  });
+});
+
+describe('chasing', () => {
+  it('runs for the player, braking only just inside catching distance', () => {
+    const { brain, senses } = chasing();
+    senses.playerSpeed = 3;
+    brain.update(DT, senses, 0, 0, 'moving');
+    expect(brain.intent).toMatchObject({
+      action: 'go',
+      x: 3,
+      z: 0,
+      speed: VANG.runSpeed,
+      leadSpeed: 3,
+    });
+    expect(brain.intent.standOff).toBeLessThan(CATCH_DISTANCE);
+    expect(brain.intent.standOff).toBeGreaterThan(VANG.radius + PLAYER_CONFIG.radius);
+  });
+
+  it('has caught a player it gets close to on the ground', () => {
+    const { log, show, step } = chasing();
+    show(CATCH_DISTANCE + 0.05);
+    step();
+    expect(log.at(-1)).toBe('BARK_REACT>CHASE_PLAYER:provoked');
+    show(CATCH_DISTANCE - 0.01);
+    step();
+    expect(log.at(-1)).toBe('CHASE_PLAYER>COOLDOWN:caught');
+  });
+
+  it('cannot catch a player who is out of reach or out of sight', () => {
+    const high = chasing();
+    high.show(0.5);
+    high.senses.reachable = false;
+    high.run(2);
+    expect(high.brain.state).toBe('CHASE_PLAYER');
+
+    const behindWall = chasing();
+    behindWall.show(0.5);
+    behindWall.hide();
+    behindWall.run(0.5);
+    expect(behindWall.brain.state).toBe('CHASE_PLAYER');
+  });
+
+  it('tires after its chase duration', () => {
+    const { log, until } = chasing();
+    expect(until('COOLDOWN')).toBeCloseTo(VANG.chaseDuration, 1);
+    expect(log.at(-1)).toBe('CHASE_PLAYER>COOLDOWN:tired');
+  });
+
+  it('turns back at the end of its leash', () => {
+    const { self, log, step } = chasing();
+    self.x = VANG.leashRadius - 0.1;
+    step();
+    expect(log.at(-1)).toBe('BARK_REACT>CHASE_PLAYER:provoked');
+    self.x = VANG.leashRadius + 0.1;
+    step();
+    expect(log.at(-1)).toBe('CHASE_PLAYER>RETURN_HOME:left-territory');
+  });
+
+  it('keeps running to where the player vanished, then searches there', () => {
+    const { brain, senses, log, hide, run, until } = chasing();
+    hide();
+    // The player moves on unseen.
+    senses.playerX = 20;
+    senses.playerSpeed = 6;
+    run(DOG_AI_CONFIG.sightMemory - 0.1);
+    expect(brain.state).toBe('CHASE_PLAYER');
+    expect(brain.intent).toMatchObject({ action: 'go', x: 3, z: 0, leadSpeed: 0 });
+
+    until('SEARCH');
+    expect(log.at(-1)).toBe('CHASE_PLAYER>SEARCH:lost-sight');
+    expect(brain.intent).toMatchObject({ action: 'go', x: 3, z: 0, standOff: 0 });
+    expect(brain.intent.speed).toBeLessThan(VANG.runSpeed);
+  });
+
+  it('loses a player who gets too far away, even in plain view', () => {
+    const { log, show, until } = chasing();
+    show(VANG.loseSightRadius + 0.5);
+    expect(until('SEARCH')).toBeCloseTo(DOG_AI_CONFIG.sightMemory, 1);
+    expect(log.at(-1)).toBe('CHASE_PLAYER>SEARCH:lost-sight');
+  });
+});
+
+describe('searching', () => {
+  const searching = () => {
+    const dog = chasing();
+    dog.hide();
+    dog.until('SEARCH');
+    return dog;
+  };
+
+  it('stays where the trail ends and gives up after its search duration', () => {
+    const { brain, self, log, run, until } = searching();
+    self.travel = 'arrived';
+    run(0.1);
+    expect(brain.intent.action).toBe('rest');
+    // Having stopped, it does not set off again when the journey is reported as over.
+    self.travel = 'idle';
+    run(0.5);
+    expect(brain.intent.action).toBe('rest');
+
+    until('RETURN_HOME');
+    expect(brain.stateTime).toBe(0);
+    expect(log.at(-1)).toBe('SEARCH>RETURN_HOME:gave-up');
+  });
+
+  it('takes as long as its search duration', () => {
+    const { until } = searching();
+    expect(until('RETURN_HOME')).toBeCloseTo(VANG.searchDuration, 1);
+  });
+
+  it('picks the chase up again when the player shows up close by, not when far off', () => {
+    const { brain, log, show, run } = searching();
+    show(VANG.detectionRadius + 1);
+    run(0.3);
+    expect(brain.state).toBe('SEARCH');
+    show(VANG.detectionRadius - 1);
+    run(DT);
+    expect(log.at(-1)).toBe('SEARCH>CHASE_PLAYER:found');
+  });
+
+  it('ends a pursuit after its duration however often the player is lost and found', () => {
+    const { brain, show, hide, step } = chasing();
+    let seconds = 0;
+    const visited = new Set<DogState>();
+    while (brain.state === 'CHASE_PLAYER' || brain.state === 'SEARCH') {
+      // Out of view for two seconds, which is long enough to be lost, then in view for one.
+      if (Math.floor(seconds) % 3 < 2) hide();
+      else show(4);
+      step();
+      visited.add(brain.state);
+      seconds += DT;
+      if (seconds > 60) throw new Error('The pursuit never ends');
+    }
+    expect([...visited]).toEqual(expect.arrayContaining(['CHASE_PLAYER', 'SEARCH']));
+    expect(seconds).toBeLessThanOrEqual(VANG.chaseDuration + 2 * DT);
+    expect(seconds).toBeGreaterThan(VANG.chaseDuration - VANG.searchDuration);
+  });
+});
+
+describe('fleeing', () => {
+  const { fleeComfortDistance, fleeResumeDistance } = DOG_AI_CONFIG;
+
+  it('runs to a retreat away from the player without braking for it', () => {
+    const { brain, terrain } = fleeing();
+    expect(brain.intent).toMatchObject({ action: 'go', x: -6, z: 0, speed: VANG.runSpeed });
+    expect(brain.intent.standOff).toBeLessThan(0);
+    expect(terrain.retreatCalls).toBe(1);
+  });
+
+  it('picks the next retreat as soon as it gets to one', () => {
+    const { brain, self, terrain, show, step } = fleeing();
+    self.x = -6;
+    show(3);
+    self.travel = 'arrived';
+    step();
+    expect(brain.intent).toMatchObject({ action: 'go', x: -12 });
+    self.travel = 'moving';
+    step();
+    step();
+    expect(terrain.retreatCalls).toBe(2);
+  });
+
+  it('stops to look back when far enough away, and runs again when the player closes in', () => {
+    const { brain, show, run } = fleeing();
+    show(fleeComfortDistance + 0.2);
+    run(DT);
+    expect(brain.intent).toMatchObject({ action: 'watch', x: fleeComfortDistance + 0.2 });
+
+    // Between the two distances it stays as it is, whichever that was.
+    show((fleeComfortDistance + fleeResumeDistance) / 2);
+    run(0.5);
+    expect(brain.intent.action).toBe('watch');
+    show(fleeResumeDistance - 0.2);
+    run(DT);
+    expect(brain.intent.action).toBe('go');
+    show((fleeComfortDistance + fleeResumeDistance) / 2);
+    run(0.5);
+    expect(brain.intent.action).toBe('go');
+  });
+
+  it('picks another retreat when the player gets to its retreat first', () => {
+    const { brain, senses, terrain, run } = fleeing();
+    // The retreat is at -6; the player is now nearer to it than the dog.
+    senses.playerX = -4;
+    senses.distance = 4;
+    run(0.4);
+    expect(brain.intent.x).toBe(-6);
+    run(0.2);
+    expect(brain.intent.x).toBe(6);
+    // Nobody is in the way of that one.
+    run(2);
+    expect(terrain.retreatCalls).toBe(2);
+  });
+
+  it('does not change its mind all the time when it is cut off wherever it turns', () => {
+    const { senses, terrain, run } = fleeing();
+    terrain.retreatTo = { x: -6, z: 0 };
+    senses.playerX = -4;
+    senses.distance = 4;
+    run(2);
+    expect(terrain.retreatCalls).toBeGreaterThanOrEqual(4);
+    expect(terrain.retreatCalls).toBeLessThanOrEqual(6);
+  });
+
+  it('faces the player when there is nowhere left to run', () => {
+    const { brain, terrain, self, show, step } = fleeing();
+    terrain.retreats = false;
+    self.travel = 'arrived';
+    show(2);
+    step();
+    expect(brain.intent).toMatchObject({ action: 'watch', x: 2 });
+  });
+
+  it('tires after its flee duration', () => {
+    const { log, until } = fleeing();
+    expect(until('COOLDOWN')).toBeCloseTo(VANG.fleeDuration, 1);
+    expect(log.at(-1)).toBe('FLEE_PLAYER>COOLDOWN:tired');
+  });
+
+  it('is caught by a player who gets right up to it', () => {
+    const { log, show, step } = fleeing();
+    show(CATCH_DISTANCE - 0.01);
+    step();
+    expect(log.at(-1)).toBe('FLEE_PLAYER>COOLDOWN:caught');
+  });
+
+  it('stays on its guard while it calms down and on its way home', () => {
+    for (const state of ['COOLDOWN', 'RETURN_HOME'] as const) {
+      const { brain, log, show, run, until } = setup({ reaction: 'flee' });
+      // Barked at a player who kept away, so it never ran.
+      show(VANG.triggerRadius + 0.5);
+      until(state);
+      run(0.3);
+      expect(brain.state).toBe(state);
+      show(VANG.triggerRadius - 0.1);
+      run(DT);
+      expect(log.at(-1)).toBe(`${state}>FLEE_PLAYER:provoked`);
+      expect(brain.intent).toMatchObject({ action: 'go', speed: VANG.runSpeed });
+    }
+  });
+
+  it('does not run again once it is spent, until it has been home', () => {
+    for (const reason of ['tired', 'caught'] as const) {
+      const { brain, self, log, show, run, step, until } = fleeing();
+      if (reason === 'caught') show(CATCH_DISTANCE - 0.01);
+      until('COOLDOWN');
+      expect(log.at(-1)).toBe(`FLEE_PLAYER>COOLDOWN:${reason}`);
+
+      // The player is all over it; it just pants.
+      show(1);
+      run(VANG.cooldownDuration - 0.1);
+      expect(brain.state).toBe('COOLDOWN');
+      until('RETURN_HOME');
+      self.travel = 'moving';
+      run(2);
+      expect(brain.state).toBe('RETURN_HOME');
+      self.travel = 'arrived';
+      step();
+      expect(brain.state).toBe('IDLE');
+
+      // Rested, it is its old self again.
+      self.travel = 'idle';
+      until('FLEE_PLAYER');
+      expect(log.slice(-3)).toEqual([
+        'IDLE>NOTICE_PLAYER:noticed-player',
+        'NOTICE_PLAYER>BARK_REACT:alerted',
+        'BARK_REACT>FLEE_PLAYER:provoked',
+      ]);
+    }
+  });
+
+  it('stays where it is for a while once it has shaken the player off', () => {
+    const { brain, log, hide, until } = fleeing();
+    hide();
+    expect(until('COOLDOWN')).toBeCloseTo(DOG_AI_CONFIG.sightMemory, 1);
+    expect(log.at(-1)).toBe('FLEE_PLAYER>COOLDOWN:shaken-off');
+    expect(brain.intent.action).toBe('rest');
+  });
+});
+
+describe('releasing the player', () => {
+  const reach = (state: DogState) => {
+    const dog = state === 'FLEE_PLAYER' ? setup({ reaction: 'flee' }) : setup();
+    dog.show(3);
+    if (state === 'SEARCH') {
+      dog.until('CHASE_PLAYER');
+      dog.hide();
+    }
+    dog.until(state);
+    return dog;
+  };
+
+  it.each(['NOTICE_PLAYER', 'BARK_REACT', 'CHASE_PLAYER', 'FLEE_PLAYER', 'SEARCH'] as const)(
+    'sends a dog home from %s',
+    (state) => {
+      const { brain, self, log, show, step } = reach(state);
+      // Whatever the journey of the old state reported must not end the way home.
+      self.travel = 'arrived';
+      brain.releasePlayer();
+      expect(log.at(-1)).toBe(`${state}>RETURN_HOME:player-safe`);
+      // The player is back at the spawn by now.
+      show(9);
+      self.travel = 'idle';
+      step();
+      expect(brain.state).toBe('RETURN_HOME');
+      expect(brain.intent).toMatchObject({ action: 'go', ...HOME });
+    },
+  );
+
+  it('does not keep a dog that runs from running again if the player is still there', () => {
+    const { brain, log, step } = reach('FLEE_PLAYER');
+    brain.releasePlayer();
+    step();
+    expect(log.at(-1)).toBe('RETURN_HOME>FLEE_PLAYER:provoked');
+  });
+
+  it('changes nothing for a dog that is not after the player', () => {
+    const idle = setup();
+    idle.brain.releasePlayer();
+    const cooling = setup();
+    cooling.show(VANG.triggerRadius + 0.5);
+    cooling.until('COOLDOWN');
+    cooling.brain.releasePlayer();
+    expect([idle.brain.state, cooling.brain.state]).toEqual(['IDLE', 'COOLDOWN']);
+  });
+});
+
+describe('the state machine as a whole', () => {
+  /** A minute of a player who appears, vanishes and comes and goes at random. */
+  const fuzz = (seed: number, reaction: 'chase' | 'flee') => {
+    const random = createRandom(seed);
+    const dog = setup({ reaction }, { random: createRandom(seed + 1) });
+    const { brain, senses, self } = dog;
+    const dwell: number[] = [];
+    let entered = 0;
+    let seen = dog.log.length;
+    for (let stepIndex = 0; stepIndex < 60 * 240; stepIndex += 1) {
+      if (random() < 0.02) senses.visible = random() < 0.7;
+      if (random() < 0.02) senses.distance = random() * 14;
+      if (random() < 0.01) senses.reachable = random() < 0.8;
+      if (random() < 0.03) {
+        self.travel = (['moving', 'moving', 'arrived', 'blocked'] as const)[
+          Math.floor(random() * 4)
+        ] as TravelStatus;
+      }
+      if (random() < 0.001) brain.releasePlayer();
+      // Anywhere on its home ground, and beyond its leash once in a while.
+      self.x = random() < 0.002 ? 17 : (random() - 0.5) * 20;
+      senses.playerX = self.x + senses.distance;
+      dog.step();
+      if (dog.log.length > seen) {
+        dwell.push((stepIndex - entered) * DT);
+        entered = stepIndex;
+        seen = dog.log.length;
+      }
+    }
+    return { log: dog.log, dwell };
+  };
+
+  it('only ever takes the listed transitions, and takes every one of them', () => {
+    const taken = new Set<string>();
+    for (const seed of [1, 2, 3, 4]) {
+      for (const reaction of ['chase', 'flee'] as const) {
+        for (const entry of fuzz(seed, reaction).log) taken.add(entry.split(':')[0] ?? '');
+      }
+    }
+    const listed = DOG_STATES.flatMap((from) => DOG_TRANSITIONS[from].map((to) => `${from}>${to}`));
+    expect([...taken].sort()).toEqual([...listed].sort());
+  });
+
+  it('reaches every state from IDLE and leads back to it from every state', () => {
+    const reachable = (from: DogState): Set<DogState> => {
+      const found = new Set<DogState>([from]);
+      for (const state of found) for (const next of DOG_TRANSITIONS[state]) found.add(next);
+      return found;
+    };
+    expect([...reachable('IDLE')].sort()).toEqual([...DOG_STATES].sort());
+    for (const state of DOG_STATES) expect(reachable(state).has('IDLE'), state).toBe(true);
+  });
+
+  it('does the same thing again for the same random source', () => {
+    expect(fuzz(7, 'chase')).toEqual(fuzz(7, 'chase'));
+    expect(fuzz(7, 'chase').log).not.toEqual(fuzz(8, 'chase').log);
+  });
+
+  it.each([
+    ['the detection radius', VANG.detectionRadius],
+    ['the trigger radius', VANG.triggerRadius],
+    ['the radius at which it loses sight', VANG.loseSightRadius],
+    ['catching distance', CATCH_DISTANCE],
+  ])('does not flip between states while the player hovers at %s', (_name, radius) => {
+    for (const reaction of ['chase', 'flee'] as const) {
+      const { brain, self, log, show, hide, step } = setup({ reaction });
+      const visits: Record<string, number> = {};
+      for (let stepIndex = 0; stepIndex < 60 * 120; stepIndex += 1) {
+        // Just inside and just outside on alternate steps, and blinking in and out of view.
+        show(radius + (stepIndex % 2 === 0 ? 0.05 : -0.05));
+        if (stepIndex % 7 === 0) hide();
+        self.travel = brain.state === 'RETURN_HOME' && brain.stateTime > 1 ? 'arrived' : 'moving';
+        step();
+      }
+      for (const entry of log) visits[entry] = (visits[entry] ?? 0) + 1;
+      // Two minutes: no transition happens more often than once every two seconds on average.
+      expect(Math.max(0, ...Object.values(visits)), `${reaction}: ${log.join(' ')}`).toBeLessThan(
+        60,
+      );
+      expect(log.length).toBeLessThan(240);
+    }
+  });
+});

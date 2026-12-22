@@ -7,6 +7,7 @@ import { GAME_CONFIG } from './GameConfig';
 import { GameLoop, type FrameScheduler } from './GameLoop';
 import type { GameFailure, GameStatus } from './GameStatus';
 import type { GameInput } from './input/InputManager';
+import { LoadingPacer } from './LoadingPacer';
 import { WebGLUnavailableError } from './rendering/createRenderer';
 import { observeViewport, type ViewportSize } from './rendering/observeViewport';
 
@@ -33,11 +34,12 @@ export interface GameDependencies {
 
 /**
  * Owns the runtime lifecycle: boot, load, run, pause, recover, fail and dispose. It reports status
- * outwards and knows nothing about the UI.
+ * outwards and knows nothing about the UI. The game is entered when the loading bar is full.
  */
 export class Game {
   readonly #deps: GameDependencies;
   readonly #loop: GameLoop;
+  readonly #loading: LoadingPacer;
   readonly #cleanup = new AbortController();
   #renderer: GameRenderer | null = null;
   #scene: GameScene | null = null;
@@ -59,24 +61,40 @@ export class Game {
         this.#fail(error);
       },
     });
+    this.#loading = new LoadingPacer(deps.scheduler, GAME_CONFIG.loading.minDuration, {
+      onProgress: (progress) => {
+        deps.onStatus({ phase: 'loading', progress });
+      },
+      onComplete: () => {
+        // Whoever looked away while it loaded resumes explicitly, as after any hidden tab.
+        if (document.hidden) this.#paused = true;
+        this.#syncRunState();
+      },
+    });
   }
 
-  /** Boots the game, or retries after a failure. Never rejects: failures become a status. */
+  /**
+   * Boots the game, or retries after a failure. Resolves when everything is loaded and the scene is
+   * built; the game is entered once the loading bar has caught up. Never rejects: failures become
+   * a status.
+   */
   async start(): Promise<void> {
     if (this.#starting || this.#scene || this.#isDisposed()) return;
     this.#starting = true;
     try {
       this.#deps.onStatus({ phase: 'booting' });
       this.#renderer ??= this.#initRenderer();
+      this.#paused = document.hidden;
+      this.#loading.begin();
       const assets = await this.#deps.assets.load(BOOT_ASSETS, (loaded, total) => {
-        if (!this.#isDisposed()) this.#deps.onStatus({ phase: 'loading', loaded, total });
+        // Building the scene counts as one more asset, so the bar is never full before it exists.
+        this.#loading.advance(loaded / (total + 1));
       });
       if (this.#isDisposed()) return;
 
       this.#scene = this.#deps.createScene(assets);
       this.#applyViewport();
-      this.#paused = document.hidden;
-      this.#syncRunState();
+      this.#loading.advance(1);
     } catch (error) {
       if (!this.#isDisposed()) this.#fail(error);
     } finally {
@@ -105,6 +123,7 @@ export class Game {
   dispose(): void {
     if (this.#isDisposed()) return;
     this.#cleanup.abort();
+    this.#loading.stop();
     this.#loop.stop();
     this.#deps.input.dispose();
     this.#releaseScene();
@@ -158,7 +177,8 @@ export class Game {
 
   /** Derives loop state and status from the current conditions; the single place that decides. */
   #syncRunState(): void {
-    if (!this.#scene) return;
+    // Nothing is decided before the scene exists and the loading bar is full.
+    if (!this.#scene || this.#loading.active) return;
     if (this.#contextLost) {
       this.#halt();
       this.#deps.onStatus({ phase: 'recovering' });
@@ -218,6 +238,7 @@ export class Game {
   }
 
   #fail(error: unknown): void {
+    this.#loading.stop();
     this.#halt();
     this.#releaseScene();
     this.#deps.onStatus({ phase: 'error', failure: toFailure(error) });

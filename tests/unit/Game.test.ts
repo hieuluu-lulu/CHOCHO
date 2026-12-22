@@ -2,6 +2,7 @@ import { PerspectiveCamera, Scene, Texture } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AssetManager } from '../../src/game/assets/AssetManager';
 import { Game, type GameDependencies, type GameRenderer } from '../../src/game/Game';
+import { GAME_CONFIG } from '../../src/game/GameConfig';
 import type { GameStatus } from '../../src/game/GameStatus';
 import type { GameInput } from '../../src/game/input/InputManager';
 import { WebGLUnavailableError } from '../../src/game/rendering/createRenderer';
@@ -65,6 +66,30 @@ function setup(overrides: Partial<GameDependencies> = {}) {
   return { game, scheduler, statuses, canvas, renderer, scene, input, loadTexture, createRenderer };
 }
 
+const isLoading = (status: GameStatus | undefined): boolean =>
+  status?.phase === 'booting' || status?.phase === 'loading';
+
+/** Lets animation frames pass until the loading bar is full and the game has been entered. */
+function fillLoadingBar({ scheduler, statuses }: ReturnType<typeof setup>): void {
+  for (let frame = 0; frame < 1000 && isLoading(statuses.at(-1)); frame += 1) scheduler.frame();
+}
+
+/** Boots the game and sits through the loading screen, as a player does. */
+async function boot(context: ReturnType<typeof setup>): Promise<void> {
+  await context.game.start();
+  fillLoadingBar(context);
+}
+
+/** Lets everything that is already resolved be delivered. */
+const settle = (): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
+
+/** What the loading bar showed, in the order it was reported. */
+const shownProgress = (statuses: readonly GameStatus[]): number[] =>
+  statuses.flatMap((status) => (status.phase === 'loading' ? [status.progress] : []));
+
 describe('Game', () => {
   beforeEach(() => {
     vi.stubGlobal(
@@ -80,21 +105,112 @@ describe('Game', () => {
     vi.unstubAllGlobals();
   });
 
-  it('boots, loads and runs', async () => {
-    const { game, scheduler, statuses, renderer, scene } = setup();
+  it('boots, fills the loading bar over its minimum time and then runs by itself', async () => {
+    const { game, scheduler, statuses, renderer, scene, input } = setup();
+    const seconds = GAME_CONFIG.loading.minDuration;
     await game.start();
 
-    expect(statuses).toEqual([
-      { phase: 'booting' },
-      ...[0, 1, 2, 3, 4, 5].map((loaded) => ({ phase: 'loading', loaded, total: 5 })),
-      { phase: 'running' },
-    ]);
+    // Everything is loaded at once, but the bar has not moved yet.
+    expect(statuses).toEqual([{ phase: 'booting' }]);
     expect(renderer.setSize).toHaveBeenCalledWith(800, 400, false);
     expect(scene.resize).toHaveBeenCalledWith(2);
 
     scheduler.frame();
+    expect(statuses.at(-1)).toEqual({ phase: 'loading', progress: 0 });
+    // Five frames of a tenth of the minimum time each: half full.
+    for (let frame = 0; frame < 5; frame += 1) scheduler.frame(seconds * 100);
+    expect(shownProgress(statuses).at(-1)).toBeCloseTo(0.5);
+
+    // Until the bar is full the game is not entered: nothing is simulated, no input is taken.
+    for (let frame = 0; frame < 4; frame += 1) scheduler.frame(seconds * 100);
+    expect(shownProgress(statuses).at(-1)).toBeCloseTo(0.9);
+    expect(statuses.every(isLoading)).toBe(true);
+    expect(scene.update).not.toHaveBeenCalled();
+    expect(input.enable).not.toHaveBeenCalled();
+    expect(scheduler.pendingCount).toBe(1);
+
+    // One more frame takes it past the minimum time: the bar is full and the game is on.
+    scheduler.frame(seconds * 110);
+    expect(statuses.slice(-2)).toEqual([{ phase: 'loading', progress: 1 }, { phase: 'running' }]);
+    expect(statuses.filter(({ phase }) => phase === 'running')).toHaveLength(1);
+    expect(input.enable).toHaveBeenCalledOnce();
+
+    const shown = shownProgress(statuses);
+    expect(shown).toEqual([...shown].sort((a, b) => a - b));
+
+    scheduler.frame();
     scheduler.frame(20);
     expect(scene.update).toHaveBeenCalledOnce();
+  });
+
+  it('reports the loading bar in steps of at least one percent', async () => {
+    const { game, scheduler, statuses } = setup();
+    await game.start();
+    // A quarter of the minimum time in frames of a millisecond.
+    for (let frame = 0; frame < GAME_CONFIG.loading.minDuration * 250; frame += 1) {
+      scheduler.frame(1);
+    }
+    const shown = shownProgress(statuses);
+    expect(shown[0]).toBe(0);
+    expect(shown.at(-1)).toBeCloseTo(0.25, 1);
+    expect(shown.length).toBeGreaterThan(20);
+    expect(shown.length).toBeLessThanOrEqual(26);
+    shown.slice(1).forEach((value, index) => {
+      expect(value - (shown[index] ?? NaN)).toBeGreaterThanOrEqual(0.01);
+    });
+  });
+
+  it('does not let one long frame fill the loading bar', async () => {
+    const { game, scheduler, statuses } = setup();
+    await game.start();
+    scheduler.frame();
+    // The tab was away for a minute; the bar carries on from where it was.
+    scheduler.frame(60_000);
+    expect(isLoading(statuses.at(-1))).toBe(true);
+    expect(shownProgress(statuses).at(-1)).toBeLessThan(0.2);
+  });
+
+  it('never shows more than is really loaded, and waits for slow files', async () => {
+    const slow = Promise.withResolvers<Texture>();
+    const context = setup();
+    const { game, scheduler, statuses, loadTexture, scene } = context;
+    loadTexture.mockReturnValueOnce(slow.promise);
+    const starting = game.start();
+    // Let the four other files arrive.
+    await settle();
+
+    // Far longer than the bar takes by itself.
+    for (let frame = 0; frame < 40; frame += 1) scheduler.frame(250);
+    // Four of five files; building the scene counts as a sixth part.
+    expect(Math.max(...shownProgress(statuses))).toBeCloseTo(4 / 6);
+    expect(isLoading(statuses.at(-1))).toBe(true);
+    expect(scene.update).not.toHaveBeenCalled();
+
+    slow.resolve(new Texture());
+    await starting;
+    scheduler.frame();
+    expect(statuses.slice(-2)).toEqual([{ phase: 'loading', progress: 1 }, { phase: 'running' }]);
+  });
+
+  it('keeps the loading bar short of full until the scene is built', async () => {
+    let shownWhileBuilding = NaN;
+    const context: ReturnType<typeof setup> = setup({
+      createScene: () => {
+        // All five files are in and plenty of time has passed, but the scene is not there yet.
+        for (let frame = 0; frame < 40; frame += 1) context.scheduler.frame(250);
+        shownWhileBuilding = Math.max(...shownProgress(context.statuses));
+        return context.scene;
+      },
+    });
+    await context.game.start();
+    expect(shownWhileBuilding).toBeCloseTo(5 / 6);
+    expect(isLoading(context.statuses.at(-1))).toBe(true);
+
+    context.scheduler.frame();
+    expect(context.statuses.slice(-2)).toEqual([
+      { phase: 'loading', progress: 1 },
+      { phase: 'running' },
+    ]);
   });
 
   it('caps the pixel ratio', async () => {
@@ -105,8 +221,9 @@ describe('Game', () => {
   });
 
   it('pauses when hidden and resumes only on request while visible', async () => {
-    const { game, scheduler, statuses } = setup();
-    await game.start();
+    const context = setup();
+    const { game, scheduler, statuses } = context;
+    await boot(context);
 
     setHidden(true);
     expect(statuses.at(-1)).toEqual({ phase: 'paused' });
@@ -124,9 +241,13 @@ describe('Game', () => {
   });
 
   it('passes input to the scene and only accepts it while running', async () => {
-    const { game, scheduler, scene, input } = setup();
+    const context = setup();
+    const { game, scheduler, scene, input } = context;
     expect(input.enable).not.toHaveBeenCalled();
     await game.start();
+    // While the loading bar fills, no input is taken either.
+    expect(input.enable).not.toHaveBeenCalled();
+    fillLoadingBar(context);
     expect(input.enable).toHaveBeenCalledOnce();
 
     const actions = actionsWith({ moveY: 1 });
@@ -140,8 +261,9 @@ describe('Game', () => {
   });
 
   it('pauses on the pause action without simulating that step', async () => {
-    const { game, scheduler, statuses, scene, input } = setup();
-    await game.start();
+    const context = setup();
+    const { scheduler, statuses, scene, input } = context;
+    await boot(context);
     input.consume.mockReturnValueOnce(actionsWith({ pausePressed: true }));
     scheduler.frame();
     scheduler.frame(20);
@@ -151,8 +273,9 @@ describe('Game', () => {
   });
 
   it('respawns the player from the pause menu and continues', async () => {
-    const { game, statuses, scene } = setup();
-    await game.start();
+    const context = setup();
+    const { game, statuses, scene } = context;
+    await boot(context);
     game.pause();
     game.respawnPlayer();
     expect(scene.respawnPlayer).toHaveBeenCalledOnce();
@@ -161,25 +284,49 @@ describe('Game', () => {
 
   it('feeds the debug panel with scene and renderer values', async () => {
     const seen: unknown[] = [];
-    const { game, scheduler } = setup({
+    const context = setup({
       debugPanel: { frame: (read) => seen.push(read()) },
     });
-    await game.start();
-    scheduler.frame();
+    await boot(context);
+    context.scheduler.frame();
     expect(seen.at(-1)).toEqual({ x: 1, drawCalls: 3, triangles: 12 });
   });
 
   it('starts paused when loading finishes in a hidden tab', async () => {
-    const { game, scheduler, statuses } = setup();
+    const context = setup();
+    const { scheduler, statuses } = context;
     vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
-    await game.start();
-    expect(statuses.at(-1)).toEqual({ phase: 'paused' });
+    await boot(context);
+    expect(statuses.slice(-2)).toEqual([{ phase: 'loading', progress: 1 }, { phase: 'paused' }]);
     expect(scheduler.pendingCount).toBe(0);
   });
 
-  it('redraws after a resize while paused', async () => {
-    const { game, renderer } = setup();
+  it('comes up paused when the tab was hidden while it loaded', async () => {
+    const context = setup();
+    const { game, scheduler, statuses, input } = context;
     await game.start();
+    scheduler.frame();
+    scheduler.frame(500);
+
+    setHidden(true);
+    // Still the loading screen: the pause is only remembered.
+    expect(isLoading(statuses.at(-1))).toBe(true);
+    setHidden(false);
+    expect(isLoading(statuses.at(-1))).toBe(true);
+
+    fillLoadingBar(context);
+    expect(statuses.slice(-2)).toEqual([{ phase: 'loading', progress: 1 }, { phase: 'paused' }]);
+    expect(scheduler.pendingCount).toBe(0);
+    expect(input.enable).not.toHaveBeenCalled();
+
+    game.resume();
+    expect(statuses.at(-1)).toEqual({ phase: 'running' });
+  });
+
+  it('redraws after a resize while paused', async () => {
+    const context = setup();
+    const { renderer } = context;
+    await boot(context);
     setHidden(true);
     renderer.render.mockClear();
 
@@ -188,9 +335,26 @@ describe('Game', () => {
     expect(renderer.render).toHaveBeenCalledOnce();
   });
 
-  it('recovers from a lost context and keeps an earlier pause', async () => {
-    const { game, canvas, scheduler, statuses } = setup();
+  it('shows the recovery notice after loading when the context was lost meanwhile', async () => {
+    const context = setup();
+    const { game, canvas, scheduler, statuses } = context;
     await game.start();
+    scheduler.frame();
+
+    canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    expect(isLoading(statuses.at(-1))).toBe(true);
+    fillLoadingBar(context);
+    expect(statuses.at(-1)).toEqual({ phase: 'recovering' });
+    expect(scheduler.pendingCount).toBe(0);
+
+    canvas.dispatchEvent(new Event('webglcontextrestored'));
+    expect(statuses.at(-1)).toEqual({ phase: 'running' });
+  });
+
+  it('recovers from a lost context and keeps an earlier pause', async () => {
+    const context = setup();
+    const { canvas, scheduler, statuses } = context;
+    await boot(context);
 
     const lost = new Event('webglcontextlost', { cancelable: true });
     canvas.dispatchEvent(lost);
@@ -209,17 +373,51 @@ describe('Game', () => {
   });
 
   it('reports a failed asset and recovers on retry with the same renderer', async () => {
-    const { game, statuses, loadTexture, createRenderer } = setup();
+    const context = setup();
+    const { game, scheduler, statuses, loadTexture, createRenderer } = context;
     loadTexture.mockRejectedValueOnce(new Error('offline'));
     await game.start();
     expect(statuses.at(-1)).toEqual({
       phase: 'error',
       failure: { kind: 'asset', path: 'textures/paving.png' },
     });
+    // The loading bar is gone with the failure.
+    expect(scheduler.pendingCount).toBe(0);
 
-    await game.start();
+    await boot(context);
     expect(statuses.at(-1)).toEqual({ phase: 'running' });
     expect(createRenderer).toHaveBeenCalledOnce();
+  });
+
+  it('shows a failure in the middle of loading and starts the bar from zero on retry', async () => {
+    const broken = Promise.withResolvers<Texture>();
+    const context = setup();
+    const { game, scheduler, statuses, loadTexture } = context;
+    loadTexture.mockReturnValueOnce(broken.promise);
+    const starting = game.start();
+    await settle();
+    scheduler.frame();
+    for (let frame = 0; frame < 4; frame += 1) scheduler.frame(250);
+    expect(shownProgress(statuses).at(-1)).toBeCloseTo(0.5);
+
+    broken.reject(new Error('offline'));
+    await starting;
+    expect(statuses.at(-1)?.phase).toBe('error');
+    expect(scheduler.pendingCount).toBe(0);
+    scheduler.frame(250);
+    expect(statuses.at(-1)?.phase).toBe('error');
+
+    const failedAt = statuses.length;
+    await game.start();
+    scheduler.frame();
+    expect(statuses.slice(failedAt)).toEqual([
+      { phase: 'booting' },
+      { phase: 'loading', progress: 0 },
+    ]);
+    fillLoadingBar(context);
+    expect(statuses.at(-1)).toEqual({ phase: 'running' });
+    // The retry took its full time as well.
+    expect(shownProgress(statuses.slice(failedAt)).length).toBeGreaterThan(50);
   });
 
   it('reports missing WebGL support', async () => {
@@ -233,8 +431,9 @@ describe('Game', () => {
   });
 
   it('turns a runtime exception into an error and can restart', async () => {
-    const { game, scheduler, statuses, scene } = setup();
-    await game.start();
+    const context = setup();
+    const { scheduler, statuses, scene } = context;
+    await boot(context);
     scene.interpolate.mockImplementationOnce(() => {
       throw new Error('boom');
     });
@@ -245,13 +444,25 @@ describe('Game', () => {
     });
     expect(scene.dispose).toHaveBeenCalledOnce();
 
-    await game.start();
+    await boot(context);
     expect(statuses.at(-1)).toEqual({ phase: 'running' });
   });
 
-  it('reports an error, not a pause, when the pause redraw fails', async () => {
-    const { game, statuses, renderer } = setup();
+  it('reports an error, not a full loading bar, when the scene cannot be drawn', async () => {
+    const context = setup();
+    const { game, scheduler, statuses, renderer } = context;
+    renderer.render.mockImplementationOnce(() => {
+      throw new Error('boom');
+    });
     await game.start();
+    expect(statuses.at(-1)?.phase).toBe('error');
+    expect(scheduler.pendingCount).toBe(0);
+  });
+
+  it('reports an error, not a pause, when the pause redraw fails', async () => {
+    const context = setup();
+    const { statuses, renderer } = context;
+    await boot(context);
     renderer.render.mockImplementationOnce(() => {
       throw new Error('boom');
     });
@@ -260,8 +471,9 @@ describe('Game', () => {
   });
 
   it('releases everything on dispose and ignores later events', async () => {
-    const { game, canvas, scheduler, statuses, renderer, scene, input } = setup();
-    await game.start();
+    const context = setup();
+    const { game, canvas, scheduler, statuses, renderer, scene, input } = context;
+    await boot(context);
     game.dispose();
     expect(input.dispose).toHaveBeenCalledOnce();
     expect(scene.dispose).toHaveBeenCalledOnce();
@@ -278,12 +490,31 @@ describe('Game', () => {
 
   it('does not come alive when disposed while loading', async () => {
     const pending = Promise.withResolvers<Texture>();
-    const { game, statuses, loadTexture } = setup();
+    const { game, scheduler, statuses, loadTexture } = setup();
     loadTexture.mockReturnValueOnce(pending.promise);
     const starting = game.start();
+    scheduler.frame();
+    expect(scheduler.pendingCount).toBe(1);
+
     game.dispose();
+    expect(scheduler.pendingCount).toBe(0);
     pending.resolve(new Texture());
     await starting;
-    expect(statuses.at(-1)).toEqual({ phase: 'loading', loaded: 0, total: 5 });
+    scheduler.frame(250);
+    expect(statuses.at(-1)).toEqual({ phase: 'loading', progress: 0 });
+  });
+
+  it('stops the loading bar when disposed after the scene is built', async () => {
+    const { game, scheduler, statuses, scene } = setup();
+    await game.start();
+    scheduler.frame();
+    scheduler.frame(250);
+    const count = statuses.length;
+
+    game.dispose();
+    expect(scheduler.pendingCount).toBe(0);
+    expect(scene.dispose).toHaveBeenCalledOnce();
+    for (let frame = 0; frame < 20; frame += 1) scheduler.frame(250);
+    expect(statuses).toHaveLength(count);
   });
 });

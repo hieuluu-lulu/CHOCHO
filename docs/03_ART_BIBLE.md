@@ -4,6 +4,8 @@
 A cheerful, stylized low-poly Vietnamese neighborhood. Warm daylight, saturated but controlled colors, chunky readable shapes, simple materials, soft shadows and playful proportions.
 
 ## Visual pillars
+> Owner's direction, 2026-12-22 (D-045): the setting is a Vietnamese countryside village. Recognizably Vietnamese now means: a village gate, bamboo hedges, rice paddies, a banyan with a well and a shrine, a lotus pond, tile-roofed houses with verandas and red couplets, hibiscus hedges, woven bamboo fences, haystacks, areca palms, clay jars, earth lanes. The town items in the first pillar apply only where a village has them: bicycles, utility wires, a small grocery kiosk, banana trees.
+
 - Recognizably Vietnamese: metal gates, tiled roofs, narrow alleys, red/grey brick, concrete walls, plastic stools, small grocery kiosks, utility wires, potted plants, banana trees and bicycles.
 - Low-poly, not primitive-looking: use designed silhouettes, bevelled edges where possible, layered shapes, coherent proportions and intentional color blocking.
 - Comedy through poses: dogs have expressive ears, tails, head tilts and readable anticipation; player has exaggerated but believable run/jump poses.

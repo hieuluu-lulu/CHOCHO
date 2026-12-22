@@ -6,7 +6,8 @@ export type GameFailure =
 
 export type GameStatus =
   | { readonly phase: 'booting' }
-  | { readonly phase: 'loading'; readonly loaded: number; readonly total: number }
+  /** `progress` is what the loading bar shows, from 0 to 1. */
+  | { readonly phase: 'loading'; readonly progress: number }
   | { readonly phase: 'running' }
   /** The tab was hidden; the player has to resume explicitly. */
   | { readonly phase: 'paused' }

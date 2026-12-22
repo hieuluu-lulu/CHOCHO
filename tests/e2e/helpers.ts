@@ -15,8 +15,21 @@ export function watchProblems(page: Page): string[] {
   return problems;
 }
 
-export async function expectPhase(page: Page, phase: string): Promise<void> {
-  await expect(page.locator('[data-phase]')).toHaveAttribute('data-phase', phase);
+/**
+ * How long to wait for the game after it starts loading. The loading bar alone takes two seconds,
+ * and several browsers share the machine.
+ */
+export const LOAD_TIMEOUT = 20_000;
+
+export async function expectPhase(page: Page, phase: string, timeout?: number): Promise<void> {
+  const options = timeout === undefined ? {} : { timeout };
+  await expect(page.locator('[data-phase]')).toHaveAttribute('data-phase', phase, options);
+}
+
+/** Opens the game and waits until its loading bar is full and the game runs by itself. */
+export async function startGame(page: Page, url = '/'): Promise<void> {
+  await page.goto(url);
+  await expectPhase(page, 'running', LOAD_TIMEOUT);
 }
 
 export interface Telemetry {
@@ -31,12 +44,19 @@ export interface Telemetry {
   readonly cameraPitch: number;
   readonly cameraDistance: number;
   readonly drawCalls: number;
+  /** Per dog, keyed like `vang.state`: state, reason, x, z, speed, sees, distance and travel. */
+  readonly [key: `${string}.${string}`]: number | string | boolean;
 }
 
+/**
+ * Where a test plays: the hamlet the game opens in, or the walled practice yard, whose plain
+ * layout the tests of the controls and of the dogs' behaviour were written for.
+ */
+export type Arena = 'village' | 'practice';
+
 /** Starts the game with the debug panel, which exposes the live simulation values. */
-export async function startWithTelemetry(page: Page): Promise<void> {
-  await page.goto('/?debug');
-  await expectPhase(page, 'running');
+export async function startWithTelemetry(page: Page, arena: Arena = 'village'): Promise<void> {
+  await startGame(page, arena === 'practice' ? '/?debug&scene=practice' : '/?debug');
   await expect(page.locator('#debug-panel')).toContainText('cameraDistance');
 }
 
@@ -49,6 +69,7 @@ export async function waitForTelemetry(
   page: Page,
   description: string,
   condition: (telemetry: Telemetry) => boolean,
+  timeout = 8000,
 ): Promise<Telemetry> {
   let latest = await readTelemetry(page);
   await expect
@@ -57,7 +78,7 @@ export async function waitForTelemetry(
         latest = await readTelemetry(page);
         return condition(latest);
       },
-      { message: description, intervals: [50], timeout: 8000 },
+      { message: description, intervals: [50], timeout },
     )
     .toBe(true);
   return latest;

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectPhase, watchProblems } from './helpers';
+import { expectPhase, LOAD_TIMEOUT, startGame, watchProblems } from './helpers';
 
 const PAVING_URL = '**/assets/textures/paving.png';
 
@@ -37,6 +37,42 @@ async function countColors(page: Page, png: Buffer): Promise<number> {
   }, png.toString('base64'));
 }
 
+interface LoadingRecord {
+  /** When each phase was first shown, in milliseconds since the page was opened. */
+  readonly phases: Readonly<Record<string, number>>;
+  /** Every value the loading bar took, in order. */
+  readonly values: readonly number[];
+}
+
+/**
+ * Makes the page note when it shows which phase and what its loading bar says. Recorded in the
+ * page itself, so a busy test runner cannot miss anything. Call before navigating.
+ */
+async function recordLoading(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const phases: Record<string, number> = {};
+    const values: number[] = [];
+    Object.assign(window, { loadingRecord: { phases, values } });
+    new MutationObserver(() => {
+      const phase = document.querySelector('[data-phase]')?.getAttribute('data-phase');
+      if (phase && !(phase in phases)) phases[phase] = performance.now();
+      const shown = document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow');
+      if (typeof shown !== 'string') return;
+      const value = Number(shown);
+      if (value !== values.at(-1)) values.push(value);
+    }).observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['data-phase', 'aria-valuenow'],
+    });
+  });
+}
+
+async function readLoadingRecord(page: Page): Promise<LoadingRecord> {
+  return page.evaluate(() => (window as unknown as { loadingRecord: LoadingRecord }).loadingRecord);
+}
+
 async function expectCanvasFillsViewport(page: Page): Promise<void> {
   await expect
     .poll(() =>
@@ -56,19 +92,41 @@ async function expectCanvasFillsViewport(page: Page): Promise<void> {
 
 test('boots into a rendered scene without browser errors', async ({ page }) => {
   const problems = watchProblems(page);
-  await page.goto('/');
+  await startGame(page);
   await expect(page).toHaveTitle(/CHỌC CHÓ/);
-  await expectPhase(page, 'running');
   await expectCanvasFillsViewport(page);
 
   expect(await countColors(page, await captureCanvas(page))).toBeGreaterThan(40);
   expect(problems).toEqual([]);
 });
 
+test('shows the loading bar filling up, then enters the game by itself', async ({ page }) => {
+  const problems = watchProblems(page);
+  await recordLoading(page);
+  await page.goto('/', { waitUntil: 'commit' });
+
+  const bar = page.getByRole('progressbar', { name: /Đang/ });
+  await expect(bar).toBeVisible();
+
+  // Nobody touches anything: the game is simply there once the bar is full.
+  await expectPhase(page, 'running', LOAD_TIMEOUT);
+  await expect(bar).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Tạm dừng' })).toBeVisible();
+
+  const { phases, values } = await readLoadingRecord(page);
+  // The bar takes two seconds at the least, however quickly the files arrive.
+  expect((phases.running ?? NaN) - (phases.loading ?? NaN)).toBeGreaterThanOrEqual(1500);
+  // It started empty, went most of the way in several steps and never went back.
+  expect(values[0]).toBe(0);
+  expect(values.at(-1)).toBeGreaterThanOrEqual(60);
+  expect(new Set(values).size).toBeGreaterThanOrEqual(5);
+  expect(values).toEqual([...values].sort((a, b) => a - b));
+  expect(problems).toEqual([]);
+});
+
 test('pauses when hidden, freezes the scene and resumes on request', async ({ page }) => {
   const problems = watchProblems(page);
-  await page.goto('/');
-  await expectPhase(page, 'running');
+  await startGame(page);
   const running = await captureCanvas(page);
   await expect.poll(async () => (await captureCanvas(page)).equals(running)).toBe(false);
 
@@ -92,8 +150,7 @@ test('pauses when hidden, freezes the scene and resumes on request', async ({ pa
 
 test('follows resizes and orientation changes, also while paused', async ({ page }) => {
   const problems = watchProblems(page);
-  await page.goto('/');
-  await expectPhase(page, 'running');
+  await startGame(page);
 
   await page.setViewportSize({ width: 390, height: 780 });
   await expectCanvasFillsViewport(page);
@@ -115,7 +172,10 @@ test('names the asset that failed to load and recovers on retry', async ({ page 
 
   await page.unroute(PAVING_URL);
   await page.getByRole('button', { name: 'Thử lại' }).click();
-  await expectPhase(page, 'running');
+  // The retry shows the loading bar again, from the start.
+  await expectPhase(page, 'loading');
+  await expect(page.getByRole('progressbar')).toBeVisible();
+  await expectPhase(page, 'running', LOAD_TIMEOUT);
 });
 
 test('shows loading progress while assets are pending', async ({ page }) => {
@@ -126,10 +186,23 @@ test('shows loading progress while assets are pending', async ({ page }) => {
   });
   await page.goto('/', { waitUntil: 'commit' });
   await expectPhase(page, 'loading');
-  await expect(page.getByRole('progressbar')).toBeVisible();
+  const bar = page.getByRole('progressbar');
+  await expect(bar).toBeVisible();
+  await expect(bar).toHaveAttribute('aria-valuemin', '0');
+  await expect(bar).toHaveAttribute('aria-valuemax', '100');
+  await expect(page.getByText(/^\d+%$/)).toBeVisible();
+  await expect(page.getByText('ngoài đời hãy để các bạn chó yên bình')).toBeVisible();
+
+  // Well past the two seconds the bar takes by itself, it still waits for the missing file: some
+  // way along, because the other files are in, and not full.
+  await page.waitForTimeout(3500);
+  await expectPhase(page, 'loading');
+  const shown = Number(await bar.getAttribute('aria-valuenow'));
+  expect(shown).toBeGreaterThan(0);
+  expect(shown).toBeLessThan(100);
 
   gate.resolve(undefined);
-  await expectPhase(page, 'running');
+  await expectPhase(page, 'running', LOAD_TIMEOUT);
 });
 
 test('explains missing WebGL support', async ({ page }) => {
@@ -144,8 +217,7 @@ test('explains missing WebGL support', async ({ page }) => {
 });
 
 test('recovers from a lost WebGL context', async ({ page }) => {
-  await page.goto('/');
-  await expectPhase(page, 'running');
+  await startGame(page);
   await page.evaluate(() => {
     const extension = document
       .querySelector('canvas')

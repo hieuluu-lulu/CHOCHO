@@ -1,5 +1,12 @@
 /** Engine-level tunables. Distances are meters, times are seconds, angles are degrees. */
 export const GAME_CONFIG = {
+  loading: {
+    /**
+     * Shortest time the loading screen is shown, in seconds. The loading bar fills over this time
+     * at the fastest, so that it can be seen even when every file is already in the cache.
+     */
+    minDuration: 2,
+  },
   simulation: {
     fixedStep: 1 / 60,
     /** Upper bound on simulation steps per rendered frame; the rest of the backlog is dropped. */

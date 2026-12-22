@@ -15,4 +15,5 @@ Do not ship assets with unknown or incompatible licenses.
 | `/favicon.svg` | Drawn for this project |
 | `src/ui/art/neighborhood.svg`, `src/ui/art/paw.svg` | Drawn for this project |
 | UI icons and dog mascot | Drawn in code: `src/ui/components/Icon.tsx`, `DogMascot.tsx` |
-| All 3D models (player, gate, houses, props, plants) | Built in code under `src/game/world/` and `src/game/entities/` |
+| All 3D models (player, dogs, village gate, country houses, tea stall, shop, well, shrine, banyan, bamboo, palms, pond, haystacks, fences, bicycles and other props) | Built in code under `src/game/world/` and `src/game/entities/`; no model files are shipped |
+| Rice paddies, earth lanes and the rest of the ground | Generated in code: `src/game/world/createPaddies.ts`, `createGround.ts` |

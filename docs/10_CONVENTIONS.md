@@ -7,9 +7,9 @@ Folders are created when a phase needs them; the full target tree is in `docs/02
 |---|---|---|
 | `src/main.ts` | Entry point, calls `bootstrap()` | `app` |
 | `src/app/` | Composition root and the status store shared with the UI | everything |
-| `src/game/` | Lifecycle, loop, input, physics, entities, camera, rendering, assets, world, debug | `data`, `utils`, the `GameScene` types |
+| `src/game/` | Lifecycle, loop, input, physics, navigation, entities, systems, camera, rendering, assets, world, debug | `data`, `utils`, the `GameScene` types |
 | `src/scenes/` | Scenes implementing `GameScene`, assembled from `game/world` | `game`, `data`, `utils` |
-| `src/data/` | Tunable data (palette, controls, player, camera; later dogs, missions, collectibles) | nothing |
+| `src/data/` | Tunable data (palette, controls, player, camera, dogs; later missions, collectibles) | nothing |
 | `src/utils/` | Small helpers without game knowledge | nothing |
 | `src/ui/` | React DOM overlay, strings and styles | `data`, `utils`, and the types in `game/GameStatus`, `game/input/VirtualControls` and `app/gameStore` |
 | `tests/unit/` | Vitest | |
@@ -30,7 +30,11 @@ ESLint enforces the two important boundaries: the game never imports React, `ui`
 - Player forward is local negative Z. Yaw follows `Object3D.rotation.y`; yaw 0 looks along negative Z.
 - `CollisionWorld` holds static upright boxes and cylinders above a ground plane at y = 0.
 - Build areas with `WorldBuilder`. `place(origin, prop => …)` builds one prop in its own coordinates, shapes and colliders together, then turns and moves both into place. `build()` bakes each surface into one mesh.
-- Reusable pieces live in `src/game/world/kit/`: walls, props, plants, houses, utilities. Add to the kit instead of placing loose boxes.
+- Reusable pieces live in `src/game/world/kit/`: walls, hedges and fences, gates, country houses, sheds, plants, bamboo, palms, farmyard and field props, pond, well, shrine, utilities. Add to the kit instead of placing loose boxes.
+- An area is an `Area` (`src/game/world/Area.ts`) built by one function, and `AreaScene` runs it. The hamlet is in `src/game/world/neighborhood/`: `layout.ts` holds the map and its lines, `compoundPlan.ts` the house compounds as data, one `build…` file per district, `ground.ts` the ground plan, `neighborhoodDogs.ts` the dogs' waypoints and homes. Put a number that two files need into `layout.ts`.
+- A solid ends at 1.16 m or lower (a jump gets on top) or at 2.4 m or higher (it keeps the player out), never in between. Fences, hedges and low walls are 1 m.
+- Use `prop.barrierBox` for what must stop a body without being seen: water, and the air above a low fence at the edge of the map. The camera and lines of sight ignore it.
+- Nothing may leave a pocket that the player can get into and not out of, or a spot from which a dog sees no waypoint. `tests/unit/neighborhood.test.ts` floods the map from the spawn and checks both; run it after moving anything.
 - A shape's surface is `plain` (vertex colour only) or `plaster`, `brick`, `roof`, `wood`. Textures are projected at real-world scale by `applyBoxUv` or `applyRidgeUv` and multiplied with the vertex colour; use `PALETTE.white` to leave brick and roof tiles untinted.
 - Shading follows the geometry's normals: boxes are crisp, turned shapes are smooth. Facet something on purpose by giving it flat normals, as `createFoliage` does.
 - Prefer turned profiles, rounded boxes and layered detail over bare boxes and cylinders.
@@ -40,6 +44,16 @@ ESLint enforces the two important boundaries: the game never imports React, `ui`
 - Wall lips may protrude at most the player radius minus the camera clearance (0.12 m), or the camera moves in when walking along the wall.
 - Use seeded randomness (`createRandom`) for anything scattered, so the world is the same on every visit.
 - Character colours are in `src/data/playerColors.ts`. Characters are cel-shaded and get a contour around the silhouette: contours draw after the scenery without writing depth, bodies draw last, so no line crosses a joint.
+
+## Dogs
+- A dog is four parts with one job each, in `src/game/entities/Dog/`: `DogBrain` decides (the state machine), `DogNavigator` finds the way, `DogBody` moves, and `Dog` ties them together. None of them has a mesh. `DogPackView` shows the dogs with `DogCharacter` and `DogAnimator` and only reads them.
+- `DOG_TRANSITIONS` in `DogBrain.ts` lists every change of state there is. Add a transition there first; a test fails if the brain takes one that is not listed, or never takes one that is.
+- Behaviour is data: add a dog as a profile in `src/data/dogs.ts` and a look in `src/data/dogLooks.ts`. Values shared by all dogs are in `DOG_AI_CONFIG`.
+- A scene gives dogs their ground as data, as `src/game/world/practiceYardDogs.ts` and `src/game/world/neighborhood/neighborhoodDogs.ts` do: waypoints at every corner a dog has to turn, the area dogs keep to, and where each dog lives. Links between waypoints are derived, never listed. `tests/unit/practiceYardDogs.test.ts` shows what to check: every free spot can walk straight to a waypoint, and no single waypoint is the only way through.
+- `NavigationSystem` and `DogAISystem` in `src/game/systems/` are shared by all dogs of a scene. Step the dogs after the player in `update`, and call `releasePlayer()` whenever the player is put back at the spawn.
+- Dogs stay on the ground at y = 0. Anything higher than 0.12 m is a wall to them.
+- Dog code must not allocate per step. Routes, senses and intents are reused objects.
+- `?debug` draws the graph, the radii, the routes and the states into the world.
 
 ## UI
 - Styles are split by concern in `src/ui/styles/`: `base.css` (font, colour tokens, reset), `screens.css`, `widgets.css`, `hud.css`. `main.css` only imports them.

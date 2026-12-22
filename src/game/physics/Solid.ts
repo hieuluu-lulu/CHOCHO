@@ -6,6 +6,11 @@ interface SolidBase {
   readonly z: number;
   readonly minY: number;
   readonly maxY: number;
+  /**
+   * An invisible barrier, like the one over a pond: it stops whoever walks into it, but the camera
+   * and lines of sight pass through.
+   */
+  readonly unseen?: boolean;
 }
 
 export interface BoxSolid extends SolidBase {

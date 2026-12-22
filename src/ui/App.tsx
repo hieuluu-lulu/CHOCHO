@@ -37,7 +37,7 @@ function renderScreen(status: GameStatus, touch: boolean, props: ScreenProps) {
     case 'booting':
       return <LoadingScreen />;
     case 'loading':
-      return <LoadingScreen progress={status} />;
+      return <LoadingScreen progress={status.progress} />;
     case 'running':
       return <Hud touch={touch} controls={props.controls} onPause={props.onPause} />;
     case 'paused':

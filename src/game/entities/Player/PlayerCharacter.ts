@@ -2,13 +2,11 @@ import {
   BackSide,
   CapsuleGeometry,
   CircleGeometry,
-  DataTexture,
   Group,
   LatheGeometry,
   Mesh,
   MeshBasicMaterial,
   MeshToonMaterial,
-  RedFormat,
   SphereGeometry,
   TorusGeometry,
   Vector2,
@@ -18,6 +16,7 @@ import {
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { PLAYER_COLORS as COLOR } from '../../../data/playerColors';
 import { mergeColoredParts, type ColoredPart } from '../../../utils/mergeColoredParts';
+import { BODY_ORDER, CONTOUR_ORDER, createContour, createToneRamp } from '../celShading';
 import type { PlayerPose } from './PlayerAnimator';
 
 const HIP_HEIGHT = 0.4;
@@ -44,9 +43,6 @@ const HAT_LIFT = 0.115;
 
 /** Width of the dark line around the silhouette. */
 const CONTOUR_WIDTH = 0.012;
-/** Scenery draws first, then the contour, then the body on top of it. */
-const CONTOUR_ORDER = 1;
-const BODY_ORDER = 2;
 
 /**
  * Neighborhood kid in chibi proportions: a big head with a bowl cut under a leaf hat, a football
@@ -127,39 +123,12 @@ export class PlayerCharacter {
     piece.castShadow = true;
     piece.renderOrder = BODY_ORDER;
 
-    const contour = new Mesh(createContour(geometry), this.#contour);
+    const contour = new Mesh(createContour(geometry, CONTOUR_WIDTH), this.#contour);
     contour.renderOrder = CONTOUR_ORDER;
     piece.add(contour);
     parent.add(piece);
     return piece;
   }
-}
-
-/**
- * Three flat tones instead of a smooth falloff. Even the side turned away from the sun keeps more
- * than half of its light, so skin never goes muddy.
- */
-function createToneRamp(): DataTexture {
-  const ramp = new DataTexture(new Uint8Array([150, 150, 208, 255]), 4, 1, RedFormat);
-  ramp.needsUpdate = true;
-  return ramp;
-}
-
-/** The same shape grown along its normals; drawn inside-out it shows as a contour. */
-function createContour(geometry: BufferGeometry): BufferGeometry {
-  const contour = geometry.clone();
-  contour.deleteAttribute('color');
-  const positions = contour.getAttribute('position');
-  const normals = contour.getAttribute('normal');
-  for (let i = 0; i < positions.count; i += 1) {
-    positions.setXYZ(
-      i,
-      positions.getX(i) + normals.getX(i) * CONTOUR_WIDTH,
-      positions.getY(i) + normals.getY(i) * CONTOUR_WIDTH,
-      positions.getZ(i) + normals.getZ(i) * CONTOUR_WIDTH,
-    );
-  }
-  return contour;
 }
 
 /** Surface of revolution around Y from `[radius, height]` pairs, listed bottom to top. */

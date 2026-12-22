@@ -6,6 +6,7 @@ import { DebugPanel } from '../game/debug/DebugPanel';
 import { Game } from '../game/Game';
 import { InputManager } from '../game/input/InputManager';
 import { createRenderer } from '../game/rendering/createRenderer';
+import { NeighborhoodScene } from '../scenes/NeighborhoodScene';
 import { PracticeScene } from '../scenes/PracticeScene';
 import { App } from '../ui/App';
 import { ErrorBoundary } from '../ui/components/ErrorBoundary';
@@ -19,7 +20,10 @@ export function bootstrap(): void {
 
   const store = createGameStore();
   const input = new InputManager(canvas);
-  const debug = new URLSearchParams(window.location.search).has('debug');
+  const query = new URLSearchParams(window.location.search);
+  const debug = query.has('debug');
+  // The practice yard is the test arena for movement and dogs; the game plays in the neighbourhood.
+  const Scene = query.get('scene') === 'practice' ? PracticeScene : NeighborhoodScene;
   const game = new Game({
     canvas,
     container,
@@ -33,7 +37,7 @@ export function bootstrap(): void {
     input,
     debugPanel: debug ? new DebugPanel(document.body) : undefined,
     createRenderer,
-    createScene: (assets) => new PracticeScene(assets),
+    createScene: (assets) => new Scene(assets, { debug }),
     onStatus: store.setStatus,
   });
 

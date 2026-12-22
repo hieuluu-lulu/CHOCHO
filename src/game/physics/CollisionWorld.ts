@@ -9,10 +9,24 @@ export interface Bounds {
   readonly maxZ: number;
 }
 
+/** A position in space; a `Vector3` is one. */
+export interface Point3 {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
 const MAX_PUSH_ITERATIONS = 4;
 const EPSILON = 1e-6;
 /** Below this height something has gone wrong, whatever the horizontal position. */
 const KILL_HEIGHT = -5;
+/**
+ * A body that rests against a wall is not exactly its radius away from it, so a spot counts as
+ * free while it overlaps a solid by less than this.
+ */
+const CONTACT_SKIN = 0.02;
+/** A body touching a solid may still move along it; this much of its heading may point inwards. */
+const INWARD_TOLERANCE = 0.02;
 
 /**
  * Static collision geometry on a flat ground plane at y = 0, queried by upright round characters and
@@ -20,6 +34,8 @@ const KILL_HEIGHT = -5;
  */
 export class CollisionWorld {
   readonly #solids: readonly Solid[];
+  /** What blocks the view: every solid that is not an invisible barrier. */
+  readonly #opaque: readonly Solid[];
   readonly #bounds: Bounds;
   // Results of the last #measure call.
   #distance = 0;
@@ -28,13 +44,16 @@ export class CollisionWorld {
   // Part of the ray that is still inside the solid while #rayEntry clips it.
   #enter = 0;
   #exit = 0;
+  /** Direction of the sight line being tested; reused so that queries do not allocate. */
+  readonly #sight = { x: 0, y: 0, z: 0 };
 
   constructor(solids: readonly Solid[], bounds: Bounds) {
     this.#solids = solids;
+    this.#opaque = solids.filter((solid) => solid.unseen !== true);
     this.#bounds = bounds;
   }
 
-  isOutOfBounds({ x, y, z }: Vector3): boolean {
+  isOutOfBounds({ x, y, z }: Point3): boolean {
     const { minX, maxX, minZ, maxZ } = this.#bounds;
     return x < minX || x > maxX || z < minZ || z > maxZ || y < KILL_HEIGHT;
   }
@@ -95,11 +114,11 @@ export class CollisionWorld {
 
   /**
    * Distance a sphere of radius `clearance` can travel from `origin` along the unit vector
-   * `direction` before it touches a solid, at most `maxDistance`.
+   * `direction` before it touches something that can be seen, at most `maxDistance`.
    */
   castSphere(origin: Vector3, direction: Vector3, maxDistance: number, clearance: number): number {
     let nearest = maxDistance;
-    for (const solid of this.#solids) {
+    for (const solid of this.#opaque) {
       let hit = this.#rayEntry(solid, origin, direction, clearance);
       if (hit < 0) {
         // The sphere already touches this solid. Fall back to its actual surface, so that a camera
@@ -109,6 +128,82 @@ export class CollisionWorld {
       if (hit < nearest) nearest = hit;
     }
     return nearest;
+  }
+
+  /** Whether a circle fits at a spot without touching a solid in the height range. */
+  isCircleFree(x: number, z: number, radius: number, minY: number, maxY: number): boolean {
+    const reach = radius - CONTACT_SKIN;
+    for (const solid of this.#solids) {
+      if (solid.maxY <= minY || solid.minY >= maxY) continue;
+      this.#measure(solid, x, z);
+      if (this.#distance < reach) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Whether a circle can slide straight from one spot to another without touching a solid in the
+   * height range. This is how a walker asks if it may cut a corner.
+   */
+  isSegmentClear(
+    fromX: number,
+    fromZ: number,
+    toX: number,
+    toZ: number,
+    radius: number,
+    minY: number,
+    maxY: number,
+  ): boolean {
+    const length = Math.hypot(toX - fromX, toZ - fromZ);
+    if (length < EPSILON) return this.isCircleFree(fromX, fromZ, radius, minY, maxY);
+    const directionX = (toX - fromX) / length;
+    const directionZ = (toZ - fromZ) / length;
+
+    for (const solid of this.#solids) {
+      if (solid.maxY <= minY || solid.minY >= maxY) continue;
+      this.#measure(solid, fromX, fromZ);
+      if (this.#distance < radius) {
+        // Already touching: only heading further in is blocked. Footprints are convex, so a
+        // circle that moves along or away from one does not meet it again.
+        const inward = directionX * this.#normalX + directionZ * this.#normalZ;
+        if (inward < -INWARD_TOLERANCE) return false;
+        continue;
+      }
+      const x = fromX - solid.x;
+      const z = fromZ - solid.z;
+      if (solid.kind === 'cylinder') {
+        if (this.#crossesCircle(x, z, directionX, directionZ, solid.radius + radius, length))
+          return false;
+        continue;
+      }
+      const cos = Math.cos(solid.yaw);
+      const sin = Math.sin(solid.yaw);
+      const blocked = this.#crossesRoundedBox(
+        x * cos - z * sin,
+        x * sin + z * cos,
+        directionX * cos - directionZ * sin,
+        directionX * sin + directionZ * cos,
+        solid.halfX,
+        solid.halfZ,
+        radius,
+        length,
+      );
+      if (blocked) return false;
+    }
+    return true;
+  }
+
+  /** Whether nothing that can be seen lies on the straight line between two points. */
+  hasLineOfSight(from: Point3, to: Point3): boolean {
+    const sight = this.#sight;
+    sight.x = to.x - from.x;
+    sight.y = to.y - from.y;
+    sight.z = to.z - from.z;
+    // The direction spans the whole line, so an entry below 1 lies between the two points.
+    for (const solid of this.#opaque) {
+      if (this.#rayEntry(solid, from, sight, 0) < 1) return false;
+    }
+    return true;
   }
 
   /** Signed distance and outward normal from a solid's footprint to a point. */
@@ -151,7 +246,7 @@ export class CollisionWorld {
    * Distance along a ray to a solid grown by `margin`. Infinity if it misses, negative if the ray
    * starts inside.
    */
-  #rayEntry(solid: Solid, origin: Vector3, direction: Vector3, margin: number): number {
+  #rayEntry(solid: Solid, origin: Point3, direction: Point3, margin: number): number {
     this.#enter = -Infinity;
     this.#exit = Infinity;
     const halfHeight = (solid.maxY - solid.minY) / 2 + margin;
@@ -176,6 +271,70 @@ export class CollisionWorld {
       );
     }
     return this.#enter > this.#exit || this.#exit < 0 ? Infinity : this.#enter;
+  }
+
+  /**
+   * Whether the first `length` meters of a ray on the ground pass through a box footprint grown by
+   * `reach` with rounded corners, i.e. whether a circle of that radius would touch the box. The ray
+   * is given in the box's own frame.
+   */
+  #crossesRoundedBox(
+    x: number,
+    z: number,
+    directionX: number,
+    directionZ: number,
+    halfX: number,
+    halfZ: number,
+    reach: number,
+    length: number,
+  ): boolean {
+    // The grown shape is two overlapping rectangles and a circle on every corner.
+    if (this.#crossesRectangle(x, z, directionX, directionZ, halfX + reach, halfZ, length))
+      return true;
+    if (this.#crossesRectangle(x, z, directionX, directionZ, halfX, halfZ + reach, length))
+      return true;
+    if (reach <= 0) return false;
+    return (
+      this.#crossesCircle(x - halfX, z - halfZ, directionX, directionZ, reach, length) ||
+      this.#crossesCircle(x - halfX, z + halfZ, directionX, directionZ, reach, length) ||
+      this.#crossesCircle(x + halfX, z - halfZ, directionX, directionZ, reach, length) ||
+      this.#crossesCircle(x + halfX, z + halfZ, directionX, directionZ, reach, length)
+    );
+  }
+
+  #crossesRectangle(
+    x: number,
+    z: number,
+    directionX: number,
+    directionZ: number,
+    halfX: number,
+    halfZ: number,
+    length: number,
+  ): boolean {
+    this.#enter = -Infinity;
+    this.#exit = Infinity;
+    this.#clipSlab(x, directionX, halfX);
+    this.#clipSlab(z, directionZ, halfZ);
+    return this.#isWithin(length);
+  }
+
+  #crossesCircle(
+    x: number,
+    z: number,
+    directionX: number,
+    directionZ: number,
+    radius: number,
+    length: number,
+  ): boolean {
+    this.#enter = -Infinity;
+    this.#exit = Infinity;
+    this.#clipCircle(x, z, directionX, directionZ, radius);
+    return this.#isWithin(length);
+  }
+
+  /** Whether the clipped part of the ray reaches into its first `length` meters. */
+  #isWithin(length: number): boolean {
+    return this.#enter <= this.#exit && this.#exit > 0 && this.#enter < length;
   }
 
   /** Clips the ray to `[-half, half]` on one axis. */

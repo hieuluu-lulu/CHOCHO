@@ -4,12 +4,12 @@ import { ProgressBar } from '../components/ProgressBar';
 import { strings } from '../strings';
 
 interface LoadingScreenProps {
-  /** Omitted while booting, before the amount of work is known. */
-  readonly progress?: { readonly loaded: number; readonly total: number };
+  /** What the loading bar shows, from 0 to 1. Omitted while booting, when the bar is still empty. */
+  readonly progress?: number;
 }
 
 export function LoadingScreen({ progress }: LoadingScreenProps) {
-  const label = progress ? strings.loading.assets : strings.loading.booting;
+  const label = progress === undefined ? strings.loading.booting : strings.loading.assets;
   return (
     <div className="screen screen--scene">
       <section className="panel" role="status">
@@ -21,7 +21,7 @@ export function LoadingScreen({ progress }: LoadingScreenProps) {
           </h1>
         </div>
         <p>{label}</p>
-        <ProgressBar label={label} progress={progress} />
+        <ProgressBar label={label} progress={progress ?? 0} />
         <p className="tip">
           <Icon name="paw" />
           {strings.loading.reminder}

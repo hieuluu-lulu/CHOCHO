@@ -1,24 +1,29 @@
 interface ProgressBarProps {
   readonly label: string;
-  /** Omitted while the amount of work is unknown; the bar then just shows activity. */
-  readonly progress?: { readonly loaded: number; readonly total: number } | undefined;
+  /** Share of the work that is done, from 0 to 1. */
+  readonly progress: number;
 }
 
+/** A bar that fills up, with the percentage written beside it. */
 export function ProgressBar({ label, progress }: ProgressBarProps) {
-  const percent = progress && progress.total > 0 ? (progress.loaded / progress.total) * 100 : null;
+  const share = Math.min(Math.max(progress, 0), 1);
+  const percent = Math.round(share * 100);
   return (
-    <div
-      className={percent === null ? 'progress progress--busy' : 'progress'}
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={progress?.total}
-      aria-valuenow={progress?.loaded}
-    >
+    <div className="progress-row">
       <div
-        className="progress__fill"
-        style={percent === null ? undefined : { width: `${String(percent)}%` }}
-      />
+        className="progress"
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+      >
+        <div className="progress__fill" style={{ width: `${String(share * 100)}%` }} />
+      </div>
+      {/* The bar itself announces the value; read out again it would only be noise. */}
+      <span className="progress__percent" aria-hidden="true">
+        {percent}%
+      </span>
     </div>
   );
 }

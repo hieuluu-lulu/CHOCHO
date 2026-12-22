@@ -1,9 +1,10 @@
-import { BoxGeometry, ConeGeometry, LatheGeometry, Vector2, type BufferGeometry } from 'three';
+import { BoxGeometry, ConeGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { PALETTE } from '../../../data/palette';
 import { applyBoxUv } from '../surfaces';
 import type { Offset, WorldBuilder } from '../WorldBuilder';
 import { addFoliage } from './plants';
+import { faceted, turned } from './shapes';
 
 const BEAM = 0.1;
 
@@ -185,19 +186,4 @@ export function addHedgePlanter(world: WorldBuilder, origin: Offset): void {
       });
     }
   });
-}
-
-/** Surface of revolution around Y from `[radius, height]` pairs. */
-function turned(profile: readonly (readonly [number, number])[], segments: number): LatheGeometry {
-  return new LatheGeometry(
-    profile.map(([radius, height]) => new Vector2(radius, height)),
-    segments,
-  );
-}
-
-/** Gives every face its own flat normal, for shapes with few, deliberate sides. */
-function faceted(geometry: BufferGeometry): BufferGeometry {
-  const result = geometry.toNonIndexed();
-  result.computeVertexNormals();
-  return result;
 }

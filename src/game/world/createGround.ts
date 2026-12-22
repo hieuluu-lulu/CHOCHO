@@ -1,4 +1,5 @@
 import {
+  BufferGeometry,
   Color,
   CylinderGeometry,
   Float32BufferAttribute,
@@ -7,58 +8,72 @@ import {
   MeshLambertMaterial,
   PlaneGeometry,
   RepeatWrapping,
-  type BufferGeometry,
   type Texture,
 } from 'three';
 import { PALETTE } from '../../data/palette';
+import type { Bounds } from '../physics/CollisionWorld';
 import type { SurfaceMaterials } from './surfaces';
 import { WorldBuilder } from './WorldBuilder';
 
 const FIELD_SIZE = 200;
 const FIELD_CELLS = 40;
-export const LANE_WIDTH = 5;
-const LANE_LENGTH = 60;
 /** One repeat of the paving texture covers this many meters. */
 const PAVING_TILE_SIZE = 2.5;
-const CURB_WIDTH = 0.18;
+/** Lifted slightly above the grass to avoid z-fighting. */
+const PAVING_HEIGHT = 0.02;
+const CURB_HEIGHT = 0.05;
+/** Bare earth lies between the grass and the paving. */
+const EARTH_HEIGHT = 0.014;
+/** Trodden earth is cut into patches of about this size, each of its own tone. */
+const EARTH_PATCH = 1.8;
 
-/** Worn patches of bare earth: `[x, z, radiusX, radiusZ]`. */
-const DIRT_PATCHES: readonly (readonly [number, number, number, number])[] = [
-  [-8, 12.6, 1.7, 1.1],
-  [-9.6, 15.5, 1, 1.8],
-  [9.7, 18.2, 1.2, 1.5],
-  [-4.8, 8.6, 1.5, 1],
-  [5.6, 3.2, 1.3, 0.9],
-  [-6.5, -4, 2, 1.3],
-  [7.5, -5.5, 1.6, 1.2],
-];
+/** A rectangle of paving. `tint` colours the stones, e.g. for a tiled yard. */
+export interface PavedStrip extends Bounds {
+  readonly tint?: string;
+}
 
-/** Patchwork grass at y = 0 crossed by a curbed, paved lane along Z. */
+/** What covers the ground of an area. Everything else is grass. */
+export interface GroundPlan {
+  /** Paved rectangles. They may touch but must not overlap, or they flicker. */
+  readonly paved: readonly PavedStrip[];
+  /** Lanes and roads of trodden earth. Like the paving, they may touch but must not overlap. */
+  readonly earth: readonly Bounds[];
+  /** Stone strips along the edges of the paving. */
+  readonly curbs: readonly Bounds[];
+  /** Worn patches of bare earth: `[x, z, radiusX, radiusZ]`. */
+  readonly dirt: readonly (readonly [x: number, z: number, radiusX: number, radiusZ: number])[];
+}
+
+/** Patchwork grass at y = 0 with paving, earth lanes, curbs and bare patches laid out by `plan`. */
 export function createGround(
   paving: Texture,
   random: () => number,
   materials: SurfaceMaterials,
+  plan: GroundPlan,
 ): Group {
   const grass = new Mesh(createPatchwork(random), new MeshLambertMaterial({ vertexColors: true }));
 
   paving.wrapS = RepeatWrapping;
   paving.wrapT = RepeatWrapping;
-  paving.repeat.set(LANE_WIDTH / PAVING_TILE_SIZE, LANE_LENGTH / PAVING_TILE_SIZE);
   paving.anisotropy = 4;
-  const lane = new Mesh(
-    new PlaneGeometry(LANE_WIDTH, LANE_LENGTH).rotateX(-Math.PI / 2),
-    new MeshLambertMaterial({ map: paving }),
+  const paved = new Mesh(
+    createPaving(plan.paved),
+    new MeshLambertMaterial({ map: paving, vertexColors: true }),
   );
-  // Lifted slightly above the grass to avoid z-fighting.
-  lane.position.y = 0.02;
+  paved.name = 'paving';
+  const earth = new Mesh(
+    createEarth(plan.earth, random),
+    new MeshLambertMaterial({ vertexColors: true }),
+  );
+  earth.name = 'earth';
 
   const details = new WorldBuilder();
   details.place({}, (prop) => {
-    for (const side of [-1, 1]) {
-      const x = (side * (LANE_WIDTH + CURB_WIDTH)) / 2;
-      prop.box(PALETTE.stone, CURB_WIDTH, 0.05, LANE_LENGTH, { x }, 'plaster');
+    for (const { minX, maxX, minZ, maxZ } of plan.curbs) {
+      const at = { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 };
+      prop.box(PALETTE.stone, maxX - minX, CURB_HEIGHT, maxZ - minZ, at, 'plaster');
     }
-    for (const [x, z, radiusX, radiusZ] of DIRT_PATCHES) {
+    for (const [x, z, radiusX, radiusZ] of plan.dirt) {
       const patch = new CylinderGeometry(1, 1, 0.012, 7).scale(radiusX, 1, radiusZ);
       prop.shape(patch, PALETTE.dirt, { x, y: 0.011, z, yaw: x + z });
     }
@@ -66,9 +81,81 @@ export function createGround(
 
   const ground = new Group();
   ground.name = 'ground';
-  ground.add(grass, lane, details.build('ground-details', materials, { castShadow: false }));
-  for (const surface of [grass, lane]) surface.receiveShadow = true;
+  ground.add(
+    grass,
+    earth,
+    paved,
+    details.build('ground-details', materials, { castShadow: false }),
+  );
+  for (const surface of [grass, earth, paved]) surface.receiveShadow = true;
   return ground;
+}
+
+/** All paved rectangles as one mesh, with the texture laid out at the same scale everywhere. */
+function createPaving(strips: readonly PavedStrip[]): BufferGeometry {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  const colors: number[] = [];
+  const tint = new Color();
+  for (const strip of strips) {
+    const { minX, maxX, minZ, maxZ } = strip;
+    tint.set(strip.tint ?? PALETTE.white);
+    // Two triangles, wound so that they face up.
+    for (const [x, z] of [
+      [minX, minZ],
+      [minX, maxZ],
+      [maxX, minZ],
+      [maxX, minZ],
+      [minX, maxZ],
+      [maxX, maxZ],
+    ] as const) {
+      positions.push(x, PAVING_HEIGHT, z);
+      normals.push(0, 1, 0);
+      uvs.push(x / PAVING_TILE_SIZE, -z / PAVING_TILE_SIZE);
+      colors.push(tint.r, tint.g, tint.b);
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
+  geometry.setAttribute('uv', new Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  return geometry;
+}
+
+/** Trodden earth: every rectangle cut into patches whose triangles vary in tone. */
+function createEarth(strips: readonly Bounds[], random: () => number): BufferGeometry {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const colors: number[] = [];
+  const pale = new Color(PALETTE.earthPath);
+  const worn = new Color(PALETTE.dirt);
+  const tone = new Color();
+  for (const { minX, maxX, minZ, maxZ } of strips) {
+    const columns = Math.max(1, Math.round((maxX - minX) / EARTH_PATCH));
+    const rows = Math.max(1, Math.round((maxZ - minZ) / EARTH_PATCH));
+    const [stepX, stepZ] = [(maxX - minX) / columns, (maxZ - minZ) / rows];
+    for (let column = 0; column < columns; column += 1) {
+      for (let row = 0; row < rows; row += 1) {
+        const [x1, z1] = [minX + column * stepX, minZ + row * stepZ];
+        const [x2, z2] = [x1 + stepX, z1 + stepZ];
+        // Two triangles, wound so that they face up.
+        const corners = [x1, z1, x1, z2, x2, z1, x2, z1, x1, z2, x2, z2];
+        for (let corner = 0; corner < 6; corner += 1) {
+          if (corner % 3 === 0) tone.lerpColors(pale, worn, random());
+          positions.push(corners[corner * 2] ?? 0, EARTH_HEIGHT, corners[corner * 2 + 1] ?? 0);
+          normals.push(0, 1, 0);
+          colors.push(tone.r, tone.g, tone.b);
+        }
+      }
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  return geometry;
 }
 
 /** Flat field whose triangles vary in tone, for a hand-cut low-poly look. */

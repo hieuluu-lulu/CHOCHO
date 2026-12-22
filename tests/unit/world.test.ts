@@ -134,8 +134,12 @@ describe('surroundings', () => {
 });
 
 describe('createVegetation', () => {
+  const BEDS = [
+    { minX: -13, maxX: 13, minZ: -11, maxZ: 24, attempts: 400 },
+    { minX: 20, maxX: 22, minZ: 0, maxZ: 10, attempts: 120 },
+  ];
   const scatter = (isFree: (x: number, z: number) => boolean): InstancedMesh[] =>
-    createVegetation(createRandom(1), isFree).children.filter(
+    createVegetation(createRandom(1), BEDS, isFree).children.filter(
       (child): child is InstancedMesh => child instanceof InstancedMesh,
     );
   const positionsOf = (mesh: InstancedMesh): Vector3[] =>
@@ -145,12 +149,14 @@ describe('createVegetation', () => {
       return new Vector3().setFromMatrixPosition(matrix);
     });
 
-  it('keeps off the lane and off occupied ground', () => {
-    const [tufts, flowers] = scatter((x) => x < 6);
+  it('keeps to its beds and off occupied ground', () => {
+    const [tufts, flowers] = scatter((x) => x < 6 || x > 21);
     if (!tufts || !flowers) throw new Error('Expected tufts and flowers');
     const places = positionsOf(tufts);
     expect(places.length).toBeGreaterThan(150);
-    expect(places.every(({ x }) => Math.abs(x) > 2.5 && x < 6)).toBe(true);
+    expect(places.every(({ x }) => (x >= -13 && x < 6) || (x > 21 && x <= 22))).toBe(true);
+    expect(places.filter(({ x }) => x > 21).length).toBeGreaterThan(20);
+    expect(places.every(({ z }) => z >= -11 && z <= 24)).toBe(true);
     expect(flowers.count).toBeGreaterThan(10);
     expect(flowers.count).toBeLessThan(tufts.count);
   });
@@ -163,7 +169,7 @@ describe('createVegetation', () => {
   });
 
   it('releases instance buffers on disposal', () => {
-    const vegetation = createVegetation(createRandom(1), () => true);
+    const vegetation = createVegetation(createRandom(1), BEDS, () => true);
     const dispose = vi.spyOn(InstancedMesh.prototype, 'dispose');
     disposeObject3D(vegetation);
     expect(dispose).toHaveBeenCalledTimes(2);

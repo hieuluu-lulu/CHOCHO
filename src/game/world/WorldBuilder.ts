@@ -73,6 +73,31 @@ export class PropBuilder {
     return this;
   }
 
+  /**
+   * Invisible barrier where nothing is to be seen, like over water or above a fence one can look
+   * over: it blocks movement, but neither the camera nor a line of sight.
+   */
+  barrierBox(
+    width: number,
+    height: number,
+    depth: number,
+    { x = 0, y = 0, z = 0, yaw = 0 }: Offset = {},
+  ): this {
+    const [halfX, halfZ] = [width / 2, depth / 2];
+    this.solids.push({
+      kind: 'box',
+      x,
+      z,
+      halfX,
+      halfZ,
+      yaw,
+      minY: y,
+      maxY: y + height,
+      unseen: true,
+    });
+    return this;
+  }
+
   /** Invisible upright cylinder that blocks movement and the camera. */
   solidCylinder(radius: number, height: number, { x = 0, y = 0, z = 0 }: Offset = {}): this {
     this.solids.push({ kind: 'cylinder', x, z, radius, minY: y, maxY: y + height });
@@ -87,9 +112,27 @@ export class PropBuilder {
 export class WorldBuilder {
   readonly solids: Solid[] = [];
   readonly #parts = new Map<Surface, ColoredPart[]>();
+  /** Where the coordinates of everything placed are measured from; see `within`. */
+  #frame: Required<Offset> = { x: 0, y: 0, z: 0, yaw: 0 };
+
+  /**
+   * Gives everything that `build` places a frame of its own, so a house lot or a whole street can
+   * be laid out in its own coordinates, front towards -Z, and then turned and moved as one. Frames
+   * nest.
+   */
+  within(frame: Offset, build: () => void): void {
+    const outer = this.#frame;
+    this.#frame = this.#resolve(frame);
+    try {
+      build();
+    } finally {
+      this.#frame = outer;
+    }
+  }
 
   /** Builds one prop in its own coordinates, then rotates and moves it into place. */
-  place({ x = 0, y = 0, z = 0, yaw = 0 }: Offset, build: (prop: PropBuilder) => void): void {
+  place(origin: Offset, build: (prop: PropBuilder) => void): void {
+    const { x, y, z, yaw } = this.#resolve(origin);
     const prop = new PropBuilder();
     build(prop);
     const cos = Math.cos(yaw);
@@ -134,5 +177,18 @@ export class WorldBuilder {
     }
     this.#parts.clear();
     return area;
+  }
+
+  /** An offset in the current frame, in world coordinates. */
+  #resolve({ x = 0, y = 0, z = 0, yaw = 0 }: Offset): Required<Offset> {
+    const frame = this.#frame;
+    const cos = Math.cos(frame.yaw);
+    const sin = Math.sin(frame.yaw);
+    return {
+      x: frame.x + x * cos + z * sin,
+      y: frame.y + y,
+      z: frame.z - x * sin + z * cos,
+      yaw: frame.yaw + yaw,
+    };
   }
 }

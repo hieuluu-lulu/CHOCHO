@@ -37,7 +37,7 @@ test('walks, sprints and jumps with the keyboard', async ({ page }) => {
 });
 
 test('is stopped by walls and returned after leaving the area', async ({ page }) => {
-  await startWithTelemetry(page);
+  await startWithTelemetry(page, 'practice');
   await page.keyboard.down('ShiftLeft');
   await page.keyboard.down('KeyS');
   await waitForTelemetry(page, 'at the back wall', ({ z, speed }) => z > 21 && speed < 0.1);

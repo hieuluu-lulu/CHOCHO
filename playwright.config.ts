@@ -7,6 +7,9 @@ const baseURL = `http://localhost:${String(PORT)}`;
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
+  // Every page renders on the GPU. More than four at once starve an integrated one until the
+  // simulation falls behind real time and the waits in the tests run out.
+  workers: 4,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
   reporter: [['list']],

@@ -1,0 +1,52 @@
+import { addUtilityPole, addWires } from '../kit/utilities';
+import type { WorldBuilder } from '../WorldBuilder';
+import { BACK, DITCH, MAIN, ROAD, VERGE } from './layout';
+
+type Spot = readonly [x: number, z: number];
+
+/** On the verge of the main lane, clear of its surface and of the fences. */
+const KERB = MAIN - VERGE / 2;
+
+/**
+ * The line comes in across the paddies, crosses the dike road beside the village gate and runs up
+ * the main lane. Poles stand clear of every gate and opening; those out in the fields are scenery.
+ */
+const POLES = {
+  farField: [4.6, 54],
+  midField: [4.6, 37],
+  nearField: [4.6, 21],
+  road: [4.6, (ROAD.south + DITCH.north) / 2],
+  gate: [4.6, 2.6],
+  laneSouth: [KERB, -9],
+  crossroads: [-KERB, -22.4],
+  pond: [KERB, -31],
+  back: [KERB, BACK + 0.5],
+} as const satisfies Record<string, Spot>;
+
+const WIRES: readonly (readonly [keyof typeof POLES, keyof typeof POLES])[] = [
+  ['farField', 'midField'],
+  ['midField', 'nearField'],
+  ['nearField', 'road'],
+  ['road', 'gate'],
+  ['gate', 'laneSouth'],
+  ['laneSouth', 'crossroads'],
+  ['crossroads', 'pond'],
+  ['pond', 'back'],
+];
+
+/** Utility poles and the wires strung between them. */
+export function buildUtilities(world: WorldBuilder): void {
+  for (const [name, [x, z]] of Object.entries(POLES)) {
+    // The crossarm lies across the first wire that the pole carries.
+    const wire = WIRES.find((ends) => ends.includes(name as keyof typeof POLES));
+    const [from, to] = wire
+      ? [POLES[wire[0]], POLES[wire[1]]]
+      : [
+          [0, 0],
+          [0, 1],
+        ];
+    const yaw = Math.atan2(-(to[1] - from[1]), to[0] - from[0]) + Math.PI / 2;
+    addUtilityPole(world, { x, z, yaw, solid: z < DITCH.north });
+  }
+  for (const [from, to] of WIRES) addWires(world, POLES[from], POLES[to]);
+}

@@ -10,21 +10,39 @@ import {
   PRACTICE_YARD_SPAWN,
 } from '../../src/game/world/buildPracticeYard';
 import { VILLAGE_GATE_SOLIDS } from '../../src/game/world/VillageGate';
-import { PracticeScene } from '../../src/scenes/PracticeScene';
+import { PracticeScene, type PracticeSceneOptions } from '../../src/scenes/PracticeScene';
 import { actionsWith } from './actionsWith';
 import { createFakeAssets, createFakeMaterials } from './fakeAssets';
 
 const DT = 1 / 60;
 
-function setup() {
+function setup(options: PracticeSceneOptions = {}) {
   const assets = createFakeAssets();
   const { paving } = assets;
-  const scene = new PracticeScene(assets);
+  const scene = new PracticeScene(assets, options);
   const run = (seconds: number, actions: Partial<PlayerActions> = {}): void => {
     for (let i = 0; i < Math.round(seconds / DT); i += 1) scene.update(DT, actionsWith(actions));
   };
   const read = (key: string): number => Number(scene.debugInfo()[key]);
   return { scene, paving, run, read };
+}
+
+/**
+ * Walks from the spawn towards the corner where Vàng lives, then waits until it gives chase.
+ * Returns the states Vàng went through.
+ */
+function provokeVang(
+  scene: PracticeScene,
+  run: (seconds: number, actions?: Partial<PlayerActions>) => void,
+): unknown[] {
+  const states: unknown[] = [];
+  for (let step = 0; step < 400 && states.at(-1) !== 'CHASE_PLAYER'; step += 1) {
+    // Backwards and to the left, as seen from behind the player.
+    run(DT, step < 84 ? { moveX: -0.75, moveY: -0.66 } : {});
+    const state = scene.debugInfo()['vang.state'];
+    if (state !== states.at(-1) && state !== 'IDLE' && state !== 'WANDER') states.push(state);
+  }
+  return states;
 }
 
 /** Deterministic random numbers in [0, 1). */
@@ -116,6 +134,61 @@ describe('PracticeScene', () => {
     expect(zAt(1)).toBeLessThan(zAt(0));
   });
 
+  it('is home to two dogs that mind their own business while the player stays away', () => {
+    const { scene, run, read } = setup();
+    expect(scene.scene.getObjectByName('dog-vang')).toBeDefined();
+    expect(scene.scene.getObjectByName('dog-muc')).toBeDefined();
+    expect(scene.scene.getObjectByName('dog-debug')).toBeUndefined();
+    run(20);
+    const info = scene.debugInfo();
+    expect(['IDLE', 'WANDER']).toContain(info['vang.state']);
+    expect(['IDLE', 'WANDER']).toContain(info['muc.state']);
+    // From the spawn the player is in view of Vàng, but too far away to matter.
+    expect(read('vang.distance')).toBeGreaterThan(7);
+    expect(read('muc.distance')).toBeGreaterThan(7);
+  });
+
+  it('has a dog chase a player who comes close, and lets go when the player respawns', () => {
+    const { scene, run, read } = setup();
+    const vang = scene.scene.getObjectByName('dog-vang');
+    if (!vang) throw new Error('Dog model has changed');
+    expect(provokeVang(scene, run)).toEqual(['NOTICE_PLAYER', 'BARK_REACT', 'CHASE_PLAYER']);
+    expect(read('vang.distance')).toBeLessThan(4.2);
+
+    // The model moves with the simulation.
+    run(0.3);
+    scene.interpolate(1);
+    expect(vang.position.x).toBe(read('vang.x'));
+    expect(vang.position.z).toBe(read('vang.z'));
+    expect(read('vang.speed')).toBeGreaterThan(1);
+
+    scene.respawnPlayer();
+    expect(scene.debugInfo()).toMatchObject({
+      'vang.state': 'RETURN_HOME',
+      'vang.reason': 'player-safe',
+    });
+  });
+
+  it('lets go as well when the player resets to the spawn', () => {
+    const { scene, run } = setup();
+    provokeVang(scene, run);
+    run(DT, { resetPressed: true });
+    expect(scene.debugInfo()['vang.reason']).toBe('player-safe');
+  });
+
+  it('draws what the dogs are up to when debugging', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const { scene, run } = setup({ debug: true });
+    const follower = scene.scene.getObjectByName('dog-debug-muc');
+    expect(scene.scene.getObjectByName('dog-debug-links')).toBeDefined();
+    run(12);
+    scene.interpolate(1);
+    expect(follower?.position.x).toBe(Number(scene.debugInfo()['muc.x']));
+    scene.dispose();
+    expect(scene.scene.children).toHaveLength(0);
+    vi.restoreAllMocks();
+  });
+
   it('widens the camera for portrait screens', () => {
     const { scene } = setup();
     scene.resize(2);
@@ -138,8 +211,8 @@ describe('PracticeScene', () => {
 
     const disposeRamp = vi.spyOn(DataTexture.prototype, 'dispose');
     scene.dispose();
-    // The character's shading ramp is the scene's own texture and goes with it.
-    expect(disposeRamp).toHaveBeenCalledOnce();
+    // The shading ramps of the player and of the dogs are the scene's own textures and go with it.
+    expect(disposeRamp).toHaveBeenCalledTimes(2);
     expect(disposals.length).toBeGreaterThan(0);
     expect(disposals.every((spy) => spy.mock.calls.length > 0)).toBe(true);
     expect(disposeTexture).not.toHaveBeenCalled();

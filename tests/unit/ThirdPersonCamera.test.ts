@@ -134,4 +134,15 @@ describe('CollisionWorld.castSphere', () => {
     expect(cast(wall, [0, 1, 0], backwards)).toBe(0);
     expect(cast(wall, [0, 1, 0], new Vector3(0, 0, -1))).toBe(10);
   });
+
+  it('passes through invisible barriers, which still stop whoever walks into them', () => {
+    const barrier: Solid = { ...post, unseen: true };
+    const world = new CollisionWorld([barrier], BOUNDS);
+    expect(cast(barrier, [0, 1, 0], backwards)).toBe(10);
+    expect(world.hasLineOfSight({ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 9 })).toBe(true);
+    expect(world.isCircleFree(0, 5, 0.3, 0, 1.5)).toBe(false);
+    expect(
+      new CollisionWorld([post], BOUNDS).hasLineOfSight({ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: 9 }),
+    ).toBe(false);
+  });
 });

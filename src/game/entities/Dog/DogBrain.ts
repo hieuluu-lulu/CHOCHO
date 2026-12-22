@@ -1,0 +1,488 @@
+import { DOG_AI_CONFIG, type DogProfile } from '../../../data/dogs';
+import { PLAYER_CONFIG } from '../../../data/playerConfig';
+import type { Spot } from '../../navigation/Spot';
+import type { TravelStatus } from './DogNavigator';
+import type { DogState } from './DogState';
+
+/** What a dog knows about the player in one step. */
+export interface DogSenses {
+  playerX: number;
+  playerZ: number;
+  /** Horizontal speed of the player. */
+  playerSpeed: number;
+  /** Horizontal distance to the player. */
+  distance: number;
+  /** Whether nothing solid was in the line of sight when it was last checked. */
+  visible: boolean;
+  /** Whether the player stands low enough for a dog on the ground to get at. */
+  reachable: boolean;
+}
+
+/** What a dog wants to do with its legs in one step. */
+export interface DogIntent {
+  /** `rest`: stay put. `watch`: stay put and turn to the spot. `go`: travel to the spot. */
+  action: 'rest' | 'watch' | 'go';
+  x: number;
+  z: number;
+  /** Top speed on the way. */
+  speed: number;
+  /** Being this close to the spot counts as having arrived. */
+  arrive: number;
+  /** Distance from the spot at which to come to rest; negative to run through at full speed. */
+  standOff: number;
+  /** How fast the spot itself moves away, so that braking for it does not let it escape. */
+  leadSpeed: number;
+}
+
+/** Where a dog finds spots to stroll to and to retreat to; `NavigationSystem` is one. */
+export interface DogTerrain {
+  pickSpotNear(
+    centerX: number,
+    centerZ: number,
+    radius: number,
+    random: () => number,
+    out: Spot,
+  ): boolean;
+  pickRetreat(
+    fromX: number,
+    fromZ: number,
+    threatX: number,
+    threatZ: number,
+    homeX: number,
+    homeZ: number,
+    leash: number,
+    out: Spot,
+  ): boolean;
+}
+
+/** Every way from one state to another. Anything not listed here cannot happen. */
+export const DOG_TRANSITIONS = {
+  IDLE: ['WANDER', 'NOTICE_PLAYER'],
+  WANDER: ['IDLE', 'NOTICE_PLAYER'],
+  NOTICE_PLAYER: ['BARK_REACT', 'IDLE', 'RETURN_HOME'],
+  BARK_REACT: ['CHASE_PLAYER', 'FLEE_PLAYER', 'COOLDOWN', 'RETURN_HOME'],
+  CHASE_PLAYER: ['SEARCH', 'COOLDOWN', 'RETURN_HOME'],
+  FLEE_PLAYER: ['COOLDOWN', 'RETURN_HOME'],
+  SEARCH: ['CHASE_PLAYER', 'RETURN_HOME'],
+  RETURN_HOME: ['IDLE', 'FLEE_PLAYER'],
+  COOLDOWN: ['RETURN_HOME', 'FLEE_PLAYER'],
+} as const satisfies Record<DogState, readonly DogState[]>;
+
+/** Why a dog changed its state. */
+export type TransitionReason =
+  | 'rested'
+  | 'arrived'
+  | 'blocked'
+  | 'timed-out'
+  | 'noticed-player'
+  | 'lost-interest'
+  | 'alerted'
+  | 'provoked'
+  | 'kept-distance'
+  | 'caught'
+  | 'tired'
+  | 'left-territory'
+  | 'lost-sight'
+  | 'found'
+  | 'gave-up'
+  | 'shaken-off'
+  | 'calmed'
+  | 'player-safe';
+
+export type TransitionListener = (from: DogState, to: DogState, reason: TransitionReason) => void;
+
+/** After losing interest a dog does not notice the player again for this long. */
+const REFRACTORY = 1;
+/** The single yelp of a dog that runs from a player who is already too close. */
+const STARTLED_BARK = 0.2;
+/** Speed of an unhurried trot, as a multiple of walking speed. */
+const TROT = 1.8;
+/** A chasing dog aims to stop this much inside the distance at which it has caught the player. */
+const CATCH_OVERLAP = 0.1;
+/** A fleeing dog passes this close to the spot it retreats to before picking the next one. */
+const RETREAT_REACH = 0.6;
+/** Shortest time between two changes of mind about where to retreat to. */
+const RETREAT_RETHINK = 0.5;
+
+/**
+ * Decides what a dog does: a finite-state machine over `DogState`. Each step it takes what the dog
+ * senses and how its travels are going, changes state at most once, and leaves what it wants to do
+ * in `intent`. It moves nothing itself and is deterministic for a given random source.
+ *
+ * Hysteresis: a dog notices inside `detectionRadius` but only loses the player beyond
+ * `loseSightRadius` or after `sightMemory` without a line of sight. Every reaction ends in
+ * COOLDOWN and RETURN_HOME. A dog that chases ignores the player in both; one that runs stays on
+ * its guard there and bolts again, unless it is spent, and it can only get back to either by
+ * losing sight of the player for `sightMemory`. So no two states can alternate rapidly.
+ *
+ * A dog that has had its run takes no notice of the same player again until they have gone away:
+ * someone who stays next to it cannot set it off over and over.
+ */
+export class DogBrain {
+  readonly intent: DogIntent = {
+    action: 'rest',
+    x: 0,
+    z: 0,
+    speed: 0,
+    arrive: 0,
+    standOff: 0,
+    leadSpeed: 0,
+  };
+  readonly #profile: DogProfile;
+  readonly #home: Readonly<Spot>;
+  readonly #terrain: DogTerrain;
+  readonly #random: () => number;
+  readonly #onTransition: TransitionListener | undefined;
+  /** Player's centre to dog's centre when a chase counts as won. */
+  readonly #catchDistance: number;
+  #state: DogState = 'IDLE';
+  #reason: TransitionReason | null = null;
+  #stateTime = 0;
+  #restTime: number;
+  /** Where the dog strolls to. */
+  readonly #stroll: Spot = { x: 0, z: 0 };
+  /** Where the player was when last seen. */
+  readonly #lastSeen: Spot = { x: 0, z: 0 };
+  #seesPlayer = false;
+  #unseenTime = Infinity;
+  #refractory = 0;
+  /** Time spent on the current pursuit, searching included. */
+  #pursuitTime = 0;
+  #searchOver = false;
+  readonly #retreat: Spot = { x: 0, z: 0 };
+  #hasRetreat = false;
+  #retreatTimer = 0;
+  /** Whether a fleeing dog has stopped to look back. */
+  #lookingBack = false;
+  /** A dog that ran until it tired or was caught does not run again before it has been home. */
+  #spent = false;
+  /**
+   * Set by a chase or a flight, and cleared once the player is out of the detection radius or out
+   * of sight for `sightMemory`. While it is set the dog does not notice the player.
+   */
+  #usedToPlayer = false;
+
+  constructor(
+    profile: DogProfile,
+    home: Readonly<Spot>,
+    terrain: DogTerrain,
+    random: () => number,
+    onTransition?: TransitionListener,
+  ) {
+    this.#profile = profile;
+    this.#home = home;
+    this.#terrain = terrain;
+    this.#random = random;
+    this.#onTransition = onTransition;
+    this.#catchDistance = profile.radius + PLAYER_CONFIG.radius + DOG_AI_CONFIG.catchGap;
+    this.#restTime = this.#drawRestTime();
+  }
+
+  get state(): DogState {
+    return this.#state;
+  }
+
+  /** Seconds spent in the current state. */
+  get stateTime(): number {
+    return this.#stateTime;
+  }
+
+  /** Why the current state was entered; null before the first transition. */
+  get reason(): TransitionReason | null {
+    return this.#reason;
+  }
+
+  /** Whether the dog has the player in sight: in range, with nothing solid in between. */
+  get seesPlayer(): boolean {
+    return this.#seesPlayer;
+  }
+
+  /**
+   * One step. `x`, `z` is where the dog stands. `travel` is how the journey that the current state
+   * asked for is going; `idle` if it has not started one.
+   */
+  update(dt: number, senses: DogSenses, x: number, z: number, travel: TravelStatus): void {
+    this.#stateTime += dt;
+    this.#refractory = Math.max(this.#refractory - dt, 0);
+    this.#seesPlayer = senses.visible && senses.distance <= this.#profile.loseSightRadius;
+    if (this.#seesPlayer) {
+      this.#lastSeen.x = senses.playerX;
+      this.#lastSeen.z = senses.playerZ;
+      this.#unseenTime = 0;
+    } else {
+      this.#unseenTime += dt;
+    }
+    if (
+      senses.distance > this.#profile.detectionRadius ||
+      this.#unseenTime >= DOG_AI_CONFIG.sightMemory
+    )
+      this.#usedToPlayer = false;
+    const before = this.#state;
+    this.#decide(dt, senses, x, z, travel);
+    // After a change of state the reported journey is the old state's and says nothing any more.
+    this.#act(dt, senses, x, z, this.#state === before ? travel : 'idle');
+  }
+
+  /** The player is out of play for now, e.g. back at the safe spawn: whatever the dog was up to ends. */
+  releasePlayer(): void {
+    switch (this.#state) {
+      case 'NOTICE_PLAYER':
+      case 'BARK_REACT':
+      case 'CHASE_PLAYER':
+      case 'FLEE_PLAYER':
+      case 'SEARCH':
+        this.#enter('RETURN_HOME', 'player-safe');
+        break;
+      case 'IDLE':
+      case 'WANDER':
+      case 'RETURN_HOME':
+      case 'COOLDOWN':
+        break;
+    }
+  }
+
+  /** Changes state if a condition for it holds; at most once per step. */
+  #decide(dt: number, senses: DogSenses, x: number, z: number, travel: TravelStatus): void {
+    const profile = this.#profile;
+    const time = this.#stateTime;
+    const notices =
+      this.#refractory === 0 &&
+      !this.#usedToPlayer &&
+      senses.visible &&
+      senses.distance <= profile.detectionRadius;
+    const caught = senses.visible && senses.reachable && senses.distance <= this.#catchDistance;
+
+    switch (this.#state) {
+      case 'IDLE':
+        if (notices) this.#enter('NOTICE_PLAYER', 'noticed-player');
+        else if (time >= this.#restTime) this.#startStroll();
+        break;
+
+      case 'WANDER':
+        if (notices) this.#enter('NOTICE_PLAYER', 'noticed-player');
+        else this.#finishJourney(travel);
+        break;
+
+      case 'NOTICE_PLAYER':
+        if (time < profile.reactionDelay) break;
+        if (this.#seesPlayer) {
+          this.#enter('BARK_REACT', 'alerted');
+        } else if (this.#unseenTime >= DOG_AI_CONFIG.sightMemory) {
+          // One missed glimpse is not yet losing interest: it keeps staring for a moment.
+          this.#refractory = REFRACTORY;
+          this.#enter('IDLE', 'lost-interest');
+        }
+        break;
+
+      case 'BARK_REACT': {
+        const provoked = this.#seesPlayer && senses.distance <= profile.triggerRadius;
+        // A dog that chases barks to the end, which is the player's warning. One that runs does
+        // not wait for a player who is already too close.
+        const bolts = provoked && profile.reaction === 'flee' && time >= STARTLED_BARK;
+        if (time < profile.barkDuration && !bolts) break;
+        if (provoked) {
+          this.#pursuitTime = 0;
+          this.#enter(profile.reaction === 'chase' ? 'CHASE_PLAYER' : 'FLEE_PLAYER', 'provoked');
+        } else {
+          this.#enter('COOLDOWN', 'kept-distance');
+        }
+        break;
+      }
+
+      case 'CHASE_PLAYER':
+        this.#pursuitTime += dt;
+        if (caught) this.#enter('COOLDOWN', 'caught');
+        else if (this.#pursuitTime >= profile.chaseDuration) this.#enter('COOLDOWN', 'tired');
+        else if (Math.hypot(x - this.#home.x, z - this.#home.z) > profile.leashRadius)
+          this.#enter('RETURN_HOME', 'left-territory');
+        else if (this.#unseenTime >= DOG_AI_CONFIG.sightMemory) this.#enter('SEARCH', 'lost-sight');
+        break;
+
+      case 'FLEE_PLAYER':
+        if (time >= profile.fleeDuration || caught) {
+          this.#spent = true;
+          this.#enter('COOLDOWN', caught ? 'caught' : 'tired');
+        } else if (this.#unseenTime >= DOG_AI_CONFIG.sightMemory) {
+          // Out of sight it stays where it is for a while before it dares to go back.
+          this.#enter('COOLDOWN', 'shaken-off');
+        }
+        break;
+
+      case 'SEARCH':
+        this.#pursuitTime += dt;
+        if (senses.visible && senses.distance <= profile.detectionRadius)
+          this.#enter('CHASE_PLAYER', 'found');
+        else if (time >= profile.searchDuration || this.#pursuitTime >= profile.chaseDuration)
+          this.#enter('RETURN_HOME', 'gave-up');
+        break;
+
+      case 'RETURN_HOME':
+        if (this.#isStartled(senses)) this.#enter('FLEE_PLAYER', 'provoked');
+        else this.#finishJourney(travel);
+        break;
+
+      case 'COOLDOWN':
+        if (this.#isStartled(senses)) this.#enter('FLEE_PLAYER', 'provoked');
+        else if (time >= profile.cooldownDuration) this.#enter('RETURN_HOME', 'calmed');
+        break;
+    }
+  }
+
+  /** Writes what the dog wants to do in its current state into `intent`. */
+  #act(dt: number, senses: DogSenses, x: number, z: number, travel: TravelStatus): void {
+    const profile = this.#profile;
+    const { arriveDistance } = DOG_AI_CONFIG;
+
+    switch (this.#state) {
+      case 'IDLE':
+      case 'COOLDOWN':
+        this.intent.action = 'rest';
+        break;
+
+      case 'WANDER':
+        this.#go(this.#stroll, profile.walkSpeed, arriveDistance, 0);
+        break;
+
+      case 'NOTICE_PLAYER':
+      case 'BARK_REACT':
+        this.#watch(this.#lastSeen);
+        break;
+
+      case 'CHASE_PLAYER':
+        // Runs for where the player was last seen, which is where the player is while in sight.
+        this.#go(
+          this.#lastSeen,
+          profile.runSpeed,
+          this.#catchDistance,
+          this.#catchDistance - CATCH_OVERLAP,
+        );
+        this.intent.leadSpeed = this.#seesPlayer ? senses.playerSpeed : 0;
+        break;
+
+      case 'FLEE_PLAYER':
+        this.#flee(dt, senses, x, z, travel);
+        break;
+
+      case 'SEARCH':
+        // Goes to where the player vanished, then stays there and looks around.
+        this.#searchOver ||= travel === 'arrived' || travel === 'blocked';
+        if (this.#searchOver) this.intent.action = 'rest';
+        else this.#go(this.#lastSeen, profile.walkSpeed * TROT, arriveDistance, 0);
+        break;
+
+      case 'RETURN_HOME':
+        this.#go(this.#home, profile.walkSpeed * TROT, arriveDistance, 0);
+        break;
+    }
+  }
+
+  /** Runs from waypoint to waypoint away from the player, and stops to look back when far enough. */
+  #flee(dt: number, senses: DogSenses, x: number, z: number, travel: TravelStatus): void {
+    const { fleeComfortDistance, fleeResumeDistance } = DOG_AI_CONFIG;
+    if (senses.distance >= fleeComfortDistance) this.#lookingBack = true;
+    else if (senses.distance <= fleeResumeDistance) this.#lookingBack = false;
+    if (this.#lookingBack) {
+      this.#hasRetreat = false;
+      this.#watch(this.#lastSeen);
+      return;
+    }
+
+    this.#retreatTimer = Math.max(this.#retreatTimer - dt, 0);
+    const retreat = this.#retreat;
+    const cutOff =
+      Math.hypot(senses.playerX - retreat.x, senses.playerZ - retreat.z) <
+      Math.hypot(x - retreat.x, z - retreat.z);
+    const rethink = (cutOff || travel === 'blocked') && this.#retreatTimer === 0;
+    if (!this.#hasRetreat || travel === 'arrived' || rethink) {
+      const { x: homeX, z: homeZ } = this.#home;
+      this.#hasRetreat = this.#terrain.pickRetreat(
+        x,
+        z,
+        senses.playerX,
+        senses.playerZ,
+        homeX,
+        homeZ,
+        this.#profile.leashRadius,
+        retreat,
+      );
+      this.#retreatTimer = RETREAT_RETHINK;
+    }
+    if (this.#hasRetreat) this.#go(retreat, this.#profile.runSpeed, RETREAT_REACH, -1);
+    else this.#watch(this.#lastSeen);
+  }
+
+  /**
+   * Whether the player has come too close to a dog that runs while it calms down or goes home.
+   * It needs no bark for that: it has been watching all along.
+   */
+  #isStartled(senses: DogSenses): boolean {
+    const { reaction, triggerRadius } = this.#profile;
+    return (
+      reaction === 'flee' && !this.#spent && this.#seesPlayer && senses.distance <= triggerRadius
+    );
+  }
+
+  #startStroll(): void {
+    const { x, z } = this.#home;
+    const found = this.#terrain.pickSpotNear(
+      x,
+      z,
+      this.#profile.homeRadius,
+      this.#random,
+      this.#stroll,
+    );
+    if (found) {
+      this.#enter('WANDER', 'rested');
+      return;
+    }
+    // Nowhere to go this time: rest a little longer.
+    this.#stateTime = 0;
+    this.#restTime = this.#drawRestTime();
+  }
+
+  /** Ends a stroll or a way home, whether it worked out or not. */
+  #finishJourney(travel: TravelStatus): void {
+    if (travel === 'arrived') this.#enter('IDLE', 'arrived');
+    else if (travel === 'blocked') this.#enter('IDLE', 'blocked');
+    else if (this.#stateTime >= DOG_AI_CONFIG.travelTimeout) this.#enter('IDLE', 'timed-out');
+  }
+
+  #enter(state: DogState, reason: TransitionReason): void {
+    const from = this.#state;
+    this.#state = state;
+    this.#reason = reason;
+    this.#stateTime = 0;
+    this.#searchOver = false;
+    this.#hasRetreat = false;
+    this.#lookingBack = false;
+    this.#retreatTimer = 0;
+    if (state === 'CHASE_PLAYER' || state === 'FLEE_PLAYER') this.#usedToPlayer = true;
+    if (state === 'IDLE') {
+      this.#restTime = this.#drawRestTime();
+      this.#spent = false;
+    }
+    this.#onTransition?.(from, state, reason);
+  }
+
+  #drawRestTime(): number {
+    const [shortest, longest] = this.#profile.restTime;
+    return shortest + (longest - shortest) * this.#random();
+  }
+
+  #watch(spot: Readonly<Spot>): void {
+    this.intent.action = 'watch';
+    this.intent.x = spot.x;
+    this.intent.z = spot.z;
+  }
+
+  #go(spot: Readonly<Spot>, speed: number, arrive: number, standOff: number): void {
+    const { intent } = this;
+    intent.action = 'go';
+    intent.x = spot.x;
+    intent.z = spot.z;
+    intent.speed = speed;
+    intent.arrive = arrive;
+    intent.standOff = standOff;
+    intent.leadSpeed = 0;
+  }
+}

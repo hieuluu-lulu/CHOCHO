@@ -1,8 +1,7 @@
-import type { Object3D } from 'three';
 import { PALETTE } from '../../data/palette';
 import type { SpawnPoint } from '../entities/Player/PlayerController';
 import type { Bounds } from '../physics/CollisionWorld';
-import type { Solid } from '../physics/Solid';
+import type { BuiltArea } from './Area';
 import {
   addBarrel,
   addCrate,
@@ -31,15 +30,9 @@ export const PRACTICE_YARD_BOUNDS: Bounds = { minX: -12, maxX: 12, minZ: -9, max
 /** Where the yard's utility pole stands; the surroundings string their wires to it. */
 export const YARD_POLE: readonly [x: number, z: number] = [3.6, 15];
 
-/** A visible area and the collision shapes that belong to it. */
-export interface BuiltArea {
-  readonly object: Object3D;
-  readonly solids: readonly Solid[];
-}
-
 /**
  * Walled yard behind the village gate for exercising movement and camera: a narrow alley, stairs to
- * a terrace, crates, a hedge planter and round obstacles. The Phase 03 neighborhood replaces it.
+ * a terrace, crates, a hedge planter and round obstacles.
  */
 export function buildPracticeYard(materials: SurfaceMaterials): BuiltArea {
   const world = new WorldBuilder();

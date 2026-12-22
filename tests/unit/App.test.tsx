@@ -35,16 +35,33 @@ function renderApp(initial?: GameStatus) {
 describe('App', () => {
   it('follows the store from booting through loading to running', () => {
     const { store } = renderApp();
-    expect(screen.getByRole('progressbar').hasAttribute('aria-valuenow')).toBe(false);
+    // Booting already shows the bar, still empty.
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0');
+    expect(screen.getByText('0%')).toBeTruthy();
 
     act(() => {
-      store.setStatus({ phase: 'loading', loaded: 1, total: 4 });
+      store.setStatus({ phase: 'loading', progress: 0.25 });
     });
-    const progress = screen.getByRole('progressbar');
-    expect(progress.getAttribute('aria-valuenow')).toBe('1');
-    expect(progress.getAttribute('aria-valuemax')).toBe('4');
+    const progress = screen.getByRole('progressbar', { name: 'Đang dọn đường vào xóm…' });
+    expect(progress.getAttribute('aria-valuenow')).toBe('25');
+    expect(progress.getAttribute('aria-valuemin')).toBe('0');
+    expect(progress.getAttribute('aria-valuemax')).toBe('100');
     expect(progress.querySelector<HTMLElement>('.progress__fill')?.style.width).toBe('25%');
+    expect(screen.getByText('25%')).toBeTruthy();
     expect(screen.getByText(/ngoài đời hãy để các bạn chó yên bình/)).toBeTruthy();
+
+    // The number is a whole percentage, and it is the bar that speaks for it.
+    act(() => {
+      store.setStatus({ phase: 'loading', progress: 0.676 });
+    });
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('68');
+    expect(screen.getByText('68%').getAttribute('aria-hidden')).toBe('true');
+
+    act(() => {
+      store.setStatus({ phase: 'loading', progress: 1 });
+    });
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('100');
+    expect(screen.getByText('100%')).toBeTruthy();
 
     act(() => {
       store.setStatus({ phase: 'running' });
@@ -72,10 +89,25 @@ describe('App', () => {
       'D',
     ]);
     expect(list.textContent).toContain('Về điểm an toàn');
+  });
 
-    firePointer(document.body, 'pointerdown', { pointerType: 'touch' });
-    expect(list.textContent).toContain('Cần trái');
-    expect(list.textContent).not.toContain('Space');
+  it('keeps its hints while open, so no button moves away from under a press', () => {
+    const { store } = renderApp({ phase: 'paused' });
+    const hints = (): string => screen.getByLabelText('Điều khiển').textContent;
+    firePointer(screen.getByRole('button', { name: 'Tiếp tục' }), 'pointerdown', {
+      pointerType: 'touch',
+    });
+    expect(hints()).toContain('Space');
+
+    // The next time it opens, it lists the controls of the device used last.
+    act(() => {
+      store.setStatus({ phase: 'running' });
+    });
+    act(() => {
+      store.setStatus({ phase: 'paused' });
+    });
+    expect(hints()).toContain('Cần trái');
+    expect(hints()).not.toContain('Space');
   });
 
   it('hints at the desktop controls while playing', () => {

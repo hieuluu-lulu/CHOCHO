@@ -1,7 +1,7 @@
 # CHỌC CHÓ: THE GREAT CHASE
 **Game Design & Engineering Handoff — v1.0**
 
-A humorous, low-poly, third-person 3D browser sandbox set in a fictional Vietnamese neighborhood. The player explores, interacts with dogs, gets chased, chases after dogs in playful challenges, and completes neighborhood activities.
+A humorous, low-poly, third-person 3D browser sandbox set in a fictional Vietnamese countryside village. The player explores, interacts with dogs, gets chased, chases after dogs in playful challenges, and completes neighborhood activities.
 
 ## Product decisions
 - Visual style: 3D low-poly, colorful, readable silhouettes.
@@ -42,7 +42,9 @@ npm run test:e2e
 | Back to safe spawn | R, or the pause menu | Pause menu |
 | Pause | Esc, or the pause button | Pause button |
 
-Add `?debug` to the URL for live values such as FPS, position and draw calls.
+The game opens in the hamlet, on the dike road in front of the village gate. `?scene=practice` opens the small walled yard that the tests of the dogs' behaviour and of walking into walls use.
+
+Add `?debug` to the URL for live values such as FPS, position, draw calls and the state of each dog. It also draws what the dogs know into the world: their waypoints, the radii at which they notice and react, and the route they are on.
 
 ## Documentation
 - `docs/01_GDD.md` — game vision, loops, mechanics, world, progression.

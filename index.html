@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#6FB4D6" />
+    <title>CHỌC CHÓ: THE GREAT CHASE</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource-variable/baloo-2/files/baloo-2-latin-wght-normal.woff2"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource-variable/baloo-2/files/baloo-2-vietnamese-wght-normal.woff2"
+    />
+    <link rel="stylesheet" href="/src/ui/styles/main.css" />
+  </head>
+  <body>
+    <main id="game-root">
+      <canvas id="game-canvas" role="img" aria-label="Khung cảnh 3D của trò chơi"></canvas>
+    </main>
+    <!-- Static boot state: visible until the script takes over and React replaces it. -->
+    <div id="ui-root">
+      <div class="screen screen--scene">
+        <div class="panel">
+          <h1 class="logo">
+            <span class="logo__title">CHỌC CHÓ</span>
+            <span class="logo__subtitle">THE GREAT CHASE</span>
+          </h1>
+        </div>
+      </div>
+    </div>
+    <noscript>
+      <div class="screen screen--scene">
+        <p class="panel">Trò chơi cần JavaScript để chạy.</p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

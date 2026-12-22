@@ -1,0 +1,50 @@
+import type { GameStatusSource } from '../app/gameStore';
+import type { GameStatus } from '../game/GameStatus';
+import type { VirtualControls } from '../game/input/VirtualControls';
+import { useGameStatus } from './hooks/useGameStatus';
+import { useTouchInput } from './hooks/useTouchInput';
+import { ErrorScreen } from './screens/ErrorScreen';
+import { Hud } from './screens/Hud';
+import { LoadingScreen } from './screens/LoadingScreen';
+import { PauseOverlay } from './screens/PauseOverlay';
+import { RecoveringOverlay } from './screens/RecoveringOverlay';
+
+interface AppActions {
+  readonly onPause: () => void;
+  readonly onResume: () => void;
+  readonly onRespawn: () => void;
+  readonly onRetry: () => void;
+  readonly onReload: () => void;
+}
+
+interface ScreenProps extends AppActions {
+  readonly controls: VirtualControls;
+}
+
+interface AppProps extends ScreenProps {
+  readonly status: GameStatusSource;
+}
+
+/** DOM overlay above the canvas. `data-phase` exposes the current phase to tests and tooling. */
+export function App({ status: source, ...props }: AppProps) {
+  const status = useGameStatus(source);
+  const touch = useTouchInput();
+  return <div data-phase={status.phase}>{renderScreen(status, touch, props)}</div>;
+}
+
+function renderScreen(status: GameStatus, touch: boolean, props: ScreenProps) {
+  switch (status.phase) {
+    case 'booting':
+      return <LoadingScreen />;
+    case 'loading':
+      return <LoadingScreen progress={status} />;
+    case 'running':
+      return <Hud touch={touch} controls={props.controls} onPause={props.onPause} />;
+    case 'paused':
+      return <PauseOverlay touch={touch} onResume={props.onResume} onRespawn={props.onRespawn} />;
+    case 'recovering':
+      return <RecoveringOverlay onReload={props.onReload} />;
+    case 'error':
+      return <ErrorScreen failure={status.failure} onRetry={props.onRetry} />;
+  }
+}

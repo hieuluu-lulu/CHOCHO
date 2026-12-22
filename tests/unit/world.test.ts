@@ -1,0 +1,225 @@
+import { Box3, BoxGeometry, InstancedMesh, Matrix4, Mesh, Vector3 } from 'three';
+import { describe, expect, it, vi } from 'vitest';
+import { PlayerAnimator } from '../../src/game/entities/Player/PlayerAnimator';
+import { PRACTICE_YARD_BOUNDS } from '../../src/game/world/buildPracticeYard';
+import { buildSurroundings } from '../../src/game/world/buildSurroundings';
+import { createVegetation } from '../../src/game/world/createVegetation';
+import { applyBoxUv, applyRidgeUv } from '../../src/game/world/surfaces';
+import { WorldBuilder } from '../../src/game/world/WorldBuilder';
+import { createRandom } from '../../src/utils/createRandom';
+import { disposeObject3D } from '../../src/utils/disposeObject3D';
+import { createFakeMaterials } from './fakeAssets';
+
+describe('createRandom', () => {
+  it('repeats for the same seed, differs for another and stays in [0, 1)', () => {
+    const draw = (seed: number): number[] => {
+      const random = createRandom(seed);
+      return Array.from({ length: 200 }, random);
+    };
+    expect(draw(7)).toEqual(draw(7));
+    expect(draw(7)).not.toEqual(draw(8));
+    expect(draw(7).every((value) => value >= 0 && value < 1)).toBe(true);
+  });
+});
+
+describe('WorldBuilder', () => {
+  it('turns and moves a collider exactly like the shape it belongs to', () => {
+    const world = new WorldBuilder();
+    world.place({ x: 10, y: 1, z: 5, yaw: Math.PI / 2 }, (prop) => {
+      prop.solidBox(2, 1, 0.5, { x: 1, y: 0.5 });
+      prop.box('#ffffff', 2, 1, 0.5, { x: 1, y: 0.5 });
+    });
+    const [solid] = world.solids;
+    if (solid?.kind !== 'box') throw new Error('Expected one box collider');
+    const bounds = new Box3().setFromObject(world.build('test', createFakeMaterials()));
+
+    // A quarter turn swaps the footprint's axes, so compare against the world-space extents.
+    expect(solid.yaw).toBeCloseTo(Math.PI / 2);
+    expect([bounds.min.x, bounds.max.x]).toEqual([
+      expect.closeTo(solid.x - solid.halfZ),
+      expect.closeTo(solid.x + solid.halfZ),
+    ]);
+    expect([bounds.min.z, bounds.max.z]).toEqual([
+      expect.closeTo(solid.z - solid.halfX),
+      expect.closeTo(solid.z + solid.halfX),
+    ]);
+    expect([bounds.min.y, bounds.max.y]).toEqual([
+      expect.closeTo(solid.minY),
+      expect.closeTo(solid.maxY),
+    ]);
+    expect([solid.x, solid.z]).toEqual([expect.closeTo(10), expect.closeTo(4)]);
+  });
+
+  it('bakes an area into one mesh per surface and keeps cylinders round', () => {
+    const world = new WorldBuilder();
+    world.place({ x: 3, z: -2, yaw: 1 }, (prop) => {
+      prop.solidCylinder(0.5, 2, { x: 1 });
+      prop.cylinder('#ff0000', 0.5, 2, { x: 1 });
+      prop.box('#00ff00', 1, 1, 1);
+      prop.box('#ffffff', 4, 1, 0.3, {}, 'brick');
+      prop.box('#ffffff', 4, 1, 0.3, { y: 1 }, 'brick');
+    });
+    const materials = createFakeMaterials();
+    const area = world.build('area', materials, { castShadow: false });
+    const meshes = area.children.filter((child): child is Mesh => child instanceof Mesh);
+
+    expect(meshes.map((mesh) => mesh.name)).toEqual(['area-plain', 'area-brick']);
+    expect(meshes.map((mesh) => mesh.material)).toEqual([materials.plain, materials.brick]);
+    expect(meshes.every((mesh) => !mesh.castShadow && mesh.receiveShadow)).toBe(true);
+    for (const { geometry } of meshes) {
+      expect(geometry.getAttribute('color').count).toBe(geometry.getAttribute('position').count);
+    }
+    expect(world.solids).toEqual([
+      {
+        kind: 'cylinder',
+        x: expect.closeTo(3 + Math.cos(1)) as number,
+        z: expect.closeTo(-2 - Math.sin(1)) as number,
+        radius: 0.5,
+        minY: 0,
+        maxY: 2,
+      },
+    ]);
+  });
+});
+
+describe('surface textures', () => {
+  it('keep their real-world scale on walls of any size', () => {
+    const uvSpan = (width: number): number => {
+      const geometry = new BoxGeometry(width, 1, 0.3);
+      applyBoxUv(geometry, 'brick');
+      const uvs = geometry.getAttribute('uv');
+      const normals = geometry.getAttribute('normal');
+      const front = Array.from({ length: uvs.count }, (_, i) => i).filter(
+        (i) => normals.getZ(i) > 0.5,
+      );
+      const us = front.map((i) => uvs.getX(i));
+      return Math.max(...us) - Math.min(...us);
+    };
+    // One repeat of the brick texture is 0.7 m wide.
+    expect(uvSpan(7)).toBeCloseTo(10);
+    expect(uvSpan(1.4)).toBeCloseTo(2);
+  });
+
+  it('lay roof tiles downhill on both slopes', () => {
+    const slope = new BoxGeometry(4, 0.1, 6);
+    applyRidgeUv(slope, 'x');
+    const positions = slope.getAttribute('position');
+    const uvs = slope.getAttribute('uv');
+    for (let i = 0; i < positions.count; i += 1) {
+      if (Math.abs(slope.getAttribute('normal').getY(i)) < 0.5) continue;
+      expect(uvs.getY(i)).toBeCloseTo(Math.abs(positions.getZ(i)) / 1.3);
+      expect(uvs.getX(i)).toBeCloseTo(positions.getX(i) / 1.3);
+    }
+  });
+});
+
+describe('surroundings', () => {
+  it('have nothing where the player can be, because none of it has collision', () => {
+    const { minX, maxX, minZ, maxZ } = PRACTICE_YARD_BOUNDS;
+    const headroom = 2;
+    let vertices = 0;
+    let withinReach = 0;
+    buildSurroundings(createFakeMaterials()).traverse((object) => {
+      if (!(object instanceof Mesh)) return;
+      const positions = (object as Mesh).geometry.getAttribute('position');
+      vertices += positions.count;
+      for (let i = 0; i < positions.count; i += 1) {
+        const [x, y, z] = [positions.getX(i), positions.getY(i), positions.getZ(i)];
+        if (x > minX && x < maxX && z > minZ && z < maxZ && y < headroom) withinReach += 1;
+      }
+    });
+    expect(vertices).toBeGreaterThan(5000);
+    expect(withinReach).toBe(0);
+  });
+});
+
+describe('createVegetation', () => {
+  const scatter = (isFree: (x: number, z: number) => boolean): InstancedMesh[] =>
+    createVegetation(createRandom(1), isFree).children.filter(
+      (child): child is InstancedMesh => child instanceof InstancedMesh,
+    );
+  const positionsOf = (mesh: InstancedMesh): Vector3[] =>
+    Array.from({ length: mesh.count }, (_, index) => {
+      const matrix = new Matrix4();
+      mesh.getMatrixAt(index, matrix);
+      return new Vector3().setFromMatrixPosition(matrix);
+    });
+
+  it('keeps off the lane and off occupied ground', () => {
+    const [tufts, flowers] = scatter((x) => x < 6);
+    if (!tufts || !flowers) throw new Error('Expected tufts and flowers');
+    const places = positionsOf(tufts);
+    expect(places.length).toBeGreaterThan(150);
+    expect(places.every(({ x }) => Math.abs(x) > 2.5 && x < 6)).toBe(true);
+    expect(flowers.count).toBeGreaterThan(10);
+    expect(flowers.count).toBeLessThan(tufts.count);
+  });
+
+  it('is the same meadow every time', () => {
+    const [first] = scatter(() => true);
+    const [second] = scatter(() => true);
+    if (!first || !second) throw new Error('Expected tufts');
+    expect(positionsOf(first)).toEqual(positionsOf(second));
+  });
+
+  it('releases instance buffers on disposal', () => {
+    const vegetation = createVegetation(createRandom(1), () => true);
+    const dispose = vi.spyOn(InstancedMesh.prototype, 'dispose');
+    disposeObject3D(vegetation);
+    expect(dispose).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('PlayerAnimator', () => {
+  const DT = 1 / 60;
+  const animate = (
+    speed: number,
+    grounded: boolean,
+    seconds: number,
+    animator = new PlayerAnimator(),
+  ) => {
+    const player = { horizontalSpeed: speed, grounded };
+    const poses = [];
+    for (let i = 0; i < Math.round(seconds / DT); i += 1) {
+      animator.step(DT, player);
+      poses.push({ ...animator.pose });
+    }
+    return { animator, poses };
+  };
+
+  it('stands still with straight legs', () => {
+    const { poses } = animate(0, true, 1);
+    const last = poses.at(-1);
+    expect(last?.leftLeg).toBeCloseTo(0);
+    expect(last?.leftKnee).toBeCloseTo(0);
+    expect(last?.twist).toBeCloseTo(0);
+    expect(last?.leftArmSpread).toBeCloseTo(last?.rightArmSpread ?? NaN);
+  });
+
+  it('runs with alternating legs and knees that only bend backwards', () => {
+    const { poses } = animate(6, true, 2);
+    const running = poses.slice(60);
+    expect(running.every((pose) => pose.leftKnee >= 0 && pose.rightKnee >= 0)).toBe(true);
+    expect(running.every((pose) => pose.leftLeg * pose.rightLeg <= 0)).toBe(true);
+    expect(Math.max(...running.map((pose) => pose.leftKnee))).toBeGreaterThan(1);
+    expect(Math.max(...running.map((pose) => pose.leftLeg))).toBeGreaterThan(0.8);
+    // The arm swings against the leg on its own side.
+    expect(running.every((pose) => pose.leftArm * pose.leftLeg <= 0)).toBe(true);
+    expect(running.at(-1)?.lean).toBeGreaterThan(0.15);
+  });
+
+  it('tucks the legs in the air and squashes on landing', () => {
+    const { animator, poses } = animate(3, false, 0.5);
+    expect(poses.at(-1)?.leftKnee).toBeGreaterThan(1);
+    expect(poses.at(-1)?.lean).toBeCloseTo(0, 1);
+    const landing = animate(3, true, DT, animator);
+    expect(landing.poses[0]?.squash).toBeGreaterThan(0.1);
+  });
+
+  it('raises the right arm to wave and lowers it again', () => {
+    const animator = new PlayerAnimator();
+    animator.startWave();
+    expect(animate(0, true, 0.4, animator).poses.at(-1)?.rightArmSpread).toBeGreaterThan(1.5);
+    expect(animate(0, true, 1.5, animator).poses.at(-1)?.rightArmSpread).toBeLessThan(0.3);
+  });
+});

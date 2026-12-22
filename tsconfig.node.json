@@ -1,0 +1,10 @@
+{
+  // Tooling and tests run on Node or in current test browsers, so they may use newer built-ins
+  // than the shipped game code in src/.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"]
+  },
+  "include": ["vite.config.ts", "playwright.config.ts", "tests"]
+}

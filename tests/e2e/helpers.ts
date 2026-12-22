@@ -1,0 +1,198 @@
+import { expect, type CDPSession, type Page } from '@playwright/test';
+
+/** Collects everything the browser would report as a problem. */
+export function watchProblems(page: Page): string[] {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+  });
+  page.on('pageerror', (error) => problems.push(`exception: ${error.message}`));
+  page.on('requestfailed', (request) => problems.push(`request: ${request.url()}`));
+  page.on('response', (response) => {
+    if (response.status() >= 400)
+      problems.push(`http ${String(response.status())}: ${response.url()}`);
+  });
+  return problems;
+}
+
+export async function expectPhase(page: Page, phase: string): Promise<void> {
+  await expect(page.locator('[data-phase]')).toHaveAttribute('data-phase', phase);
+}
+
+export interface Telemetry {
+  readonly fps: number;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly speed: number;
+  readonly grounded: boolean;
+  readonly waving: boolean;
+  readonly cameraYaw: number;
+  readonly cameraPitch: number;
+  readonly cameraDistance: number;
+  readonly drawCalls: number;
+}
+
+/** Starts the game with the debug panel, which exposes the live simulation values. */
+export async function startWithTelemetry(page: Page): Promise<void> {
+  await page.goto('/?debug');
+  await expectPhase(page, 'running');
+  await expect(page.locator('#debug-panel')).toContainText('cameraDistance');
+}
+
+export async function readTelemetry(page: Page): Promise<Telemetry> {
+  return JSON.parse((await page.locator('#debug-panel').textContent()) ?? '') as Telemetry;
+}
+
+/** Waits until the live simulation values satisfy `condition` and returns them. */
+export async function waitForTelemetry(
+  page: Page,
+  description: string,
+  condition: (telemetry: Telemetry) => boolean,
+): Promise<Telemetry> {
+  let latest = await readTelemetry(page);
+  await expect
+    .poll(
+      async () => {
+        latest = await readTelemetry(page);
+        return condition(latest);
+      },
+      { message: description, intervals: [50], timeout: 8000 },
+    )
+    .toBe(true);
+  return latest;
+}
+
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Several independent fingers on the screen. */
+export interface Fingers {
+  down(id: number, at: Point): Promise<void>;
+  /** Moves in small increments, like a real finger. */
+  move(id: number, to: Point): Promise<void>;
+  up(id: number): Promise<void>;
+  /** The system takes all touches away, e.g. for a notification or a gesture. */
+  cancelAll(): Promise<void>;
+}
+
+export async function createFingers(page: Page, browserName: string): Promise<Fingers> {
+  return browserName === 'chromium'
+    ? new NativeFingers(await page.context().newCDPSession(page))
+    : new SyntheticFingers(page);
+}
+
+const MOVE_STEPS = 5;
+
+function* pathBetween(from: Point, to: Point): Generator<Point> {
+  for (let step = 1; step <= MOVE_STEPS; step += 1) {
+    const t = step / MOVE_STEPS;
+    yield { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
+  }
+}
+
+/** Real multi-touch input through the DevTools protocol, including the browser's own handling. */
+class NativeFingers implements Fingers {
+  readonly #session: CDPSession;
+  readonly #touches = new Map<number, Point>();
+
+  constructor(session: CDPSession) {
+    this.#session = session;
+  }
+
+  async down(id: number, at: Point): Promise<void> {
+    this.#touches.set(id, at);
+    await this.#send('touchStart', [...this.#touches.keys()]);
+  }
+
+  async move(id: number, to: Point): Promise<void> {
+    for (const point of pathBetween(this.#touches.get(id) ?? to, to)) {
+      this.#touches.set(id, point);
+      await this.#send('touchMove', [...this.#touches.keys()]);
+    }
+  }
+
+  async up(id: number): Promise<void> {
+    // For touchEnd the protocol expects the lifted fingers, not the remaining ones.
+    await this.#send('touchEnd', [id]);
+    this.#touches.delete(id);
+  }
+
+  async cancelAll(): Promise<void> {
+    this.#touches.clear();
+    await this.#send('touchCancel', []);
+  }
+
+  async #send(
+    type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',
+    ids: readonly number[],
+  ): Promise<void> {
+    const touchPoints = ids.map((id) => ({ id, ...(this.#touches.get(id) ?? { x: 0, y: 0 }) }));
+    await this.#session.send('Input.dispatchTouchEvent', { type, touchPoints });
+  }
+}
+
+/**
+ * Playwright offers no multi-touch for WebKit, so this dispatches pointer events by hand. Events of
+ * a finger keep going to the element it started on, as they do under implicit touch capture.
+ */
+class SyntheticFingers implements Fingers {
+  readonly #page: Page;
+  readonly #touches = new Map<number, Point>();
+
+  constructor(page: Page) {
+    this.#page = page;
+  }
+
+  async down(id: number, at: Point): Promise<void> {
+    this.#touches.set(id, at);
+    await this.#dispatch('pointerdown', id, at);
+  }
+
+  async move(id: number, to: Point): Promise<void> {
+    for (const point of pathBetween(this.#touches.get(id) ?? to, to)) {
+      this.#touches.set(id, point);
+      await this.#dispatch('pointermove', id, point);
+    }
+  }
+
+  async up(id: number): Promise<void> {
+    await this.#end('pointerup', id);
+  }
+
+  async cancelAll(): Promise<void> {
+    for (const id of [...this.#touches.keys()]) await this.#end('pointercancel', id);
+  }
+
+  async #end(type: string, id: number): Promise<void> {
+    const at = this.#touches.get(id);
+    this.#touches.delete(id);
+    if (at) await this.#dispatch(type, id, at);
+  }
+
+  async #dispatch(type: string, id: number, { x, y }: Point): Promise<void> {
+    await this.#page.evaluate(
+      ([eventType, pointerId, clientX, clientY]) => {
+        const store = window as unknown as { fingerTargets?: Map<number, Element> };
+        const targets = (store.fingerTargets ??= new Map<number, Element>());
+        if (eventType === 'pointerdown') {
+          const hit = document.elementFromPoint(clientX, clientY);
+          if (hit) targets.set(pointerId, hit);
+        }
+        targets.get(pointerId)?.dispatchEvent(
+          new PointerEvent(eventType, {
+            pointerId,
+            clientX,
+            clientY,
+            pointerType: 'touch',
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      },
+      [type, id, x, y] as const,
+    );
+  }
+}

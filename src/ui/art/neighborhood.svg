@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 220">
+  <!-- distant greenery -->
+  <path d="M0 150Q90 118 180 146T360 138T540 148T720 150V190H0Z" fill="#8FB78F" opacity="0.75" />
+  <path d="M0 166Q120 146 240 164T480 160T720 166V190H0Z" fill="#668B4B" opacity="0.6" />
+
+  <!-- utility wires -->
+  <g fill="none" stroke="#3B4145" stroke-width="1.4" opacity="0.7">
+    <path d="M0 60Q156 86 312 56Q516 92 720 60" />
+    <path d="M0 69Q156 95 312 63Q516 101 720 69" />
+  </g>
+
+  <!-- low walls between the houses -->
+  <g fill="#C9B286">
+    <rect x="0" y="168" width="30" height="22" />
+    <rect x="160" y="168" width="40" height="22" />
+    <rect x="446" y="168" width="98" height="22" />
+    <rect x="678" y="168" width="42" height="22" />
+  </g>
+  <g fill="#8E4635">
+    <rect x="0" y="164" width="32" height="5" />
+    <rect x="158" y="164" width="44" height="5" />
+    <rect x="444" y="164" width="102" height="5" />
+    <rect x="676" y="164" width="44" height="5" />
+  </g>
+
+  <!-- house A: single storey with tiled roof -->
+  <rect x="34" y="104" width="126" height="86" fill="#D9C49A" />
+  <rect x="34" y="176" width="126" height="14" fill="#A94F3B" />
+  <polygon points="24,106 170,106 152,74 42,74" fill="#8E4635" />
+  <rect x="42" y="70" width="110" height="6" fill="#6B3226" />
+  <rect x="58" y="134" width="30" height="56" rx="2" fill="#3B4145" />
+  <rect x="106" y="122" width="38" height="32" fill="#F2D9A6" />
+  <rect x="110" y="126" width="30" height="24" fill="#4D9A91" />
+  <rect x="124" y="126" width="2" height="24" fill="#F2D9A6" />
+  <polygon points="96,190 110,190 108,179 98,179" fill="#A94F3B" />
+  <polygon points="103,160 113,172 103,180 93,172" fill="#668B4B" />
+
+  <!-- house B: two storeys with balcony and metal gate -->
+  <rect x="196" y="64" width="94" height="126" fill="#F2D9A6" />
+  <rect x="196" y="176" width="94" height="14" fill="#8C8B82" />
+  <polygon points="184,66 302,66 286,38 200,38" fill="#A94F3B" />
+  <rect x="200" y="34" width="86" height="6" fill="#8E4635" />
+  <g fill="#4D9A91" stroke="#D9C49A" stroke-width="3">
+    <rect x="210" y="78" width="24" height="24" />
+    <rect x="252" y="78" width="24" height="24" />
+  </g>
+  <rect x="190" y="122" width="106" height="6" fill="#8C8B82" />
+  <g fill="#3B4145">
+    <rect x="192" y="106" width="102" height="3" />
+    <rect x="197" y="106" width="3" height="16" />
+    <rect x="212" y="106" width="3" height="16" />
+    <rect x="227" y="106" width="3" height="16" />
+    <rect x="242" y="106" width="3" height="16" />
+    <rect x="257" y="106" width="3" height="16" />
+    <rect x="272" y="106" width="3" height="16" />
+    <rect x="287" y="106" width="3" height="16" />
+    <rect x="216" y="140" width="54" height="50" />
+  </g>
+  <g fill="#6C767C">
+    <rect x="224" y="144" width="2" height="46" />
+    <rect x="233" y="144" width="2" height="46" />
+    <rect x="242" y="144" width="2" height="46" />
+    <rect x="251" y="144" width="2" height="46" />
+    <rect x="260" y="144" width="2" height="46" />
+  </g>
+
+  <!-- utility pole -->
+  <rect x="309" y="46" width="6" height="144" fill="#8C8B82" />
+  <rect x="296" y="53" width="32" height="4" fill="#6E6D65" />
+
+  <!-- corner shop -->
+  <rect x="342" y="118" width="104" height="72" fill="#D9C49A" />
+  <rect x="352" y="134" width="60" height="32" fill="#6B3226" />
+  <rect x="358" y="152" width="8" height="12" fill="#E58B36" />
+  <rect x="370" y="150" width="8" height="14" fill="#4D9A91" />
+  <rect x="382" y="153" width="8" height="11" fill="#F2D9A6" />
+  <rect x="394" y="151" width="8" height="13" fill="#A94F3B" />
+  <rect x="348" y="164" width="68" height="5" fill="#8E4635" />
+  <rect x="420" y="140" width="20" height="50" fill="#3B4145" />
+  <g>
+    <rect x="338" y="100" width="112" height="18" fill="#F5E9D2" />
+    <g fill="#E58B36">
+      <rect x="338" y="100" width="14" height="18" />
+      <rect x="366" y="100" width="14" height="18" />
+      <rect x="394" y="100" width="14" height="18" />
+      <rect x="422" y="100" width="14" height="18" />
+      <circle cx="345" cy="118" r="7" />
+      <circle cx="373" cy="118" r="7" />
+      <circle cx="401" cy="118" r="7" />
+      <circle cx="429" cy="118" r="7" />
+    </g>
+    <g fill="#F5E9D2">
+      <circle cx="359" cy="118" r="7" />
+      <circle cx="387" cy="118" r="7" />
+      <circle cx="415" cy="118" r="7" />
+      <circle cx="443" cy="118" r="7" />
+    </g>
+  </g>
+  <rect x="352" y="78" width="84" height="19" rx="3" fill="#2F6F68" />
+  <text x="394" y="92" text-anchor="middle" font-family="sans-serif" font-size="11" font-weight="700" fill="#F5E9D2" letter-spacing="1">TẠP HÓA</text>
+
+  <!-- stool and tree -->
+  <polygon points="456,190 458,181 470,181 472,190" fill="#A94F3B" />
+  <rect x="455" y="178" width="18" height="4" rx="1" fill="#8E4635" />
+  <rect x="488" y="128" width="8" height="62" fill="#7A5A42" />
+  <polygon points="492,80 524,110 510,140 474,140 460,110" fill="#355C3D" />
+  <polygon points="492,80 524,110 492,120 460,110" fill="#668B4B" />
+  <polygon points="492,80 508,96 492,108 476,96" fill="#7FA35E" />
+
+  <!-- house C: gabled front -->
+  <polygon points="548,124 614,82 680,124 680,190 548,190" fill="#F2D9A6" />
+  <polygon points="536,126 614,68 692,126 678,126 614,84 550,126" fill="#8E4635" />
+  <rect x="548" y="178" width="132" height="12" fill="#A94F3B" />
+  <circle cx="614" cy="112" r="9" fill="#4D9A91" stroke="#D9C49A" stroke-width="3" />
+  <rect x="600" y="142" width="28" height="48" rx="2" fill="#8E4635" />
+  <circle cx="622" cy="167" r="1.8" fill="#F2D9A6" />
+  <g fill="#4D9A91" stroke="#D9C49A" stroke-width="3">
+    <rect x="560" y="140" width="24" height="24" />
+    <rect x="644" y="140" width="24" height="24" />
+  </g>
+
+  <!-- a dog waiting by the wall -->
+  <g>
+    <path d="M534 186q9 -3 7 -15" fill="none" stroke="#E0A860" stroke-width="4" stroke-linecap="round" />
+    <polygon points="512,190 510,174 518,163 530,168 534,190" fill="#E0A860" />
+    <rect x="512" y="176" width="4.5" height="14" fill="#C4873F" />
+    <polygon points="503,158 515,151 522,160 518,169 505,169" fill="#E0A860" />
+    <polygon points="498,162 505,160 505,169 499,168" fill="#F5E9D2" />
+    <polygon points="513,152 519,144 521,157" fill="#C4873F" />
+    <circle cx="498.6" cy="162.6" r="1.6" fill="#263238" />
+    <circle cx="509" cy="160" r="1.3" fill="#263238" />
+  </g>
+
+  <!-- paved lane -->
+  <rect x="0" y="190" width="720" height="30" fill="#B0A692" />
+  <rect x="0" y="190" width="720" height="3" fill="#8C8B82" />
+  <path d="M45 193V220M135 193V220M225 193V220M315 193V220M405 193V220M495 193V220M585 193V220M675 193V220" stroke="#9A907C" stroke-width="1.5" opacity="0.6" />
+</svg>

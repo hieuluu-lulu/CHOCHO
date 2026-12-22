@@ -1,0 +1,33 @@
+/** Third-person camera tunables: meters, radians; damping is in 1/seconds (higher is snappier). */
+export interface CameraConfig {
+  readonly distance: number;
+  /** Height of the look-at point above the player's feet. */
+  readonly pivotHeight: number;
+  readonly minPitch: number;
+  readonly maxPitch: number;
+  readonly initialPitch: number;
+  /**
+   * Clearance kept between the camera and solid geometry. Below the player's radius minus the lip of
+   * a wall, or walking along a wall would pull the camera in.
+   */
+  readonly clearance: number;
+  readonly horizontalDamping: number;
+  readonly verticalDamping: number;
+  /** How quickly the camera moves back out after an obstacle. Moving in is immediate. */
+  readonly recoverDamping: number;
+  /** Closer than this the player model is hidden, so it never fills the screen. */
+  readonly hidePlayerDistance: number;
+}
+
+export const CAMERA_CONFIG: CameraConfig = {
+  distance: 4.6,
+  pivotHeight: 1.35,
+  minPitch: -0.15,
+  maxPitch: 1.15,
+  initialPitch: 0.28,
+  clearance: 0.2,
+  horizontalDamping: 16,
+  verticalDamping: 9,
+  recoverDamping: 5,
+  hidePlayerDistance: 0.9,
+};

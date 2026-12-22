@@ -1,0 +1,236 @@
+import type { WebGLRenderer } from 'three';
+import type { DebugInfo, GameScene } from '../scenes/GameScene';
+import { AssetLoadError, type LoadedAssets } from './assets/assetTypes';
+import type { AssetManager } from './assets/AssetManager';
+import { BOOT_ASSETS } from './assets/manifest';
+import { GAME_CONFIG } from './GameConfig';
+import { GameLoop, type FrameScheduler } from './GameLoop';
+import type { GameFailure, GameStatus } from './GameStatus';
+import type { GameInput } from './input/InputManager';
+import { WebGLUnavailableError } from './rendering/createRenderer';
+import { observeViewport, type ViewportSize } from './rendering/observeViewport';
+
+export type GameRenderer = Pick<
+  WebGLRenderer,
+  'render' | 'setSize' | 'setPixelRatio' | 'dispose'
+> & {
+  readonly info: { readonly render: { readonly calls: number; readonly triangles: number } };
+};
+
+export interface GameDependencies {
+  readonly canvas: HTMLCanvasElement;
+  /** Element whose size drives the canvas resolution. */
+  readonly container: HTMLElement;
+  readonly assets: AssetManager;
+  readonly scheduler: FrameScheduler;
+  readonly input: GameInput;
+  /** Receives every rendered frame when debugging is on. */
+  readonly debugPanel?: { frame(read: () => DebugInfo): void } | undefined;
+  createRenderer(canvas: HTMLCanvasElement): GameRenderer;
+  createScene(assets: LoadedAssets<typeof BOOT_ASSETS>): GameScene;
+  onStatus(status: GameStatus): void;
+}
+
+/**
+ * Owns the runtime lifecycle: boot, load, run, pause, recover, fail and dispose. It reports status
+ * outwards and knows nothing about the UI.
+ */
+export class Game {
+  readonly #deps: GameDependencies;
+  readonly #loop: GameLoop;
+  readonly #cleanup = new AbortController();
+  #renderer: GameRenderer | null = null;
+  #scene: GameScene | null = null;
+  #viewport: ViewportSize | null = null;
+  #starting = false;
+  #paused = false;
+  #contextLost = false;
+
+  constructor(deps: GameDependencies) {
+    this.#deps = deps;
+    this.#loop = new GameLoop(deps.scheduler, {
+      update: (dt) => {
+        this.#update(dt);
+      },
+      render: (alpha) => {
+        this.#draw(alpha);
+      },
+      onError: (error) => {
+        this.#fail(error);
+      },
+    });
+  }
+
+  /** Boots the game, or retries after a failure. Never rejects: failures become a status. */
+  async start(): Promise<void> {
+    if (this.#starting || this.#scene || this.#isDisposed()) return;
+    this.#starting = true;
+    try {
+      this.#deps.onStatus({ phase: 'booting' });
+      this.#renderer ??= this.#initRenderer();
+      const assets = await this.#deps.assets.load(BOOT_ASSETS, (loaded, total) => {
+        if (!this.#isDisposed()) this.#deps.onStatus({ phase: 'loading', loaded, total });
+      });
+      if (this.#isDisposed()) return;
+
+      this.#scene = this.#deps.createScene(assets);
+      this.#applyViewport();
+      this.#paused = document.hidden;
+      this.#syncRunState();
+    } catch (error) {
+      if (!this.#isDisposed()) this.#fail(error);
+    } finally {
+      this.#starting = false;
+    }
+  }
+
+  pause(): void {
+    this.#paused = true;
+    this.#syncRunState();
+  }
+
+  /** Continues after a pause. Ignored while the page is still hidden. */
+  resume(): void {
+    if (document.hidden) return;
+    this.#paused = false;
+    this.#syncRunState();
+  }
+
+  /** Moves the player to the safe spawn and continues. */
+  respawnPlayer(): void {
+    this.#scene?.respawnPlayer();
+    this.resume();
+  }
+
+  dispose(): void {
+    if (this.#isDisposed()) return;
+    this.#cleanup.abort();
+    this.#loop.stop();
+    this.#deps.input.dispose();
+    this.#releaseScene();
+    this.#deps.assets.dispose();
+    this.#renderer?.dispose();
+    this.#renderer = null;
+  }
+
+  #isDisposed(): boolean {
+    return this.#cleanup.signal.aborted;
+  }
+
+  #initRenderer(): GameRenderer {
+    const { canvas, container } = this.#deps;
+    const renderer = this.#deps.createRenderer(canvas);
+    const { signal } = this.#cleanup;
+
+    // Registered after the renderer's own handlers, so Three.js has already reset its GPU state
+    // by the time we draw again.
+    canvas.addEventListener(
+      'webglcontextlost',
+      (event) => {
+        event.preventDefault();
+        this.#contextLost = true;
+        this.#syncRunState();
+      },
+      { signal },
+    );
+    canvas.addEventListener(
+      'webglcontextrestored',
+      () => {
+        this.#contextLost = false;
+        this.#syncRunState();
+      },
+      { signal },
+    );
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (document.hidden) this.pause();
+      },
+      { signal },
+    );
+    const stopObserving = observeViewport(container, (size) => {
+      this.#viewport = size;
+      this.#applyViewport();
+    });
+    signal.addEventListener('abort', stopObserving, { once: true });
+    return renderer;
+  }
+
+  /** Derives loop state and status from the current conditions; the single place that decides. */
+  #syncRunState(): void {
+    if (!this.#scene) return;
+    if (this.#contextLost) {
+      this.#halt();
+      this.#deps.onStatus({ phase: 'recovering' });
+    } else if (this.#paused) {
+      this.#halt();
+      if (this.#drawSafely()) this.#deps.onStatus({ phase: 'paused' });
+    } else {
+      this.#deps.input.enable();
+      this.#loop.start();
+      this.#deps.onStatus({ phase: 'running' });
+    }
+  }
+
+  #halt(): void {
+    this.#loop.stop();
+    this.#deps.input.disable();
+  }
+
+  #update(dt: number): void {
+    const actions = this.#deps.input.consume();
+    if (actions.pausePressed) this.pause();
+    else this.#scene?.update(dt, actions);
+  }
+
+  #applyViewport(): void {
+    if (!this.#viewport || !this.#renderer) return;
+    const { width, height, pixelRatio } = this.#viewport;
+    this.#renderer.setPixelRatio(Math.min(pixelRatio, GAME_CONFIG.rendering.maxPixelRatio));
+    this.#renderer.setSize(width, height, false);
+    this.#scene?.resize(width / height);
+    // Resizing clears the canvas; redraw at once so it neither flickers nor stays blank on pause.
+    this.#drawSafely();
+  }
+
+  #draw(alpha: number): void {
+    if (!this.#scene || !this.#renderer) return;
+    this.#scene.interpolate(alpha);
+    this.#renderer.render(this.#scene.scene, this.#scene.camera);
+    this.#deps.debugPanel?.frame(this.#readDebugInfo);
+  }
+
+  readonly #readDebugInfo = (): DebugInfo => ({
+    ...this.#scene?.debugInfo(),
+    drawCalls: this.#renderer?.info.render.calls ?? 0,
+    triangles: this.#renderer?.info.render.triangles ?? 0,
+  });
+
+  /** Draws outside the loop, where nothing else catches a rendering error. False if it failed. */
+  #drawSafely(): boolean {
+    try {
+      if (!this.#contextLost) this.#draw(1);
+      return true;
+    } catch (error) {
+      this.#fail(error);
+      return false;
+    }
+  }
+
+  #fail(error: unknown): void {
+    this.#halt();
+    this.#releaseScene();
+    this.#deps.onStatus({ phase: 'error', failure: toFailure(error) });
+  }
+
+  #releaseScene(): void {
+    this.#scene?.dispose();
+    this.#scene = null;
+  }
+}
+
+function toFailure(error: unknown): GameFailure {
+  if (error instanceof WebGLUnavailableError) return { kind: 'webgl-unavailable' };
+  if (error instanceof AssetLoadError) return { kind: 'asset', path: error.path };
+  return { kind: 'unexpected', message: error instanceof Error ? error.message : String(error) };
+}

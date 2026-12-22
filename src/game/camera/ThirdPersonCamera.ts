@@ -1,0 +1,125 @@
+import { MathUtils, Vector3, type PerspectiveCamera } from 'three';
+import { CAMERA_CONFIG, type CameraConfig } from '../../data/cameraConfig';
+import type { CollisionWorld } from '../physics/CollisionWorld';
+
+/**
+ * Spring-arm camera behind a followed point. It eases after the target and shortens its arm whenever
+ * solid geometry gets in between.
+ */
+export class ThirdPersonCamera {
+  readonly #camera: PerspectiveCamera;
+  readonly #world: CollisionWorld;
+  readonly #config: CameraConfig;
+  readonly #pivot = new Vector3();
+  readonly #previousPivot = new Vector3();
+  readonly #direction = new Vector3();
+  readonly #lookAt = new Vector3();
+  #yaw = 0;
+  #previousYaw = 0;
+  #pitch: number;
+  #previousPitch: number;
+  #distance: number;
+  #previousDistance: number;
+
+  constructor(
+    camera: PerspectiveCamera,
+    world: CollisionWorld,
+    config: CameraConfig = CAMERA_CONFIG,
+  ) {
+    this.#camera = camera;
+    this.#world = world;
+    this.#config = config;
+    this.#pitch = config.initialPitch;
+    this.#previousPitch = config.initialPitch;
+    this.#distance = config.distance;
+    this.#previousDistance = config.distance;
+  }
+
+  /** Heading the camera looks along; 0 is negative Z. */
+  get yaw(): number {
+    return this.#yaw;
+  }
+
+  get pitch(): number {
+    return this.#pitch;
+  }
+
+  /** Current arm length after obstacle avoidance. */
+  get distance(): number {
+    return this.#distance;
+  }
+
+  /** Whether there is enough room to show the followed character. */
+  get hasRoomForTarget(): boolean {
+    return this.#distance >= this.#config.hidePlayerDistance;
+  }
+
+  /** Jumps straight behind the target, without easing. */
+  snapTo(target: Vector3, yaw: number): void {
+    this.#pivot.copy(target);
+    this.#pivot.y += this.#config.pivotHeight;
+    this.#yaw = yaw;
+    this.#pitch = this.#config.initialPitch;
+    this.#distance = this.#freeDistance();
+    this.#rememberState();
+  }
+
+  /** Applies player look input. Call before moving the target, so movement uses the new heading. */
+  look(deltaX: number, deltaY: number): void {
+    this.#rememberState();
+    const { minPitch, maxPitch } = this.#config;
+    this.#yaw -= deltaX;
+    this.#pitch = MathUtils.clamp(this.#pitch + deltaY, minPitch, maxPitch);
+  }
+
+  /** Follows the target for one step. */
+  follow(dt: number, target: Vector3): void {
+    const { pivotHeight, horizontalDamping, verticalDamping, recoverDamping } = this.#config;
+    const pivot = this.#pivot;
+    pivot.x = MathUtils.damp(pivot.x, target.x, horizontalDamping, dt);
+    pivot.y = MathUtils.damp(pivot.y, target.y + pivotHeight, verticalDamping, dt);
+    pivot.z = MathUtils.damp(pivot.z, target.z, horizontalDamping, dt);
+
+    const free = this.#freeDistance();
+    this.#distance =
+      free < this.#distance ? free : MathUtils.damp(this.#distance, free, recoverDamping, dt);
+  }
+
+  /** Writes the camera transform for a moment between the last two steps. */
+  apply(alpha: number): void {
+    const yaw = MathUtils.lerp(this.#previousYaw, this.#yaw, alpha);
+    const pitch = MathUtils.lerp(this.#previousPitch, this.#pitch, alpha);
+    // When the arm shortens, use the new length at once instead of showing the inside of a wall.
+    const distance = Math.min(
+      MathUtils.lerp(this.#previousDistance, this.#distance, alpha),
+      this.#distance,
+    );
+    this.#lookAt.lerpVectors(this.#previousPivot, this.#pivot, alpha);
+    this.#camera.position
+      .copy(this.#lookAt)
+      .addScaledVector(armDirection(this.#direction, yaw, pitch), distance);
+    this.#camera.rotation.set(-pitch, yaw, 0, 'YXZ');
+  }
+
+  #rememberState(): void {
+    this.#previousPivot.copy(this.#pivot);
+    this.#previousYaw = this.#yaw;
+    this.#previousPitch = this.#pitch;
+    this.#previousDistance = this.#distance;
+  }
+
+  #freeDistance(): number {
+    return this.#world.castSphere(
+      this.#pivot,
+      armDirection(this.#direction, this.#yaw, this.#pitch),
+      this.#config.distance,
+      this.#config.clearance,
+    );
+  }
+}
+
+/** Unit vector from the look-at point back to the camera. */
+function armDirection(out: Vector3, yaw: number, pitch: number): Vector3 {
+  const horizontal = Math.cos(pitch);
+  return out.set(Math.sin(yaw) * horizontal, Math.sin(pitch), Math.cos(yaw) * horizontal);
+}

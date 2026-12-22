@@ -1,0 +1,221 @@
+/* In-game overlay: transparent to pointers except for the controls themselves. */
+.hud {
+  --edge: 1rem;
+
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pause-button,
+.touch-button,
+.joystick {
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.pause-button {
+  position: absolute;
+  top: max(var(--edge), env(safe-area-inset-top));
+  right: max(var(--edge), env(safe-area-inset-right));
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 1rem;
+  background: rgb(245 233 210 / 94%);
+  box-shadow: 0 4px 0 rgb(var(--shade) / 40%);
+  color: var(--ink);
+  cursor: pointer;
+  transition:
+    transform 70ms,
+    box-shadow 70ms;
+}
+
+.pause-button .icon {
+  width: 26px;
+  height: 26px;
+}
+
+.pause-button:active {
+  box-shadow: 0 1px 0 rgb(var(--shade) / 40%);
+  transform: translateY(3px);
+}
+
+.hud-hint {
+  position: absolute;
+  bottom: max(var(--edge), env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem 1.25rem;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  padding: 0.45rem 1.1rem 0.35rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 999px;
+  background: rgb(245 233 210 / 94%);
+  box-shadow: 0 3px 0 rgb(var(--shade) / 35%);
+  font-size: 0.95rem;
+  list-style: none;
+  transform: translateX(-50%);
+  animation: hint-out 0.4s 10s forwards;
+}
+
+.hud-hint li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.hud-hint kbd {
+  margin-top: -0.15rem;
+}
+
+@keyframes hint-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.joystick {
+  position: absolute;
+  bottom: max(0.25rem, env(safe-area-inset-bottom));
+  left: max(0.25rem, env(safe-area-inset-left));
+  display: grid;
+  place-items: center;
+  /* Larger than the visible base, so a thumb does not have to aim. */
+  width: min(168px, 44vw);
+  height: 168px;
+}
+
+.joystick__base {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 124px;
+  height: 124px;
+  border: 3px solid rgb(253 246 231 / 92%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, rgb(253 246 231 / 30%), rgb(var(--shade) / 42%));
+  box-shadow: 0 4px 0 rgb(var(--shade) / 28%);
+}
+
+/* Guide ring at full deflection. */
+.joystick__base::before {
+  content: '';
+  position: absolute;
+  inset: 11px;
+  border: 2px dashed rgb(253 246 231 / 50%);
+  border-radius: 50%;
+}
+
+.joystick__knob {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border: 3px solid var(--paper-edge-dark);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #fff, var(--paper) 55%, var(--paper-shade));
+  box-shadow: 0 3px 0 rgb(var(--shade) / 40%);
+}
+
+.touch-buttons {
+  position: absolute;
+  right: max(var(--edge), env(safe-area-inset-right));
+  bottom: max(var(--edge), env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-areas:
+    '. interact'
+    'sprint jump';
+  align-items: end;
+  justify-items: center;
+  gap: 0.75rem;
+}
+
+.touch-button {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 3px 0 0;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, #fff, var(--paper) 60%);
+  box-shadow:
+    0 4px 0 rgb(var(--shade) / 45%),
+    0 7px 10px rgb(var(--shade) / 22%);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.1;
+  opacity: 0.95;
+  transition:
+    transform 60ms,
+    box-shadow 60ms;
+}
+
+.touch-button .icon {
+  width: 26px;
+  height: 26px;
+}
+
+.touch-button--interact {
+  grid-area: interact;
+}
+
+.touch-button--sprint {
+  grid-area: sprint;
+}
+
+.touch-button--jump {
+  grid-area: jump;
+  width: 80px;
+  height: 80px;
+  border-color: var(--orange-dark);
+  background: radial-gradient(circle at 35% 25%, #f9bd7c, var(--orange) 62%);
+  font-size: 0.9rem;
+}
+
+.touch-button--jump .icon {
+  width: 32px;
+  height: 32px;
+}
+
+.touch-button:active,
+.touch-button[aria-pressed='true'] {
+  box-shadow: 0 1px 0 rgb(var(--shade) / 45%);
+  transform: translateY(3px);
+}
+
+/* Sprint switched on: colour and sunken position both change. */
+.touch-button[aria-pressed='true'] {
+  border-color: #1d4d48;
+  background: var(--turquoise-dark);
+  color: #fff;
+}
+
+#debug-panel {
+  position: fixed;
+  top: env(safe-area-inset-top);
+  left: env(safe-area-inset-left);
+  margin: 0;
+  padding: 0.5rem;
+  background: rgb(var(--shade) / 75%);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.3;
+  pointer-events: none;
+}

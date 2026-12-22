@@ -1,0 +1,155 @@
+# 01 — GAME DESIGN DOCUMENT (GDD)
+
+## 1. High concept
+**CHỌC CHÓ: THE GREAT CHASE** is a lighthearted third-person 3D browser sandbox about exploring a lively Vietnamese neighborhood and getting caught up in ridiculous dog-related chases. The player can approach homes, trigger a dog's attention, escape when a dog chases, or pursue a playful dog in challenge activities. The experience celebrates neighborhood atmosphere and childhood mischief without encouraging cruelty to animals.
+
+## 2. Design pillars
+1. **Instantly readable comedy:** clear silhouettes, expressive dogs, exaggerated but friendly animation and sound.
+2. **A neighborhood worth exploring:** interconnected alleys, courtyards, small shops, houses, shortcuts and secrets.
+3. **Two-way chase play:** sometimes the player is chased; sometimes the player follows a dog in a timed, non-contact challenge.
+4. **Easy to start, room to master:** simple movement, optional challenges, collectible discoveries and route mastery.
+5. **Browser-first accessibility:** fast loading, responsive controls and stable performance on desktop and mobile.
+
+## 3. Audience and session
+- Casual players, nostalgia-seeking Vietnamese audiences, and players who enjoy funny sandbox games.
+- Target session: 5–15 minutes.
+- No age gate or account required for the initial release.
+- UI language: Vietnamese first; structure strings for future English localization.
+
+## 4. Core loop
+Explore neighborhood → notice a dog / point of interest → choose an interaction → trigger a funny reaction or chase → evade or complete a playful pursuit objective → earn score/stamps/collectibles → unlock another route, cosmetic, or challenge → explore again.
+
+## 5. Player verbs
+- Walk, jog, sprint, jump, turn camera, interact, inspect, collect, mount/use a bicycle only if implemented after core traversal is stable.
+- Interact with gates, signs, collectibles, challenge markers and safe environmental props.
+- No attack action. No weapon system.
+
+## 6. Controls
+### Desktop
+- WASD: movement
+- Mouse: camera look while pointer is captured; Escape releases pointer / opens pause
+- Shift: sprint
+- Space: jump
+- E: interact
+- F: optional quick emote (later)
+- R: reset to safe spawn if stuck (with confirmation or cooldown)
+### Mobile
+- Left virtual joystick: movement
+- Right-side drag region: camera
+- Buttons: sprint, jump, interact
+- Pause button always visible
+- Controls must avoid browser back/scroll gestures and respect safe areas.
+
+## 7. Player movement
+- Third-person camera follows with smoothing and collision avoidance.
+- Movement is camera-relative, acceleration-based, and grounded by default.
+- Sprint consumes stamina only if the stamina feature is introduced; do not make basic movement frustrating.
+- Jump has forgiving coyote time and input buffering (tunable).
+- Player cannot pass through walls, fences, houses or large props.
+- Provide a safe reset if the player falls outside the playable area.
+
+## 8. Dog behavior and gameplay
+Each dog is an autonomous character with personality parameters, home territory, awareness radius, preferred distance, movement speed, reaction delay and temperament.
+
+### Dog states
+- `IDLE`: resting, sitting, looking around.
+- `WANDER`: moves within a bounded home/roam area.
+- `NOTICE_PLAYER`: detects the player or a sound/interaction.
+- `BARK_REACT`: bark, look, posture and short anticipation.
+- `CHASE_PLAYER`: follows the player when a chase is triggered.
+- `FLEE_PLAYER`: retreats from the player during a playful pursuit challenge.
+- `SEARCH`: investigates last known position after losing sight.
+- `RETURN_HOME`: returns to territory and calms down.
+- `COOLDOWN`: temporarily ignores repeated triggers.
+State transitions must be explicit and debug-visible.
+
+### Dog personality examples
+- Local dog: balanced speed, moderate detection, loyal territory.
+- Tiny sprinter: fast turns, short chase duration, easily distracted.
+- Big sleepy dog: slow acceleration, long reaction, strong presence but comic movement.
+- Curious retriever: approaches player first, then may initiate a playful chase.
+These are behavior profiles, not breed stereotypes or real-world training claims.
+
+### Chase rules
+- A chase starts only through a readable trigger: proximity, interaction, or challenge marker.
+- Dogs do not teleport or instantly turn 180 degrees; use acceleration and turn-rate limits.
+- Use navigation/pathfinding or waypoint steering around major obstacles. Do not let dogs run through buildings.
+- Chase ends when distance threshold, timeout, safe-zone entry, or line-of-sight/search rules are met.
+- On contact, use a brief comic stumble / reset or challenge fail state; no injury depiction.
+- Dog returns to its home/roam area after cooldown.
+
+### Player-chases-dog challenge
+- The dog detects the player and flees along a bounded route.
+- Objective is to reach a checkpoint, tag a floating marker near the dog, or stay close for a duration—not tackle or physically harm the animal.
+- Dog uses route choices and occasional pauses to create a fair challenge.
+- Challenge ends on success, timeout, or leaving the area.
+
+## 9. World design
+### Initial zone: Xóm Nhỏ
+A compact, interconnected neighborhood with:
+- Main alley and two side alleys.
+- 6–10 house fronts with varied gates and yards.
+- Small grocery kiosk / tạp hóa.
+- Shared courtyard, bicycle parking, trees, utility poles and low walls.
+- 3–5 dog homes/roam zones.
+- 8–12 collectibles and 3 challenge markers.
+- At least two loops and one shortcut so traversal is not a dead-end corridor.
+
+### Expansion zones (post vertical slice)
+1. Khu Tập Thể — courtyards, stairs, shared spaces.
+2. Chợ Quê — stalls, crowds represented by low-cost ambient NPCs.
+3. Đồng Quê — dirt paths, pond edge, rice fields and wider chase routes.
+4. Khu Nhà Vườn — larger lots, hedges, more complex dog territories.
+
+Use fictional signage and fictional addresses. Avoid depicting identifiable private residences.
+
+## 10. Missions and activities
+Initial launch target:
+- Tutorial: learn move, camera, interact, sprint and jump.
+- Discovery: find 5 neighborhood keepsakes.
+- Chase survival: escape a triggered chase for a set duration.
+- Playful pursuit: follow a fleeing dog through 3 route markers.
+- Route challenge: reach a destination within a time limit.
+- Free roam: no mission pressure.
+
+## 11. Scoring and progression
+- Exploration points for discovering named locations.
+- Challenge score for completion time, clean route and optional collectibles.
+- Chase score based on survival time and skillful obstacle navigation.
+- Combo is awarded for completing multiple distinct activities, not for repeatedly provoking the same dog.
+- Unlock cosmetic outfits, emotes, bicycle skins, stickers and neighborhood postcards.
+- No pay-to-win, loot boxes, gambling, or monetized random rewards.
+
+## 12. NPCs and world life
+Ambient residents may walk short loops, sit, sweep, or chat. Keep them non-interactive initially and use simple low-cost animation. A resident may react with a comic gesture when a chase passes, but must not encourage harming animals.
+
+## 13. UI and screens
+- Main menu: Play, Continue, Settings, Credits.
+- In-game HUD: minimap/compass, current objective, score, interaction prompt, chase alert.
+- Pause: Resume, Restart activity, Settings, Main menu.
+- Collection book: keepsakes and discovered dogs.
+- Challenge result: time, score, stamps and replay.
+- Settings: audio, sensitivity, graphics quality, camera invert, language, control hints.
+
+## 14. Audio and feedback
+- Distinct dog barks, paws, panting, collar jingle, neighborhood ambience, bicycle bell, footsteps and UI sounds.
+- Audio must be original, licensed, or generated; no ripped copyrighted recordings.
+- Do not make barks painfully loud. Provide separate master/music/SFX sliders.
+
+## 15. Safety and tone
+- The game is fictional comedy, not a guide to provoking real animals.
+- No animal injury, cruelty, blood, weapons or violent capture.
+- Avoid instructive real-world advice about teasing or handling unfamiliar dogs.
+- Include a brief playful disclaimer in credits/loading tips: “Trong game thôi nhé — ngoài đời hãy để các bạn chó yên bình!”
+
+## 16. MVP / launch scope
+**Vertical slice:** one polished neighborhood, one player character, 2 dog profiles, 2 complete chase modes, tutorial, 3 activities, save, responsive UI and audio.
+**Launch candidate:** 1 neighborhood with 3 sub-areas, 4 dog profiles, 5–7 activities, 15+ collectibles, settings and robust mobile controls.
+**Post-launch:** additional zones, cosmetics, bicycle traversal, seasonal events, leaderboard only if privacy-safe backend is later approved.
+
+## 17. Success metrics (internal)
+- First playable movement within 30 seconds of load.
+- Player understands interact and chase states without reading a manual.
+- Main route can be explored in 3–5 minutes.
+- No softlocks; reset works.
+- Stable frame pacing on target devices.

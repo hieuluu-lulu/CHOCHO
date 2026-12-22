@@ -1,0 +1,298 @@
+import { describe, expect, it } from 'vitest';
+import { ENCOUNTER_CONFIG } from '../../src/data/encounters';
+import type { GameplayHud } from '../../src/game/GameplayHud';
+import { HudReporter } from '../../src/game/systems/HudReporter';
+import type { AreaNotice } from '../../src/game/systems/InteractionSystem';
+import {
+  DT,
+  NOWHERE,
+  ROUTE,
+  SAFE_ZONE,
+  setupField,
+  VANG,
+  VANG_HOME,
+  type Field,
+} from './encounterField';
+
+/** A board to read, far from both dogs, and a sign next to where Vàng lives. */
+const BOARD: AreaNotice = { id: 'board', x: 0, z: 34, radius: 2 };
+const SIGN: AreaNotice = { id: 'sign', x: VANG_HOME.x + 2.5, z: VANG_HOME.z + 1, radius: 2 };
+const { noticeDuration, noticeRange, teaseRange } = ENCOUNTER_CONFIG;
+
+function setup() {
+  return setupField({ notices: [BOARD, SIGN] });
+}
+
+/** Stands the player east of Vàng, the given distance away, until Vàng has seen them. */
+function faceVang({ stand, until, dog }: Field, distance: number): void {
+  until('Vàng sees the player', () => {
+    const { x, z } = dog('vang').body.position;
+    stand(x + distance, z);
+    return dog('vang').brain.seesPlayer;
+  });
+}
+
+describe('what interacting does', () => {
+  it('is nothing where nothing is in reach', () => {
+    const { interactions, player, run } = setup();
+    run(0.5);
+    expect([interactions.action, interactions.target, interactions.openNotice]).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    expect(interactions.trigger(player.position)).toBeNull();
+  });
+
+  it('reads a notice within its radius, and puts it away again', () => {
+    const { interactions, player, stand, step } = setup();
+    stand(BOARD.x + 2.1, BOARD.z);
+    step();
+    expect(interactions.action).toBeNull();
+
+    stand(BOARD.x + 1.9, BOARD.z);
+    step();
+    expect([interactions.action, interactions.target]).toEqual(['read', 'board']);
+    expect(interactions.trigger(player.position)).toBe('read');
+    expect(interactions.openNotice).toBe('board');
+    // The same button now closes it.
+    expect(interactions.action).toBe('close');
+    expect(interactions.trigger(player.position)).toBe('close');
+    expect([interactions.openNotice, interactions.action]).toEqual([null, 'read']);
+  });
+
+  it('closes a notice by itself after a while, when its reader walks off, and on reset', () => {
+    const timed = setup();
+    timed.stand(BOARD.x, BOARD.z + 1);
+    timed.step();
+    timed.interactions.trigger(timed.player.position);
+    timed.run(noticeDuration - 0.5);
+    expect(timed.interactions.openNotice).toBe('board');
+    timed.run(0.6);
+    expect(timed.interactions.openNotice).toBeNull();
+
+    const walker = setup();
+    walker.stand(BOARD.x, BOARD.z + 1);
+    walker.step();
+    walker.interactions.trigger(walker.player.position);
+    // Out of reach of the button, but still close enough to read on.
+    walker.stand(BOARD.x, BOARD.z + noticeRange - 0.2);
+    walker.step();
+    expect([walker.interactions.action, walker.interactions.openNotice]).toEqual([null, 'board']);
+    walker.stand(BOARD.x, BOARD.z + noticeRange + 0.2);
+    walker.step();
+    expect(walker.interactions.openNotice).toBeNull();
+
+    const reset = setup();
+    reset.stand(BOARD.x, BOARD.z + 1);
+    reset.step();
+    reset.interactions.trigger(reset.player.position);
+    reset.interactions.reset();
+    expect(reset.interactions.openNotice).toBeNull();
+  });
+
+  it('teases a dog that sees the player from within the tease range, not from beyond', () => {
+    const near = setup();
+    faceVang(near, teaseRange - 0.3);
+    near.step();
+    expect([near.interactions.action, near.interactions.target]).toEqual(['tease', 'Vàng']);
+
+    const far = setup();
+    faceVang(far, teaseRange + 0.4);
+    far.step();
+    expect(far.dog('vang').brain.seesPlayer).toBe(true);
+    expect(far.interactions.action).toBeNull();
+  });
+
+  it('does not tease a dog that cannot see the player', () => {
+    // A tall wall between the dog and the player.
+    const wall = {
+      kind: 'box' as const,
+      x: VANG_HOME.x + 2,
+      z: VANG_HOME.z,
+      halfX: 0.2,
+      halfZ: 6,
+      yaw: 0,
+      minY: 0,
+      maxY: 3,
+    };
+    const { interactions, stand, run, dog } = setupField({ solids: [wall] });
+    stand(VANG_HOME.x + 4, VANG_HOME.z);
+    run(1);
+    expect(dog('vang').playerDistance).toBeLessThan(teaseRange);
+    expect(dog('vang').brain.seesPlayer).toBe(false);
+    expect(interactions.action).toBeNull();
+  });
+
+  it('picks whatever is nearest: the dog or the sign', () => {
+    const { interactions, stand, step, dog, until } = setup();
+    // On the sign, with Vàng further away but in range.
+    until('Vàng sees the player', () => {
+      stand(SIGN.x + 1.2, SIGN.z);
+      return dog('vang').brain.seesPlayer;
+    });
+    step();
+    expect(dog('vang').playerDistance).toBeGreaterThan(1.2);
+    expect(interactions.action).toBe('read');
+
+    // Next to the dog, with the sign further away but in range.
+    const { x, z } = dog('vang').body.position;
+    stand(x + 0.9, z + 0.4);
+    step();
+    step();
+    expect(interactions.target).toBe('Vàng');
+  });
+
+  it('teases a dog from afar: it barks, then gives chase although the player kept away', () => {
+    const field = setup();
+    const { interactions, encounters, player, until, dog, log } = field;
+    faceVang(field, VANG.triggerRadius + 1);
+    field.step();
+    expect(interactions.trigger(player.position)).toBe('tease');
+    expect(log.at(-1)).toMatch(/vang \w+>BARK_REACT:teased/);
+    // The prompt is gone at once, and a second press does nothing.
+    expect(interactions.action).toBeNull();
+    expect(interactions.trigger(player.position)).toBeNull();
+    until('the chase', () => encounters.kind === 'escape', 3);
+    expect(dog('vang').playerDistance).toBeGreaterThan(VANG.triggerRadius);
+  });
+
+  it('turns the warning of a dog into a chase when teased while it barks', () => {
+    const field = setup();
+    const { interactions, encounters, player, until, dog, step } = field;
+    until('the warning', () => {
+      const { x, z } = dog('vang').body.position;
+      field.stand(x + VANG.triggerRadius + 1, z);
+      return encounters.warningDog !== null;
+    });
+    step();
+    expect(interactions.action).toBe('tease');
+    expect(interactions.trigger(player.position)).toBe('tease');
+    until('the chase', () => encounters.kind === 'escape', 3);
+  });
+
+  it('describes itself for the debug panel', () => {
+    const { interactions, player, stand, step } = setup();
+    const info: Record<string, number | string | boolean> = {};
+    interactions.describe(info);
+    expect(info).toEqual({ prompt: '', 'prompt.target': '', notice: '' });
+    stand(BOARD.x, BOARD.z + 1);
+    step();
+    interactions.trigger(player.position);
+    interactions.describe(info);
+    expect(info).toEqual({ prompt: 'close', 'prompt.target': 'board', notice: 'board' });
+  });
+});
+
+describe('what the HUD is told', () => {
+  function reporting() {
+    const field = setup();
+    const published: GameplayHud[] = [];
+    const reporter = new HudReporter(field.encounters, field.interactions, (hud) =>
+      published.push(hud),
+    );
+    const step = (): void => {
+      field.step();
+      reporter.report();
+    };
+    const run = (seconds: number): void => {
+      for (let i = 0; i < Math.round(seconds / DT); i += 1) step();
+    };
+    const until = (what: string, condition: () => boolean, seconds = 30): void => {
+      for (let i = 0; i < seconds / DT; i += 1) {
+        if (condition()) return;
+        step();
+      }
+      throw new Error(`Never happened: ${what}`);
+    };
+    const last = (): GameplayHud => {
+      const hud = published.at(-1);
+      if (!hud) throw new Error('Nothing published');
+      return hud;
+    };
+    return { ...field, published, reporter, step, run, until, last };
+  }
+
+  it('starts with an empty snapshot and then keeps quiet while nothing changes', () => {
+    const { published, reporter, run } = reporting();
+    reporter.report();
+    expect(published).toEqual([
+      { score: 0, prompt: null, warning: null, encounter: null, result: null, notice: null },
+    ]);
+    run(5);
+    expect(published).toHaveLength(1);
+  });
+
+  it('follows a prompt and a notice', () => {
+    const { stand, step, player, interactions, last, reporter } = reporting();
+    stand(BOARD.x, BOARD.z + 1);
+    step();
+    expect(last().prompt).toEqual({ action: 'read', target: 'board' });
+    interactions.trigger(player.position);
+    reporter.report();
+    expect(last()).toMatchObject({ prompt: { action: 'close', target: 'board' }, notice: 'board' });
+    stand(NOWHERE.x, NOWHERE.z - 5);
+    step();
+    expect(last()).toMatchObject({ prompt: null, notice: null });
+  });
+
+  it('follows a chase from the warning to the result, once per second of the countdown', () => {
+    const field = reporting();
+    const { published, until, run, stand, dog, encounters, last } = field;
+    until('the warning', () => {
+      const { x, z } = dog('vang').body.position;
+      stand(x + 3, z);
+      return encounters.warningDog !== null;
+    });
+    field.step();
+    expect(last()).toMatchObject({ warning: 'Vàng', encounter: null });
+
+    until('the chase', () => encounters.kind === 'escape');
+    // Up where the dog cannot get: the chase runs its time.
+    stand(VANG_HOME.x + 4, VANG_HOME.z, 1);
+    field.step();
+    expect(last()).toMatchObject({
+      warning: null,
+      encounter: { kind: 'escape', dog: 'Vàng', secondsLeft: VANG.chaseDuration },
+    });
+    const before = published.length;
+    until('the end', () => encounters.kind === 'none');
+    field.step();
+    // One snapshot per second counted down, and one for the result: not one per step.
+    expect(published.length - before).toBeLessThanOrEqual(VANG.chaseDuration + 2);
+    expect(last()).toMatchObject({
+      score: ENCOUNTER_CONFIG.escapeScore,
+      encounter: null,
+      result: { outcome: 'escaped-tired', dog: 'Vàng', points: ENCOUNTER_CONFIG.escapeScore },
+    });
+    run(ENCOUNTER_CONFIG.resultDuration + 0.2);
+    expect(last()).toMatchObject({ score: ENCOUNTER_CONFIG.escapeScore, result: null });
+  });
+
+  it('follows the markers of a route', () => {
+    const field = reporting();
+    const { until, stand, dog, encounters, last, walkTowards, reporter } = field;
+    until('Mực bolts', () => {
+      const { x, z } = dog('muc').body.position;
+      stand(x - 3, z);
+      return encounters.kind === 'pursuit';
+    });
+    field.step();
+    expect(last().encounter).toEqual({
+      kind: 'pursuit',
+      dog: 'Mực',
+      secondsLeft: ROUTE.timeLimit,
+      collected: 0,
+      total: ROUTE.markers.length,
+    });
+    const [first] = ROUTE.markers;
+    for (let i = 0; i < 10 / DT && encounters.collected === 0; i += 1) {
+      walkTowards(first?.x ?? 0, first?.z ?? 0, 6);
+      reporter.report();
+    }
+    expect(last().encounter).toMatchObject({ collected: 1, total: ROUTE.markers.length });
+    stand(SAFE_ZONE.maxX - 1, 0);
+    field.step();
+    expect(last()).toMatchObject({ encounter: null, result: { outcome: 'pursuit-left' } });
+  });
+});

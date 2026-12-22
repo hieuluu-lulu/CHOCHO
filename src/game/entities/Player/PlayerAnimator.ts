@@ -34,10 +34,14 @@ export interface PlayerPose {
 /** Short legs take quick steps. */
 const STRIDE_RADIANS_PER_METER = 4.2;
 const WAVE_DURATION = 0.9;
+/** How fast the arms flail while startled, in radians per second. */
+const FLAIL_RATE = 26;
 const BLEND_DAMPING = 14;
 const LANDING_DAMPING = 11;
 
-/** Procedural idle, walk, run, jump, land and wave, derived from the controller's motion. */
+/**
+ * Procedural idle, walk, run, jump, land, wave and startle, derived from the controller's motion.
+ */
 export class PlayerAnimator {
   readonly pose: PlayerPose = {
     leftLeg: 0,
@@ -64,10 +68,16 @@ export class PlayerAnimator {
   #squash = 0;
   #waveTimer = 0;
   #wave = 0;
+  #startleTimer = 0;
+  #startle = 0;
   #wasGrounded = true;
 
   get waving(): boolean {
     return this.#waveTimer > 0;
+  }
+
+  get startled(): boolean {
+    return this.#startleTimer > 0;
   }
 
   /** Friendly wave: the visible reaction to "interact" when nothing is in reach. */
@@ -75,11 +85,18 @@ export class PlayerAnimator {
     this.#waveTimer = WAVE_DURATION;
   }
 
+  /** Caught by a dog: leans back with both arms flailing in the air for the given time. */
+  startStartle(duration: number): void {
+    this.#startleTimer = duration;
+    this.#waveTimer = 0;
+  }
+
   step(dt: number, player: PlayerMotion): void {
     const speed = player.horizontalSpeed;
     this.#time += dt;
     this.#stride += speed * STRIDE_RADIANS_PER_METER * dt;
     this.#waveTimer = Math.max(this.#waveTimer - dt, 0);
+    this.#startleTimer = Math.max(this.#startleTimer - dt, 0);
     if (player.grounded && !this.#wasGrounded) this.#squash = 0.16;
     this.#wasGrounded = player.grounded;
 
@@ -87,6 +104,7 @@ export class PlayerAnimator {
     this.#effort = MathUtils.damp(this.#effort, effort, BLEND_DAMPING, dt);
     this.#air = MathUtils.damp(this.#air, player.grounded ? 0 : 1, BLEND_DAMPING, dt);
     this.#wave = MathUtils.damp(this.#wave, this.waving ? 1 : 0, BLEND_DAMPING, dt);
+    this.#startle = MathUtils.damp(this.#startle, this.startled ? 1 : 0, BLEND_DAMPING, dt);
     this.#squash = MathUtils.damp(this.#squash, 0, LANDING_DAMPING, dt);
     this.#updatePose();
   }
@@ -130,5 +148,18 @@ export class PlayerAnimator {
     pose.rightArm = lerp(pose.rightArm, 0, this.#wave);
     pose.rightElbow = lerp(pose.rightElbow, 0.25, this.#wave);
     pose.rightArmSpread = lerp(pose.rightArmSpread, waveSpread, this.#wave);
+
+    // Startled: rocks back on bent knees, both hands up and flapping.
+    const startle = this.#startle;
+    const flail = Math.sin(this.#time * FLAIL_RATE) * 0.35;
+    pose.lean = lerp(pose.lean, -0.3, startle);
+    pose.leftKnee = lerp(pose.leftKnee, 0.5, startle);
+    pose.rightKnee = lerp(pose.rightKnee, 0.5, startle);
+    pose.leftArm = lerp(pose.leftArm, 0, startle);
+    pose.rightArm = lerp(pose.rightArm, 0, startle);
+    pose.leftElbow = lerp(pose.leftElbow, 0.4, startle);
+    pose.rightElbow = lerp(pose.rightElbow, 0.4, startle);
+    pose.leftArmSpread = lerp(pose.leftArmSpread, 2.1 + flail, startle);
+    pose.rightArmSpread = lerp(pose.rightArmSpread, 2.1 - flail, startle);
   }
 }

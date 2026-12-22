@@ -9,9 +9,9 @@ Folders are created when a phase needs them; the full target tree is in `docs/02
 | `src/app/` | Composition root and the status store shared with the UI | everything |
 | `src/game/` | Lifecycle, loop, input, physics, navigation, entities, systems, camera, rendering, assets, world, debug | `data`, `utils`, the `GameScene` types |
 | `src/scenes/` | Scenes implementing `GameScene`, assembled from `game/world` | `game`, `data`, `utils` |
-| `src/data/` | Tunable data (palette, controls, player, camera, dogs; later missions, collectibles) | nothing |
+| `src/data/` | Tunable data (palette, controls, player, camera, dogs, encounters; later missions, collectibles) | nothing |
 | `src/utils/` | Small helpers without game knowledge | nothing |
-| `src/ui/` | React DOM overlay, strings and styles | `data`, `utils`, and the types in `game/GameStatus`, `game/input/VirtualControls` and `app/gameStore` |
+| `src/ui/` | React DOM overlay, strings and styles | `data`, `utils`, and the types in `game/GameStatus`, `game/GameplayHud`, `game/input/VirtualControls` and `app/gameStore` |
 | `tests/unit/` | Vitest | |
 | `tests/e2e/` | Playwright, against the production build | |
 | `scripts/` | Asset generation | |
@@ -55,8 +55,17 @@ ESLint enforces the two important boundaries: the game never imports React, `ui`
 - Dog code must not allocate per step. Routes, senses and intents are reused objects.
 - `?debug` draws the graph, the radii, the routes and the states into the world.
 
+## Chase games and interaction
+- `EncounterSystem` in `src/game/systems/` owns the two games, the score and the cooldowns. It never moves a dog: it listens to `DogAISystem`'s transitions and asks a dog for one of three things, `tease`, `leadAlong` and `callOff`. A new way for a game to end is a new `EncounterOutcome` in `src/game/GameplayHud.ts`, with its text in `vi.ts`; TypeScript then points at every place that has to know it.
+- `InteractionSystem` decides what interact means where the player stands. A new kind of target goes there, with its action in `InteractionAction`.
+- What an area adds is data on its `Area`: `encounters` (safe zones, and a route of markers per dog id) and `notices`. The hamlet's are in `neighborhoodPlay.ts`; `tests/unit/neighborhoodPlay.test.ts` checks that every marker can be stood on and that a dog can run from each to the next.
+- Points, ranges and times are in `src/data/encounters.ts`.
+- Order within a step: player, interactions, dogs, encounters, HUD report. Put the player back at the spawn through `AreaScene`'s one way of doing it, which gives up the game before the dogs let go.
+- `HudReporter` publishes a new `GameplayHud` only when a value in it changed. Do not put anything into it that changes every step.
+- Nothing in a game touches the dog and nothing is thrown, hit or caught: games end at places and by distance (D-059, D-062).
+
 ## UI
-- Styles are split by concern in `src/ui/styles/`: `base.css` (font, colour tokens, reset), `screens.css`, `widgets.css`, `hud.css`. `main.css` only imports them.
+- Styles are split by concern in `src/ui/styles/`: `base.css` (font, colour tokens, reset), `screens.css`, `widgets.css`, `hud.css`, `play.css` (score, banners, outcome, prompt, notice). `main.css` only imports them.
 - The root font size stays at the browser default; touch controls are sized in px and rem and are covered by layout tests at three screen sizes.
 - Icons come from `Icon.tsx` and are decorative: the button carries the accessible name.
 - Animations must be safe to switch off; `prefers-reduced-motion` disables them globally.

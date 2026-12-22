@@ -1,20 +1,34 @@
 # Implementation Status
 
-- Current phase: Phase 03 complete (the hamlet, with the dogs of Phase 04 living in it); Phase 05 is next
+- Current phase: Phase 05 complete (chase and interaction gameplay); Phase 06 is next
 - Current build status: Passing
-- Last updated: 2026-12-22
+- Last updated: 2026-12-23
 
 ## Phase checklist
 - [x] Phase 01 — Foundation
 - [x] Phase 02 — Player controller
 - [x] Phase 03 — Neighborhood (a countryside hamlet, D-045)
 - [x] Phase 04 — Dog AI
-- [ ] Phase 05 — Chase gameplay
+- [x] Phase 05 — Chase gameplay
 - [ ] Phase 06 — Missions/progression
 - [ ] Phase 07 — UI/UX
 - [ ] Phase 08 — Audio/polish
 - [ ] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
+
+## Phase 05 tasks (2026-12-23)
+- [x] Contextual interaction (D-058): the nearest target in reach decides what interact does; a prompt names it, with the key on desktop and on the button itself on touch; with nothing in reach the player still waves
+- [x] Teasing a dog: within 6 m and in its sight; it barks its warning and then gives chase or bolts
+- [x] Chase alert: a warning banner while a dog growls, a banner with a countdown while it chases, an exclamation mark over the dog in the world
+- [x] Getting away (D-057, D-060): won when the dog is out of breath (the timeout), gives up looking (lost sight), is left behind outside its territory, or when the player reaches the dike road outside the gate (safe zone); lost when the dog gets there first
+- [x] Following Mực (D-059): eight paw-print markers round the hamlet in 40 s; the dog leads, waits for a player who falls behind, and is never caught
+- [x] Outcomes: a result panel for each of the nine ways a game ends, with the points or the reason there are none
+- [x] Cooldowns and anti-farming (D-061): a dog pays once a minute and cannot be teased for 10 s after an encounter
+- [x] Being caught is a fright (D-062): the player flails for 0.9 s; no contact, no harm
+- [x] Notice board by the gate with the rules in five lines (D-064), readable and closable with interact
+- [x] Score badge in the HUD; `GameplayHud` as the second contract between game and UI (D-063)
+- [x] Same play on touch: the interact button changes to Chọc, Đọc or Đóng, and the panels fit portrait and landscape phones
+- [x] Tests: unit tests for the rules, the dog's new transitions, the HUD and whole games played in the hamlet; end-to-end tests that play both games with the keyboard and with touch
 
 ## Phase 03 tasks (2026-12-22)
 Built after Phase 04 (D-033). A first build as a town quarter was rejected by the owner: the map has to be a Vietnamese countryside village. The phase was redone as a hamlet (D-045); the town layout and its pieces are gone (D-054).
@@ -66,20 +80,49 @@ Requested by the owner; not a roadmap phase. Layout, collisions and controls of 
 - [x] Toolchain, responsive canvas, boot/loading/error screens, pause on hidden tab, WebGL recovery, fixed-step loop, asset manager
 
 ## Latest verification
-Run on 2026-12-22 after Phase 03: Windows 11, Intel Core i5-12500H, Intel Iris Xe graphics, Node 22.20.0, npm 11.6.1. `package.json` asks for Node 22.22.2 or newer; npm warns about that and everything runs.
+Run on 2026-12-23 after Phase 05: Windows 11, Intel Core i5-12500H, Intel Iris Xe graphics, Node 22.20.0, npm 11.6.1. `package.json` asks for Node 22.22.2 or newer; npm warns about that and everything runs.
 
 | Command | Result | Notes |
 |---|---|---|
 | `npm run typecheck` | Pass | 0 errors, strict mode |
 | `npm run lint` | Pass | 0 errors, 0 warnings |
 | `npm run format:check` | Pass | |
-| `npm run test` | Pass | 657 tests in 24 files after the review fixes (653 before them); 385 in 19 files before the phase |
-| `npm run build` | Pass | The game's own script is 153 kB (58 kB gzipped; Phase 04 recorded 92 kB for it without saying how it was counted, so the two are not compared); Three.js 677 kB (170 kB), React 218 kB (68 kB), CSS 12 kB |
-| `npm run test:e2e` | Pass | 51 passed; 30 skipped because desktop tests do not apply to mobile profiles and vice versa. Run twice: the first run had one WebKit failure, see below |
+| `npm run test` | Pass | 736 tests in 27 files; 657 in 24 files before the phase |
+| `npm run build` | Pass | The game's own script is 169 kB (64 kB gzipped; 153 kB before the phase); Three.js 678 kB (170 kB), React 218 kB (68 kB), CSS 16 kB |
+| `npm run test:e2e` | Pass | 61 passed; 41 skipped because desktop tests do not apply to mobile profiles and vice versa. 2.8 minutes |
 
-The end-to-end suite covers Chromium desktop, Chromium with Pixel 7 emulation and WebKit with iPhone 15 emulation, with four workers (D-044). The tests of the controls run in the hamlet, except the one that walks into the yard's walls; the tests of the dogs' behaviour stay in the practice yard (D-046); `tests/e2e/village.spec.ts` plays the hamlet. No console errors or warnings in any run. Firefox and desktop WebKit were not run in this phase.
+The end-to-end suite covers Chromium desktop, Chromium with Pixel 7 emulation and WebKit with iPhone 15 emulation, with four workers (D-044). The tests of the controls run in the hamlet, except the one that walks into the yard's walls; the tests of the dogs' behaviour stay in the practice yard (D-046); `tests/e2e/village.spec.ts` walks the hamlet and `tests/e2e/chase.spec.ts` plays both chase games in it. No console errors or warnings in any run. Firefox and desktop WebKit were not run in this phase.
 
-The WebKit smoke test "pauses when hidden … resumes on request", which had timed out once in four runs after Phase 04, failed in the first full run of this phase and in 3 of 6 repeats. The cause was in the UI, not in the test (D-053). After the fix it passed 8 times out of 8.
+The WebKit smoke test "pauses when hidden … resumes on request", which had timed out once in four runs after Phase 04, failed in the first full run of Phase 03 and in 3 of 6 repeats. The cause was in the UI, not in the test (D-053). After the fix it passed 8 times out of 8, and it passed in every run of Phase 05.
+
+### Phase 05 acceptance
+| Criterion | Result | Evidence |
+|---|---|---|
+| Contextual interaction targets | Met | `tests/unit/Interaction.test.ts`: the nearest target wins, a dog must see the player, a busy dog is no target, a notice opens, closes, times out and closes when walked away from. In the browser: prompt "E Chọc Vàng" and "E Đọc bảng tin", and the touch button's label |
+| Dog trigger interaction | Met | Teasing sets off Vàng (chase) and Mực (flight) from every state in which it is allowed and from none other; `DOG_TRANSITIONS` lists the four new transitions and the fuzz test still takes exactly the listed ones |
+| Chase alert | Met | Warning banner, chase banner with the seconds left, exclamation mark over the dog; unit-tested in the HUD and seen in screenshots on desktop and three phone shapes |
+| Getting away: timeout, safe zone, lost sight | Met | One unit test per outcome in an open field (`EncounterSystem.test.ts`), and in the hamlet: tease Vàng and run out through the gate for 100 points |
+| Following a dog through route markers | Met | In the hamlet's simulation a sprinting player finishes Mực's round in about 13.5 s of the 40 s, steered by the waypoints and again by eight-direction keyboard input; the dog is never more than 6.5 m ahead. Marker order, timeout, leaving and giving up are tested |
+| Success, failure and result feedback | Met | Nine outcomes, each with its own text; points or the seconds until the dog pays again |
+| Cooldown | Met | 10 s before a dog can be teased again, 60 s before it pays again |
+| No attack or harmful capture | Met | D-062; the caught pose was looked at in screenshots: the dog stands in front of the player |
+| No score farming by repeated triggers | Met | Unit test: three wins in a row against one dog pay once; in the hamlet a second escape inside the minute pays nothing; Mực does not offer its round again while it owes no points |
+| Both loops can be started and completed reliably | Met | `tests/e2e/chase.spec.ts` plays both from start to finish: with the keyboard on Chromium, and with joystick and buttons on the Pixel 7 and iPhone 15 emulations. Run twice in a row before the last layout changes (20 passed) and once in the full suite after them |
+| All state transitions and UI feedback are verified | Met | Dog transitions: `DogBrain.test.ts`. Game transitions: `EncounterSystem.test.ts`. What the HUD shows for each: `Interaction.test.ts` (reporter) and `App.test.tsx` (panels) |
+| All checks pass | Met | Table above |
+
+The play was looked at in the running game in 14 screenshots on desktop and 14 on the Pixel 7 emulation, plus the warning, chase and outcome on a small landscape phone (iPhone SE) and a portrait phone. Three things were changed after looking: the notice board moved from behind a utility pole to the other side of the gate; on a phone held sideways the banner and the outcome went back to the top edge, where they had covered the player; and a warning keeps its second line there.
+
+### Performance (hamlet with the chase games, same walk as below, full Chromium)
+The walk goes into Vàng's yard, so a chase with its banner, alert and outcome runs during the measurement. One run each.
+
+| Setup | Average FPS | Worst frame | 95th percentile | Draw calls per frame |
+|---|---|---|---|---|
+| Desktop 1280×720 | 120.0 | 8.7 ms | 8.5 ms | 102 |
+| Desktop 2560×1440 | 97.8 | 25.2 ms | 16.8 ms | 102 |
+| Pixel 7 landscape emulation, CPU slowed 4× | 119.7 | 16.8 ms | 8.5 ms | 102 |
+
+Two draw calls more than before the phase; a route adds one per marker still ahead, nine at most. JavaScript heap was 30–40 MB. Nothing was measured on a real phone.
 
 ### Review of PR #1 (Phases 03 and 04, 2026-12-22)
 Three review passes read the branch: app, UI and tests; dog simulation and scenes; world, collision and the hamlet map. What they found and what was done, all rerun through the table above (typecheck, lint, format, 657 unit tests, build, 51 end-to-end tests passed and 30 skipped):
@@ -175,7 +218,15 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - Houses cannot be entered, and gates do not open or close: every gate stands open.
 - The roofs and the bamboo hedge hide the player from the camera in a few corners between a house and a fence; the camera moves in there as it does along any wall.
 - One shadow map covers the whole hamlet, so shadow edges are coarser than they were in the small yard.
-- The player is told nothing about a chase: no alert, no result, no sound. A dog's state is visible only in its animation and in `?debug`. Feedback and outcomes are Phase 05, sound is Phase 08.
+- A chase has no sound yet: the warning, the chase and the outcome are shown, not heard. Sound is Phase 08.
+- One game runs at a time. A second dog that reacts during a game behaves as in Phase 04 and counts for nothing.
+- Only Mực has a route, and it is always the same round. Vàng's game is always getting away.
+- A dog can be teased only while it sees the player; behind a wall there is no prompt, and nothing says why.
+- The score is not saved and nothing is bought with it yet; both come with Phase 06.
+- The practice yard has no safe zone, no route and no notice. Dogs can be teased there and Vàng's chase is scored; Mực just runs.
+- The camera does not turn with the player. Along the back lane a player who does not turn it sees the fence and not the next paw print; the banner still counts the markers.
+- Paw prints are small from far away; the ring on the ground marks only the next one.
+- Whether 40 s, 6 m and the two cooldowns feel right has not been playtested by a person. A scripted sprinting player needs about a third of the time.
 - A dog that chases ignores the player while it calms down and walks home, so the player can walk beside it. A dog that ran until it tired or was caught can be walked up to until it has been home, and after that for as long as the player stays within its detection radius and in its sight (D-055).
 - A sprinting player can corner Mực against a wall; whether that is caught too easily has not been tuned or playtested.
 - Dogs do not block the player. A player who walks into a dog pushes it aside, also out through the gate, from where it walks back.
@@ -189,7 +240,7 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - WebKit multi-touch is tested with synthetic pointer events, because Playwright offers no real ones.
 - Mouse capture is verified in Chromium and Firefox. Playwright's WebKit does not grant it, so desktop Safari is only verified with the drag fallback. Edge is untested.
 - Pausing on a hidden tab is still tested by overriding `document.hidden`; automated Chromium never reports a hidden page.
-- Interact only waves until Phase 05 adds targets; it does not affect the dogs.
+- Waving has no effect on anybody; it is what interact does with nothing in reach.
 - Leaving the play area respawns the player without a message; feedback comes with the later UI phases.
 - Ramps are not supported, only steps.
 - The hamlet draws about 200,000 triangles per frame including the shadow pass. That has only been measured on desktop hardware and in emulation; a real phone may need the Low preset planned for Phase 09.
@@ -201,8 +252,9 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - None.
 
 ## Next phase readiness
-Phases 01 to 04 pass their gates. Phase 05 (chase and interaction gameplay) is next and can start:
+Phases 01 to 05 pass their gates. Phase 06 (missions, collectibles and progression) is next and can start:
 
-- `DogAISystem` reports every change of state with its reason, which is where a chase alert and the outcomes (caught, tired, lost-sight, shaken-off, player-safe) can be picked up. Nothing listens yet.
-- The hamlet gives a chase its places: the dike road outside the gate is out of the dogs' area, fences can be hopped, and the passage, the footpath and the pond path are shortcuts.
-- Interaction targets, prompts, route markers and feedback do not exist yet; interact only waves (D-017).
+- `EncounterSystem` reports every outcome through one callback with the dog, the points and the kind of ending. That is where missions and stamps can listen; today only the scene's stumble does.
+- The score exists for the session only. A save schema, its migrations and a reset are all still to be written.
+- `InteractionSystem` takes notices as area data and picks the nearest target; collectibles and discovery points can be added as further kinds of target.
+- Anti-farming is in place per dog (D-061). Missions that pay for encounters must not pay around it.

@@ -4,6 +4,7 @@ import { CollisionWorld } from '../../src/game/physics/CollisionWorld';
 import { createGround, type GroundPlan } from '../../src/game/world/createGround';
 import { createPaddies, type PaddyPlan } from '../../src/game/world/createPaddies';
 import { addEgret, addScarecrow } from '../../src/game/world/kit/fieldProps';
+import { addNoticeBoard, NOTICE_BOARD_WIDTH } from '../../src/game/world/kit/noticeBoard';
 import { addPoleBarrier } from '../../src/game/world/kit/poleBarrier';
 import { WorldBuilder } from '../../src/game/world/WorldBuilder';
 import { createRandom } from '../../src/utils/createRandom';
@@ -36,6 +37,41 @@ describe('pole barrier', () => {
   it('keeps its poles and stakes inside what stops the player', () => {
     expect(largestLip(barrier)).toBeLessThanOrEqual(LIP);
     expect(barrier.triangles).toBeLessThan(200);
+  });
+});
+
+describe('notice board', () => {
+  const board = build((world) => {
+    addNoticeBoard(world, { x: 0, z: 0 });
+  });
+
+  it('blocks as one thin box, too tall to get onto', () => {
+    expect(board.solids).toHaveLength(1);
+    expect(boxes(board.solids)[0]).toMatchObject({
+      x: 0,
+      z: 0,
+      halfX: NOTICE_BOARD_WIDTH / 2,
+      halfZ: 0.15,
+      minY: 0,
+    });
+    expect(board.solids[0]?.maxY).toBeGreaterThanOrEqual(2.4);
+  });
+
+  it('keeps everything within reach inside what blocks, under a small tiled roof', () => {
+    expect(largestLip(board)).toBeLessThanOrEqual(LIP);
+    expect(board.colors.has('roof')).toBe(true);
+    expect(board.bounds.max.y).toBeGreaterThan(2.3);
+    expect(board.bounds.max.y).toBeLessThan(2.8);
+    expect(board.triangles).toBeLessThan(400);
+  });
+
+  it('shows its sheets on the side it faces', () => {
+    // Paper is the whitest thing on it, and all of it is in front of the board.
+    const paper = board.vertices.filter(({ y, z }) => y > 0.95 && y < 1.9 && z < -0.03);
+    expect(paper.length).toBeGreaterThan(0);
+    expect(board.vertices.filter(({ y, z }) => y > 0.95 && y < 1.9 && z > 0.05)).toEqual(
+      board.vertices.filter(({ x, y, z }) => y > 0.95 && y < 1.9 && z > 0.05 && Math.abs(x) > 0.6),
+    );
   });
 });
 

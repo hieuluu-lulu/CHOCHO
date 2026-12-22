@@ -1,4 +1,4 @@
-import type { GameStatusSource } from '../app/gameStore';
+import type { GameplayHudSource, GameStatusSource } from '../app/gameStore';
 import type { GameStatus } from '../game/GameStatus';
 import type { VirtualControls } from '../game/input/VirtualControls';
 import { useGameStatus } from './hooks/useGameStatus';
@@ -19,6 +19,8 @@ interface AppActions {
 
 interface ScreenProps extends AppActions {
   readonly controls: VirtualControls;
+  /** What the HUD shows of the play. */
+  readonly hud: GameplayHudSource;
 }
 
 interface AppProps extends ScreenProps {
@@ -39,7 +41,9 @@ function renderScreen(status: GameStatus, touch: boolean, props: ScreenProps) {
     case 'loading':
       return <LoadingScreen progress={status.progress} />;
     case 'running':
-      return <Hud touch={touch} controls={props.controls} onPause={props.onPause} />;
+      return (
+        <Hud touch={touch} controls={props.controls} hud={props.hud} onPause={props.onPause} />
+      );
     case 'paused':
       return <PauseOverlay touch={touch} onResume={props.onResume} onRespawn={props.onRespawn} />;
     case 'recovering':

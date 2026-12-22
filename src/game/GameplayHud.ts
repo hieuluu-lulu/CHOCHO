@@ -1,0 +1,91 @@
+/**
+ * What the HUD shows of the play itself, besides the game's status: the second contract between
+ * the game and the UI. A new object is published whenever any of it changes; times are whole
+ * seconds, so that is a few times per second at most.
+ */
+export interface GameplayHud {
+  readonly score: number;
+  /** What "interact" would do right now; null when nothing is in reach. */
+  readonly prompt: InteractionPrompt | null;
+  /** Name of a dog that is barking its warning at the player: back off, or it gives chase. */
+  readonly warning: string | null;
+  readonly encounter: ActiveEncounter | null;
+  /** How the last encounter ended, for a few seconds after it did. */
+  readonly result: EncounterResult | null;
+  /** Id of the notice the player is reading. */
+  readonly notice: string | null;
+}
+
+/** `tease`: set off a dog. `read`: read a notice; `close`: put it away again. */
+export type InteractionAction = 'tease' | 'read' | 'close';
+
+export interface InteractionPrompt {
+  readonly action: InteractionAction;
+  /** Whom or what it is about: the name of a dog, or the id of a notice. */
+  readonly target: string;
+}
+
+export type ActiveEncounter =
+  /** A dog is after the player, for `secondsLeft` at most. */
+  | { readonly kind: 'escape'; readonly dog: string; readonly secondsLeft: number }
+  /** The player follows a dog that runs along its route markers. */
+  | {
+      readonly kind: 'pursuit';
+      readonly dog: string;
+      readonly secondsLeft: number;
+      readonly collected: number;
+      readonly total: number;
+    };
+
+/**
+ * Getting away: the dog tired, lost the player, was left behind outside its territory, or the
+ * player reached a safe place. `caught`: the dog got there first. Following: all markers passed,
+ * out of time, or the player left the village. `forfeit`: the player went back to the spawn.
+ */
+export type EncounterOutcome =
+  | 'escaped-tired'
+  | 'escaped-lost'
+  | 'escaped-outran'
+  | 'escaped-safe'
+  | 'caught'
+  | 'pursuit-complete'
+  | 'pursuit-timeout'
+  | 'pursuit-left'
+  | 'forfeit';
+
+export interface EncounterResult {
+  readonly outcome: EncounterOutcome;
+  readonly dog: string;
+  readonly points: number;
+  /**
+   * Seconds until this dog gives points again, when the player won but had won against it too
+   * recently; 0 otherwise.
+   */
+  readonly waitSeconds: number;
+}
+
+export const EMPTY_HUD: GameplayHud = {
+  score: 0,
+  prompt: null,
+  warning: null,
+  encounter: null,
+  result: null,
+  notice: null,
+};
+
+/** Whether an outcome is a win for the player. */
+export function isSuccess(outcome: EncounterOutcome): boolean {
+  switch (outcome) {
+    case 'escaped-tired':
+    case 'escaped-lost':
+    case 'escaped-outran':
+    case 'escaped-safe':
+    case 'pursuit-complete':
+      return true;
+    case 'caught':
+    case 'pursuit-timeout':
+    case 'pursuit-left':
+    case 'forfeit':
+      return false;
+  }
+}

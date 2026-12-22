@@ -200,6 +200,12 @@
   transform: translateY(3px);
 }
 
+/* Something is in reach: the interact button lights up and says what it does. */
+.touch-button--ready {
+  border-color: var(--terracotta-dark);
+  background: radial-gradient(circle at 35% 25%, #f6c9a8, #e0916d 62%);
+}
+
 /* Sprint switched on: colour and sunken position both change. */
 .touch-button[aria-pressed='true'] {
   border-color: #1d4d48;

@@ -9,14 +9,14 @@ Every phase must pass:
 
 ## Functional acceptance
 - [ ] Main menu starts a new game and loads a valid spawn.
-- [ ] Desktop WASD, mouse camera, sprint, jump and interact work.
+- [x] Desktop WASD, mouse camera, sprint, jump and interact work. (Phase 02: movement, camera, sprint and jump; Phase 05: interact teases a dog, reads the notice board, or waves. Phase 05 ran on Chromium only)
 - [x] Mobile joystick, camera drag and action buttons work simultaneously. (Phase 02: emulated devices only)
 - [x] Player collision prevents walking through solid environment. (Phase 02: practice yard; Phase 03: the hamlet, flooded from the spawn in a unit test and walked in the browser)
 - [x] Camera does not clip through walls excessively. (Phase 02: practice yard; Phase 03: hamlet looked at in screenshots at 38 stops, not measured)
 - [x] Player can recover from out-of-bounds state. (Phase 02)
 - [x] Dogs transition through intended states and do not pass through major buildings. (Phase 04: walls, terrace and props of the practice yard; Phase 03: Vàng and Mực live in the hamlet, every spot a dog can reach sees a waypoint)
-- [ ] A triggered chase starts, remains fair and ends correctly. (Phase 04: the dog's side works — warning, chase, catching by proximity, tiring, losing sight. What the player is told and wins or loses is Phase 05)
-- [ ] A player-pursuit challenge can be completed without physical harm.
+- [x] A triggered chase starts, remains fair and ends correctly. (Phase 04: the dog's side — warning, chase, catching by proximity, tiring, losing sight. Phase 05: teasing, alert, countdown, the safe zone outside the gate and an outcome for every ending; played end to end with keyboard and touch in emulation. Fairness is tested as rules, not yet judged by a person playing)
+- [x] A player-pursuit challenge can be completed without physical harm. (Phase 05: following Mực along eight paw-print markers; the dog is never caught, the finish is a place)
 - [ ] Mission state and collectibles persist after reload.
 - [ ] Pause/resume and tab-hidden pause work.
 - [ ] Settings persist and affect runtime.

@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createGameStore } from '../../src/app/gameStore';
+import { createGameStore, createHudStore } from '../../src/app/gameStore';
+import { EMPTY_HUD, type GameplayHud } from '../../src/game/GameplayHud';
 import type { GameStatus } from '../../src/game/GameStatus';
 import { App } from '../../src/ui/App';
 import { ErrorBoundary } from '../../src/ui/components/ErrorBoundary';
@@ -28,8 +29,15 @@ function renderApp(initial?: GameStatus) {
     onReload: vi.fn(),
   };
   const controls = { setStick: vi.fn(), setSprint: vi.fn(), press: vi.fn() };
-  render(<App status={store} controls={controls} {...actions} />);
-  return { store, controls, ...actions };
+  const hud = createHudStore();
+  /** Publishes what the game would: the given parts of the play, the rest as at the start. */
+  const play = (parts: Partial<GameplayHud>): void => {
+    act(() => {
+      hud.setHud({ ...EMPTY_HUD, ...parts });
+    });
+  };
+  render(<App status={store} controls={controls} hud={hud} {...actions} />);
+  return { store, controls, hud, play, ...actions };
 }
 
 describe('App', () => {
@@ -66,7 +74,10 @@ describe('App', () => {
     act(() => {
       store.setStatus({ phase: 'running' });
     });
-    expect(screen.queryByRole('status')).toBeNull();
+    // The loading screen is gone; the HUD's own announcements have nothing to say yet.
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryByText(/ngoài đời/)).toBeNull();
+    for (const region of screen.queryAllByRole('status')) expect(region.textContent).toBe('');
   });
 
   it('offers a focused resume button when paused', () => {
@@ -142,6 +153,135 @@ describe('App', () => {
     expect(screen.getByRole('alertdialog').textContent).toMatch(text);
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(onRetry).toHaveBeenCalledOnce();
+  });
+});
+
+describe('play HUD', () => {
+  it('shows the points and says nothing else while nothing is going on', () => {
+    const { play } = renderApp({ phase: 'running' });
+    expect(screen.getByLabelText('Điểm: 0')).toBeTruthy();
+    for (const region of screen.getAllByRole('status')) expect(region.textContent).toBe('');
+    play({ score: 250 });
+    expect(screen.getByLabelText('Điểm: 250').textContent).toBe('250');
+  });
+
+  it('prompts with the key and what it does to whom', () => {
+    const { play } = renderApp({ phase: 'running' });
+    expect(document.querySelector('.prompt')).toBeNull();
+    play({ prompt: { action: 'tease', target: 'Vàng' } });
+    const prompt = document.querySelector('.prompt');
+    expect(prompt?.textContent).toBe('EChọc Vàng');
+    expect(prompt?.querySelector('kbd')?.textContent).toBe('E');
+    play({ prompt: { action: 'read', target: 'village-board' } });
+    expect(document.querySelector('.prompt')?.textContent).toBe('EĐọc bảng tin');
+  });
+
+  it('turns the touch interact button into what it would do', () => {
+    coarsePointer = true;
+    const { play, controls } = renderApp({ phase: 'running' });
+    expect(screen.getByRole('button', { name: 'Chào' })).toBeTruthy();
+    play({ prompt: { action: 'tease', target: 'Mực' } });
+    expect(screen.queryByRole('button', { name: 'Chào' })).toBeNull();
+    const button = screen.getByRole('button', { name: 'Chọc' });
+    // No key to press on a touch screen: the prompt only names whom.
+    expect(document.querySelector('.prompt')?.textContent).toBe('Chọc Mực');
+    firePointer(button, 'pointerdown', {});
+    expect(controls.press).toHaveBeenCalledWith('interact');
+    play({ prompt: { action: 'close', target: 'village-board' } });
+    expect(screen.getByRole('button', { name: 'Đóng' })).toBeTruthy();
+  });
+
+  it("passes on a dog's warning, then announces the chase with its time", () => {
+    const { play } = renderApp({ phase: 'running' });
+    play({ warning: 'Vàng' });
+    const [status] = screen.getAllByRole('status');
+    expect(status?.textContent).toMatch(/Vàng đang gầm gừ.*Lùi ra xa/);
+
+    play({ encounter: { kind: 'escape', dog: 'Vàng', secondsLeft: 9 } });
+    expect(status?.textContent).toMatch(/Vàng đuổi kìa! Chạy đi!.*cổng làng.*Còn 9 giây/);
+    play({ encounter: { kind: 'escape', dog: 'Vàng', secondsLeft: 8 } });
+    expect(status?.textContent).toContain('Còn 8 giây');
+    // The countdown itself is not read out every second.
+    expect(status?.querySelector('[aria-live="off"]')?.textContent).toBe('Còn 8 giây');
+  });
+
+  it('counts the markers of a dog being followed', () => {
+    const { play } = renderApp({ phase: 'running' });
+    play({
+      encounter: { kind: 'pursuit', dog: 'Mực', secondsLeft: 21, collected: 3, total: 8 },
+    });
+    const [status] = screen.getAllByRole('status');
+    expect(status?.textContent).toMatch(
+      /Đuổi theo Mực!.*dấu chân vàng.*Dấu chân 3\/8.*Còn 21 giây/,
+    );
+  });
+
+  it.each<[GameplayHud['result'], RegExp, string]>([
+    [
+      { outcome: 'escaped-safe', dog: 'Vàng', points: 100, waitSeconds: 0 },
+      /An toàn rồi!.*Vàng không đuổi ra khỏi cổng làng.*\+100 điểm/,
+      'toast--won',
+    ],
+    [
+      { outcome: 'escaped-tired', dog: 'Vàng', points: 0, waitSeconds: 37 },
+      /Thoát rồi!.*Chưa tính điểm: Vàng vừa chơi với bạn xong, chờ 37 giây/,
+      'toast--won',
+    ],
+    [
+      { outcome: 'caught', dog: 'Vàng', points: 0, waitSeconds: 0 },
+      /Bị Vàng tóm rồi!.*chỉ dọa thôi/,
+      'toast--lost',
+    ],
+    [
+      { outcome: 'pursuit-complete', dog: 'Mực', points: 150, waitSeconds: 0 },
+      /Theo kịp Mực rồi!.*\+150 điểm/,
+      'toast--won',
+    ],
+    [
+      { outcome: 'pursuit-timeout', dog: 'Mực', points: 0, waitSeconds: 0 },
+      /Hết giờ mất rồi!/,
+      'toast--lost',
+    ],
+    [
+      { outcome: 'forfeit', dog: 'Mực', points: 0, waitSeconds: 0 },
+      /Về điểm an toàn.*không tính điểm/,
+      'toast--lost',
+    ],
+  ])('tells how an encounter ended: %j', (result, text, tone) => {
+    const { play } = renderApp({ phase: 'running' });
+    play({ result });
+    const toast = document.querySelector('.toast');
+    expect(toast?.textContent).toMatch(text);
+    expect(toast?.className).toContain(tone);
+    expect(toast?.textContent.includes('+') ?? false).toBe((result?.points ?? 0) > 0);
+    play({ result: null });
+    expect(document.querySelector('.toast')).toBeNull();
+  });
+
+  it('opens the notice the player reads, and nothing for one it does not know', () => {
+    const { play } = renderApp({ phase: 'running' });
+    play({ notice: 'village-board' });
+    const card = screen.getByRole('region', { name: 'Bảng tin Xóm Nhỏ' });
+    expect(card.querySelectorAll('li')).toHaveLength(5);
+    expect(card.textContent).toContain('cổng làng');
+    play({ notice: 'no-such-notice' });
+    expect(screen.queryByRole('region')).toBeNull();
+  });
+
+  it('keeps the play out of the pause menu', () => {
+    const { play, store } = renderApp({ phase: 'running' });
+    play({ score: 100, encounter: { kind: 'escape', dog: 'Vàng', secondsLeft: 5 } });
+    act(() => {
+      store.setStatus({ phase: 'paused' });
+    });
+    expect(screen.queryByLabelText('Điểm: 100')).toBeNull();
+    expect(screen.queryAllByRole('status')).toHaveLength(0);
+    // Back in the game, it is all still there.
+    act(() => {
+      store.setStatus({ phase: 'running' });
+    });
+    expect(screen.getByLabelText('Điểm: 100')).toBeTruthy();
+    expect(screen.getAllByRole('status')[0]?.textContent).toContain('Vàng đuổi kìa');
   });
 });
 

@@ -57,15 +57,15 @@ export interface DogTerrain {
 
 /** Every way from one state to another. Anything not listed here cannot happen. */
 export const DOG_TRANSITIONS = {
-  IDLE: ['WANDER', 'NOTICE_PLAYER'],
-  WANDER: ['IDLE', 'NOTICE_PLAYER'],
+  IDLE: ['WANDER', 'NOTICE_PLAYER', 'BARK_REACT'],
+  WANDER: ['IDLE', 'NOTICE_PLAYER', 'BARK_REACT'],
   NOTICE_PLAYER: ['BARK_REACT', 'IDLE', 'RETURN_HOME'],
   BARK_REACT: ['CHASE_PLAYER', 'FLEE_PLAYER', 'COOLDOWN', 'RETURN_HOME'],
   CHASE_PLAYER: ['SEARCH', 'COOLDOWN', 'RETURN_HOME'],
   FLEE_PLAYER: ['COOLDOWN', 'RETURN_HOME'],
   SEARCH: ['CHASE_PLAYER', 'RETURN_HOME'],
-  RETURN_HOME: ['IDLE', 'FLEE_PLAYER'],
-  COOLDOWN: ['RETURN_HOME', 'FLEE_PLAYER'],
+  RETURN_HOME: ['IDLE', 'FLEE_PLAYER', 'BARK_REACT'],
+  COOLDOWN: ['RETURN_HOME', 'FLEE_PLAYER', 'BARK_REACT'],
 } as const satisfies Record<DogState, readonly DogState[]>;
 
 /** Why a dog changed its state. */
@@ -77,6 +77,7 @@ export type TransitionReason =
   | 'noticed-player'
   | 'lost-interest'
   | 'alerted'
+  | 'teased'
   | 'provoked'
   | 'kept-distance'
   | 'caught'
@@ -87,6 +88,7 @@ export type TransitionReason =
   | 'gave-up'
   | 'shaken-off'
   | 'calmed'
+  | 'called-off'
   | 'player-safe';
 
 export type TransitionListener = (from: DogState, to: DogState, reason: TransitionReason) => void;
@@ -103,6 +105,8 @@ const CATCH_OVERLAP = 0.1;
 const RETREAT_REACH = 0.6;
 /** Shortest time between two changes of mind about where to retreat to. */
 const RETREAT_RETHINK = 0.5;
+/** A dog that leads the player along a route has passed a marker when it is this close to it. */
+const MARKER_REACH = 0.6;
 
 /**
  * Decides what a dog does: a finite-state machine over `DogState`. Each step it takes what the dog
@@ -117,6 +121,10 @@ const RETREAT_RETHINK = 0.5;
  *
  * A dog that has had its run takes no notice of the same player again until they have gone away:
  * someone who stays next to it cannot set it off over and over.
+ *
+ * Two things come from outside, for the chase games. `tease` sets off a dog that has not run
+ * yet, wherever the player stands: after its bark it reacts as if they had come too close. `leadAlong` gives a dog that runs a route to run instead of picking
+ * its own retreats: it waits for a player who falls behind, and at the end, until `callOff`.
  */
 export class DogBrain {
   readonly intent: DogIntent = {
@@ -161,6 +169,13 @@ export class DogBrain {
    * of sight for `sightMemory`. While it is set the dog does not notice the player.
    */
   #usedToPlayer = false;
+  /** Whether the bark it is in was asked for: it then reacts however far the player is. */
+  #teased = false;
+  /** Whether it has chased or fled since it last rested at home. */
+  #hasRun = false;
+  /** The route to lead the player along while it flees, and the marker it runs to next. */
+  #route: readonly Spot[] | null = null;
+  #routeIndex = 0;
 
   constructor(
     profile: DogProfile,
@@ -223,6 +238,60 @@ export class DogBrain {
     this.#act(dt, senses, x, z, this.#state === before ? travel : 'idle');
   }
 
+  /**
+   * Whether the player can set the dog off: while it is at peace, while it stares or barks its
+   * warning, and while it calms down from a warning that the player heeded. Not once it has run.
+   */
+  get canBeTeased(): boolean {
+    switch (this.#state) {
+      case 'IDLE':
+      case 'WANDER':
+      case 'NOTICE_PLAYER':
+        return true;
+      case 'BARK_REACT':
+        return !this.#teased;
+      case 'COOLDOWN':
+      case 'RETURN_HOME':
+        return !this.#hasRun;
+      case 'CHASE_PLAYER':
+      case 'FLEE_PLAYER':
+      case 'SEARCH':
+        return false;
+    }
+  }
+
+  /**
+   * The player, at the given spot, asks for it: the dog turns to them and barks, and then chases
+   * or runs as if they had come too close. Returns false if the dog is busy.
+   */
+  tease(playerX: number, playerZ: number): boolean {
+    if (!this.canBeTeased) return false;
+    this.#lastSeen.x = playerX;
+    this.#lastSeen.z = playerZ;
+    // A dog that is barking already barks on; its warning has just become a promise.
+    if (this.#state !== 'BARK_REACT') this.#enter('BARK_REACT', 'teased');
+    this.#teased = true;
+    this.#watch(this.#lastSeen);
+    return true;
+  }
+
+  /**
+   * Has a dog that is running away run along these spots, in this order, and wait at the last
+   * one. Only while it flees; the route is forgotten as soon as it does anything else.
+   */
+  leadAlong(route: readonly Spot[]): void {
+    if (this.#state !== 'FLEE_PLAYER') return;
+    this.#route = route;
+    this.#routeIndex = 0;
+  }
+
+  /** Whoever followed the dog along its route is done: it stops running and calms down. */
+  callOff(): void {
+    if (this.#state !== 'FLEE_PLAYER' || !this.#route) return;
+    this.#spent = true;
+    this.#enter('COOLDOWN', 'called-off');
+  }
+
   /** The player is out of play for now, e.g. back at the safe spawn: whatever the dog was up to ends. */
   releasePlayer(): void {
     switch (this.#state) {
@@ -275,7 +344,8 @@ export class DogBrain {
         break;
 
       case 'BARK_REACT': {
-        const provoked = this.#seesPlayer && senses.distance <= profile.triggerRadius;
+        const provoked =
+          this.#teased || (this.#seesPlayer && senses.distance <= profile.triggerRadius);
         // A dog that chases barks to the end, which is the player's warning. One that runs does
         // not wait for a player who is already too close.
         const bolts = provoked && profile.reaction === 'flee' && time >= STARTLED_BARK;
@@ -299,6 +369,8 @@ export class DogBrain {
         break;
 
       case 'FLEE_PLAYER':
+        // On a route it runs for the player to follow: it does not tire, and nobody catches it.
+        if (this.#route) break;
         if (time >= profile.fleeDuration || caught) {
           this.#spent = true;
           this.#enter('COOLDOWN', caught ? 'caught' : 'tired');
@@ -360,7 +432,8 @@ export class DogBrain {
         break;
 
       case 'FLEE_PLAYER':
-        this.#flee(dt, senses, x, z, travel);
+        if (this.#route) this.#lead(this.#route, senses, x, z, travel);
+        else this.#flee(dt, senses, x, z, travel);
         break;
 
       case 'SEARCH':
@@ -412,6 +485,37 @@ export class DogBrain {
   }
 
   /**
+   * Runs along a route from marker to marker. It stops to look back when the player has fallen
+   * behind and runs on when they have caught up; at the last marker it waits.
+   */
+  #lead(
+    route: readonly Spot[],
+    senses: DogSenses,
+    x: number,
+    z: number,
+    travel: TravelStatus,
+  ): void {
+    const { fleeComfortDistance, fleeResumeDistance } = DOG_AI_CONFIG;
+    let marker = route[this.#routeIndex];
+    // A marker it cannot get to is skipped: the route goes on.
+    const passed =
+      marker !== undefined &&
+      (Math.hypot(marker.x - x, marker.z - z) <= MARKER_REACH || travel === 'blocked');
+    if (passed) {
+      this.#routeIndex += 1;
+      marker = route[this.#routeIndex];
+    }
+    if (senses.distance >= fleeComfortDistance) this.#lookingBack = true;
+    else if (senses.distance <= fleeResumeDistance) this.#lookingBack = false;
+    if (!marker || this.#lookingBack) {
+      this.#watch(this.#lastSeen);
+      return;
+    }
+    const last = this.#routeIndex === route.length - 1;
+    this.#go(marker, this.#profile.runSpeed, MARKER_REACH, last ? 0 : -1);
+  }
+
+  /**
    * Whether the player has come too close to a dog that runs while it calms down or goes home.
    * It needs no bark for that: it has been watching all along.
    */
@@ -456,8 +560,15 @@ export class DogBrain {
     this.#hasRetreat = false;
     this.#lookingBack = false;
     this.#retreatTimer = 0;
-    if (state === 'CHASE_PLAYER' || state === 'FLEE_PLAYER') this.#usedToPlayer = true;
+    this.#teased = false;
+    this.#route = null;
+    this.#routeIndex = 0;
+    if (state === 'CHASE_PLAYER' || state === 'FLEE_PLAYER') {
+      this.#usedToPlayer = true;
+      this.#hasRun = true;
+    }
     if (state === 'IDLE') {
+      this.#hasRun = false;
       this.#restTime = this.#drawRestTime();
       this.#spent = false;
     }

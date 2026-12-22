@@ -115,6 +115,26 @@ export class Dog {
     this.brain.releasePlayer();
   }
 
+  /** Whether the dog is at peace, so that the player can set it off. */
+  get canBeTeased(): boolean {
+    return this.brain.canBeTeased;
+  }
+
+  /** The player, at the given spot, sets the dog off. Returns false if the dog is busy. */
+  tease(playerX: number, playerZ: number): boolean {
+    return this.brain.tease(playerX, playerZ);
+  }
+
+  /** Has the dog, while it runs away, lead the player along a route and wait at its end. */
+  leadAlong(route: readonly Spot[]): void {
+    this.brain.leadAlong(route);
+  }
+
+  /** Ends the run along a route. */
+  callOff(): void {
+    this.brain.callOff();
+  }
+
   /** Moves the body the way the brain intends. */
   #carryOut(dt: number): void {
     const { body, navigator } = this;

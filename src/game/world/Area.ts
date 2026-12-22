@@ -3,6 +3,8 @@ import type { DogPlacement } from '../entities/Dog/Dog';
 import type { SpawnPoint } from '../entities/Player/PlayerController';
 import type { CollisionWorld } from '../physics/CollisionWorld';
 import type { Solid } from '../physics/Solid';
+import type { EncounterRules } from '../systems/EncounterSystem';
+import type { AreaNotice } from '../systems/InteractionSystem';
 import type { NavigationSystem } from '../systems/NavigationSystem';
 
 /** Something visible and the collision shapes that belong to it. */
@@ -23,6 +25,10 @@ export interface Area {
   readonly spawn: SpawnPoint;
   readonly navigation: NavigationSystem;
   readonly dogs: readonly DogPlacement[];
+  /** Where the player is safe from a chase, and the routes along which dogs can be followed. */
+  readonly encounters: EncounterRules;
+  /** What can be read here. */
+  readonly notices: readonly AreaNotice[];
   /** Poses whatever moves on its own, for a point in simulation time (seconds). */
   pose(time: number): void;
 }

@@ -1,4 +1,50 @@
-/** Vietnamese UI copy. A future locale must provide the same shape (`UiStrings`). */
+/** A notice in the world, e.g. the hamlet's board: found by the id the game reports. */
+export interface NoticeText {
+  readonly title: string;
+  readonly lines: readonly string[];
+}
+
+const NOTICES: Readonly<Record<string, NoticeText | undefined>> = {
+  'village-board': {
+    title: 'Bảng tin Xóm Nhỏ',
+    lines: [
+      'Chó trong xóm chỉ dọa thôi, không cắn ai bao giờ.',
+      'Lại gần chó rồi bấm nút tương tác để chọc nó.',
+      'Bị đuổi thì chạy ra khỏi cổng làng, trèo lên chỗ cao hoặc cắt đuôi nó.',
+      'Thấy Mực bỏ chạy thì đuổi theo các dấu chân vàng trước khi hết giờ.',
+      'Mỗi chú chó chỉ cho điểm một lần mỗi phút, đừng chọc mãi nhé!',
+    ],
+  },
+};
+
+/** Title and explanation of how an encounter ended. */
+interface ResultText {
+  readonly title: string;
+  readonly detail: string;
+}
+
+const RESULTS = {
+  'escaped-tired': { title: 'Thoát rồi!', detail: '{name} chạy hết hơi, đành quay về.' },
+  'escaped-lost': { title: 'Cắt đuôi thành công!', detail: '{name} tìm mãi không thấy bạn đâu.' },
+  'escaped-outran': { title: 'Chạy nhanh quá!', detail: '{name} không dám đuổi xa nhà hơn nữa.' },
+  'escaped-safe': { title: 'An toàn rồi!', detail: '{name} không đuổi ra khỏi cổng làng.' },
+  caught: { title: 'Bị {name} tóm rồi!', detail: 'Nó chỉ dọa thôi. Lần sau chạy nhanh hơn nhé!' },
+  'pursuit-complete': { title: 'Theo kịp {name} rồi!', detail: 'Bạn đã chạy hết đường dấu chân.' },
+  'pursuit-timeout': {
+    title: 'Hết giờ mất rồi!',
+    detail: '{name} nhanh quá. Lát nữa thử lại nhé!',
+  },
+  'pursuit-left': {
+    title: 'Bỏ cuộc giữa chừng',
+    detail: 'Bạn ra khỏi làng nên {name} thôi không chơi nữa.',
+  },
+  forfeit: { title: 'Về điểm an toàn', detail: 'Lần này không tính điểm.' },
+} as const satisfies Record<string, ResultText>;
+
+/**
+ * Vietnamese UI copy. A future locale must provide the same shape (`UiStrings`). Words in braces,
+ * such as `{name}`, are filled in with `fill`.
+ */
 export const vi = {
   gameTitle: 'CHỌC CHÓ',
   gameSubtitle: 'THE GREAT CHASE',
@@ -19,6 +65,8 @@ export const vi = {
     jump: 'Nhảy',
     sprint: 'Chạy',
     interact: 'Chào',
+    /** What the interact button says while there is something to interact with. */
+    interactShort: { tease: 'Chọc', read: 'Đọc', close: 'Đóng' },
     desktopHint: [
       [['Bấm chuột'], 'xoay camera'],
       [['W', 'A', 'S', 'D'], 'di chuyển'],
@@ -31,7 +79,7 @@ export const vi = {
       [['Chuột'], 'Xoay camera'],
       [['Shift'], 'Chạy nhanh'],
       [['Space'], 'Nhảy'],
-      [['E'], 'Vẫy tay chào'],
+      [['E'], 'Chọc chó, đọc bảng tin, vẫy tay chào'],
       [['R'], 'Về điểm an toàn'],
       [['Esc'], 'Tạm dừng'],
     ],
@@ -39,8 +87,30 @@ export const vi = {
       [['Cần trái'], 'Di chuyển'],
       [['Kéo màn hình'], 'Xoay camera'],
       [['Chạy'], 'Bật hoặc tắt chạy nhanh'],
-      [['Chào'], 'Vẫy tay chào'],
+      [['Chào'], 'Chọc chó, đọc bảng tin, vẫy tay chào'],
     ],
+  },
+  play: {
+    scoreLabel: 'Điểm: {score}',
+    prompt: { tease: 'Chọc {name}', read: 'Đọc bảng tin', close: 'Đóng bảng tin' },
+    warning: {
+      title: '{name} đang gầm gừ…',
+      hint: 'Lùi ra xa kẻo bị đuổi!',
+    },
+    escape: {
+      title: '{name} đuổi kìa! Chạy đi!',
+      hint: 'Ra khỏi cổng làng, trèo lên chỗ cao hoặc cắt đuôi nó.',
+    },
+    pursuit: {
+      title: 'Đuổi theo {name}!',
+      hint: 'Chạy qua các dấu chân vàng theo thứ tự.',
+      markers: 'Dấu chân {collected}/{total}',
+    },
+    secondsLeft: 'Còn {seconds} giây',
+    results: RESULTS,
+    points: '+{points} điểm',
+    noPoints: 'Chưa tính điểm: {name} vừa chơi với bạn xong, chờ {seconds} giây nữa nhé.',
+    notices: NOTICES,
   },
   recovering: {
     title: 'Đang khôi phục đồ họa…',
@@ -65,6 +135,8 @@ type Widen<T> = T extends string
   ? string
   : T extends readonly ControlHint[]
     ? readonly ControlHint[]
-    : { readonly [K in keyof T]: Widen<T[K]> };
+    : T extends readonly string[]
+      ? readonly string[]
+      : { readonly [K in keyof T]: Widen<T[K]> };
 
 export type UiStrings = Widen<typeof vi>;

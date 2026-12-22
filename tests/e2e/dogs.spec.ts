@@ -38,11 +38,14 @@ test.describe('with the keyboard', () => {
     // Backwards and to the left: towards the corner where Vàng lives.
     await page.keyboard.down('KeyS');
     await page.keyboard.down('KeyA');
-    const warned = await waitForTelemetry(page, 'Vàng has noticed', (t) =>
-      ['NOTICE_PLAYER', 'BARK_REACT'].includes(String(t['vang.state'])),
+    // It stays where it is while it warns: a dog that was strolling brakes first.
+    const warned = await waitForTelemetry(
+      page,
+      'Vàng stands and warns',
+      (t) =>
+        ['NOTICE_PLAYER', 'BARK_REACT'].includes(String(t['vang.state'])) &&
+        Number(t['vang.speed']) < 0.5,
     );
-    // It stays where it is while it warns.
-    expect(warned['vang.speed']).toBeLessThan(0.5);
     expect(warned['vang.sees']).toBe(true);
     await waitForTelemetry(page, 'close to Vàng', (t) => Number(t['vang.distance']) < 3.8);
     await page.keyboard.up('KeyA');

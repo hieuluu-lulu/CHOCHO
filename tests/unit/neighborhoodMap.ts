@@ -39,8 +39,8 @@ export interface Roaming {
 
 /**
  * Everywhere a player gets to from the spawn when ledges up to `climb` high can be taken: the step
- * height for walking, `HOP` for jumping. Works on a grid finer than the player is wide, so nothing
- * solid slips between two cells.
+ * height for walking, `HOP` for jumping. Works on a grid finer than the player is wide, and takes a
+ * move only if the way from one cell to the next is clear, so nothing solid slips between two.
  */
 export function roam(world: CollisionWorld, climb: number): Roaming {
   const { radius, height } = PLAYER_CONFIG;
@@ -64,6 +64,10 @@ export function roam(world: CollisionWorld, climb: number): Roaming {
       if (world.isOutOfBounds({ x, y: from.y, z })) continue;
       const y = world.groundHeight(x, z, radius, from.y + climb + 0.001);
       if (!world.isCircleFree(x, z, radius, y + 0.02, y + height)) continue;
+      // Up a ledge the move is made at its top, down a ledge at the level it starts from.
+      const level = Math.max(from.y, y);
+      const [fromX, fromZ] = [from.i * CELL, from.j * CELL];
+      if (!world.isSegmentClear(fromX, fromZ, x, z, radius, level + 0.02, level + height)) continue;
       const toKey = key(i, j, y);
       cameFrom.set(toKey, [...(cameFrom.get(toKey) ?? []), fromKey]);
       if (seen.has(toKey)) continue;

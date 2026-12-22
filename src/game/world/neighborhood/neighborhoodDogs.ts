@@ -117,7 +117,7 @@ export const NEIGHBORHOOD_WAYPOINTS: readonly Waypoint[] = [
   // The big house: its yard, and the strip west of it that opens onto the back lane.
   { id: 'k-gate', x: 7, z: -32.3 },
   { id: 'k-yard', x: 7, z: -35.2 },
-  { id: 'k-yard-east', x: 13.4, z: -35.2 },
+  { id: 'k-yard-east', x: 14.8, z: -35.2 },
   { id: 'k-yard-west', x: 4.3, z: -35.3 },
   { id: 'k-west', x: 4.3, z: -38.4 },
   { id: 'k-west-north', x: 4.2, z: -43 },

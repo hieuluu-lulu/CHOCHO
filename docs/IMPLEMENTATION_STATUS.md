@@ -73,13 +73,32 @@ Run on 2026-12-22 after Phase 03: Windows 11, Intel Core i5-12500H, Intel Iris X
 | `npm run typecheck` | Pass | 0 errors, strict mode |
 | `npm run lint` | Pass | 0 errors, 0 warnings |
 | `npm run format:check` | Pass | |
-| `npm run test` | Pass | 653 tests in 24 files; 385 in 19 files before the phase |
-| `npm run build` | Pass | The game's own script is 152 kB (58 kB gzipped; Phase 04 recorded 92 kB for it without saying how it was counted, so the two are not compared); Three.js 677 kB (170 kB), React 218 kB (68 kB), CSS 12 kB |
+| `npm run test` | Pass | 657 tests in 24 files after the review fixes (653 before them); 385 in 19 files before the phase |
+| `npm run build` | Pass | The game's own script is 153 kB (58 kB gzipped; Phase 04 recorded 92 kB for it without saying how it was counted, so the two are not compared); Three.js 677 kB (170 kB), React 218 kB (68 kB), CSS 12 kB |
 | `npm run test:e2e` | Pass | 51 passed; 30 skipped because desktop tests do not apply to mobile profiles and vice versa. Run twice: the first run had one WebKit failure, see below |
 
 The end-to-end suite covers Chromium desktop, Chromium with Pixel 7 emulation and WebKit with iPhone 15 emulation, with four workers (D-044). The tests of the controls run in the hamlet, except the one that walks into the yard's walls; the tests of the dogs' behaviour stay in the practice yard (D-046); `tests/e2e/village.spec.ts` plays the hamlet. No console errors or warnings in any run. Firefox and desktop WebKit were not run in this phase.
 
 The WebKit smoke test "pauses when hidden … resumes on request", which had timed out once in four runs after Phase 04, failed in the first full run of this phase and in 3 of 6 repeats. The cause was in the UI, not in the test (D-053). After the fix it passed 8 times out of 8.
+
+### Review of PR #1 (Phases 03 and 04, 2026-12-22)
+Three review passes read the branch: app, UI and tests; dog simulation and scenes; world, collision and the hamlet map. What they found and what was done, all rerun through the table above (typecheck, lint, format, 657 unit tests, build, 51 end-to-end tests passed and 30 skipped):
+
+| Finding | Fix |
+|---|---|
+| The loading bar could jump from a part-filled bar into the game; 100 % was never painted | `LoadingPacer` sweeps up to finished work at a limited rate and holds the full bar for 0.15 s (D-051) |
+| A player who stayed beside a dog's home set it off every few seconds, each run "caught" on its first step | A dog takes no notice again until the player has gone away (D-055) |
+| One missed sight sample at the end of a dog's stare made it lose interest and blind for a second | Interest is lost only after 1.2 s without sight (D-055) |
+| `DogNavigator` reported `arrived` for up to 0.3 s after its goal moved a little out of reach | It plans at once in that case |
+| Closures were allocated per step in `DogAISystem` and per query in `NavigationSystem` | Plain loops |
+| The strip behind the big house's kitchen was open to the back lane without a waypoint; the map comment drew the yard closed although a passage west of the house is intended | Strip hedged off, map comment and a test now state the passage (D-056) |
+| A banana plant shut off the west end of the nook south of house F, and the flood test stepped across it | Plant and jar moved to the corner; the flood test now requires a clear way between cells |
+| The five hamlets on the horizon were identical copies | Their bamboo is seeded per hamlet |
+| A jar stood in front of the big house's kitchen door, a drying tray cut into a veranda, a comment was left over from the laundry line | Moved; removed |
+| Two end-to-end checks asserted on a first sample or were loose (Vàng's warning, last loading value) | Wait for the condition; expect 100 |
+| README and a test helper said the control tests run in the practice yard | Reworded |
+
+Not changed: banana leaves hang to about 1.6 m without a collider, which is now a recorded exception (D-056); the `solid` option of the town house kit is used by its tests only.
 
 ### Phase 03 acceptance
 | Criterion | Result | Evidence |
@@ -157,7 +176,7 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - The roofs and the bamboo hedge hide the player from the camera in a few corners between a house and a fence; the camera moves in there as it does along any wall.
 - One shadow map covers the whole hamlet, so shadow edges are coarser than they were in the small yard.
 - The player is told nothing about a chase: no alert, no result, no sound. A dog's state is visible only in its animation and in `?debug`. Feedback and outcomes are Phase 05, sound is Phase 08.
-- A dog that chases ignores the player while it calms down and walks home, so the player can walk beside it. A dog that ran until it tired or was caught can be walked up to until it has been home.
+- A dog that chases ignores the player while it calms down and walks home, so the player can walk beside it. A dog that ran until it tired or was caught can be walked up to until it has been home, and after that for as long as the player stays within its detection radius and in its sight (D-055).
 - A sprinting player can corner Mực against a wall; whether that is caught too easily has not been tuned or playtested.
 - Dogs do not block the player. A player who walks into a dog pushes it aside, also out through the gate, from where it walks back.
 - Dogs never climb or jump. A chasing dog below the terrace only bays.

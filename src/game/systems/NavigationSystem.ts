@@ -113,19 +113,20 @@ export class NavigationSystem {
     // Failing that, the one that gets closest to the goal.
     let closest = -1;
     let closestGap = Infinity;
-    waypoints.forEach((waypoint, index) => {
+    for (let index = 0; index < waypoints.length; index += 1) {
+      const waypoint = waypoints[index];
       const distance = this.#distances[index] ?? Infinity;
-      if (distance === Infinity) return;
+      if (!waypoint || distance === Infinity) continue;
       const gap = Math.hypot(goalX - waypoint.x, goalZ - waypoint.z);
       if (gap < closestGap) {
         closest = index;
         closestGap = gap;
       }
-      if (distance + gap >= shortest) return;
-      if (!this.canWalk(waypoint.x, waypoint.z, goalX, goalZ)) return;
+      if (distance + gap >= shortest) continue;
+      if (!this.canWalk(waypoint.x, waypoint.z, goalX, goalZ)) continue;
       end = index;
       shortest = distance + gap;
-    });
+    }
     route.reachesGoal = end >= 0;
     if (end < 0) end = closest;
 
@@ -180,18 +181,19 @@ export class NavigationSystem {
     let best = -1;
     let bestScore = -Infinity;
 
-    waypoints.forEach((waypoint, index) => {
+    for (let index = 0; index < waypoints.length; index += 1) {
+      const waypoint = waypoints[index];
       const effort = this.#distances[index] ?? Infinity;
-      if (effort === Infinity) return;
-      if (Math.hypot(waypoint.x - homeX, waypoint.z - homeZ) > leash) return;
-      if (Math.hypot(waypoint.x - fromX, waypoint.z - fromZ) < RETREAT_MIN_DISTANCE) return;
+      if (!waypoint || effort === Infinity) continue;
+      if (Math.hypot(waypoint.x - homeX, waypoint.z - homeZ) > leash) continue;
+      if (Math.hypot(waypoint.x - fromX, waypoint.z - fromZ) < RETREAT_MIN_DISTANCE) continue;
 
       // Direction of the first stretch; when standing on its start, of the one after.
       const count = this.#trace(index);
       let first = waypoints[this.#chain[count - 1] ?? -1];
       if (count > 1 && first && Math.hypot(first.x - fromX, first.z - fromZ) < ON_WAYPOINT)
         first = waypoints[this.#chain[count - 2] ?? -1];
-      if (!first) return;
+      if (!first) continue;
       const legX = first.x - fromX;
       const legZ = first.z - fromZ;
       const towards =
@@ -205,7 +207,7 @@ export class NavigationSystem {
         bestScore = score;
         best = index;
       }
-    });
+    }
 
     const spot = waypoints[best];
     if (!spot) return false;

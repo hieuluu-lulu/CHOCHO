@@ -38,7 +38,7 @@ ESLint enforces the two important boundaries: the game never imports React, `ui`
 - A shape's surface is `plain` (vertex colour only) or `plaster`, `brick`, `roof`, `wood`. Textures are projected at real-world scale by `applyBoxUv` or `applyRidgeUv` and multiplied with the vertex colour; use `PALETTE.white` to leave brick and roof tiles untinted.
 - Shading follows the geometry's normals: boxes are crisp, turned shapes are smooth. Facet something on purpose by giving it flat normals, as `createFoliage` does.
 - Prefer turned profiles, rounded boxes and layered detail over bare boxes and cylinders.
-- Decoration without colliders must stay outside the playable bounds below 2 m. `tests/unit/world.test.ts` checks the surroundings.
+- Decoration without colliders must stay outside the playable bounds below 2 m. `tests/unit/world.test.ts` checks the surroundings. The one exception is the leaves of a banana plant, which hang to about 1.6 m and are brushed through (D-056).
 - Characters are upright round bodies. Ledges up to `stepHeight` are walked up; ramps are not supported.
 - Key bindings, look speed and joystick values are in `src/data/controlsConfig.ts`; movement and camera values in `playerConfig.ts` and `cameraConfig.ts`.
 - Wall lips may protrude at most the player radius minus the camera clearance (0.12 m), or the camera moves in when walking along the wall.

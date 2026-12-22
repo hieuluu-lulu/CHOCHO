@@ -204,6 +204,15 @@ describe('hamlet waypoints', () => {
     expect(lengthsFrom(index('yard-north'))[west]).toBeLessThan((withoutFootpath[west] ?? 0) - 10);
   });
 
+  it('lead through the big house yard by the passage west of it, and nowhere else', () => {
+    // Beside the west gable a dog walks from the yard out to the back lane.
+    expect(nav.canWalk(4.3, -38.4, 4.2, -43)).toBe(true);
+    // The strip behind the kitchen is hedged off from the back lane.
+    expect(nav.canWalk(17.4, -40, 17.4, -44)).toBe(false);
+    // And the nook south of house F is open up to the jar and the banana plant in its far corner.
+    expect(nav.canWalk(-13.6, -23.3, -16.2, -23.3)).toBe(true);
+  });
+
   it('can be walked to in a straight line from wherever a dog can get', () => {
     const step = 0.4;
     const key = (i: number, j: number): string => `${String(i)}|${String(j)}`;

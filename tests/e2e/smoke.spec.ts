@@ -116,9 +116,9 @@ test('shows the loading bar filling up, then enters the game by itself', async (
   const { phases, values } = await readLoadingRecord(page);
   // The bar takes two seconds at the least, however quickly the files arrive.
   expect((phases.running ?? NaN) - (phases.loading ?? NaN)).toBeGreaterThanOrEqual(1500);
-  // It started empty, went most of the way in several steps and never went back.
+  // It started empty, filled up in several steps without going back, and was seen full.
   expect(values[0]).toBe(0);
-  expect(values.at(-1)).toBeGreaterThanOrEqual(60);
+  expect(values.at(-1)).toBe(100);
   expect(new Set(values).size).toBeGreaterThanOrEqual(5);
   expect(values).toEqual([...values].sort((a, b) => a - b));
   expect(problems).toEqual([]);

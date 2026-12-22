@@ -71,8 +71,9 @@ export function buildVillageYard(world: WorldBuilder): void {
     CROSS.north - HEDGE / 2,
   );
   addFence(world, 'hedge', -LANE + HEDGE / 2, nook, -LANE + HEDGE / 2, CROSS.north - HEDGE);
-  addClayJar(world, { x: -17.5, z: -23.3 });
-  addBananaPlant(world, { x: -15.8, z: -23.3, yaw: 1.2, scale: BANANA, solid: true });
+  // Both in the far corner, so that nothing in the nook stands in the way to the rest of it.
+  addClayJar(world, { x: -17.3, z: -23.65 });
+  addBananaPlant(world, { x: -17.6, z: -22.95, yaw: 1.2, scale: BANANA, solid: true });
 
   buildGarden(world);
 }

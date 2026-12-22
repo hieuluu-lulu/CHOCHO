@@ -6,6 +6,7 @@ import { addCountryHouse } from '../kit/countryHouse';
 import { addEgret, addScarecrow } from '../kit/fieldProps';
 import { addArecaPalm } from '../kit/palms';
 import { addBananaPlant, addTree } from '../kit/plants';
+import { seedAt } from '../kit/variation';
 import type { SurfaceMaterials } from '../surfaces';
 import { WorldBuilder } from '../WorldBuilder';
 import { area, BAMBOO, DITCH, EDGE, FACING, ROAD } from './layout';
@@ -85,7 +86,9 @@ export function buildBackdrop(materials: SurfaceMaterials): Group {
     world.within({ x, z, yaw }, () => {
       addCountryHouse(world, { width: 8.5, wall, solid: false });
       HAMLET_BAMBOO.forEach(([dx, dz], index) => {
-        addBambooClump(world, { x: dx, z: dz, yaw: index * 1.3, scale: 1.1, solid: false });
+        // Seeded by where the hamlet lies: the clumps stand at the same spots in each of them.
+        const seed = seedAt(x, z, index);
+        addBambooClump(world, { x: dx, z: dz, yaw: index * 1.3, scale: 1.1, solid: false, seed });
       });
       addArecaPalm(world, { x: -5.8, z: -3.4, height: 7 });
       addArecaPalm(world, { x: 6.2, z: -2.6, yaw: 2, height: 6.2 });

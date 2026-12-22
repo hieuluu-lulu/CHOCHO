@@ -42,7 +42,7 @@ npm run test:e2e
 | Back to safe spawn | R, or the pause menu | Pause menu |
 | Pause | Esc, or the pause button | Pause button |
 
-The game opens in the hamlet, on the dike road in front of the village gate. `?scene=practice` opens the small walled yard that the control and dog tests use.
+The game opens in the hamlet, on the dike road in front of the village gate. `?scene=practice` opens the small walled yard that the tests of the dogs' behaviour and of walking into walls use.
 
 Add `?debug` to the URL for live values such as FPS, position, draw calls and the state of each dog. It also draws what the dogs know into the world: their waypoints, the radii at which they notice and react, and the route they are on.
 

@@ -44,5 +44,3 @@ export function addWires(
     }
   });
 }
-
-/** How far the middle of a laundry line hangs below its ends, at most. */

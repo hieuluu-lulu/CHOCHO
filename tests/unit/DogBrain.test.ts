@@ -239,7 +239,7 @@ describe('noticing the player', () => {
     show(5);
     step();
     hide();
-    run(VANG.reactionDelay);
+    run(Math.max(VANG.reactionDelay, DOG_AI_CONFIG.sightMemory) + 0.05);
     expect(log.at(-1)).toBe('NOTICE_PLAYER>IDLE:lost-interest');
 
     show(5);
@@ -247,6 +247,20 @@ describe('noticing the player', () => {
     expect(brain.state).toBe('IDLE');
     run(0.4);
     expect(brain.state).toBe('NOTICE_PLAYER');
+  });
+
+  it('does not lose interest over one missed glimpse at the end of its stare', () => {
+    const { brain, log, show, hide, step, run } = setup();
+    show(5);
+    step();
+    run(VANG.reactionDelay - 0.1);
+    // Something passes between them just when the stare is over.
+    hide();
+    run(0.2);
+    expect(brain.state).toBe('NOTICE_PLAYER');
+    show(4);
+    step();
+    expect(log.at(-1)).toBe('NOTICE_PLAYER>BARK_REACT:alerted');
   });
 
   it('keeps reacting to a player who backs off to between the two radii', () => {
@@ -366,6 +380,33 @@ describe('chasing', () => {
     show(CATCH_DISTANCE - 0.01);
     step();
     expect(log.at(-1)).toBe('CHASE_PLAYER>COOLDOWN:caught');
+  });
+
+  it('is not set off again by a player who stays beside it, only by one who went away', () => {
+    const { brain, self, log, show, hide, run, step, until } = chasing();
+    show(CATCH_DISTANCE - 0.01);
+    until('RETURN_HOME');
+    self.travel = 'arrived';
+    step();
+    self.travel = 'idle';
+    expect(brain.state).toBe('IDLE');
+
+    // Standing right next to it for a minute catches it not once more.
+    for (let second = 0; second < 60; second += 1) {
+      run(1);
+      if (brain.state === 'WANDER') self.travel = 'arrived';
+      else self.travel = 'idle';
+    }
+    expect(log.filter((entry) => entry.endsWith(':caught'))).toHaveLength(1);
+    expect(log.filter((entry) => entry.includes('>NOTICE_PLAYER'))).toHaveLength(1);
+
+    // Out of sight for long enough counts as having gone away, like stepping out of its radius.
+    hide();
+    run(DOG_AI_CONFIG.sightMemory + 0.05);
+    self.travel = 'idle';
+    show(3);
+    until('CHASE_PLAYER');
+    expect(log.at(-1)).toBe('BARK_REACT>CHASE_PLAYER:provoked');
   });
 
   it('cannot catch a player who is out of reach or out of sight', () => {
@@ -600,8 +641,17 @@ describe('fleeing', () => {
       step();
       expect(brain.state).toBe('IDLE');
 
-      // Rested, it is its old self again.
+      // Home again, with the player still next to it: it has had its run and takes no notice.
       self.travel = 'idle';
+      const transitions = log.length;
+      run(1);
+      expect(brain.state).toBe('IDLE');
+      expect(log).toHaveLength(transitions);
+
+      // Once the player has gone away and comes back, it is its old self again.
+      show(VANG.detectionRadius + 0.5);
+      step();
+      show(3);
       until('FLEE_PLAYER');
       expect(log.slice(-3)).toEqual([
         'IDLE>NOTICE_PLAYER:noticed-player',

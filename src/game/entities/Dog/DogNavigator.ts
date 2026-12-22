@@ -107,7 +107,14 @@ export class DogNavigator {
 
     const shift = Math.hypot(this.#goalX - this.#plannedGoalX, this.#goalZ - this.#plannedGoalZ);
     this.#replanTimer -= dt;
-    if (this.#replanTimer <= 0 || shift > GOAL_SHIFT) this.#plan(x, z);
+    // At the end of a route there is nothing left to follow. A goal that has moved out of reach
+    // since then needs a plan at once, or the dog would count as having arrived where it is not.
+    const stale =
+      this.#route.remaining === 0 &&
+      this.#route.reachesGoal &&
+      shift > 0 &&
+      Math.hypot(this.#goalX - x, this.#goalZ - z) > this.#arriveDistance;
+    if (this.#replanTimer <= 0 || shift > GOAL_SHIFT || stale) this.#plan(x, z);
 
     const route = this.#route;
     while (route.remaining > 0) {

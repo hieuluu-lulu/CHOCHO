@@ -8,7 +8,7 @@ import type { Bounds } from '../../physics/CollisionWorld';
  *          x = -22     -18.5          -2.5  2.5           18.5      22
  *   z = -46   +bamboo-----------+--paddy view--+-----------bamboo--+
  *             |                    back lane                        |
- *   z = -42.5 |   +--------+--+----------+    +-----------------+   |
+ *   z = -42.5 |   +--------+--+----------+    +  +--------------+   |
  *             | w | garden |p | house H  | m  |    compound K   | e : p
  *             | e |        |a |          | a  +-----------------+ a : a
  *             | s +-footpath-+ village   | i  |  path by the pond s : d
@@ -28,7 +28,8 @@ import type { Bounds } from '../../physics/CollisionWorld';
  *                                rice paddies
  *
  * Two loops (west and east of the main lane) and several shortcuts: across the village yard, by
- * the footpath and the passage behind it, along the pond, and over every low fence.
+ * the footpath and the passage behind it, along the pond, through the big house's yard and out
+ * beside its west gable, and over every low fence.
  */
 
 /** Thickness of fences and low walls, and of the hedges between compounds. */

@@ -20,6 +20,9 @@ const PALMS: readonly (readonly [x: number, z: number, height: number])[] = [
   [15.4, -30.2, 6],
 ];
 
+/** Where the kitchen wing of the big house ends, on the east side. */
+const KITCHEN_EAST = 16.8;
+
 /** The block north-east of the crossroads: the pond, the areca grove and the big house. */
 export function buildPondBlock(world: WorldBuilder): void {
   addLotusPond(world, { ...POND, jetty: 'west' });
@@ -36,4 +39,8 @@ export function buildPondBlock(world: WorldBuilder): void {
   const front = POND_PATH.minZ - HEDGE;
   addFence(world, 'hedge', MAIN + HEDGE / 2, BACK, MAIN + HEDGE / 2, front);
   addFence(world, 'hedge', LANE - HEDGE / 2, BACK, LANE - HEDGE / 2, front);
+  // The house has its back to the back lane. West of it a passage is left open, from the yard
+  // to the back lane; the strip behind the kitchen is closed.
+  const rear = BACK + HEDGE / 2;
+  addFence(world, 'hedge', KITCHEN_EAST, rear, LANE - HEDGE, rear);
 }

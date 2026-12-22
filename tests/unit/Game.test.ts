@@ -129,8 +129,14 @@ describe('Game', () => {
     expect(input.enable).not.toHaveBeenCalled();
     expect(scheduler.pendingCount).toBe(1);
 
-    // One more frame takes it past the minimum time: the bar is full and the game is on.
+    // One more frame takes it past the minimum time: the bar is full, and it is seen full.
     scheduler.frame(seconds * 110);
+    expect(statuses.at(-1)).toEqual({ phase: 'loading', progress: 1 });
+    expect(input.enable).not.toHaveBeenCalled();
+    scheduler.frame(GAME_CONFIG.loading.fullHold * 500);
+    expect(statuses.at(-1)).toEqual({ phase: 'loading', progress: 1 });
+    // A moment later the game is on.
+    scheduler.frame(GAME_CONFIG.loading.fullHold * 600);
     expect(statuses.slice(-2)).toEqual([{ phase: 'loading', progress: 1 }, { phase: 'running' }]);
     expect(statuses.filter(({ phase }) => phase === 'running')).toHaveLength(1);
     expect(input.enable).toHaveBeenCalledOnce();
@@ -188,8 +194,17 @@ describe('Game', () => {
 
     slow.resolve(new Texture());
     await starting;
+    // The rest of the bar is swept up to, not jumped to.
+    const before = shownProgress(statuses).length;
     scheduler.frame();
+    expect(isLoading(statuses.at(-1))).toBe(true);
+    fillLoadingBar(context);
     expect(statuses.slice(-2)).toEqual([{ phase: 'loading', progress: 1 }, { phase: 'running' }]);
+    const sweep = [4 / 6, ...shownProgress(statuses).slice(before)];
+    expect(sweep.length).toBeGreaterThan(8);
+    sweep.slice(1).forEach((value, index) => {
+      expect(value - (sweep[index] ?? NaN)).toBeLessThan(0.05);
+    });
   });
 
   it('keeps the loading bar short of full until the scene is built', async () => {
@@ -206,7 +221,7 @@ describe('Game', () => {
     expect(shownWhileBuilding).toBeCloseTo(5 / 6);
     expect(isLoading(context.statuses.at(-1))).toBe(true);
 
-    context.scheduler.frame();
+    fillLoadingBar(context);
     expect(context.statuses.slice(-2)).toEqual([
       { phase: 'loading', progress: 1 },
       { phase: 'running' },

@@ -114,6 +114,9 @@ const RETREAT_RETHINK = 0.5;
  * COOLDOWN and RETURN_HOME. A dog that chases ignores the player in both; one that runs stays on
  * its guard there and bolts again, unless it is spent, and it can only get back to either by
  * losing sight of the player for `sightMemory`. So no two states can alternate rapidly.
+ *
+ * A dog that has had its run takes no notice of the same player again until they have gone away:
+ * someone who stays next to it cannot set it off over and over.
  */
 export class DogBrain {
   readonly intent: DogIntent = {
@@ -153,6 +156,11 @@ export class DogBrain {
   #lookingBack = false;
   /** A dog that ran until it tired or was caught does not run again before it has been home. */
   #spent = false;
+  /**
+   * Set by a chase or a flight, and cleared once the player is out of the detection radius or out
+   * of sight for `sightMemory`. While it is set the dog does not notice the player.
+   */
+  #usedToPlayer = false;
 
   constructor(
     profile: DogProfile,
@@ -204,6 +212,11 @@ export class DogBrain {
     } else {
       this.#unseenTime += dt;
     }
+    if (
+      senses.distance > this.#profile.detectionRadius ||
+      this.#unseenTime >= DOG_AI_CONFIG.sightMemory
+    )
+      this.#usedToPlayer = false;
     const before = this.#state;
     this.#decide(dt, senses, x, z, travel);
     // After a change of state the reported journey is the old state's and says nothing any more.
@@ -233,7 +246,10 @@ export class DogBrain {
     const profile = this.#profile;
     const time = this.#stateTime;
     const notices =
-      this.#refractory === 0 && senses.visible && senses.distance <= profile.detectionRadius;
+      this.#refractory === 0 &&
+      !this.#usedToPlayer &&
+      senses.visible &&
+      senses.distance <= profile.detectionRadius;
     const caught = senses.visible && senses.reachable && senses.distance <= this.#catchDistance;
 
     switch (this.#state) {
@@ -251,7 +267,8 @@ export class DogBrain {
         if (time < profile.reactionDelay) break;
         if (this.#seesPlayer) {
           this.#enter('BARK_REACT', 'alerted');
-        } else {
+        } else if (this.#unseenTime >= DOG_AI_CONFIG.sightMemory) {
+          // One missed glimpse is not yet losing interest: it keeps staring for a moment.
           this.#refractory = REFRACTORY;
           this.#enter('IDLE', 'lost-interest');
         }
@@ -439,6 +456,7 @@ export class DogBrain {
     this.#hasRetreat = false;
     this.#lookingBack = false;
     this.#retreatTimer = 0;
+    if (state === 'CHASE_PLAYER' || state === 'FLEE_PLAYER') this.#usedToPlayer = true;
     if (state === 'IDLE') {
       this.#restTime = this.#drawRestTime();
       this.#spent = false;

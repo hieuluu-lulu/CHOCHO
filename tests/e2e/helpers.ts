@@ -50,7 +50,7 @@ export interface Telemetry {
 
 /**
  * Where a test plays: the hamlet the game opens in, or the walled practice yard, whose plain
- * layout the tests of the controls and of the dogs' behaviour were written for.
+ * layout the tests of the dogs' behaviour and of walking into walls were written for.
  */
 export type Arena = 'village' | 'practice';
 

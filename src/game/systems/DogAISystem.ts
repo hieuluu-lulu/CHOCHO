@@ -55,9 +55,11 @@ export class DogAISystem {
   update(dt: number, player: PlayerPresence): void {
     const period = this.#sightPeriod;
     const stride = Math.max(Math.floor(period / Math.max(this.dogs.length, 1)), 1);
-    this.dogs.forEach((dog, index) => {
-      dog.update(dt, player, (this.#step + index * stride) % period === 0);
-    });
+    let offset = this.#step;
+    for (const dog of this.dogs) {
+      dog.update(dt, player, offset % period === 0);
+      offset += stride;
+    }
     this.#step += 1;
     this.#separate(player);
   }
@@ -86,7 +88,9 @@ export class DogAISystem {
   /** Dogs step aside for the player and for each other instead of overlapping. */
   #separate(player: PlayerPresence): void {
     const { dogs } = this;
-    dogs.forEach((dog, index) => {
+    for (let index = 0; index < dogs.length; index += 1) {
+      const dog = dogs[index];
+      if (!dog) continue;
       const { position } = dog.body;
       if (player.position.y < dog.profile.height) {
         const gap = dog.profile.radius + PLAYER_CONFIG.radius;
@@ -104,7 +108,7 @@ export class DogAISystem {
         const distance = Math.hypot(offsetX, offsetZ);
         if (distance < gap) push(dog, neighbour, offsetX, offsetZ, distance, (gap - distance) / 2);
       }
-    });
+    }
   }
 }
 

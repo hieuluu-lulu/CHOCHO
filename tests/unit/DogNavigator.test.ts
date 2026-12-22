@@ -191,4 +191,20 @@ describe('DogNavigator', () => {
     expect(navigator.status).toBe('moving');
     until('arrived');
   });
+
+  it('does not count as arrived at a goal that has moved a little out of reach', () => {
+    const { navigator, goal, until, step, distanceTo } = setup();
+    until('arrived');
+    // Less far than a goal has to move to be planned for at once, but further than arriving takes.
+    goal.z += 1.2;
+    step();
+    expect(navigator.status).toBe('moving');
+    until('arrived');
+    expect(distanceTo(goal.x, goal.z)).toBeLessThanOrEqual(ARRIVE + 0.01);
+
+    // A goal that only shifts within reach is still where the dog is.
+    goal.x += 0.1;
+    step();
+    expect(navigator.status).toBe('arrived');
+  });
 });

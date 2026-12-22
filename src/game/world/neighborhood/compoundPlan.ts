@@ -37,7 +37,7 @@ const COMPOUND_A: CompoundOptions = {
     addArecaPalm(world, { x: -1.6, z: 1.2, yaw: 2.1, height: 6 });
     addClayJar(world, { x: -3.1, z: 3.4 });
     addDryingTray(world, { x: 2.9, z: 3.1, yaw: 0.4, load: 'rice' });
-    addDryingTray(world, { x: 1.3, z: 3.3, yaw: 1.9, load: 'chili' });
+    addDryingTray(world, { x: 1.3, z: 3.2, yaw: 1.9, load: 'chili' });
   },
 };
 
@@ -133,7 +133,7 @@ const COMPOUND_K: CompoundOptions = {
   brick: [-4.6, 5.6],
   furnish(world) {
     addHaystack(world, { x: -6.2, z: 2.3 });
-    addClayJar(world, { x: -4.3, z: 4.2 });
+    addClayJar(world, { x: -5.6, z: 4.2 });
     addDryingTray(world, { x: 0, z: 1.9, yaw: 0.9, load: 'rice' });
     addDryingTray(world, { x: -1.7, z: 2.1, yaw: 2.2, load: 'peanut' });
     addArecaPalm(world, { x: 7.2, z: 1.1, yaw: 0.2, height: 7 });

@@ -36,17 +36,25 @@ test('walks, sprints and jumps with the keyboard', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test('is stopped by walls and returned after leaving the area', async ({ page }) => {
+test('walks through the village gate and is stopped by what stands in the way', async ({
+  page,
+}) => {
   await startWithTelemetry(page);
+  const start = await readTelemetry(page);
+  // Backwards into the hedge that closes the forecourt.
   await page.keyboard.down('ShiftLeft');
   await page.keyboard.down('KeyS');
-  await waitForTelemetry(page, 'at the back wall', ({ z, speed }) => z > 21 && speed < 0.1);
-  expect((await readTelemetry(page)).z).toBeLessThan(21.6);
+  await waitForTelemetry(page, 'at the hedge', ({ z, speed }) => z > start.z + 3 && speed < 0.1);
+  expect((await readTelemetry(page)).z).toBeLessThan(11.5);
   await page.keyboard.up('KeyS');
 
+  // Forwards through the gate, up the main alley, until the planter of the courtyard's tree.
   await page.keyboard.down('KeyW');
-  await waitForTelemetry(page, 'outside the gate', ({ z }) => z < -5);
-  await waitForTelemetry(page, 'back in the yard', ({ z }) => z > 5);
+  await waitForTelemetry(page, 'inside the neighborhood', ({ z }) => z < -6);
+  await waitForTelemetry(page, 'at the tree', ({ z, speed }) => z < -34 && speed < 0.1);
+  const stopped = await readTelemetry(page);
+  expect(stopped.z).toBeGreaterThan(-37.2);
+  expect(Math.abs(stopped.x)).toBeLessThan(0.05);
 });
 
 test('captures the mouse, turns the camera and pauses when capture ends', async ({ page }) => {

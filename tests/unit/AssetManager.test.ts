@@ -17,8 +17,8 @@ const MANIFEST = {
 const ignoreProgress = (): void => undefined;
 
 function createManager(texture: AssetLoaders['texture']) {
-  const model: AssetLoaders['model'] = () => Promise.reject(new Error('unused'));
-  return new AssetManager({ texture, model }, '/base/assets/');
+  const unused = (): Promise<never> => Promise.reject(new Error('unused'));
+  return new AssetManager({ texture, model: unused, signs: unused }, '/base/assets/');
 }
 
 describe('AssetManager', () => {

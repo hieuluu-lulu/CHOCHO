@@ -8,6 +8,7 @@ import { WebGLUnavailableError } from '../../src/game/rendering/createRenderer';
 import type { GameScene } from '../../src/scenes/GameScene';
 import { FakeScheduler } from './FakeScheduler';
 import { actionsWith } from './actionsWith';
+import { createFakeAssets } from './fakeAssets';
 
 function setHidden(hidden: boolean): void {
   vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden);
@@ -54,7 +55,11 @@ function setup(overrides: Partial<GameDependencies> = {}) {
     scheduler,
     input,
     assets: new AssetManager(
-      { texture: loadTexture, model: () => Promise.reject(new Error('unused')) },
+      {
+        texture: loadTexture,
+        model: () => Promise.reject(new Error('unused')),
+        signs: () => Promise.resolve(createFakeAssets().signs),
+      },
       '/',
     ),
     createRenderer,
@@ -86,7 +91,7 @@ describe('Game', () => {
 
     expect(statuses).toEqual([
       { phase: 'booting' },
-      ...[0, 1, 2, 3, 4, 5].map((loaded) => ({ phase: 'loading', loaded, total: 5 })),
+      ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((loaded) => ({ phase: 'loading', loaded, total: 8 })),
       { phase: 'running' },
     ]);
     expect(renderer.setSize).toHaveBeenCalledWith(800, 400, false);
@@ -284,6 +289,6 @@ describe('Game', () => {
     game.dispose();
     pending.resolve(new Texture());
     await starting;
-    expect(statuses.at(-1)).toEqual({ phase: 'loading', loaded: 0, total: 5 });
+    expect(statuses.at(-1)).toEqual({ phase: 'loading', loaded: 0, total: 8 });
   });
 });

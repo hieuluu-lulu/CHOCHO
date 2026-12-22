@@ -42,7 +42,7 @@ npm run test:e2e
 | Back to safe spawn | R, or the pause menu | Pause menu |
 | Pause | Esc, or the pause button | Pause button |
 
-Add `?debug` to the URL for live values such as FPS, position and draw calls.
+Add `?debug` to the URL for live values such as FPS, position and draw calls. With it, `&spawn=courtSouth` starts at a junction of the neighborhood and `&view=0,88,-19,0,90` looks at the map from above; see `docs/10_CONVENTIONS.md`.
 
 ## Documentation
 - `docs/01_GDD.md` — game vision, loops, mechanics, world, progression.

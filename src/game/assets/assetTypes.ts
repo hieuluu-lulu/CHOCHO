@@ -1,10 +1,13 @@
 import type { Texture } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import type { SignAtlas } from './signAtlas';
 
 /** Maps each asset kind to the type its loader produces. */
 export interface AssetTypes {
   texture: Texture;
   model: GLTF;
+  /** The world's signage, painted at load time. Its `path` is only a name. */
+  signs: SignAtlas;
 }
 
 export type AssetKind = keyof AssetTypes;

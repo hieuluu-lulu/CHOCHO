@@ -43,4 +43,13 @@ export const PALETTE = {
   white: '#FFFFFF',
   shutter: '#4D9A91',
   soil: '#5E4632',
+  flameRed: '#D8452B',
+  flameOrange: '#F0702E',
+  sand: '#D9C28A',
+  tire: '#2B2B2B',
+  jar: '#6A4630',
+  binGreen: '#3E8E5A',
+  tarmac: '#6F6C66',
+  courtTile: '#E2D3B5',
+  yardTile: '#C8765A',
 } as const;

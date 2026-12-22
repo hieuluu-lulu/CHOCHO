@@ -6,9 +6,10 @@ import { DebugPanel } from '../game/debug/DebugPanel';
 import { Game } from '../game/Game';
 import { InputManager } from '../game/input/InputManager';
 import { createRenderer } from '../game/rendering/createRenderer';
-import { PracticeScene } from '../scenes/PracticeScene';
+import { NeighborhoodScene } from '../scenes/NeighborhoodScene';
 import { App } from '../ui/App';
 import { ErrorBoundary } from '../ui/components/ErrorBoundary';
+import { readDebugOptions } from './debugOptions';
 import { createGameStore } from './gameStore';
 
 /** Composition root: wires the game, the store and the UI together and starts booting. */
@@ -19,7 +20,7 @@ export function bootstrap(): void {
 
   const store = createGameStore();
   const input = new InputManager(canvas);
-  const debug = new URLSearchParams(window.location.search).has('debug');
+  const debug = readDebugOptions(window.location.search);
   const game = new Game({
     canvas,
     container,
@@ -31,9 +32,9 @@ export function bootstrap(): void {
       },
     },
     input,
-    debugPanel: debug ? new DebugPanel(document.body) : undefined,
+    debugPanel: debug.enabled ? new DebugPanel(document.body) : undefined,
     createRenderer,
-    createScene: (assets) => new PracticeScene(assets),
+    createScene: (assets) => new NeighborhoodScene(assets, debug.scene),
     onStatus: store.setStatus,
   });
 

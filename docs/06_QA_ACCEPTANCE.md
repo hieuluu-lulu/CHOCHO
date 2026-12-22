@@ -11,9 +11,9 @@ Every phase must pass:
 - [ ] Main menu starts a new game and loads a valid spawn.
 - [ ] Desktop WASD, mouse camera, sprint, jump and interact work.
 - [x] Mobile joystick, camera drag and action buttons work simultaneously. (Phase 02: emulated devices only)
-- [x] Player collision prevents walking through solid environment. (Phase 02: practice yard)
-- [x] Camera does not clip through walls excessively. (Phase 02: practice yard)
-- [x] Player can recover from out-of-bounds state. (Phase 02)
+- [x] Player collision prevents walking through solid environment. (Phase 03: whole neighborhood, automated)
+- [x] Camera does not clip through walls excessively. (Phase 03: never inside a solid in 20 simulated minutes)
+- [x] Player can recover from out-of-bounds state. (Phase 03: the level is sealed; the safety respawn is tested separately)
 - [ ] Dogs transition through intended states and do not pass through major buildings.
 - [ ] A triggered chase starts, remains fair and ends correctly.
 - [ ] A player-pursuit challenge can be completed without physical harm.

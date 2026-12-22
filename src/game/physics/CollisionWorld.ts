@@ -1,6 +1,9 @@
 import type { Vector3 } from 'three';
 import type { Solid } from './Solid';
 
+/** A solid with the rotation of its footprint worked out once. */
+type PreparedSolid = Solid & { readonly cos: number; readonly sin: number };
+
 /** Horizontal limits of the playable area. */
 export interface Bounds {
   readonly minX: number;
@@ -19,7 +22,7 @@ const KILL_HEIGHT = -5;
  * by the camera. Queries do not allocate.
  */
 export class CollisionWorld {
-  readonly #solids: readonly Solid[];
+  readonly #solids: readonly PreparedSolid[];
   readonly #bounds: Bounds;
   // Results of the last #measure call.
   #distance = 0;
@@ -30,8 +33,22 @@ export class CollisionWorld {
   #exit = 0;
 
   constructor(solids: readonly Solid[], bounds: Bounds) {
-    this.#solids = solids;
+    this.#solids = solids.map((solid) => ({
+      ...solid,
+      cos: solid.kind === 'box' ? Math.cos(solid.yaw) : 1,
+      sin: solid.kind === 'box' ? Math.sin(solid.yaw) : 0,
+    }));
     this.#bounds = bounds;
+  }
+
+  /** Whether a circle touches any solid within a height range. */
+  overlapsCircle(x: number, z: number, radius: number, minY: number, maxY: number): boolean {
+    for (const solid of this.#solids) {
+      if (solid.maxY <= minY || solid.minY >= maxY) continue;
+      this.#measure(solid, x, z);
+      if (this.#distance < radius - EPSILON) return true;
+    }
+    return false;
   }
 
   isOutOfBounds({ x, y, z }: Vector3): boolean {
@@ -112,7 +129,7 @@ export class CollisionWorld {
   }
 
   /** Signed distance and outward normal from a solid's footprint to a point. */
-  #measure(solid: Solid, x: number, z: number): void {
+  #measure(solid: PreparedSolid, x: number, z: number): void {
     const dx = x - solid.x;
     const dz = z - solid.z;
     if (solid.kind === 'cylinder') {
@@ -123,8 +140,7 @@ export class CollisionWorld {
       return;
     }
 
-    const cos = Math.cos(solid.yaw);
-    const sin = Math.sin(solid.yaw);
+    const { cos, sin } = solid;
     const localX = dx * cos - dz * sin;
     const localZ = dx * sin + dz * cos;
     const outsideX = Math.abs(localX) - solid.halfX;
@@ -151,7 +167,7 @@ export class CollisionWorld {
    * Distance along a ray to a solid grown by `margin`. Infinity if it misses, negative if the ray
    * starts inside.
    */
-  #rayEntry(solid: Solid, origin: Vector3, direction: Vector3, margin: number): number {
+  #rayEntry(solid: PreparedSolid, origin: Vector3, direction: Vector3, margin: number): number {
     this.#enter = -Infinity;
     this.#exit = Infinity;
     const halfHeight = (solid.maxY - solid.minY) / 2 + margin;
@@ -162,8 +178,7 @@ export class CollisionWorld {
     if (solid.kind === 'cylinder') {
       this.#clipCircle(x, z, direction.x, direction.z, solid.radius + margin);
     } else {
-      const cos = Math.cos(solid.yaw);
-      const sin = Math.sin(solid.yaw);
+      const { cos, sin } = solid;
       this.#clipSlab(
         x * cos - z * sin,
         direction.x * cos - direction.z * sin,

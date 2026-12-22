@@ -14,6 +14,8 @@ const TEXTURES = {
   brick: [128, brick],
   'roof-tiles': [128, roofTiles],
   wood: [128, wood],
+  'yard-tiles': [128, yardTiles],
+  metal: [128, metal],
 };
 
 mkdirSync(OUTPUT_DIR, { recursive: true });
@@ -140,6 +142,33 @@ function wood(size) {
     }
     if (within < 4) value -= 14;
     return [value, value * 0.985, value * 0.96];
+  });
+}
+
+/** Pale square floor tiles, four by four, so the tile colour comes from the mesh. */
+function yardTiles(size) {
+  const random = mulberry32(20260106);
+  const cell = size / 4;
+  const tones = Array.from({ length: 16 }, () => (random() - 0.5) * 26);
+  const wear = valueNoise(size, 6, random);
+  return fill(size, (x, y) => {
+    const [column, row] = [Math.floor(x / cell), Math.floor(y / cell)];
+    if (x % cell < 2 || y % cell < 2) return [168, 162, 150];
+    const value = 236 + tones[row * 4 + column] + (wear(x, y) - 0.5) * 16 + (random() - 0.5) * 6;
+    return [value, value * 0.99, value * 0.97];
+  });
+}
+
+/** Pale corrugated sheet, eight ridges across, so the paint colour comes from the mesh. */
+function metal(size) {
+  const random = mulberry32(20260107);
+  const stains = valueNoise(size, 4, random);
+  return fill(size, (x, y) => {
+    const ridge = Math.sin((x / size) * Math.PI * 2 * 8);
+    // A lap joint between sheets, once per repeat.
+    const seam = y % size < 2 ? -30 : 0;
+    const value = 214 + ridge * 30 + (stains(x, y) - 0.5) * 14 + seam + (random() - 0.5) * 4;
+    return [value, value, value * 1.01];
   });
 }
 

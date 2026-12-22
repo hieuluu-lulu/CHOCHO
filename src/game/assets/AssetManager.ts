@@ -76,9 +76,7 @@ export class AssetManager {
 }
 
 function disposeAsset(asset: LoadedAsset): void {
-  if ('scene' in asset) {
-    disposeObject3D(asset.scene, { textures: true });
-  } else {
-    asset.dispose();
-  }
+  if ('scene' in asset) disposeObject3D(asset.scene, { textures: true });
+  else if ('regions' in asset) asset.texture.dispose();
+  else asset.dispose();
 }

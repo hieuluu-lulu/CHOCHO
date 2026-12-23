@@ -2,6 +2,7 @@ import { PerspectiveCamera, Scene, Texture } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AssetManager } from '../../src/game/assets/AssetManager';
 import { Game, type GameDependencies, type GameRenderer } from '../../src/game/Game';
+import { QUALITY_PRESETS } from '../../src/data/settings';
 import { GAME_CONFIG } from '../../src/game/GameConfig';
 import type { GameStatus } from '../../src/game/GameStatus';
 import type { GameInput } from '../../src/game/input/InputManager';
@@ -38,6 +39,8 @@ function setup(overrides: Partial<GameDependencies> = {}) {
     resize: vi.fn(),
     respawnPlayer: vi.fn(),
     restart: vi.fn(),
+    present: vi.fn(),
+    setQuality: vi.fn(),
     debugInfo: () => ({ x: 1 }),
     dispose: vi.fn(),
   } satisfies GameScene;
@@ -75,10 +78,16 @@ function fillLoadingBar({ scheduler, statuses }: ReturnType<typeof setup>): void
   for (let frame = 0; frame < 1000 && isLoading(statuses.at(-1)); frame += 1) scheduler.frame();
 }
 
-/** Boots the game and sits through the loading screen, as a player does. */
-async function boot(context: ReturnType<typeof setup>): Promise<void> {
+/** Boots the game and sits through the loading screen, to the title. */
+async function load(context: ReturnType<typeof setup>): Promise<void> {
   await context.game.start();
   fillLoadingBar(context);
+}
+
+/** Boots the game, sits through the loading screen and presses play, as a player does. */
+async function boot(context: ReturnType<typeof setup>): Promise<void> {
+  await load(context);
+  context.game.play();
 }
 
 /** Lets everything that is already resolved be delivered. */
@@ -106,7 +115,7 @@ describe('Game', () => {
     vi.unstubAllGlobals();
   });
 
-  it('boots, fills the loading bar over its minimum time and then runs by itself', async () => {
+  it('boots, fills the loading bar over its minimum time and then shows the title', async () => {
     const { game, scheduler, statuses, renderer, scene, input } = setup();
     const seconds = GAME_CONFIG.loading.minDuration;
     await game.start();
@@ -136,18 +145,96 @@ describe('Game', () => {
     expect(input.enable).not.toHaveBeenCalled();
     scheduler.frame(GAME_CONFIG.loading.fullHold * 500);
     expect(statuses.at(-1)).toEqual({ phase: 'loading', progress: 1 });
-    // A moment later the game is on.
+    // A moment later the title is shown, over the world that idles behind it.
     scheduler.frame(GAME_CONFIG.loading.fullHold * 600);
-    expect(statuses.slice(-2)).toEqual([{ phase: 'loading', progress: 1 }, { phase: 'running' }]);
-    expect(statuses.filter(({ phase }) => phase === 'running')).toHaveLength(1);
-    expect(input.enable).toHaveBeenCalledOnce();
+    expect(statuses.slice(-2)).toEqual([{ phase: 'loading', progress: 1 }, { phase: 'title' }]);
+    expect(scene.present).toHaveBeenCalledExactlyOnceWith('title');
+    expect(input.enable).not.toHaveBeenCalled();
 
     const shown = shownProgress(statuses);
     expect(shown).toEqual([...shown].sort((a, b) => a - b));
 
+    // The world is simulated and drawn, but nobody plays in it and nothing is paused in it.
     scheduler.frame();
     scheduler.frame(20);
     expect(scene.update).toHaveBeenCalledOnce();
+    game.pause();
+    expect(statuses.at(-1)).toEqual({ phase: 'title' });
+
+    game.play();
+    expect(statuses.at(-1)).toEqual({ phase: 'running' });
+    expect(statuses.filter(({ phase }) => phase === 'running')).toHaveLength(1);
+    expect(scene.present).toHaveBeenLastCalledWith('play');
+    expect(input.enable).toHaveBeenCalledOnce();
+    // Pressing play twice enters once.
+    game.play();
+    expect(scene.present).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves the game for the title, giving up what was going on, and comes back', async () => {
+    const context = setup();
+    const { game, scheduler, statuses, scene, input } = context;
+    await boot(context);
+    game.pause();
+    input.disable.mockClear();
+    game.toTitle();
+    expect(statuses.at(-1)).toEqual({ phase: 'title' });
+    expect(scene.respawnPlayer).toHaveBeenCalledOnce();
+    expect(scene.present).toHaveBeenLastCalledWith('title');
+    expect(input.disable).toHaveBeenCalled();
+    // The world behind the title runs again, although the game was paused.
+    expect(scheduler.pendingCount).toBe(1);
+    // The pause key means nothing there.
+    input.consume.mockReturnValueOnce(actionsWith({ pausePressed: true }));
+    scheduler.frame();
+    scheduler.frame(20);
+    expect(statuses.at(-1)).toEqual({ phase: 'title' });
+    game.toTitle();
+    expect(scene.respawnPlayer).toHaveBeenCalledOnce();
+
+    game.play();
+    expect(statuses.at(-1)).toEqual({ phase: 'running' });
+  });
+
+  it('stops drawing the title while nobody can see it, and goes on when somebody can', async () => {
+    const context = setup();
+    const { scheduler, statuses } = context;
+    await load(context);
+    expect(scheduler.pendingCount).toBe(1);
+    setHidden(true);
+    expect(statuses.at(-1)).toEqual({ phase: 'title' });
+    expect(scheduler.pendingCount).toBe(0);
+    setHidden(false);
+    expect(statuses.at(-1)).toEqual({ phase: 'title' });
+    expect(scheduler.pendingCount).toBe(1);
+  });
+
+  it('draws with the quality it is given: pixels at once, the rest through the scene', async () => {
+    vi.stubGlobal('devicePixelRatio', 3);
+    const context = setup();
+    const { game, renderer, scene } = context;
+    game.setQuality(QUALITY_PRESETS.medium);
+    await load(context);
+    // The scene is told as soon as there is one.
+    expect(scene.setQuality).toHaveBeenCalledExactlyOnceWith(QUALITY_PRESETS.medium);
+    expect(renderer.setPixelRatio).toHaveBeenLastCalledWith(1.5);
+    game.setQuality(QUALITY_PRESETS.low);
+    expect(scene.setQuality).toHaveBeenLastCalledWith(QUALITY_PRESETS.low);
+    expect(renderer.setPixelRatio).toHaveBeenLastCalledWith(1);
+    // The same again changes nothing.
+    renderer.setPixelRatio.mockClear();
+    game.setQuality(QUALITY_PRESETS.low);
+    expect(renderer.setPixelRatio).not.toHaveBeenCalled();
+  });
+
+  it('says how long every frame took, for whoever tunes the quality', async () => {
+    const frames: number[] = [];
+    const context = setup({ onFrame: (seconds) => frames.push(seconds) });
+    await load(context);
+    context.scheduler.frame();
+    context.scheduler.frame(20);
+    context.scheduler.frame(25);
+    expect(frames).toEqual([0, 0.02, 0.025]);
   });
 
   it('reports the loading bar in steps of at least one percent', async () => {
@@ -200,7 +287,7 @@ describe('Game', () => {
     scheduler.frame();
     expect(isLoading(statuses.at(-1))).toBe(true);
     fillLoadingBar(context);
-    expect(statuses.slice(-2)).toEqual([{ phase: 'loading', progress: 1 }, { phase: 'running' }]);
+    expect(statuses.slice(-2)).toEqual([{ phase: 'loading', progress: 1 }, { phase: 'title' }]);
     const sweep = [4 / 6, ...shownProgress(statuses).slice(before)];
     expect(sweep.length).toBeGreaterThan(8);
     sweep.slice(1).forEach((value, index) => {
@@ -225,7 +312,7 @@ describe('Game', () => {
     fillLoadingBar(context);
     expect(context.statuses.slice(-2)).toEqual([
       { phase: 'loading', progress: 1 },
-      { phase: 'running' },
+      { phase: 'title' },
     ]);
   });
 
@@ -261,9 +348,11 @@ describe('Game', () => {
     const { game, scheduler, scene, input } = context;
     expect(input.enable).not.toHaveBeenCalled();
     await game.start();
-    // While the loading bar fills, no input is taken either.
+    // While the loading bar fills, no input is taken either; nor at the title.
     expect(input.enable).not.toHaveBeenCalled();
     fillLoadingBar(context);
+    expect(input.enable).not.toHaveBeenCalled();
+    game.play();
     expect(input.enable).toHaveBeenCalledOnce();
 
     const actions = actionsWith({ moveY: 1 });
@@ -272,6 +361,7 @@ describe('Game', () => {
     scheduler.frame(20);
     expect(scene.update).toHaveBeenCalledExactlyOnceWith(expect.any(Number), actions);
 
+    input.disable.mockClear();
     game.pause();
     expect(input.disable).toHaveBeenCalledOnce();
   });
@@ -308,35 +398,37 @@ describe('Game', () => {
     expect(seen.at(-1)).toEqual({ x: 1, drawCalls: 3, triangles: 12 });
   });
 
-  it('starts paused when loading finishes in a hidden tab', async () => {
-    const context = setup();
-    const { scheduler, statuses } = context;
-    vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
-    await boot(context);
-    expect(statuses.slice(-2)).toEqual([{ phase: 'loading', progress: 1 }, { phase: 'paused' }]);
-    expect(scheduler.pendingCount).toBe(0);
-  });
-
-  it('comes up paused when the tab was hidden while it loaded', async () => {
+  it('shows the title, undrawn, when loading finishes in a hidden tab', async () => {
     const context = setup();
     const { game, scheduler, statuses, input } = context;
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    await load(context);
+    expect(statuses.slice(-2)).toEqual([{ phase: 'loading', progress: 1 }, { phase: 'title' }]);
+    expect(scheduler.pendingCount).toBe(0);
+    expect(input.enable).not.toHaveBeenCalled();
+    // Whoever comes back finds the title, not a pause: there was nothing to pause.
+    setHidden(false);
+    expect(statuses.at(-1)).toEqual({ phase: 'title' });
+    expect(scheduler.pendingCount).toBe(1);
+    game.play();
+    expect(statuses.at(-1)).toEqual({ phase: 'running' });
+  });
+
+  it('remembers nothing of a tab that was hidden while it loaded', async () => {
+    const context = setup();
+    const { game, scheduler, statuses } = context;
     await game.start();
     scheduler.frame();
     scheduler.frame(500);
 
     setHidden(true);
-    // Still the loading screen: the pause is only remembered.
     expect(isLoading(statuses.at(-1))).toBe(true);
     setHidden(false);
     expect(isLoading(statuses.at(-1))).toBe(true);
 
     fillLoadingBar(context);
-    expect(statuses.slice(-2)).toEqual([{ phase: 'loading', progress: 1 }, { phase: 'paused' }]);
-    expect(scheduler.pendingCount).toBe(0);
-    expect(input.enable).not.toHaveBeenCalled();
-
-    game.resume();
-    expect(statuses.at(-1)).toEqual({ phase: 'running' });
+    expect(statuses.slice(-2)).toEqual([{ phase: 'loading', progress: 1 }, { phase: 'title' }]);
+    expect(scheduler.pendingCount).toBe(1);
   });
 
   it('redraws after a resize while paused', async () => {
@@ -364,7 +456,7 @@ describe('Game', () => {
     expect(scheduler.pendingCount).toBe(0);
 
     canvas.dispatchEvent(new Event('webglcontextrestored'));
-    expect(statuses.at(-1)).toEqual({ phase: 'running' });
+    expect(statuses.at(-1)).toEqual({ phase: 'title' });
   });
 
   it('recovers from a lost context and keeps an earlier pause', async () => {
@@ -400,8 +492,8 @@ describe('Game', () => {
     // The loading bar is gone with the failure.
     expect(scheduler.pendingCount).toBe(0);
 
-    await boot(context);
-    expect(statuses.at(-1)).toEqual({ phase: 'running' });
+    await load(context);
+    expect(statuses.at(-1)).toEqual({ phase: 'title' });
     expect(createRenderer).toHaveBeenCalledOnce();
   });
 
@@ -431,7 +523,7 @@ describe('Game', () => {
       { phase: 'loading', progress: 0 },
     ]);
     fillLoadingBar(context);
-    expect(statuses.at(-1)).toEqual({ phase: 'running' });
+    expect(statuses.at(-1)).toEqual({ phase: 'title' });
     // The retry took its full time as well.
     expect(shownProgress(statuses.slice(failedAt)).length).toBeGreaterThan(50);
   });
@@ -460,7 +552,10 @@ describe('Game', () => {
     });
     expect(scene.dispose).toHaveBeenCalledOnce();
 
-    await boot(context);
+    // The retry leads to the title again, as every start does.
+    await load(context);
+    expect(statuses.at(-1)).toEqual({ phase: 'title' });
+    context.game.play();
     expect(statuses.at(-1)).toEqual({ phase: 'running' });
   });
 
@@ -537,11 +632,19 @@ describe('Game', () => {
   it('starts over at the spawn and continues when the progress was erased', async () => {
     const context = setup();
     const { game, scene, statuses } = context;
-    await game.start();
-    fillLoadingBar(context);
+    await boot(context);
     game.pause();
     game.restart();
     expect(scene.restart).toHaveBeenCalledOnce();
     expect(statuses.at(-1)).toEqual({ phase: 'running' });
+  });
+
+  it('starts over behind the title too, and stays there', async () => {
+    const context = setup();
+    const { game, scene, statuses } = context;
+    await load(context);
+    game.restart();
+    expect(scene.restart).toHaveBeenCalledOnce();
+    expect(statuses.at(-1)).toEqual({ phase: 'title' });
   });
 });

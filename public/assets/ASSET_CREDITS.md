@@ -16,4 +16,5 @@ Do not ship assets with unknown or incompatible licenses.
 | `src/ui/art/neighborhood.svg`, `src/ui/art/paw.svg` | Drawn for this project |
 | UI icons and dog mascot | Drawn in code: `src/ui/components/Icon.tsx`, `DogMascot.tsx` |
 | All 3D models (player, dogs, village gate, country houses, tea stall, shop, well, shrine, banyan, bamboo, palms, pond, haystacks, fences, bicycles and other props) | Built in code under `src/game/world/` and `src/game/entities/`; no model files are shipped |
+| Every sound and the tune | Synthesised in code from sine and triangle waves: `src/game/audio/soundCues.ts`; no audio files are shipped |
 | Rice paddies, earth lanes and the rest of the ground | Generated in code: `src/game/world/createPaddies.ts`, `createGround.ts` |

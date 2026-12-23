@@ -8,8 +8,11 @@ export interface FrameScheduler {
 export interface GameLoopCallbacks {
   /** Advances the simulation by exactly `dt` seconds. */
   update(dt: number): void;
-  /** Draws a frame; `alpha` in [0, 1) is the progress towards the next simulation step. */
-  render(alpha: number): void;
+  /**
+   * Draws a frame; `alpha` in [0, 1) is the progress towards the next simulation step, and
+   * `frameSeconds` the time since the frame before, 0 for the first one after a stop.
+   */
+  render(alpha: number, frameSeconds: number): void;
   /** Called once if a callback throws. The loop is already stopped at that point. */
   onError(error: unknown): void;
 }
@@ -82,6 +85,6 @@ export class GameLoop {
     // Still behind after the cap: drop whole steps instead of spiralling.
     this.#accumulator %= fixedStep;
 
-    this.#callbacks.render(this.#accumulator / fixedStep);
+    this.#callbacks.render(this.#accumulator / fixedStep, Math.max(elapsed, 0));
   }
 }

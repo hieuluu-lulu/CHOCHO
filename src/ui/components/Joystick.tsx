@@ -1,4 +1,4 @@
-import { useEffect, useRef, type PointerEvent } from 'react';
+import { useEffect, useRef, type CSSProperties, type PointerEvent } from 'react';
 import { CONTROLS_CONFIG } from '../../data/controlsConfig';
 import type { VirtualControls } from '../../game/input/VirtualControls';
 import { capturePointer } from '../../utils/capturePointer';
@@ -7,13 +7,15 @@ import { joystickVector } from '../../utils/joystickVector';
 interface JoystickProps {
   readonly label: string;
   readonly controls: VirtualControls;
+  /** Its size against the one the layouts were made for; the knob's travel grows with it. */
+  readonly scale?: number;
 }
 
 /**
  * Fixed virtual joystick. It follows the one finger that started on it, wherever that finger goes,
  * and moves the knob directly in the DOM so dragging does not re-render React.
  */
-export function Joystick({ label, controls }: JoystickProps) {
+export function Joystick({ label, controls, scale = 1 }: JoystickProps) {
   const base = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLDivElement>(null);
   const activePointer = useRef<number | null>(null);
@@ -28,7 +30,8 @@ export function Joystick({ label, controls }: JoystickProps) {
 
   const deflect = (event: PointerEvent): void => {
     if (!base.current || !knob.current) return;
-    const { radius, deadZone } = CONTROLS_CONFIG.joystick;
+    const { deadZone } = CONTROLS_CONFIG.joystick;
+    const radius = CONTROLS_CONFIG.joystick.radius * scale;
     const box = base.current.getBoundingClientRect();
     const x = event.clientX - (box.left + box.width / 2);
     const y = event.clientY - (box.top + box.height / 2);
@@ -59,6 +62,7 @@ export function Joystick({ label, controls }: JoystickProps) {
   return (
     <div
       className="joystick"
+      style={{ '--stick-scale': scale } as CSSProperties}
       role="group"
       aria-label={label}
       onPointerDown={start}

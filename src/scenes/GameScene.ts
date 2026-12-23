@@ -1,8 +1,15 @@
 import type { PerspectiveCamera, Scene } from 'three';
+import type { QualityPreset } from '../data/settings';
 import type { PlayerActions } from '../game/input/PlayerActions';
 
 /** Values shown by the debug panel, e.g. player position or speed. */
 export type DebugInfo = Readonly<Record<string, number | string | boolean>>;
+
+/**
+ * How a scene is shown. `title`: the world idles behind the main menu, seen by a camera of its
+ * own; nobody plays, and nothing that happens counts. `play`: the game.
+ */
+export type SceneView = 'title' | 'play';
 
 /** A self-contained world that the game can simulate, draw and tear down. */
 export interface GameScene {
@@ -18,6 +25,10 @@ export interface GameScene {
   respawnPlayer(): void;
   /** Starts the visit over, after the player's progress was erased. */
   restart(): void;
+  /** Switches between the world behind the title and the game. A scene starts out in `play`. */
+  present(view: SceneView): void;
+  /** Applies what of a level of quality is the scene's to apply, e.g. its shadows. */
+  setQuality(quality: QualityPreset): void;
   debugInfo(): DebugInfo;
   /** Releases GPU resources created by the scene. Assets stay owned by the AssetManager. */
   dispose(): void;

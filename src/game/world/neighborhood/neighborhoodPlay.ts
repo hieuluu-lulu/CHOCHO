@@ -1,3 +1,4 @@
+import type { TitleShot } from '../../camera/TitleCamera';
 import type { BicyclePlacement } from '../../entities/Bicycle/Bicycle';
 import type { Bounds } from '../../physics/CollisionWorld';
 import type { EncounterRules } from '../../systems/EncounterSystem';
@@ -20,6 +21,23 @@ export const NEIGHBORHOOD_SAFE_ZONE: Bounds = {
  * points through the gate, between the pillars: whoever gets on and pedals rides into the village.
  */
 export const NEIGHBORHOOD_BICYCLE: BicyclePlacement = { x: -1.4, z: 4.3, yaw: -0.12 };
+
+/**
+ * Behind the title: the village gate from over the ditch, the camera swaying a little from side
+ * to side, the lane and the roofs behind it. A dog trots along the dike road, across the picture
+ * and back.
+ */
+export const NEIGHBORHOOD_TITLE: TitleShot = {
+  focus: { x: 0.4, y: 1.7, z: 0 },
+  distance: 16,
+  height: 2.4,
+  yaw: 0.3,
+  swing: 0.14,
+  period: 26,
+  aside: 4.4,
+  below: 3.2,
+  stroll: { from: { x: -11, z: 7.3 }, to: { x: 9, z: 7.3 } },
+};
 
 /** The village notice board stands against the bamboo between the gate and the tea stall. */
 export const NOTICE_BOARD = { x: -4.1, z: -0.1 } as const;

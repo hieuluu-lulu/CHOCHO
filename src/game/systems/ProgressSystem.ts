@@ -278,7 +278,11 @@ export class ProgressSystem implements ChallengeLedger {
       // Once complete it stays so, also if the mission asks for more than it did back then.
       return { id, state, done: state === 'completed' ? total : done, total, reward };
     });
+    const started = [this.#keepsakes, this.#places, this.#lessons, this.#flags, this.#best].some(
+      (facts) => facts.size > 0,
+    );
     return {
+      started,
       score,
       missions,
       objective,

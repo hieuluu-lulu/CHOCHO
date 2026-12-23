@@ -26,14 +26,39 @@ export async function expectPhase(page: Page, phase: string, timeout?: number): 
   await expect(page.locator('[data-phase]')).toHaveAttribute('data-phase', phase, options);
 }
 
-/** Opens the game and waits until its loading bar is full and the game runs by itself. */
+/**
+ * Waits for the title and presses the button that plays: "Chơi ngay" for whoever is new,
+ * "Tiếp tục" where there is a save. With a finger where the device has a touch screen, so that
+ * the game keeps to its touch layout.
+ */
+export async function pressPlay(page: Page): Promise<void> {
+  await expectPhase(page, 'title', LOAD_TIMEOUT);
+  const play = page.locator('.title__primary');
+  const handheld = await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches);
+  if (handheld) await play.tap();
+  else await play.click();
+  await expectPhase(page, 'running');
+}
+
+/** Opens the game, waits until its loading bar is full and the title is shown, and plays. */
 export async function startGame(page: Page, url = '/'): Promise<void> {
   await page.goto(url);
-  await expectPhase(page, 'running', LOAD_TIMEOUT);
+  await pressPlay(page);
+}
+
+/** Loads the page again, as a player who comes back does, and plays on. */
+export async function reloadGame(page: Page): Promise<void> {
+  await page.reload();
+  await pressPlay(page);
+  await expect(page.locator('#debug-panel')).toContainText('cameraDistance');
 }
 
 export interface Telemetry {
   readonly fps: number;
+  /** `title` while the world idles behind the main menu, `play` in the game. */
+  readonly view: string;
+  /** The level of quality that is drawn with: `low`, `medium` or `high`. */
+  readonly quality: string;
   readonly x: number;
   readonly y: number;
   readonly z: number;
@@ -68,7 +93,8 @@ export interface Telemetry {
    * `.nextX` and `.nextZ`, and `prompt.target`. Of the bicycle and the sandals: `bicycle.x`, `.z` and
    * `.speed`, `sandals.states`, `.x` and `.z`. Of the progress: `encounter.points` and
    * `progress.keepsakes`, `.places`, `.missions`, `.objective`, `.lesson`, `.outfit`, `.saving` and
-   * `.story` (the story's flags). Of the story: `story.page` and `story.news`.
+   * `.story` (the story's flags). Of the story: `story.page` and `story.news`. Of the sound:
+   * `audio.state`, `.master`, `.music` and `.sfx` (the gains), `.played` and `.level`.
    */
   readonly [key: `${string}.${string}`]: number | string | boolean;
 }

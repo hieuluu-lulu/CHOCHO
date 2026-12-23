@@ -7,7 +7,7 @@ import { FACING } from './layout';
 const SHOP_FLOOR = 0.25;
 
 /**
- * Where the story plays in Xóm Nhỏ. Tí and Na wait at the crossroads, on the shop's corner, half
+ * Where the story plays in Xóm Quẹo. Tí and Na wait at the crossroads, on the shop's corner, half
  * turned to each other; bác Tư is behind his counter, between two strings of sachets, looking out
  * on the main lane. The page that
  * the wind takes comes down across the lane, in front of the gate of Vàng's yard: whoever fetches

@@ -1,9 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   createFingers,
-  expectPhase,
-  LOAD_TIMEOUT,
   readTelemetry,
+  reloadGame,
   startWithTelemetry,
   waitForTelemetry,
   watchProblems,
@@ -58,12 +57,6 @@ async function meetTheFriends(page: Page, mover: Mover): Promise<void> {
   await waitForTelemetry(page, 'a friend to talk to', (t) => t.prompt === 'talk');
 }
 
-async function reload(page: Page): Promise<void> {
-  await page.reload();
-  await expectPhase(page, 'running', LOAD_TIMEOUT);
-  await expect(page.locator('#debug-panel')).toContainText('cameraDistance');
-}
-
 test('the friends tell of the list, a talk can be skipped, and the story survives a reload', async ({
   page,
   browserName,
@@ -111,7 +104,7 @@ test('the friends tell of the list, a talk can be skipped, and the story survive
   await expect(page.getByText('Xong nhiệm vụ: Nghỉ hè rồi!')).toBeVisible({ timeout: 10_000 });
   if (isMobile) await expect(joystick).toBeVisible();
 
-  await reload(page);
+  await reloadGame(page);
   expect(await readTelemetry(page)).toMatchObject({
     'progress.story': 'met-friends',
     'story.page': true,
@@ -145,8 +138,8 @@ test('the page is handed back to the friends, which ends their part of Chapter 1
         progress: {
           discoveredCollectibleIds: [],
           discoveredPlaceIds: [],
-          learnedLessonIds: [],
-          completedMissionIds: ['story-meet-friends', 'story-find-page'],
+          learnedLessonIds: ['walk', 'look', 'sprint', 'jump', 'greet'],
+          completedMissionIds: ['first-steps', 'story-meet-friends', 'story-find-page'],
           bestScores: {},
           unlockedCosmeticIds: [],
           wornCosmeticId: '',
@@ -157,12 +150,18 @@ test('the page is handed back to the friends, which ends their part of Chapter 1
   );
   await startWithTelemetry(page);
   expect(await readTelemetry(page)).toMatchObject({
-    score: 100,
+    score: 150,
     'story.page': false,
     'story.news': 'ti,na,bac-tu',
   });
+  // The mission is to bring the page back: the compass points up the lane, to the friends.
+  const compass = page.locator('.compass');
+  await expect(compass).toHaveAttribute('aria-label', /mục tiêu ở phía trước, cách 25 mét/);
+  await expect(compass.locator('.compass__distance')).toHaveText('25 m');
   const { mover, press } = await playerFor(page, browserName, isMobile);
   await meetTheFriends(page, mover);
+  // Arrived: there is nothing left to point at.
+  await expect(compass).toHaveAttribute('aria-label', 'La bàn');
   await mover.interact('Nói');
   const box = page.locator('.dialogue');
   await expect(box.locator('.dialogue__name')).toContainText('Na');

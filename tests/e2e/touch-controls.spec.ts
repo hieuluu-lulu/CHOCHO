@@ -132,6 +132,7 @@ for (const { name: layout, ...viewport } of LAYOUTS) {
 
     const locators = [
       joystick(page),
+      page.locator('.compass'),
       ...['Chào', 'Chạy', 'Nhảy', 'Ném dép, còn 2 chiếc', 'Tạm dừng'].map((name) =>
         button(page, name),
       ),

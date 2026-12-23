@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectPhase, LOAD_TIMEOUT, startGame, watchProblems } from './helpers';
+import { expectPhase, LOAD_TIMEOUT, pressPlay, startGame, watchProblems } from './helpers';
 
 const PAVING_URL = '**/assets/textures/paving.png';
 
@@ -78,7 +78,9 @@ async function expectCanvasFillsViewport(page: Page): Promise<void> {
     .poll(() =>
       page.evaluate(() => {
         const canvas = document.querySelector('canvas');
-        const ratio = Math.min(window.devicePixelRatio, 2);
+        // The quality "auto" starts at: high at a desk, medium on a phone or a tablet.
+        const most = window.matchMedia('(pointer: coarse)').matches ? 1.5 : 2;
+        const ratio = Math.min(window.devicePixelRatio, most);
         return (
           canvas?.clientWidth === window.innerWidth &&
           canvas.clientHeight === window.innerHeight &&
@@ -100,7 +102,9 @@ test('boots into a rendered scene without browser errors', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test('shows the loading bar filling up, then enters the game by itself', async ({ page }) => {
+test('shows the loading bar filling up, then the title, and plays at one press', async ({
+  page,
+}) => {
   const problems = watchProblems(page);
   await recordLoading(page);
   await page.goto('/', { waitUntil: 'commit' });
@@ -108,14 +112,18 @@ test('shows the loading bar filling up, then enters the game by itself', async (
   const bar = page.getByRole('progressbar', { name: /Đang/ });
   await expect(bar).toBeVisible();
 
-  // Nobody touches anything: the game is simply there once the bar is full.
-  await expectPhase(page, 'running', LOAD_TIMEOUT);
+  // Nobody touches anything: the title is simply there once the bar is full.
+  await expectPhase(page, 'title', LOAD_TIMEOUT);
   await expect(bar).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Tạm dừng' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Chơi ngay' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Tạm dừng' })).toHaveCount(0);
 
   const { phases, values } = await readLoadingRecord(page);
   // The bar takes two seconds at the least, however quickly the files arrive.
-  expect((phases.running ?? NaN) - (phases.loading ?? NaN)).toBeGreaterThanOrEqual(1500);
+  expect((phases.title ?? NaN) - (phases.loading ?? NaN)).toBeGreaterThanOrEqual(1500);
+  // One press, and the game is on.
+  await pressPlay(page);
+  await expect(page.getByRole('button', { name: 'Tạm dừng' })).toBeVisible();
   // It started empty, filled up in several steps without going back, and was seen full.
   expect(values[0]).toBe(0);
   expect(values.at(-1)).toBe(100);
@@ -175,7 +183,7 @@ test('names the asset that failed to load and recovers on retry', async ({ page 
   // The retry shows the loading bar again, from the start.
   await expectPhase(page, 'loading');
   await expect(page.getByRole('progressbar')).toBeVisible();
-  await expectPhase(page, 'running', LOAD_TIMEOUT);
+  await expectPhase(page, 'title', LOAD_TIMEOUT);
 });
 
 test('shows loading progress while assets are pending', async ({ page }) => {
@@ -202,7 +210,7 @@ test('shows loading progress while assets are pending', async ({ page }) => {
   expect(shown).toBeLessThan(100);
 
   gate.resolve(undefined);
-  await expectPhase(page, 'running', LOAD_TIMEOUT);
+  await expectPhase(page, 'title', LOAD_TIMEOUT);
 });
 
 test('explains missing WebGL support', async ({ page }) => {

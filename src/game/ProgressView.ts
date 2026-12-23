@@ -7,6 +7,8 @@ import type { OutfitId } from '../data/outfits';
  * the UI. A new object is published whenever any of it changes, which is a few times a minute.
  */
 export interface ProgressView {
+  /** Whether anything has been done yet: then there is something to continue. */
+  readonly started: boolean;
   readonly score: number;
   readonly missions: readonly MissionView[];
   /** The mission the HUD points to: the first that can be worked on. Null when all are done. */

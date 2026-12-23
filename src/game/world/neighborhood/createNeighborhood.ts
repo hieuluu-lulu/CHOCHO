@@ -29,6 +29,7 @@ import {
   NEIGHBORHOOD_BICYCLE,
   NEIGHBORHOOD_ENCOUNTERS,
   NEIGHBORHOOD_NOTICES,
+  NEIGHBORHOOD_TITLE,
 } from './neighborhoodPlay';
 import { NEIGHBORHOOD_STORY, villagerSolids } from './neighborhoodStory';
 
@@ -99,7 +100,7 @@ export function buildNeighborhood(materials: SurfaceMaterials): {
   return { object, solids };
 }
 
-/** Xóm Nhỏ: the hamlet among the paddies that the game plays in, ready for a scene. */
+/** Xóm Quẹo: the hamlet among the paddies that the game plays in, ready for a scene. */
 export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
   const random = createRandom(WORLD_SEED);
   const materials = createSurfaceMaterials(assets);
@@ -139,6 +140,10 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     finds: NEIGHBORHOOD_FINDS,
     bicycle: NEIGHBORHOOD_BICYCLE,
     story: NEIGHBORHOOD_STORY,
+    title: NEIGHBORHOOD_TITLE,
+    shade(shadowMapSize) {
+      daylight.setShadowMapSize(shadowMapSize);
+    },
     pose(time, around) {
       gate.pose(time);
       sky.pose(time);

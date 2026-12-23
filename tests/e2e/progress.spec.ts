@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   createFingers,
   expectPhase,
-  LOAD_TIMEOUT,
   readTelemetry,
+  reloadGame,
   startWithTelemetry,
   waitForTelemetry,
   watchProblems,
@@ -29,16 +29,10 @@ async function moverFor(page: Page, browserName: string, isMobile: boolean): Pro
 const savedText = (page: Page): Promise<string | null> =>
   page.evaluate((key) => window.localStorage.getItem(key), SAVE_KEY);
 
-async function reload(page: Page): Promise<void> {
-  await page.reload();
-  await expectPhase(page, 'running', LOAD_TIMEOUT);
-  await expect(page.locator('#debug-panel')).toContainText('cameraDistance');
-}
-
 async function openJournal(page: Page): Promise<void> {
   await button(page, 'Tạm dừng').click();
   await button(page, 'Sổ tay').click();
-  await expect(page.getByRole('dialog', { name: 'Sổ tay Xóm Nhỏ' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Sổ tay Xóm Quẹo' })).toBeVisible();
 }
 
 test('what was found survives a reload, and erasing it is asked about and final', async ({
@@ -63,7 +57,7 @@ test('what was found survives a reload, and erasing it is asked about and final'
   expect(found.score).toBe(30);
   await expect(page.getByText('Nhặt được Lợn đất!')).toBeVisible({ timeout: 10_000 });
 
-  await reload(page);
+  await reloadGame(page);
   const back = await readTelemetry(page);
   expect(back).toMatchObject({ score: 30, 'progress.keepsakes': 1, 'progress.places': 1 });
   await expect(page.getByText('Kỷ vật: 1 trên 10', { exact: true })).toBeAttached();
@@ -71,7 +65,9 @@ test('what was found survives a reload, and erasing it is asked about and final'
   await expect(page.getByRole('region', { name: 'Kỷ vật (1/10)' })).toContainText('Lợn đất');
   await expect(page.getByRole('region', { name: 'Địa điểm (1/13)' })).toBeVisible();
 
-  // Asked first; saying no changes nothing.
+  // Erasing is in the settings. Asked first; saying no changes nothing.
+  await button(page, 'Quay lại').click();
+  await button(page, 'Cài đặt').click();
   await button(page, 'Xóa tiến trình').click();
   await button(page, 'Giữ lại').click();
   expect(await savedText(page)).toContain('clay-pig');
@@ -82,7 +78,7 @@ test('what was found survives a reload, and erasing it is asked about and final'
   expect(fresh).toMatchObject({ x: 0, z: 5.5, 'progress.keepsakes': 0, 'progress.places': 0 });
   expect(await page.evaluate(() => window.localStorage.length)).toBe(0);
 
-  await reload(page);
+  await reloadGame(page);
   expect(await readTelemetry(page)).toMatchObject({ score: 0, 'progress.keepsakes': 0 });
   expect(problems).toEqual([]);
 });
@@ -118,7 +114,7 @@ test('an outfit that is unlocked is put on and stays on', async ({ page }) => {
   await button(page, 'Quay lại').click();
   await button(page, 'Tiếp tục').click();
   await waitForTelemetry(page, 'the outfit', (t) => t['progress.outfit'] === 'festival');
-  await reload(page);
+  await reloadGame(page);
   expect(await readTelemetry(page)).toMatchObject({ 'progress.outfit': 'festival' });
   expect(problems).toEqual([]);
 });
@@ -132,7 +128,7 @@ test('a broken save does not keep anybody from playing', async ({ page }) => {
   await startWithTelemetry(page);
   await expect(page.getByText(/Bản lưu bị hỏng/)).toBeVisible();
   expect(await readTelemetry(page)).toMatchObject({ score: 0, 'progress.saving': 'recovered' });
-  await reload(page);
+  await reloadGame(page);
   expect(await readTelemetry(page)).toMatchObject({ 'progress.saving': 'ok' });
   expect(problems).toEqual([]);
 });
@@ -172,7 +168,7 @@ for (const viewport of [
       await expect(panel).toBeVisible();
       const overlaps = await panel.evaluate((element) => {
         const own = element.getBoundingClientRect();
-        const others = '.joystick, .touch-button, .pause-button, .score-badge';
+        const others = '.joystick, .touch-button, .pause-button, .score-badge, .compass';
         const covered = [...document.querySelectorAll(others)].filter((other) => {
           const box = other.getBoundingClientRect();
           return (
@@ -206,6 +202,26 @@ for (const viewport of [
       sideways: dialog.scrollWidth - dialog.clientWidth,
     }));
     expect(layout).toEqual({ small: 0, sideways: 0 });
+
+    // The settings likewise: every control a finger can hit, nothing sticking out sideways.
+    await button(page, 'Quay lại').click();
+    await button(page, 'Cài đặt').click();
+    // Measured once the sheet has come to rest: it grows a little as it comes in.
+    await page.evaluate(() =>
+      Promise.all(
+        (document.querySelector('.panel')?.getAnimations() ?? []).map(({ finished }) => finished),
+      ),
+    );
+    const settings = await page.locator('.screen').evaluate((dialog) => ({
+      // A switch or a choice is pressed by its whole row or cell, which is its label.
+      small: [...dialog.querySelectorAll('button, input, select')]
+        .map((control) => control.closest('label') ?? control)
+        .map((target) => ({ name: target.textContent, box: target.getBoundingClientRect() }))
+        .filter(({ box }) => box.width < 44 || box.height < 44)
+        .map(({ name, box }) => `${name}: ${String(box.width)} x ${String(box.height)}`),
+      sideways: dialog.scrollWidth - dialog.clientWidth,
+    }));
+    expect(settings).toEqual({ small: [], sideways: 0 });
     await button(page, 'Xóa tiến trình').scrollIntoViewIfNeeded();
     await button(page, 'Xóa tiến trình').click();
     await expect(button(page, 'Giữ lại')).toBeInViewport();

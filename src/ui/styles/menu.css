@@ -1,0 +1,570 @@
+/* The main menu over the idling village, the settings and the credits. */
+
+/*
+ * The title lets the village show: the menu stands to one side on a wide screen and at the
+ * bottom of an upright one, on paper that is not quite opaque.
+ */
+.title-screen {
+  align-items: center;
+  justify-items: start;
+  padding-left: max(clamp(1rem, 6vw, 5rem), env(safe-area-inset-left));
+  background: linear-gradient(90deg, rgb(var(--shade) / 26%), transparent 62%);
+}
+
+.title {
+  display: grid;
+  gap: 0.7rem;
+  width: min(21rem, 100%);
+  padding: 1.4rem 1.3rem 1.2rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(120% 70% at 50% 0%, var(--paper-light), transparent 75%), rgb(245 233 210 / 95%);
+  box-shadow:
+    0 6px 0 var(--paper-edge-dark),
+    0 18px 32px rgb(var(--shade) / 32%);
+  text-align: center;
+  animation: panel-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+.title .brand {
+  margin-bottom: 0;
+}
+
+.title__tagline {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.title__menu {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.title__menu .button {
+  min-height: 48px;
+  font-size: 1.08rem;
+}
+
+/* The one press that plays is the largest thing on the menu. */
+.title__menu .title__primary {
+  min-height: 58px;
+  font-size: 1.35rem;
+}
+
+.title__hint {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+}
+
+.button:disabled {
+  box-shadow: inset 0 0 0 2px var(--paper-edge);
+  background: var(--paper-shade);
+  color: var(--ink-soft);
+  cursor: default;
+  filter: none;
+  opacity: 0.75;
+}
+
+.button:disabled:active {
+  transform: none;
+}
+
+/* An upright phone: the menu at the bottom, the village above it. */
+@media (aspect-ratio < 4 / 5) {
+  .title-screen {
+    align-items: end;
+    justify-items: center;
+    padding-left: max(1rem, env(safe-area-inset-left));
+    background: linear-gradient(0deg, rgb(var(--shade) / 30%), transparent 70%);
+  }
+
+  .title {
+    width: min(24rem, 100%);
+    padding: 1rem 1rem 0.9rem;
+  }
+
+  .title .mascot {
+    width: 4.2rem;
+  }
+
+  .title .brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+  }
+
+  .title .logo__title {
+    font-size: 2.3rem;
+  }
+
+  .title__menu {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .title__menu .title__primary {
+    grid-column: 1 / -1;
+  }
+
+  /* Two to a row: nothing in them may break into a second line. */
+  .title__menu .button:not(.title__primary) {
+    gap: 0.35rem;
+    padding-inline: 0.5rem;
+    font-size: 1rem;
+  }
+}
+
+/* A phone held sideways: everything a size smaller, so that the village shows beside the menu. */
+@media (height < 30rem) {
+  .title-screen {
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+  }
+
+  .title {
+    gap: 0.4rem;
+    width: min(19.5rem, 100%);
+    padding: 0.65rem 0.75rem 0.6rem;
+  }
+
+  .title .brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+  }
+
+  .title .mascot {
+    width: 2.9rem;
+    margin: 0;
+  }
+
+  .title .logo__title {
+    font-size: 1.75rem;
+  }
+
+  .title .logo__subtitle {
+    margin-top: 0.3rem;
+    padding: 0.15rem 0.6rem 0.05rem;
+    font-size: 0.62rem;
+  }
+
+  /* The picture says it. */
+  .title__tagline {
+    display: none;
+  }
+
+  .title__menu {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+  }
+
+  .title__menu .button {
+    min-height: 44px;
+    padding-inline: 0.5rem;
+    font-size: 0.95rem;
+  }
+
+  .title__menu .title__primary {
+    grid-column: 1 / -1;
+    min-height: 46px;
+    font-size: 1.15rem;
+  }
+
+  .title__hint {
+    font-size: 0.78rem;
+  }
+}
+
+/* Settings: sections of rows, each a name, a control and, for sliders, the value. */
+.settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+  gap: 0.9rem 1.6rem;
+  margin-bottom: 1rem;
+  text-align: left;
+}
+
+.settings__section {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+}
+
+.settings__section h2 {
+  margin: 0 0 0.1rem;
+  color: var(--terracotta);
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.setting {
+  display: grid;
+  grid-template-columns: minmax(7.5rem, 1fr) minmax(7rem, 1.4fr) 3.4rem;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-weight: 600;
+}
+
+.setting output {
+  color: var(--terracotta);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: right;
+}
+
+.panel .setting__note {
+  grid-column: 1 / -1;
+  margin: 0.2rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* A slider with a track that can be seen on paper and a thumb that can be caught. */
+.setting input[type='range'] {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: pan-y;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.setting input[type='range']::-webkit-slider-runnable-track {
+  height: 10px;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 999px;
+  background: var(--paper-shade);
+}
+
+.setting input[type='range']::-moz-range-track {
+  height: 6px;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 999px;
+  background: var(--paper-shade);
+}
+
+.setting input[type='range']::-webkit-slider-thumb {
+  width: 26px;
+  height: 26px;
+  margin-top: -10px;
+  border: 3px solid var(--terracotta-dark);
+  border-radius: 50%;
+  background: var(--brick);
+  box-shadow: 0 2px 0 rgb(var(--shade) / 30%);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.setting input[type='range']::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--terracotta-dark);
+  border-radius: 50%;
+  background: var(--brick);
+  box-shadow: 0 2px 0 rgb(var(--shade) / 30%);
+}
+
+/* A switch: the whole row is its label and can be pressed. */
+.setting--toggle {
+  grid-template-columns: 1fr auto;
+  cursor: pointer;
+}
+
+.setting--toggle input {
+  position: relative;
+  width: 52px;
+  height: 30px;
+  margin: 0;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 999px;
+  background: var(--paper-shade);
+  cursor: pointer;
+  transition: background-color 120ms;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.setting--toggle input::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(var(--shade) / 40%);
+  transition: translate 120ms;
+}
+
+.setting--toggle input:checked {
+  border-color: var(--turquoise-dark);
+  background: var(--turquoise);
+}
+
+.setting--toggle input:checked::before {
+  translate: 22px 0;
+}
+
+/* One of a few, side by side, like a row of stamps of which one is inked. */
+.setting--choice {
+  grid-template-columns: 1fr;
+  gap: 0.3rem;
+}
+
+.setting--choice legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.segmented {
+  display: grid;
+  /* Side by side while each is wide enough for a thumb; in two rows on a narrow phone. */
+  grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
+  gap: 0.35rem;
+}
+
+.segmented label {
+  position: relative;
+  display: grid;
+}
+
+.segmented input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.segmented span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0.2rem 0.4rem 0.05rem;
+  border-radius: 0.8rem;
+  background: var(--paper-light);
+  box-shadow: inset 0 0 0 2px var(--paper-edge-dark);
+  color: var(--terracotta);
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.segmented input:checked + span {
+  background: var(--brick);
+  box-shadow: inset 0 0 0 2px var(--terracotta-dark);
+  color: #fff;
+}
+
+.setting select {
+  grid-column: 2 / -1;
+  /* Drawn here, arrow included: left to itself, a phone's own select is lower than a thumb. */
+  height: 44px;
+  padding: 0.2rem 2.2rem 0 0.7rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 0.8rem;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%238e4635' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+      right 0.8rem center / 0.75rem no-repeat,
+    var(--paper-light);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.setting input:focus-visible,
+.setting select:focus-visible,
+.segmented input:focus-visible + span {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.settings__section > .button {
+  justify-self: start;
+}
+
+.credits {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  text-align: left;
+}
+
+.panel .credits p {
+  margin: 0;
+}
+
+/* The menus' buttons wrap into rows of two or three on a wide panel. */
+.button-row .button {
+  flex: 1 1 11rem;
+}
+
+/* The joystick in the size the player chose: base, knob and the area around them. */
+.joystick {
+  --stick-scale: 1;
+
+  width: min(calc(168px * var(--stick-scale)), 44vw);
+  height: calc(168px * var(--stick-scale));
+}
+
+.joystick__base {
+  width: calc(124px * var(--stick-scale));
+  height: calc(124px * var(--stick-scale));
+}
+
+.joystick__knob {
+  width: calc(56px * var(--stick-scale));
+  height: calc(56px * var(--stick-scale));
+}
+
+/* A narrow phone: the name of a setting above its control, which gets the full width. */
+@media (width < 27rem) {
+  .setting {
+    grid-template-columns: minmax(0, 1fr) 3.4rem;
+    gap: 0 0.6rem;
+  }
+
+  .setting > label {
+    grid-column: 1 / -1;
+    margin-top: 0.3rem;
+  }
+
+  .setting--toggle {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.6rem;
+  }
+
+  .setting select {
+    grid-column: 1 / -1;
+  }
+
+  .segmented span {
+    font-size: 0.95rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title {
+    animation: none;
+  }
+
+  .setting--toggle input,
+  .setting--toggle input::before {
+    transition: none;
+  }
+}
+
+/*
+ * The compass: a dial in the corner opposite the pause button, the same size, with the distance
+ * to where the mission leads hanging below it.
+ */
+.compass {
+  position: absolute;
+  top: max(var(--edge), env(safe-area-inset-top));
+  left: max(var(--edge), env(safe-area-inset-left));
+  display: grid;
+  justify-items: center;
+  width: 48px;
+}
+
+.compass svg {
+  width: 48px;
+  height: 48px;
+  overflow: visible;
+  filter: drop-shadow(0 4px 0 rgb(var(--shade) / 40%));
+}
+
+.compass__face {
+  fill: rgb(245 233 210 / 94%);
+  stroke: var(--paper-edge-dark);
+  stroke-width: 2;
+}
+
+.compass__needle {
+  fill: var(--brick);
+}
+
+.compass__tail {
+  fill: var(--paper-edge-dark);
+}
+
+.compass__hub {
+  fill: var(--ink);
+}
+
+.compass__north {
+  fill: #fff;
+  font-size: 7px;
+  font-weight: 800;
+}
+
+/* Where the mission leads: gold with an ink edge, which no ground or wall behind it hides. */
+.compass__target {
+  fill: var(--orange);
+  stroke: var(--ink);
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.compass__distance {
+  /* Over the dial's lower rim: on an upright phone the mission's panel begins right below. */
+  position: relative;
+  margin-top: -0.6rem;
+  padding: 0 0.4rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 999px;
+  background: var(--paper-light);
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/*
+ * A phone held sideways: the mission, the banner and the outcome are in the same corner, and
+ * move over by the width of the dial.
+ */
+@media (height < 30rem) {
+  .hud {
+    --beside-compass: calc(max(var(--edge), env(safe-area-inset-left)) + 48px + 0.5rem);
+  }
+
+  .hud .objective,
+  .hud .play-status,
+  .hud .play-result {
+    left: var(--beside-compass);
+  }
+
+  .hud .objective {
+    max-width: min(
+      24rem,
+      calc(100% - 17rem - 48px - 0.5rem - env(safe-area-inset-left) - env(safe-area-inset-right))
+    );
+  }
+
+  .hud .play-status,
+  .hud .play-result {
+    width: min(
+      24rem,
+      calc(100% - 17rem - 48px - 0.5rem - env(safe-area-inset-left) - env(safe-area-inset-right))
+    );
+  }
+}

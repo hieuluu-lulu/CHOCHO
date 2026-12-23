@@ -1,7 +1,7 @@
 import type { AreaFinds } from '../../systems/ExplorationSystem';
 
 /**
- * What there is to find in Xóm Nhỏ. The keepsakes lie in yards, gardens and corners off the lanes,
+ * What there is to find in Xóm Quẹo. The keepsakes lie in yards, gardens and corners off the lanes,
  * one of them in Vàng's yard; every one can be walked to, without a jump. The places cover the
  * hamlet, so that whoever has seen them all has been everywhere.
  */

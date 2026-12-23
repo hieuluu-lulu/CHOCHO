@@ -2,7 +2,7 @@
 ## CHỌC CHÓ: THE GREAT CHASE — Mùa hè náo loạn
 
 > Handoff v1.1, taken into the repository on 2026-12-23 as number 12 (10 and 11 were taken). The owner's decisions on where it meets the game as built (D-086):
-> - **Bối cảnh là làng quê** (D-045). Đọc "khu xóm" là Xóm Nhỏ, "ngõ" là ngõ đất, "cổng sắt" là cổng tre hay cổng ngói, "khu tập thể / sân chung" là sân đình, "cây bàng già" là cây đa.
+> - **Bối cảnh là làng quê** (D-045). Đọc "khu xóm" là Xóm Quẹo, "ngõ" là ngõ đất, "cổng sắt" là cổng tre hay cổng ngói, "khu tập thể / sân chung" là sân đình, "cây bàng già" là cây đa.
 > - **Chó giữ nhà tên là Vàng**, không phải Vện. Mực, Bông và Ú giữ tên trong tài liệu này.
 > - **Chọc chó và ném dép vẫn là trò tự chọn, có điểm.** Nhiệm vụ của cốt truyện không bao giờ bắt phải chọc hay dọa chó.
 

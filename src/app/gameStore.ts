@@ -1,3 +1,5 @@
+import type { GameSettings, QualityLevel } from '../data/settings';
+import { NO_COMPASS, type CompassView } from '../game/CompassView';
 import { EMPTY_HUD, type GameplayHud } from '../game/GameplayHud';
 import type { GameStatus } from '../game/GameStatus';
 import type { ProgressView } from '../game/ProgressView';
@@ -10,8 +12,12 @@ export interface ValueSource<T> {
 
 export type GameStatusSource = ValueSource<GameStatus>;
 export type GameplayHudSource = ValueSource<GameplayHud>;
+export type CompassSource = ValueSource<CompassView>;
 /** The progress is its own source: it exists without a scene, and the journal reads it. */
 export type ProgressSource = ValueSource<ProgressView>;
+export type SettingsSource = ValueSource<GameSettings>;
+/** The level of quality in use, which may be one that `auto` chose. */
+export type QualitySource = ValueSource<QualityLevel>;
 
 export interface GameStore extends GameStatusSource {
   readonly setStatus: (status: GameStatus) => void;
@@ -19,6 +25,10 @@ export interface GameStore extends GameStatusSource {
 
 export interface HudStore extends GameplayHudSource {
   readonly setHud: (hud: GameplayHud) => void;
+}
+
+export interface CompassStore extends CompassSource {
+  readonly setCompass: (compass: CompassView) => void;
 }
 
 function createValueStore<T>(initial: T): ValueSource<T> & { readonly set: (value: T) => void } {
@@ -53,4 +63,13 @@ export function createGameStore(): GameStore {
 export function createHudStore(): HudStore {
   const { set, ...source } = createValueStore<GameplayHud>(EMPTY_HUD);
   return { ...source, setHud: set };
+}
+
+/**
+ * Carries what the compass shows to the UI. It is apart from the HUD's store because it changes
+ * while the camera turns: only the compass listens to it, and the rest of the HUD stays as it is.
+ */
+export function createCompassStore(): CompassStore {
+  const { set, ...source } = createValueStore<CompassView>(NO_COMPASS);
+  return { ...source, setCompass: set };
 }

@@ -58,9 +58,9 @@ export default tseslint.config(
             { group: ['three', 'three/*'], message: 'The UI layer must not touch Three.js.' },
             {
               regex:
-                '/(game|scenes)/(?!(GameStatus|GameplayHud|ProgressView|input/VirtualControls)$)',
+                '/(game|scenes)/(?!(GameStatus|GameplayHud|CompassView|ProgressView|input/VirtualControls)$)',
               message:
-                'The UI may only import the GameStatus, GameplayHud, ProgressView and VirtualControls contracts.',
+                'The UI may only import the GameStatus, GameplayHud, CompassView, ProgressView and VirtualControls contracts.',
             },
           ],
         },

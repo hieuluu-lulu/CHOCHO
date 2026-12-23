@@ -1,8 +1,10 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createGameStore, createHudStore } from '../../src/app/gameStore';
+import { createCompassStore, createGameStore, createHudStore } from '../../src/app/gameStore';
 import { EMPTY_HUD, type GameplayHud } from '../../src/game/GameplayHud';
 import type { GameStatus } from '../../src/game/GameStatus';
+import type { QualityLevel } from '../../src/data/settings';
+import { SettingsStore } from '../../src/game/settings/SettingsStore';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import { App } from '../../src/ui/App';
 import { ErrorBoundary } from '../../src/ui/components/ErrorBoundary';
@@ -23,6 +25,9 @@ function renderApp(initial?: GameStatus) {
   const store = createGameStore();
   if (initial) store.setStatus(initial);
   const actions = {
+    onPlay: vi.fn(),
+    onNewGame: vi.fn(),
+    onTitle: vi.fn(),
     onPause: vi.fn(),
     onResume: vi.fn(),
     onRespawn: vi.fn(),
@@ -32,7 +37,18 @@ function renderApp(initial?: GameStatus) {
   };
   const controls = { setStick: vi.fn(), setSprint: vi.fn(), press: vi.fn() };
   const hud = createHudStore();
+  const compass = createCompassStore();
   const progress = new ProgressSystem();
+  // Settings as the game keeps them, without a browser to store them in.
+  const settings = new SettingsStore(null);
+  const quality = { level: 'high' as QualityLevel, listeners: new Set<() => void>() };
+  /** The level of quality that `auto` has settled on changes. */
+  const useQuality = (level: QualityLevel): void => {
+    act(() => {
+      quality.level = level;
+      for (const listener of quality.listeners) listener();
+    });
+  };
   /** Publishes what the game would: the given parts of the play, the rest as at the start. */
   const play = (parts: Partial<GameplayHud>): void => {
     act(() => {
@@ -44,14 +60,26 @@ function renderApp(initial?: GameStatus) {
       status={store}
       controls={controls}
       hud={hud}
+      compass={compass}
       progress={progress}
+      settings={settings}
+      quality={{
+        getSnapshot: () => quality.level,
+        subscribe: (listener) => {
+          quality.listeners.add(listener);
+          return () => quality.listeners.delete(listener);
+        },
+      }}
       onWear={(id) => {
         progress.wear(id);
+      }}
+      onSettings={(change) => {
+        settings.update(change);
       }}
       {...actions}
     />,
   );
-  return { store, controls, hud, progress, play, ...actions };
+  return { store, controls, hud, compass, progress, settings, useQuality, play, ...actions };
 }
 
 describe('App', () => {
@@ -358,7 +386,7 @@ describe('play HUD', () => {
   it('opens the notice the player reads, and nothing for one it does not know', () => {
     const { play } = renderApp({ phase: 'running' });
     play({ notice: 'village-board' });
-    const card = screen.getByRole('region', { name: 'Bảng tin Xóm Nhỏ' });
+    const card = screen.getByRole('region', { name: 'Bảng tin Xóm Quẹo' });
     expect(card.querySelectorAll('li')).toHaveLength(8);
     expect(card.textContent).toContain('cổng làng');
     // The one rule that matters most about the sandals.
@@ -372,7 +400,7 @@ describe('play HUD', () => {
     coarsePointer = true;
     const { play } = renderApp({ phase: 'running' });
     play({ notice: 'village-board' });
-    const card = screen.getByRole('region', { name: 'Bảng tin Xóm Nhỏ' });
+    const card = screen.getByRole('region', { name: 'Bảng tin Xóm Quẹo' });
     expect(card.className).toBe('notice-card notice-card--touch');
   });
 
@@ -390,6 +418,62 @@ describe('play HUD', () => {
     });
     expect(screen.getByText('Điểm: 100')).toBeTruthy();
     expect(screen.getAllByRole('status')[0]?.textContent).toContain('Vàng đuổi kìa');
+  });
+});
+
+describe('the compass', () => {
+  const turnOf = (selector: string): number => {
+    const turn = document.querySelector(selector)?.getAttribute('transform') ?? '';
+    return Number(/rotate\(([-\d.]+)/.exec(turn)?.[1]);
+  };
+
+  it('is a dial with north on it, and nothing more while the mission leads nowhere', () => {
+    renderApp({ phase: 'running' });
+    const dial = screen.getByRole('img', { name: 'La bàn' });
+    expect(dial.querySelector('.compass__north')?.textContent).toBe('B');
+    expect(dial.querySelector('.compass__target')).toBeNull();
+    expect(dial.querySelector('.compass__distance')).toBeNull();
+  });
+
+  it('turns north with the camera and points at where the mission leads, with the distance', () => {
+    const { compass } = renderApp({ phase: 'running' });
+    // Looking west, with the target due north, 25 m off: north and the target are to the right.
+    act(() => {
+      compass.setCompass({ heading: Math.PI / 2, target: { bearing: 0, distance: 25 } });
+    });
+    const dial = screen.getByRole('img', { name: 'La bàn: mục tiêu ở bên phải, cách 25 mét' });
+    expect(turnOf('.compass g')).toBeCloseTo(90);
+    expect(turnOf('.compass__target')).toBeCloseTo(90);
+    expect(dial.querySelector('.compass__distance')?.textContent).toBe('25 m');
+
+    // Looking north, with the target behind and to the left.
+    act(() => {
+      compass.setCompass({ heading: 0, target: { bearing: (Math.PI * 3) / 4, distance: 7 } });
+    });
+    expect(screen.getByRole('img', { name: /phía sau bên trái, cách 7 mét/ })).toBeTruthy();
+    expect(turnOf('.compass g')).toBeCloseTo(0);
+    expect(turnOf('.compass__target')).toBeCloseTo(-135);
+  });
+
+  it('names all eight ways, and belongs to the game alone', () => {
+    const { compass, store } = renderApp({ phase: 'running' });
+    const ways: string[] = [];
+    for (let eighth = 0; eighth < 8; eighth += 1) {
+      act(() => {
+        compass.setCompass({
+          heading: 0,
+          target: { bearing: (eighth * Math.PI) / 4, distance: 9 },
+        });
+      });
+      ways.push(document.querySelector('.compass')?.getAttribute('aria-label') ?? '');
+    }
+    expect(new Set(ways).size).toBe(8);
+    expect(ways[0]).toContain('phía trước, cách');
+    expect(ways[6]).toContain('bên phải, cách');
+    act(() => {
+      store.setStatus({ phase: 'paused' });
+    });
+    expect(document.querySelector('.compass')).toBeNull();
   });
 });
 
@@ -548,7 +632,7 @@ describe('progress', () => {
 
   it('lists everything in the journal, and hides the names of what is not found', () => {
     openJournal();
-    const dialog = screen.getByRole('dialog', { name: 'Sổ tay Xóm Nhỏ' });
+    const dialog = screen.getByRole('dialog', { name: 'Sổ tay Xóm Quẹo' });
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Quay lại' }));
     const section = (name: string): string =>
       screen.getByRole('region', { name }).textContent.replace(/\s+/g, ' ');
@@ -582,8 +666,199 @@ describe('progress', () => {
     expect(outfit(/Áo số 10/).getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('erases only after asking, with the safe answer in focus', () => {
-    const { onErase } = openJournal();
+  it('has nothing in the journal that could lose anything', () => {
+    openJournal();
+    expect(screen.queryByRole('button', { name: 'Xóa tiến trình' })).toBeNull();
+  });
+});
+
+describe('the title', () => {
+  const press = (name: string): void => {
+    fireEvent.click(screen.getByRole('button', { name }));
+  };
+
+  it('plays with one press: "Chơi ngay" for whoever is new, with nothing to continue yet', () => {
+    const { onPlay, onNewGame } = renderApp({ phase: 'title' });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('CHỌC CHÓTHE GREAT CHASE');
+    const play = screen.getByRole('button', { name: 'Chơi ngay' });
+    expect(document.activeElement).toBe(play);
+    const resume = screen.getByRole<HTMLButtonElement>('button', { name: 'Tiếp tục' });
+    expect(resume.disabled).toBe(true);
+    // Why it cannot be pressed is said, and tied to it.
+    const hint = screen.getByText('Chưa có lần chơi nào được lưu.');
+    expect(resume.getAttribute('aria-describedby')).toBe(hint.id);
+    expect(screen.queryByRole('button', { name: 'Chơi mới' })).toBeNull();
+    fireEvent.click(resume);
+    expect(onPlay).not.toHaveBeenCalled();
+    fireEvent.click(play);
+    expect(onPlay).toHaveBeenCalledOnce();
+    expect(onNewGame).not.toHaveBeenCalled();
+    // No HUD and no pause menu at the title.
+    expect(document.querySelector('.hud')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('continues for whoever has played, and starts over only after asking', () => {
+    const { progress, onPlay, onNewGame } = renderApp({ phase: 'title' });
+    act(() => {
+      progress.discover('shop');
+    });
+    const resume = screen.getByRole<HTMLButtonElement>('button', { name: 'Tiếp tục' });
+    expect([resume.disabled, document.activeElement === resume]).toEqual([false, true]);
+    expect(screen.queryByRole('button', { name: 'Chơi ngay' })).toBeNull();
+    expect(screen.queryByText('Chưa có lần chơi nào được lưu.')).toBeNull();
+    fireEvent.click(resume);
+    expect(onPlay).toHaveBeenCalledOnce();
+
+    press('Chơi mới');
+    expect(screen.getByRole('alertdialog', { name: 'Chơi lại từ đầu?' })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Giữ lại' }));
+    press('Giữ lại');
+    expect(onNewGame).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Tiếp tục' })).toBeTruthy();
+    press('Chơi mới');
+    press('Xóa và chơi mới');
+    expect(onNewGame).toHaveBeenCalledOnce();
+  });
+
+  it('opens the collection, the settings and the credits, and comes back from each', () => {
+    const { progress } = renderApp({ phase: 'title' });
+    act(() => {
+      progress.collect('kite');
+    });
+    press('Bộ sưu tập');
+    expect(screen.getByRole('dialog', { name: 'Sổ tay Xóm Quẹo' }).textContent).toContain(
+      'Diều giấy',
+    );
+    press('Quay lại');
+    press('Cài đặt');
+    expect(screen.getByRole('dialog', { name: 'Cài đặt' })).toBeTruthy();
+    press('Xong');
+    press('Giới thiệu');
+    const credits = screen.getByRole('dialog', { name: 'Giới thiệu' });
+    expect(credits.textContent).toContain('Baloo 2');
+    expect(credits.textContent).toContain('ngoài đời hãy để các bạn chó yên bình');
+    fireEvent.keyDown(credits, { key: 'Escape' });
+    expect(screen.getByRole('navigation', { name: 'Màn hình chính' })).toBeTruthy();
+  });
+});
+
+describe('settings', () => {
+  function openSettings(initial: GameStatus = { phase: 'title' }) {
+    const app = renderApp(initial);
+    fireEvent.click(screen.getByRole('button', { name: 'Cài đặt' }));
+    return app;
+  }
+  const slider = (name: string): HTMLInputElement => screen.getByRole('slider', { name });
+  const set = (name: string, value: number): void => {
+    fireEvent.change(slider(name), { target: { value: String(value) } });
+  };
+
+  it('opens at its top, with the way out in focus', () => {
+    openSettings();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Quay lại' }));
+    expect(screen.getByText(/có hiệu lực ngay/)).toBeTruthy();
+  });
+
+  it('sets the three volumes and the sensitivity, each at once and in percent', () => {
+    const { settings } = openSettings();
+    expect(slider('Âm lượng chung').value).toBe('80');
+    expect(slider('Âm lượng chung').getAttribute('aria-valuetext')).toBe('80%');
+    set('Âm lượng chung', 35);
+    set('Nhạc', 0);
+    set('Hiệu ứng', 100);
+    set('Độ nhạy camera', 150);
+    expect(settings.getSnapshot()).toMatchObject({
+      masterVolume: 0.35,
+      musicVolume: 0,
+      sfxVolume: 1,
+      sensitivity: 1.5,
+    });
+    // What was set is what is shown.
+    expect(slider('Nhạc').value).toBe('0');
+    expect(screen.getByText('150%')).toBeTruthy();
+    expect([slider('Độ nhạy camera').min, slider('Độ nhạy camera').max]).toEqual(['40', '200']);
+  });
+
+  it('switches the camera round and the key hints off', () => {
+    const { settings } = openSettings();
+    const invert = screen.getByRole<HTMLInputElement>('switch', { name: /Đảo chiều lên xuống/ });
+    const hints = screen.getByRole<HTMLInputElement>('switch', {
+      name: 'Hiện gợi ý phím khi chơi',
+    });
+    expect([invert.checked, hints.checked]).toEqual([false, true]);
+    fireEvent.click(invert);
+    fireEvent.click(hints);
+    expect(settings.getSnapshot()).toMatchObject({ invertY: true, controlHints: false });
+    expect([invert.checked, hints.checked]).toEqual([true, false]);
+  });
+
+  it('chooses the quality, and says which level "auto" is using', () => {
+    const { settings, useQuality } = openSettings();
+    const choice = (name: string): HTMLInputElement => screen.getByRole('radio', { name });
+    expect(choice('Tự động').checked).toBe(true);
+    expect(screen.getByText(/Đang dùng mức cao/)).toBeTruthy();
+    useQuality('medium');
+    expect(screen.getByText(/Đang dùng mức vừa/)).toBeTruthy();
+    fireEvent.click(choice('Thấp'));
+    expect(settings.getSnapshot().graphicsQuality).toBe('low');
+    expect(screen.getByText(/Không có bóng đổ/)).toBeTruthy();
+    expect(screen.queryByText(/Đang dùng mức/)).toBeNull();
+    fireEvent.click(choice('Cao'));
+    expect(settings.getSnapshot().graphicsQuality).toBe('high');
+  });
+
+  it('offers Vietnamese and English, and says that changing reloads the page', () => {
+    const { settings } = openSettings();
+    const language = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Ngôn ngữ' });
+    const options = [...language.options].map(({ text, disabled }) => [text, disabled]);
+    expect(options).toEqual([
+      ['Tiếng Việt', false],
+      ['English', false],
+    ]);
+    expect(language.value).toBe('vi');
+    expect(screen.getByText('Đổi ngôn ngữ sẽ tải lại trang.')).toBeTruthy();
+    fireEvent.change(language, { target: { value: 'en' } });
+    expect(settings.getSnapshot().language).toBe('en');
+    // A language there is not is not chosen.
+    fireEvent.change(language, { target: { value: 'tlh' } });
+    expect(settings.getSnapshot().language).toBe('en');
+  });
+
+  it('sizes the joystick where there is one', () => {
+    openSettings();
+    expect(screen.queryByRole('radio', { name: 'Lớn' })).toBeNull();
+    cleanup();
+    coarsePointer = true;
+    const { settings, store } = openSettings();
+    fireEvent.click(screen.getByRole('radio', { name: 'Lớn' }));
+    expect(settings.getSnapshot().joystickSize).toBe('large');
+    act(() => {
+      store.setStatus({ phase: 'running' });
+    });
+    const stick = screen.getByRole('group', { name: 'Cần di chuyển' });
+    expect(stick.style.getPropertyValue('--stick-scale')).toBe('1.2');
+  });
+
+  it('takes the key hints off the HUD when they are switched off', () => {
+    const { settings, store } = renderApp({ phase: 'running' });
+    expect(document.querySelector('.hud-hint')).not.toBeNull();
+    expect(document.querySelector('.kit')).not.toBeNull();
+    act(() => {
+      settings.update({ controlHints: false });
+    });
+    expect(document.querySelector('.hud-hint')).toBeNull();
+    expect(document.querySelector('.kit')).toBeNull();
+    // What a press would do here is still said, and the pause menu still lists the keys.
+    act(() => {
+      store.setStatus({ phase: 'paused' });
+    });
+    expect(screen.getByLabelText('Điều khiển').textContent).toContain('Di chuyển');
+  });
+
+  it('erases the progress only after asking, with the safe answer in focus', () => {
+    const { onErase } = openSettings();
+    expect(screen.getByText(/Cài đặt được giữ nguyên/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Xóa tiến trình' }));
     const dialog = screen.getByRole('alertdialog', { name: 'Xóa hết tiến trình?' });
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Giữ lại' }));
@@ -597,6 +872,75 @@ describe('progress', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Xóa tiến trình' }));
     fireEvent.click(screen.getByRole('button', { name: 'Xóa và chơi lại từ đầu' }));
     expect(onErase).toHaveBeenCalledOnce();
+    // Back in the settings, which were not touched.
+    expect(screen.getByRole('dialog', { name: 'Cài đặt' })).toBeTruthy();
+  });
+});
+
+describe('the pause menu', () => {
+  const chase = { kind: 'escape', dog: 'Vàng', secondsLeft: 9 } as const;
+
+  it('leads to the settings and to the title, and back', () => {
+    const { onTitle, onRespawn, settings } = renderApp({ phase: 'paused' });
+    const names = screen.getAllByRole('button').map((button) => button.textContent);
+    expect(names).toEqual([
+      'Tiếp tục',
+      'Về điểm an toàn',
+      'Sổ tay',
+      'Cài đặt',
+      'Về màn hình chính',
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Cài đặt' }));
+    fireEvent.click(screen.getByRole('switch', { name: /Đảo chiều lên xuống/ }));
+    expect(settings.getSnapshot().invertY).toBe(true);
+    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Cài đặt' }), { key: 'Escape' });
+    expect(screen.getByRole('dialog', { name: 'Tạm dừng' })).toBeTruthy();
+    // With no game running there is nothing to lose: no question is asked.
+    fireEvent.click(screen.getByRole('button', { name: 'Về màn hình chính' }));
+    expect(onTitle).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'Về điểm an toàn' }));
+    expect(onRespawn).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it.each([
+    ['Về màn hình chính', 'onTitle'],
+    ['Về điểm an toàn', 'onRespawn'],
+  ] as const)('asks before "%s" gives up a game that is running', (name, action) => {
+    const app = renderApp({ phase: 'running' });
+    app.play({ encounter: chase });
+    act(() => {
+      app.store.setStatus({ phase: 'paused' });
+    });
+    fireEvent.click(screen.getByRole('button', { name }));
+    const question = screen.getByRole('alertdialog', { name: 'Bỏ cuộc chơi đang dở?' });
+    expect(question.textContent).toContain('không được tính điểm');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Chơi tiếp' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Chơi tiếp' }));
+    expect(app[action]).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Tạm dừng' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bỏ cuộc' }));
+    expect(app[action]).toHaveBeenCalledOnce();
+  });
+});
+
+describe('loading tips', () => {
+  it('begin with the reminder and go on to the next while the wait lasts', () => {
+    vi.useFakeTimers();
+    renderApp({ phase: 'loading', progress: 0.2 });
+    const tip = (): string => document.querySelector('.tip')?.textContent ?? '';
+    expect(tip()).toMatch(/ngoài đời hãy để các bạn chó yên bình/);
+    act(() => {
+      vi.advanceTimersByTime(3300);
+    });
+    expect(tip()).toMatch(/cổng làng/);
+    // Five tips, then the reminder again.
+    act(() => {
+      vi.advanceTimersByTime(3300 * 4);
+    });
+    expect(tip()).toMatch(/ngoài đời/);
+    vi.useRealTimers();
   });
 });
 

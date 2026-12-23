@@ -16,6 +16,8 @@ interface TouchControlsProps {
   readonly sandals: number;
   /** Put away while somebody talks to the player: the talk has its own buttons. */
   readonly hidden: boolean;
+  /** The joystick's size, as the player set it. */
+  readonly joystickScale: number;
 }
 
 const ACTION_ICONS: Readonly<Record<InteractionAction, IconName>> = {
@@ -31,7 +33,14 @@ const ACTION_ICONS: Readonly<Record<InteractionAction, IconName>> = {
  * On-screen joystick and action buttons. Dragging anywhere else turns the camera. Each button
  * says what it would do where the player stands, or sits.
  */
-export function TouchControls({ controls, action, riding, sandals, hidden }: TouchControlsProps) {
+export function TouchControls({
+  controls,
+  action,
+  riding,
+  sandals,
+  hidden,
+  joystickScale,
+}: TouchControlsProps) {
   const [sprinting, setSprinting] = useState(false);
   const text = strings.hud;
 
@@ -53,7 +62,7 @@ export function TouchControls({ controls, action, riding, sandals, hidden }: Tou
         event.preventDefault();
       }}
     >
-      <Joystick label={text.joystick} controls={controls} />
+      <Joystick label={text.joystick} controls={controls} scale={joystickScale} />
       <div className="touch-buttons">
         <TouchButton
           label={text.throw}

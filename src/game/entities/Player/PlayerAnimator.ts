@@ -54,13 +54,19 @@ export interface PlayerPose {
 /** Short legs take quick steps. */
 const STRIDE_RADIANS_PER_METER = 4.2;
 const WAVE_DURATION = 0.9;
+/** How far a head turns to either side, in radians, and how quickly it gets there. */
+const HEAD_TURN = 1.1;
+const HEAD_DAMPING = 7;
 /** How fast the arms flail while startled, in radians per second. */
 const FLAIL_RATE = 26;
 const BLEND_DAMPING = 14;
 const LANDING_DAMPING = 11;
 const THROW_DURATION = 0.36;
-/** Getting on and off is quick: nobody hovers between the ground and the saddle. */
-const RIDE_DAMPING = 20;
+/**
+ * Getting on and off is quick, in seconds: nobody hovers between the ground and the saddle. It
+ * is eased at both ends, so that no joint snaps in the step in which it begins.
+ */
+const RIDE_TIME = 0.2;
 /** How far the rider leans over the handlebar, at rest and at full speed. */
 const RIDE_LEAN = [0.16, 0.3] as const;
 /** The hips sit this high above where the player is, on the saddle. */
@@ -128,14 +134,33 @@ export class PlayerAnimator {
   #startle = 0;
   #throwTimer = 0;
   #throw = 0;
-  /** 0 on foot, 1 in the saddle. */
+  /** 0 on foot, 1 in the saddle: how far along, and the same eased. */
+  #seating = 0;
   #ride = 0;
   #crank = 0;
   #steering = 0;
   #wasGrounded = true;
+  #look = 0;
+  #headYaw = 0;
 
   get waving(): boolean {
     return this.#waveTimer > 0;
+  }
+
+  /**
+   * How far the legs have swung, in radians: every half turn (pi) one foot comes down. Whoever
+   * wants to hear the steps counts them from this.
+   */
+  get stride(): number {
+    return this.#stride;
+  }
+
+  /**
+   * What holds the eye: the head turns this far from straight ahead, to the left for positive,
+   * as far as a neck goes; 0 looks ahead again. It turns there over a moment, not at once.
+   */
+  lookAt(yaw: number): void {
+    this.#look = MathUtils.clamp(yaw, -HEAD_TURN, HEAD_TURN);
   }
 
   get startled(): boolean {
@@ -172,7 +197,8 @@ export class PlayerAnimator {
     this.#startleTimer = Math.max(this.#startleTimer - dt, 0);
     this.#throwTimer = Math.max(this.#throwTimer - dt, 0);
     const riding = player.riding === true;
-    this.#ride = MathUtils.damp(this.#ride, riding ? 1 : 0, RIDE_DAMPING, dt);
+    this.#seating = MathUtils.clamp(this.#seating + (riding ? dt : -dt) / RIDE_TIME, 0, 1);
+    this.#ride = MathUtils.smoothstep(this.#seating, 0, 1);
     this.#crank = player.crank ?? 0;
     this.#steering = player.steering ?? 0;
     this.#throw = MathUtils.damp(this.#throw, this.#throwTimer > 0 ? 1 : 0, 26, dt);
@@ -185,11 +211,13 @@ export class PlayerAnimator {
     this.#wave = MathUtils.damp(this.#wave, this.waving ? 1 : 0, BLEND_DAMPING, dt);
     this.#startle = MathUtils.damp(this.#startle, this.startled ? 1 : 0, BLEND_DAMPING, dt);
     this.#squash = MathUtils.damp(this.#squash, 0, LANDING_DAMPING, dt);
+    this.#headYaw = MathUtils.damp(this.#headYaw, this.#look, HEAD_DAMPING, dt);
     this.#updatePose();
   }
 
   #updatePose(): void {
     const { pose } = this;
+    pose.headYaw = this.#headYaw;
     const { lerp } = MathUtils;
     const effort = this.#effort;
     const air = this.#air;

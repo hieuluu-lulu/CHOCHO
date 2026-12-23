@@ -29,8 +29,10 @@ import { NewsFeed } from '../game/systems/NewsFeed';
 import { ProgressSystem } from '../game/systems/ProgressSystem';
 import { RideSystem } from '../game/systems/RideSystem';
 import { SandalSystem } from '../game/systems/SandalSystem';
+import type { SoundRequest } from '../game/systems/SoundDirector';
 import type { Area } from '../game/world/Area';
 import { disposeObject3D } from '../utils/disposeObject3D';
+import { FeelStage } from './FeelStage';
 import type { DebugInfo, GameScene, SceneView } from './GameScene';
 import { StoryStage } from './StoryStage';
 import { TitleStage } from './TitleStage';
@@ -70,6 +72,10 @@ export interface AreaSceneOptions {
   readonly onHud?: (hud: GameplayHud) => void;
   /** Told what the compass shows: the way the camera looks, and where the mission leads. */
   readonly onCompass?: (compass: CompassView) => void;
+  /** Told every sound of the play, with its side, loudness and pitch. */
+  readonly onSound?: (sound: SoundRequest) => void;
+  /** No camera jolts and no widening view: for whoever asked their device for less motion. */
+  readonly calm?: boolean;
   /** What the player has achieved. It outlives the scene; without one a visit starts from nothing. */
   readonly progress?: ProgressSystem;
 }
@@ -113,6 +119,7 @@ export class AreaScene implements GameScene {
   readonly #story: StoryStage;
   readonly #title: TitleStage;
   readonly #guide: GuideSystem;
+  readonly #feel: FeelStage;
   readonly #onCompass: ((compass: CompassView) => void) | undefined;
   #compass: CompassView | null = null;
   #sinceCompass = 0;
@@ -144,6 +151,8 @@ export class AreaScene implements GameScene {
     this.#dogs = new DogAISystem(world, navigation, area.dogs, DOG_SEED, (...change) => {
       this.#encounters.onDogTransition(...change);
       this.#sandals.onDogTransition(...change);
+      const [dog, from, to] = change;
+      this.#feel.dogChanged(dog, from, to);
     });
     const player = this.#player;
     const ride = new RideSystem(world, area.bicycle, player);
@@ -206,6 +215,21 @@ export class AreaScene implements GameScene {
       encounters: this.#encounters,
     });
     this.#onCompass = options.onCompass;
+    this.#feel = new FeelStage(
+      {
+        surfaceAt: (x, z) => area.surfaceAt(x, z),
+        player,
+        animator: this.#animator,
+        rig: this.#cameraRig,
+        lens: this.camera,
+        dogs: this.#dogs.dogs,
+        ride,
+        sandals: this.#sandals,
+        story: this.#story.system,
+        encounters: this.#encounters,
+      },
+      { onSound: options.onSound, calm: options.calm },
+    );
     this.#dogOverlay = options.debug
       ? new DogDebugOverlay(navigation.graph, this.#dogs.dogs)
       : null;
@@ -220,6 +244,7 @@ export class AreaScene implements GameScene {
       this.#sandalView.object,
       this.#story.object,
       this.#title.object,
+      this.#feel.object,
     );
     if (this.#bicycleView) this.scene.add(this.#bicycleView.object);
     if (this.#dogOverlay) this.scene.add(this.#dogOverlay.object);
@@ -272,6 +297,7 @@ export class AreaScene implements GameScene {
     // Nobody is kept talking while a dog is after them. What was being said can be heard again.
     if (this.#encounters.kind !== 'none') this.#story.system.abort();
     this.#story.step(dt, this.#player.position);
+    this.#feel.step(dt);
     // The outcome of a game has the same place on the screen, and comes first.
     this.#news.update(dt, this.#encounters.result !== null);
     this.#dogViews.step(dt);
@@ -296,9 +322,11 @@ export class AreaScene implements GameScene {
     this.#bicycleView?.update(alpha, time, this.#ride.sinceBell);
     this.#sandalView.update(alpha, time, this.#progress.outfit);
     this.#dogViews.interpolate(alpha);
-    this.#markers.update(time, alpha);
+    const facing = title ? this.#title.yawAt(time) : this.#cameraRig.yaw;
+    this.#markers.update(time, alpha, facing);
     this.#keepsakes.update(time);
-    this.#story.interpolate(alpha, time, title ? this.#title.yawAt(time) : this.#cameraRig.yaw);
+    this.#story.interpolate(alpha, time, facing);
+    this.#feel.update();
     this.#dogOverlay?.update(alpha);
     if (title) this.#title.interpolate(alpha, time);
     else this.#cameraRig.apply(alpha);
@@ -310,6 +338,7 @@ export class AreaScene implements GameScene {
     this.camera.aspect = aspect;
     this.camera.fov = fitVerticalFov(aspect, BASE_FOV, MIN_HORIZONTAL_FOV);
     this.camera.updateProjectionMatrix();
+    this.#feel.setBaseFov(this.camera.fov);
   }
 
   respawnPlayer(): void {
@@ -365,6 +394,8 @@ export class AreaScene implements GameScene {
     this.#ride.describe(info);
     this.#sandals.describe(info);
     this.#story.system.describe(info);
+    this.#feel.describe(info);
+    info['feel.mark'] = this.#markers.mood ?? '';
     this.#progress.describe(info);
     return info;
   }
@@ -429,7 +460,10 @@ export class AreaScene implements GameScene {
       ride.dismount();
       return true;
     }
-    if (ride.update(dt, input, yaw)) this.#startle(BICYCLE_CONFIG.crashStumble);
+    if (ride.update(dt, input, yaw)) {
+      this.#startle(BICYCLE_CONFIG.crashStumble);
+      this.#feel.crashed();
+    }
     this.#lessons.ride(ride.distance);
     // Left alone, the camera comes round behind the rider, so that steering stays steering.
     const { cameraDelay, cameraRate } = BICYCLE_CONFIG;
@@ -456,7 +490,7 @@ export class AreaScene implements GameScene {
     } else if (done === 'mount') {
       this.#ride.mount();
     } else if (this.#ride.riding) {
-      this.#ride.ring();
+      if (this.#ride.ring()) this.#feel.rang();
       if (done === 'ring') this.#lessons.did('ring');
     } else if (done === null || done === 'tease') {
       // Teasing a dog is done by waving at it.
@@ -493,12 +527,14 @@ export class AreaScene implements GameScene {
     this.#ride.reset();
     this.#sandals.reset();
     this.#story.system.abort();
+    this.#feel.reset();
     this.#stumble = 0;
     this.#animator.cancelStartle();
   }
 
   readonly #onResult = (result: EncounterResult): void => {
     if (result.outcome !== 'caught') return;
+    this.#feel.caught();
     this.#ride.halt();
     this.#startle(ENCOUNTER_CONFIG.stumbleDuration);
   };

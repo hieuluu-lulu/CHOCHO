@@ -6,6 +6,10 @@ import type { CollisionWorld } from '../physics/CollisionWorld';
  * Spring-arm camera behind a followed point. It eases after the target and shortens its arm whenever
  * solid geometry gets in between.
  */
+/** How far the camera is thrown by the hardest jolt, in meters, and how long a jolt lasts. */
+const JOLT_REACH = 0.07;
+const JOLT_TIME = 0.28;
+
 export class ThirdPersonCamera {
   readonly #camera: PerspectiveCamera;
   readonly #world: CollisionWorld;
@@ -19,6 +23,8 @@ export class ThirdPersonCamera {
   #pitch: number;
   #previousPitch: number;
   #distance: number;
+  #jolt = 0;
+  #time = 0;
   #previousDistance: number;
 
   constructor(
@@ -81,8 +87,18 @@ export class ThirdPersonCamera {
     this.#yaw += Math.sin(heading - this.#yaw) * rate;
   }
 
+  /**
+   * Jolts the camera: `strength` from 0 to 1, where 1 is the most it ever shakes, a few
+   * centimeters for a quarter of a second. Jolts do not add up beyond that.
+   */
+  jolt(strength: number): void {
+    this.#jolt = Math.min(Math.max(this.#jolt, strength), 1);
+  }
+
   /** Follows the target for one step. */
   follow(dt: number, target: Vector3): void {
+    this.#time += dt;
+    this.#jolt = Math.max(this.#jolt - dt / JOLT_TIME, 0);
     const { pivotHeight, horizontalDamping, verticalDamping, recoverDamping } = this.#config;
     const pivot = this.#pivot;
     pivot.x = MathUtils.damp(pivot.x, target.x, horizontalDamping, dt);
@@ -108,6 +124,11 @@ export class ThirdPersonCamera {
       .copy(this.#lookAt)
       .addScaledVector(armDirection(this.#direction, yaw, pitch), distance);
     this.#camera.rotation.set(-pitch, yaw, 0, 'YXZ');
+    if (this.#jolt <= 0) return;
+    // Strongest at once and gone in a moment; two rates that never meet make it a rattle.
+    const reach = this.#jolt * this.#jolt * JOLT_REACH;
+    this.#camera.position.x += Math.sin(this.#time * 83) * reach;
+    this.#camera.position.y += Math.sin(this.#time * 97 + 1.3) * reach;
   }
 
   #rememberState(): void {

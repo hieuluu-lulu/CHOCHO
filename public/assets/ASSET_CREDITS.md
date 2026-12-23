@@ -5,8 +5,32 @@ Record every non-original asset before shipping.
 | Asset | Creator/source | URL | License | Attribution required? | Changes |
 |---|---|---|---|---|---|
 | Baloo 2 variable font, Latin and Vietnamese subsets | The Baloo 2 Project Authors (Ek Type) | https://github.com/EkType/Baloo2, packaged as `@fontsource-variable/baloo-2` 5.3.1 | SIL Open Font License 1.1 | No. The copyright notice and licence must accompany the font: `public/licenses/baloo-2-OFL.txt` | None |
+| Dog barks, big | Joseph SARDIN, BigSoundBank, "Barking dog #2" (no. 2954) | https://bigsoundbank.com/barking-dog-2-s2954.html | CC0 1.0 (public domain), stated on the sound's page | No | Six barks, cut out |
+| Dog barks, small, and the yelp | Joseph SARDIN, BigSoundBank, "2 small dogs bark and growl" (no. 1060) | https://bigsoundbank.com/small-dogs-bark-growl-s1060.html | CC0 1.0 (public domain), stated on the sound's page | No | Five barks and one yelp, cut out |
+| Dog panting | Joseph SARDIN, BigSoundBank, "Dogs Breathing" (no. 1547) | https://bigsoundbank.com/dogs-breathing-s1547.html | CC0 1.0 (public domain), stated on the sound's page | No | One stretch, cut out |
+| Dog growl | bonebrah, OpenGameArt, "Dog Growl" | https://opengameart.org/content/dog-growl | CC0 | No | Muffled above 2.2 kHz, where the phone's hiss is |
 
 Do not ship assets with unknown or incompatible licenses.
+
+### How the dog recordings were cut
+All were taken on 2026-12-23, mixed to one channel at 24 kHz, freed of rumble under 90 Hz, faded at both ends and brought to a peak of 0.9. Files are in `audio/`.
+
+| File | Source | From – to, in seconds |
+|---|---|---|
+| `bark-big-1` | 2954 | 0.04 – 0.36 |
+| `bark-big-2` | 2954 | 0.375 – 0.74 |
+| `bark-big-3` | 2954 | 2.43 – 2.79 |
+| `bark-big-4` | 2954 | 2.80 – 3.18 |
+| `bark-big-5` | 2954 | 5.03 – 5.40 |
+| `bark-big-6` | 2954 | 14.99 – 15.36 |
+| `bark-small-1` | 1060 | 2.18 – 2.42 |
+| `bark-small-2` | 1060 | 2.88 – 3.12 |
+| `bark-small-3` | 1060 | 3.46 – 3.68 |
+| `bark-small-4` | 1060 | 4.59 – 4.82 |
+| `bark-small-5` | 1060 | 7.18 – 7.41 |
+| `yip` | 1060 | 0.52 – 0.80 |
+| `pant` | 1547 | 4.45 – 5.61 |
+| `growl` | Dog Growl | whole |
 
 ## Original assets
 | Asset | Source |
@@ -16,5 +40,5 @@ Do not ship assets with unknown or incompatible licenses.
 | `src/ui/art/neighborhood.svg`, `src/ui/art/paw.svg` | Drawn for this project |
 | UI icons and dog mascot | Drawn in code: `src/ui/components/Icon.tsx`, `DogMascot.tsx` |
 | All 3D models (player, dogs, village gate, country houses, tea stall, shop, well, shrine, banyan, bamboo, palms, pond, haystacks, fences, bicycles and other props) | Built in code under `src/game/world/` and `src/game/entities/`; no model files are shipped |
-| Every sound and the tune | Synthesised in code from sine and triangle waves: `src/game/audio/soundCues.ts`; no audio files are shipped |
+| Every sound but the dogs' voices, the village's wind and birds, and the tune | Synthesised in code from tones and filtered noise: `src/game/audio/soundCues.ts`, played by `audioEngine.ts` |
 | Rice paddies, earth lanes and the rest of the ground | Generated in code: `src/game/world/createPaddies.ts`, `createGround.ts` |

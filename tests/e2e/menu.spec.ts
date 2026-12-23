@@ -73,7 +73,11 @@ test('the title leads to the game, the collection and the credits, and fits the 
     .toBe(false);
 
   await press(button(page, 'Giới thiệu'), isMobile);
-  await expect(page.getByRole('dialog', { name: 'Giới thiệu' })).toContainText('Baloo 2');
+  const about = page.getByRole('dialog', { name: 'Giới thiệu' });
+  await expect(about).toContainText('Xóm Mình Có Gì Vui?');
+  // It opens at its top, also where it is longer than the screen.
+  await expect(about.getByRole('heading')).toBeInViewport();
+  await expect(button(page, 'Quay lại')).toBeFocused();
   await press(button(page, 'Quay lại'), isMobile);
   await press(button(page, 'Bộ sưu tập'), isMobile);
   await expect(page.getByRole('dialog', { name: 'Sổ tay Xóm Quẹo' })).toBeVisible();

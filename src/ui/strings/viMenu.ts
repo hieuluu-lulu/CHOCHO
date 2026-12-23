@@ -81,9 +81,9 @@ export const viMenu = {
     back: 'Quay lại',
     lines: [
       'CHỌC CHÓ: THE GREAT CHASE là một ngày hè ở Xóm Quẹo: dạo quanh xóm, làm quen với mấy bạn chó, chạy cho nhanh và tìm lại kỷ vật tuổi thơ.',
-      'Mọi mô hình, hoạ tiết, biểu tượng, âm thanh và nhạc nền đều được tạo bằng mã, riêng cho trò chơi này. Không dùng hình ảnh hay bản ghi âm nào của người khác.',
-      'Phông chữ Baloo 2 của Ek Type, giấy phép SIL Open Font License 1.1.',
-      'Dựng bằng Three.js, React, Vite và TypeScript.',
+      'Ngày đầu tiên nghỉ hè, Tí và Na khoe tờ danh sách “Xóm Mình Có Gì Vui?”: toàn trò hay, phải xong hết trước khi loa xóm báo giờ cơm tối.',
+      'Chưa kịp bắt đầu thì một cơn gió cuốn tờ giấy bay mất. Có trang rơi ngay trước cổng nhà Vàng, chú chó giữ nhà hễ giật mình là sủa vang cả xóm.',
+      'Bạn nhặt trang giấy ấy về giúp Tí và Na nhé. Nhẹ chân thôi, mà lỡ Vàng có đuổi thì cứ chạy thẳng ra cổng làng!',
     ],
     reminder: 'Trong game thôi nhé — ngoài đời hãy để các bạn chó yên bình!',
   },

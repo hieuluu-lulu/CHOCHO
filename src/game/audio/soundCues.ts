@@ -1,8 +1,10 @@
-import type { Tone } from './audioEngine';
+import type { Voice } from './audioEngine';
+import type { RecordedCue } from './recordings';
 
 /**
- * The sounds of the menus and of good and bad news, each a few synthesised notes. All of them
- * are made here, from nothing but sine and triangle waves: no recording is used.
+ * Every sound of the game but the dogs' voices (`recordings.ts`), each a few synthesised voices:
+ * notes of simple waves and bursts of filtered noise. Notes stay at 0.25 or below and noise,
+ * of which a filter keeps a part only, at 0.3, so that no sound is a bang.
  */
 export const SOUND_CUES = {
   /** A button. */
@@ -40,9 +42,100 @@ export const SOUND_CUES = {
     { wave: 'triangle', frequency: 392, at: 0, duration: 0.22, level: 0.2, slideTo: 370 },
     { wave: 'triangle', frequency: 311, at: 0.2, duration: 0.4, level: 0.2, slideTo: 277 },
   ],
-} as const satisfies Record<string, readonly Tone[]>;
+  // --- The player ---
+  /** A step on stone or brick: a click and a small thud. */
+  'step-stone': [
+    { noise: 'bandpass', frequency: 1900, q: 1.2, at: 0, duration: 0.045, level: 0.13 },
+    { wave: 'sine', frequency: 120, slideTo: 80, at: 0, duration: 0.06, level: 0.09 },
+  ],
+  /** A step on trodden earth: duller. */
+  'step-earth': [
+    { noise: 'lowpass', frequency: 800, at: 0, duration: 0.065, level: 0.12 },
+    { wave: 'sine', frequency: 95, slideTo: 65, at: 0, duration: 0.07, level: 0.09 },
+  ],
+  /** A step in grass: a rustle and hardly a thud. */
+  'step-grass': [
+    { noise: 'highpass', frequency: 2600, at: 0, duration: 0.09, level: 0.06 },
+    { wave: 'sine', frequency: 85, slideTo: 60, at: 0, duration: 0.06, level: 0.04 },
+  ],
+  /** A step on planks or on a platform. */
+  'step-wood': [
+    { wave: 'triangle', frequency: 230, slideTo: 170, at: 0, duration: 0.07, level: 0.12 },
+    { noise: 'bandpass', frequency: 900, q: 1.5, at: 0, duration: 0.04, level: 0.08 },
+  ],
+  jump: [
+    { noise: 'bandpass', frequency: 700, slideTo: 1800, q: 0.7, at: 0, duration: 0.12, level: 0.2 },
+  ],
+  land: [
+    { wave: 'sine', frequency: 90, slideTo: 48, at: 0, duration: 0.14, level: 0.2 },
+    { noise: 'lowpass', frequency: 500, at: 0, duration: 0.1, level: 0.12 },
+  ],
+  /** A sandal leaves the hand, and comes down flat on the ground. */
+  whoosh: [
+    { noise: 'bandpass', frequency: 600, slideTo: 2400, q: 0.8, at: 0, duration: 0.2, level: 0.3 },
+  ],
+  slap: [
+    { noise: 'bandpass', frequency: 1500, q: 1.2, at: 0, duration: 0.05, level: 0.16 },
+    { wave: 'triangle', frequency: 300, slideTo: 190, at: 0, duration: 0.06, level: 0.1 },
+  ],
+  /** The bicycle's bell, struck twice; and the bicycle meeting a wall. */
+  bell: [
+    { wave: 'sine', frequency: 1650, at: 0, duration: 0.45, level: 0.12 },
+    { wave: 'sine', frequency: 2480, at: 0, duration: 0.3, level: 0.07 },
+    { wave: 'sine', frequency: 1650, at: 0.17, duration: 0.6, level: 0.12 },
+    { wave: 'sine', frequency: 2480, at: 0.17, duration: 0.4, level: 0.07 },
+  ],
+  /** One notch of the bicycle's freewheel: the faster it rolls, the quicker they come. */
+  freewheel: [{ noise: 'bandpass', frequency: 3400, q: 2.5, at: 0, duration: 0.02, level: 0.2 }],
+  crash: [
+    { noise: 'lowpass', frequency: 1100, slideTo: 300, at: 0, duration: 0.28, level: 0.2 },
+    { wave: 'triangle', frequency: 160, slideTo: 60, at: 0, duration: 0.2, level: 0.16 },
+    { wave: 'sine', frequency: 1650, at: 0.05, duration: 0.25, level: 0.05 },
+  ],
+  /** Somebody begins a line of a talk. */
+  blip: [{ wave: 'triangle', frequency: 520, slideTo: 600, at: 0, duration: 0.06, level: 0.1 }],
 
-export type SoundCue = keyof typeof SOUND_CUES;
+  // --- Dogs: what is breath and claws. Their voices are recordings (`recordings.ts`). ---
+  sniff: [
+    { noise: 'highpass', frequency: 3000, at: 0, duration: 0.05, level: 0.05 },
+    { noise: 'highpass', frequency: 3200, at: 0.11, duration: 0.05, level: 0.05 },
+    { noise: 'highpass', frequency: 3000, at: 0.22, duration: 0.07, level: 0.05 },
+  ],
+  /** Paws on the ground, when a dog runs close by. */
+  paws: [{ noise: 'highpass', frequency: 2200, at: 0, duration: 0.025, level: 0.045 }],
+
+  // --- The village around it all ---
+  /** A bird somewhere: two quick notes. */
+  'chirp-1': [
+    { wave: 'sine', frequency: 3200, slideTo: 4300, at: 0, duration: 0.07, level: 0.05 },
+    { wave: 'sine', frequency: 3700, slideTo: 3000, at: 0.1, duration: 0.06, level: 0.045 },
+  ],
+  'chirp-2': [
+    { wave: 'sine', frequency: 2600, slideTo: 3400, at: 0, duration: 0.05, level: 0.045 },
+    { wave: 'sine', frequency: 2600, slideTo: 3400, at: 0.09, duration: 0.05, level: 0.045 },
+    { wave: 'sine', frequency: 2900, slideTo: 3900, at: 0.18, duration: 0.07, level: 0.05 },
+  ],
+} as const satisfies Record<string, readonly Voice[]>;
+
+/** The sounds written here, and all there are: these and the recordings. */
+export type SynthesisedCue = keyof typeof SOUND_CUES;
+export type SoundCue = SynthesisedCue | RecordedCue;
+
+/**
+ * What is heard of the village all the time: wind in the bamboo, as noise through a filter that
+ * swells and falls, and a bird now and then. Times are seconds.
+ */
+export const AMBIENCE = {
+  wind: { frequency: 520, q: 0.6, level: 0.05, swell: 0.03, period: 9 },
+  /** A bird sings every so often, between these two waits, somewhere to the left or right. */
+  birds: { cues: ['chirp-1', 'chirp-2'], wait: [2.5, 7] },
+  /** While a dog warns or chases, the tune and the village stand back to this much. */
+  ducked: 0.45,
+} as const satisfies {
+  wind: object;
+  birds: { cues: readonly SynthesisedCue[]; wait: readonly number[] };
+  ducked: number;
+};
 
 /** Notes of the tune, as hertz. A pentatonic scale on C: it cannot clash with itself. */
 const [C5, D5, E5, G5, A5, C6] = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
@@ -73,5 +166,5 @@ export const MUSIC = {
   block: [2, 6],
   /** How long a note of each voice rings, in seconds, and how loud it is at most. */
   lengths: { melody: 0.5, bass: 0.9, block: 0.05 },
-  levels: { melody: 0.2, bass: 0.22, block: 0.06 },
+  levels: { melody: 0.1, bass: 0.11, block: 0.03 },
 } as const;

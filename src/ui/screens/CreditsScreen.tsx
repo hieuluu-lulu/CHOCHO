@@ -4,7 +4,12 @@ import { strings } from '../strings';
 
 const text = strings.menu.credits;
 
-/** What the game is, what it is made of and whose work is in it. */
+/** Focuses the way out where it is: scrolling to it would open the story at its end on a phone. */
+const focusInPlace = (button: HTMLButtonElement | null): void => {
+  button?.focus({ preventScroll: true });
+};
+
+/** What the game is and how its story begins. Whose work is in it: `ASSET_CREDITS.md` (D-117). */
 export function CreditsScreen({ onClose }: { readonly onClose: () => void }) {
   return (
     <Dialog role="dialog" tone="pause" title={text.title} onEscape={onClose}>
@@ -22,7 +27,7 @@ export function CreditsScreen({ onClose }: { readonly onClose: () => void }) {
         className="button button--secondary"
         data-sound="back"
         onClick={onClose}
-        autoFocus
+        ref={focusInPlace}
       >
         <Icon name="back" />
         {text.back}

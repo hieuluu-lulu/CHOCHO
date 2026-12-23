@@ -13,7 +13,7 @@ import {
 } from '../game/world/buildPracticeYard';
 import { buildSurroundings } from '../game/world/buildSurroundings';
 import { createDaylight } from '../game/world/createDaylight';
-import { createGround } from '../game/world/createGround';
+import { createGround, surfaceOf } from '../game/world/createGround';
 import { createVegetation } from '../game/world/createVegetation';
 import { PRACTICE_YARD_GROUND, PRACTICE_YARD_LIT } from '../game/world/practiceYardGround';
 import { createPracticeYardNavigation, PRACTICE_YARD_DOGS } from '../game/world/practiceYardDogs';
@@ -88,6 +88,7 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
       below: 3,
       stroll: null,
     },
+    surfaceAt: surfaceOf(PRACTICE_YARD_GROUND.plan),
     shade(shadowMapSize) {
       daylight.setShadowMapSize(shadowMapSize);
     },

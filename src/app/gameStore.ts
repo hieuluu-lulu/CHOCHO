@@ -1,5 +1,6 @@
 import { EMPTY_HUD, type GameplayHud } from '../game/GameplayHud';
 import type { GameStatus } from '../game/GameStatus';
+import type { ProgressView } from '../game/ProgressView';
 
 /** Read side of a store, shaped for React's `useSyncExternalStore`. */
 export interface ValueSource<T> {
@@ -9,6 +10,8 @@ export interface ValueSource<T> {
 
 export type GameStatusSource = ValueSource<GameStatus>;
 export type GameplayHudSource = ValueSource<GameplayHud>;
+/** The progress is its own source: it exists without a scene, and the journal reads it. */
+export type ProgressSource = ValueSource<ProgressView>;
 
 export interface GameStore extends GameStatusSource {
   readonly setStatus: (status: GameStatus) => void;

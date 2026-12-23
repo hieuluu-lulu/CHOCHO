@@ -9,9 +9,9 @@ Folders are created when a phase needs them; the full target tree is in `docs/02
 | `src/app/` | Composition root and the status store shared with the UI | everything |
 | `src/game/` | Lifecycle, loop, input, physics, navigation, entities, systems, camera, rendering, assets, world, debug | `data`, `utils`, the `GameScene` types |
 | `src/scenes/` | Scenes implementing `GameScene`, assembled from `game/world` | `game`, `data`, `utils` |
-| `src/data/` | Tunable data (palette, controls, player, camera, dogs, encounters; later missions, collectibles) | nothing |
+| `src/data/` | Tunable data (palette, controls, player, camera, dogs, encounters, collectibles, missions, outfits) | nothing |
 | `src/utils/` | Small helpers without game knowledge | nothing |
-| `src/ui/` | React DOM overlay, strings and styles | `data`, `utils`, and the types in `game/GameStatus`, `game/GameplayHud`, `game/input/VirtualControls` and `app/gameStore` |
+| `src/ui/` | React DOM overlay, strings and styles | `data`, `utils`, and the types in `game/GameStatus`, `game/GameplayHud`, `game/ProgressView`, `game/input/VirtualControls` and `app/gameStore` |
 | `tests/unit/` | Vitest | |
 | `tests/e2e/` | Playwright, against the production build | |
 | `scripts/` | Asset generation | |
@@ -56,16 +56,24 @@ ESLint enforces the two important boundaries: the game never imports React, `ui`
 - `?debug` draws the graph, the radii, the routes and the states into the world.
 
 ## Chase games and interaction
-- `EncounterSystem` in `src/game/systems/` owns the two games, the score and the cooldowns. It never moves a dog: it listens to `DogAISystem`'s transitions and asks a dog for one of four things, `tease`, `leadAlong`, `callOff` and, when the player reaches a safe zone, `releasePlayer`. A chase is a game only from its warning bark on, and nothing starts for a player who stands in a safe zone. A new way for a game to end is a new `EncounterOutcome` in `src/game/GameplayHud.ts`, with its text in `vi.ts`; TypeScript then points at every place that has to know it.
+- `EncounterSystem` in `src/game/systems/` owns the two games and the cooldowns. It judges how well a run went and asks a `ChallengeLedger` what that pays; the score belongs to `ProgressSystem`. It never moves a dog: it listens to `DogAISystem`'s transitions and asks a dog for one of four things, `tease`, `leadAlong`, `callOff` and, when the player reaches a safe zone, `releasePlayer`. A chase is a game only from its warning bark on, and nothing starts for a player who stands in a safe zone. A new way for a game to end is a new `EncounterOutcome` in `src/game/GameplayHud.ts`, with its text in `vi.ts`; TypeScript then points at every place that has to know it.
 - `InteractionSystem` decides what interact means where the player stands. A new kind of target goes there, with its action in `InteractionAction`. It measures reach from where things are now, and after `reset()` it offers no dog until the dogs have looked again: what a dog sensed is one step old, and older than a respawn.
 - What an area adds is data on its `Area`: `encounters` (safe zones, and a route of markers per dog id) and `notices`. The hamlet's are in `neighborhoodPlay.ts`; `tests/unit/neighborhoodPlay.test.ts` checks that every marker can be stood on and that a dog can run from each to the next.
 - Points, ranges and times are in `src/data/encounters.ts`.
-- Order within a step: player, interactions, dogs, encounters, HUD report. Put the player back at the spawn through `AreaScene`'s one way of doing it, which gives up the game before the dogs let go.
+- Order within a step: player, lessons, interactions, dogs, encounters, exploration, news, HUD report. Put the player back at the spawn through `AreaScene`'s one way of doing it, which gives up the game before the dogs let go.
 - `HudReporter` publishes a new `GameplayHud` only when a value in it changed. Do not put anything into it that changes every step.
 - Nothing in a game touches the dog and nothing is thrown, hit or caught: games end at places and by distance (D-059, D-062).
 
+## Progress and saving
+- `ProgressSystem` (`src/game/systems/`) is created once in `bootstrap` and outlives the scene. It stores facts; the score, the state of missions and unlocked outfits follow from them. Never add points directly: add a fact that counts once, or a challenge with a best score (D-067).
+- What there is to find and do is data: `collectibles.ts`, `missions.ts` and `outfits.ts` in `src/data/`. Where it lies is on the `Area` as `finds`; the hamlet's is in `neighborhoodFinds.ts`. `tests/unit/exploration.test.ts` checks that every keepsake and place is there once and can be reached.
+- Ids of keepsakes, places, missions, lessons, challenges and outfits are written into saves. Never rename or reuse one. An id the game does not know is ignored on loading.
+- To change the save format: append a step to `SAVE_MIGRATIONS` in `src/game/save/saveSchema.ts`, which raises the version by itself, and add a test with a real save of the version before. Never change a step that was released.
+- Only `SaveStore` touches LocalStorage, and it lets no storage error out. Save ids and numbers, nothing about the person who plays.
+- `restart()` on `Game` and `GameScene` starts the running scene over after the progress was erased. A system that remembers anything about the visit has to be reset there.
+
 ## UI
-- Styles are split by concern in `src/ui/styles/`: `base.css` (font, colour tokens, reset), `screens.css`, `widgets.css`, `hud.css`, `play.css` (score, banners, outcome, prompt, notice). `main.css` only imports them.
+- Styles are split by concern in `src/ui/styles/`: `base.css` (font, colour tokens, reset), `screens.css`, `widgets.css`, `hud.css`, `play.css` (score, objective, banners, news, outcome, prompt, notice), `journal.css`. `main.css` only imports them.
 - The root font size stays at the browser default; touch controls are sized in px and rem and are covered by layout tests at three screen sizes.
 - Icons come from `Icon.tsx` and are decorative: the button carries the accessible name. Text for screen readers only goes into a `.visually-hidden` span; `aria-label` does not name a paragraph.
 - The HUD lets pointers through to the canvas except on its controls. The notice card is the one panel that takes them too, because it scrolls when a screen is too small for its text. On touch it gets `notice-card--touch` and keeps clear of the joystick, the buttons and the prompt; `tests/e2e/chase.spec.ts` checks that at 568×320 and 320×560.

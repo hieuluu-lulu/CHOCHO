@@ -1,6 +1,6 @@
 # Implementation Status
 
-- Current phase: Phase 05 complete (chase and interaction gameplay); Phase 06 is next
+- Current phase: Phase 06 complete (missions, collectibles, progression and saving); Phase 07 is next
 - Current build status: Passing
 - Last updated: 2026-12-23
 
@@ -10,11 +10,22 @@
 - [x] Phase 03 — Neighborhood (a countryside hamlet, D-045)
 - [x] Phase 04 — Dog AI
 - [x] Phase 05 — Chase gameplay
-- [ ] Phase 06 — Missions/progression
+- [x] Phase 06 — Missions/progression
 - [ ] Phase 07 — UI/UX
 - [ ] Phase 08 — Audio/polish
 - [ ] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
+
+## Phase 06 tasks (2026-12-23)
+- [x] Seven missions as data (D-068): the controls, places, keepsakes, getting away from Vàng, following Mực, and two that unlock later; the HUD names the current one
+- [x] Ten keepsakes modelled in code, picked up by walking into them, and eight places to discover (D-069)
+- [x] Score rules (D-067): the total is derived from what was found, completed and won best, so repeating anything pays nothing
+- [x] Challenge results: score of the run, points added, new record or the record that still stands
+- [x] Cosmetic framework with four outfits unlocked by missions (D-073)
+- [x] Versioned LocalStorage save with migration steps, recovery of damaged saves, protection of saves from a later version, and play without storage (D-070, D-071)
+- [x] Journal (Sổ tay) from the pause menu: missions, keepsakes with hints, places, records, outfits, and erasing the progress after a confirmation (D-074)
+- [x] Same on touch; panels and journal checked at 568×320, 667×375 and 320×560
+- [x] Tests: save, migration and recovery, progress and anti-farming, finds in the hamlet, news and lessons, and end-to-end tests with real reloads
 
 ## Phase 05 tasks (2026-12-23)
 - [x] Contextual interaction (D-058): the nearest target in reach decides what interact does; a prompt names it, with the key on desktop and on the button itself on touch; with nothing in reach the player still waves
@@ -80,20 +91,47 @@ Requested by the owner; not a roadmap phase. Layout, collisions and controls of 
 - [x] Toolchain, responsive canvas, boot/loading/error screens, pause on hidden tab, WebGL recovery, fixed-step loop, asset manager
 
 ## Latest verification
-Run on 2026-12-23 after Phase 05: Windows 11, Intel Core i5-12500H, Intel Iris Xe graphics, Node 22.20.0, npm 11.6.1. `package.json` asks for Node 22.22.2 or newer; npm warns about that and everything runs.
+Run on 2026-12-23 after Phase 06: macOS 26.5, Apple M4, Node 26.12.1, npm 11.20.0. Phase 05 and its reviews were verified on another machine (Windows 11, Core i5-12500H, Iris Xe).
 
 | Command | Result | Notes |
 |---|---|---|
 | `npm run typecheck` | Pass | 0 errors, strict mode |
 | `npm run lint` | Pass | 0 errors, 0 warnings |
 | `npm run format:check` | Pass | |
-| `npm run test` | Pass | 749 tests in 27 files after the review fixes (736 before them); 657 in 24 files before the phase |
-| `npm run build` | Pass | The game's own script is 169 kB (64 kB gzipped; 153 kB before the phase); Three.js 678 kB (170 kB), React 218 kB (68 kB), CSS 17 kB |
-| `npm run test:e2e` | Pass | 65 passed after the review fixes (61 before them); 43 skipped because desktop tests do not apply to mobile profiles and vice versa. 3.1 minutes |
+| `npm run test` | Pass | 850 tests in 30 files; 749 in 27 files before the phase |
+| `npm run build` | Pass | The game's own script is 207 kB (76 kB gzipped; 169 kB before the phase); Three.js 678 kB (170 kB), React 218 kB (68 kB), CSS 22 kB |
+| `npm run test:e2e` | Pass | 83 passed, 46 skipped because desktop tests do not apply to mobile profiles and vice versa. 2.5 minutes |
 
-The end-to-end suite covers Chromium desktop, Chromium with Pixel 7 emulation and WebKit with iPhone 15 emulation, with four workers (D-044). The tests of the controls run in the hamlet, except the one that walks into the yard's walls; the tests of the dogs' behaviour stay in the practice yard (D-046); `tests/e2e/village.spec.ts` walks the hamlet and `tests/e2e/chase.spec.ts` plays both chase games in it. No console errors or warnings in any run. Firefox and desktop WebKit were not run in this phase.
+The first full end-to-end run failed twice, in one test on both mobile profiles: the score badge, wider now that it counts keepsakes, lay over the notice board's text at 568×320. On a phone held sideways the badge now hides while the board is read. The full suite passed after that.
+
+The end-to-end suite covers Chromium desktop, Chromium with Pixel 7 emulation and WebKit with iPhone 15 emulation, with four workers (D-044). The tests of the controls run in the hamlet, except the one that walks into the yard's walls; the tests of the dogs' behaviour stay in the practice yard (D-046); `tests/e2e/village.spec.ts` walks the hamlet and `tests/e2e/chase.spec.ts` plays both chase games in it; `tests/e2e/progress.spec.ts` finds, reloads, dresses and erases. No console errors or warnings in any run. Firefox and desktop WebKit were not run in this phase.
 
 The WebKit smoke test "pauses when hidden … resumes on request", which had timed out once in four runs after Phase 04, failed in the first full run of Phase 03 and in 3 of 6 repeats. The cause was in the UI, not in the test (D-053). After the fix it passed 8 times out of 8, and it passed in every run of Phase 05.
+
+### Phase 06 acceptance
+| Criterion | Result | Evidence |
+|---|---|---|
+| Progress survives a reload | Met | `tests/e2e/progress.spec.ts`: a keepsake is picked up, the page is reloaded, and score, keepsake and journal are as before; an outfit stays on. Chromium desktop, Pixel 7 and iPhone 15 emulation |
+| Completed missions, collectibles and best scores persist | Met | `tests/unit/ProgressSystem.test.ts`: everything is back on the next visit and is neither paid nor announced again |
+| Migration tests pass | Met, with made-up steps | `tests/unit/save.test.ts`: the oldest save goes through every step in order, a later one only through those it lacks, and a step that fails counts as a damaged save. The format is at version 1, so there is no real older save yet |
+| Corrupt-save recovery | Met | What is valid is kept, the original is set aside and the player is told; the game starts from a broken save in the browser |
+| Reset works | Met | Cancelling keeps everything; confirming empties score, keepsakes and journal, also after a reload |
+| No personal data | Met | The save's type holds only known ids and scores, plus the version and the time of saving; a unit test fixes the list of its fields. The game never asks for or reads anything about the player |
+| Repeated triggering cannot farm points | Met | Finds count once; a challenge pays only what it adds to its record, in one visit and across reloads |
+| All checks pass | Met | Table above |
+
+Looked at in screenshots of the running game: all ten keepsakes and five outfits, a keepsake in a yard before and after it is taken, the HUD, pause menu and journal on desktop, on the Pixel 7 emulation and at 568×320.
+
+### Performance (hamlet with keepsakes, 9 s of running, production build, full Chromium)
+Apple M4 with a 60 Hz cap, one run each; not comparable with the figures from the Windows laptop below.
+
+| Setup | Average FPS | Worst frame | 95th percentile | Draw calls per frame |
+|---|---|---|---|---|
+| Desktop 1280×720 | 60.0 | 16.8 ms | 16.8 ms | 119 |
+| Desktop 2560×1440 | 60.0 | 16.8 ms | 16.7 ms | 119 |
+| Pixel 7 landscape emulation, CPU slowed 4× | 60.0 | 16.8 ms | 16.7 ms | 119 |
+
+With `?debug` up to 131 draw calls were seen, overlay included. JavaScript heap was 41–42 MB. No console errors or warnings. Nothing was measured on a real phone, or on the slower laptop since Phase 05.
 
 ### Review of PR #2 (Phase 05, 2026-12-23)
 Three review passes read the branch: the simulation; scene wiring, world data and rendering; UI, end-to-end tests and docs. Two of them fuzzed the games (about 90 simulated minutes of random play in the real hamlet and 2 hours in an open field) and one measured the HUD's layout at 30 screen sizes. No dog got stuck in a state, no game ended twice and no dog paid twice within a minute. What they found and what was done, all rerun through the table above:
@@ -176,7 +214,7 @@ Not changed: banana leaves hang to about 1.6 m without a collider, which is now 
 | Explore several minutes without falling through, clipping through major structures or getting stuck | Met in simulation and in two scripted walks | 3.5 simulated minutes of random running and jumping stay inside the map, between the ground and one jump above the tallest thing to stand on. In the browser the player walked to 36 of 38 stops in a straight line; the two misses were stops with a hedge or a house in the straight line. Not played by hand for minutes |
 | All checks pass | Met | Table above |
 
-GDD §9 against the hamlet: main lane and two side lanes, met; 6–10 house fronts with varied gates and yards, met (8); grocery kiosk, met; shared yard, bicycle parking, trees, poles, low walls, met; 3–5 dog homes, **not met** (2, D-052); 8–12 collectibles and 3 challenge markers, Phase 05 and 06; two loops and a shortcut, met.
+GDD §9 against the hamlet: main lane and two side lanes, met; 6–10 house fronts with varied gates and yards, met (8); grocery kiosk, met; shared yard, bicycle parking, trees, poles, low walls, met; 3–5 dog homes, **not met** (2, D-052); 8–12 collectibles, met with Phase 06 (10); 3 challenge markers, **not met** (two challenges); two loops and a shortcut, met.
 
 ### Performance (hamlet, 9 s of movement up the main lane and into Vàng's yard, full Chromium)
 Measured on the machine above, one run each. The display runs at 120 Hz, which caps the frame rate here.
@@ -242,7 +280,11 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - A dog can be teased only while it sees the player; behind a wall there is no prompt, and nothing says why.
 - On the smallest portrait phones (320×560) the notice shows three of its five rules at a time and the rest by scrolling; nothing but the cut line says that there is more.
 - Screen readers were not tried. The countdown is marked not to be read out every second and the score has a spoken sentence, but neither was heard on a device.
-- The score is not saved and nothing is bought with it yet; both come with Phase 06.
+- Nothing is bought with the score; outfits come from missions.
+- Two tabs open at once do not know of each other: the one that saves last wins.
+- Progress lives in one browser. It cannot be exported, and clearing the site's data deletes it.
+- Outfits change colours only. Settings are not saved yet (D-072).
+- Score values, mission order and where the keepsakes lie have not been playtested by a person.
 - The practice yard has no safe zone, no route and no notice. Dogs can be teased there and Vàng's chase is scored; Mực just runs.
 - The camera does not turn with the player. Along the back lane a player who does not turn it sees the fence and not the next paw print; the banner still counts the markers.
 - Paw prints are small from far away; the ring on the ground marks only the next one.
@@ -272,9 +314,8 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - None.
 
 ## Next phase readiness
-Phases 01 to 05 pass their gates. Phase 06 (missions, collectibles and progression) is next and can start:
+Phases 01 to 06 pass their gates. Phase 07 (UI/UX) is next and can start:
 
-- `EncounterSystem` reports every outcome through one callback with the dog, the points and the kind of ending. That is where missions and stamps can listen; today only the scene's stumble does.
-- The score exists for the session only. A save schema, its migrations and a reset are all still to be written.
-- `InteractionSystem` takes notices as area data and picks the nearest target; collectibles and discovery points can be added as further kinds of target.
-- Anti-farming is in place per dog (D-061). Missions that pay for encounters must not pay around it.
+- Settings can be saved by adding them to the save as version 2, with the first step in `SAVE_MIGRATIONS` (D-072) and a test with a real version 1 save.
+- `ProgressView` already holds everything a main menu needs to offer "continue"; the game still goes from the loading bar straight into play.
+- The dialog, the wide sheet of the journal and its confirmation can be reused for settings.

@@ -120,6 +120,12 @@ export class Game {
     this.resume();
   }
 
+  /** Starts over at the spawn, after the player's progress was erased, and continues. */
+  restart(): void {
+    this.#scene?.restart();
+    this.resume();
+  }
+
   dispose(): void {
     if (this.#isDisposed()) return;
     this.#cleanup.abort();

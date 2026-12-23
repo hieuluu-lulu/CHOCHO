@@ -45,6 +45,69 @@ const ICONS = {
       <path d="M19.6 3.6v5.2h-5.2z" {...ROUND} strokeWidth="1.4" />
     </>
   ),
+  star: (
+    <path
+      d="M12 3.2l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"
+      {...ROUND}
+      strokeWidth="1.4"
+    />
+  ),
+  flag: (
+    <>
+      <rect x="4.6" y="3" width="2.6" height="18.5" rx="1.3" />
+      <path
+        d="M8.6 4.5c4-1.8 6.5 1.8 11 .2l-2 4.5 2 4.6c-4.5 1.6-7-2-11-.2z"
+        {...ROUND}
+        strokeWidth="1.2"
+      />
+    </>
+  ),
+  check: (
+    <path
+      d="M4.8 12.8l4.7 4.7L19.4 7"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  ),
+  lock: (
+    <>
+      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" strokeWidth="2.6" />
+      <rect x="5" y="10" width="14" height="10.5" rx="2.2" />
+    </>
+  ),
+  pin: (
+    <path
+      d="M12 3a6.5 6.5 0 0 0-6.5 6.5C5.5 14.3 12 21 12 21s6.5-6.7 6.5-11.5A6.5 6.5 0 0 0 12 3zm0 4.1a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"
+      fillRule="evenodd"
+    />
+  ),
+  book: (
+    <path
+      d="M11 6.2C9 4.8 6 4.3 3 4.8v13.5c3-.5 6 0 8 1.4zM13 6.2c2-1.4 5-1.9 8-1.4v13.5c-3-.5-6 0-8 1.4z"
+      {...ROUND}
+      strokeWidth="1.2"
+    />
+  ),
+  back: (
+    <path
+      d="M19 12H6.5M12 5.5L5.5 12l6.5 6.5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  ),
+  trash: (
+    <>
+      <rect x="4.5" y="5.5" width="15" height="2.6" rx="1.3" />
+      <rect x="9" y="3" width="6" height="3.5" rx="1.3" />
+      <path d="M6.5 9.5h11l-.9 10.2a1.5 1.5 0 0 1-1.5 1.3H8.9a1.5 1.5 0 0 1-1.5-1.3z" />
+    </>
+  ),
   paw: (
     <>
       <ellipse cx="12" cy="15.75" rx="4.9" ry="3.9" />

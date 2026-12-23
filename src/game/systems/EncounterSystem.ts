@@ -23,6 +23,19 @@ export interface EncounterRules {
 
 export const NO_ENCOUNTER_RULES: EncounterRules = { safeZones: [], pursuits: {} };
 
+/** What a won game was worth. */
+export interface ChallengeRecord {
+  /** Points it added to the player's score. */
+  readonly points: number;
+  /** The best score in this challenge, this game included. */
+  readonly best: number;
+}
+
+/** Keeps the best score of every challenge. The games judge; the ledger decides what that pays. */
+export interface ChallengeLedger {
+  recordChallenge(id: string, score: number): ChallengeRecord;
+}
+
 /** `escape`: a dog is after the player. `pursuit`: the player follows a dog along its route. */
 export type EncounterKind = 'none' | 'escape' | 'pursuit';
 
@@ -30,8 +43,8 @@ const NO_MARKERS: readonly Spot[] = [];
 
 /**
  * The two chase games, played on top of what the dogs do by themselves. It listens to the dogs'
- * changes of state and watches the player; it decides when a game starts, how it ends and what
- * that is worth. One game runs at a time. Simulation only: the HUD and the markers read it.
+ * changes of state and watches the player; it decides when a game starts, how it ends and how
+ * well it was played. One game runs at a time. Simulation only: the HUD and the markers read it.
  *
  * Getting away (`escape`) starts when a dog gives chase after its warning and ends with the dog:
  * tired, shaken off, left behind, or the player caught. A safe zone ends it at once, and nothing
@@ -39,14 +52,15 @@ const NO_MARKERS: readonly Spot[] = [];
  * when a dog with a route bolts: it runs from marker to marker, waiting for the player now and
  * then, and the player has to pass every marker in order before the time is up.
  *
- * A dog gives points once per `rewardCooldown`, so setting it off over and over earns nothing.
+ * A win scores by its time: how long the player held out, or how much was left on the clock. The
+ * ledger pays only what beats the record, so setting a dog off over and over earns nothing.
  */
 export class EncounterSystem {
   readonly #rules: EncounterRules;
+  readonly #ledger: ChallengeLedger;
   readonly #config: EncounterConfig;
   readonly #onResult: ((result: EncounterResult) => void) | undefined;
   #time = 0;
-  #score = 0;
   #kind: EncounterKind = 'none';
   #dog: Dog | null = null;
   #elapsed = 0;
@@ -60,22 +74,20 @@ export class EncounterSystem {
   #warning: Dog | null = null;
   #result: EncounterResult | null = null;
   #resultTimer = 0;
-  /** Per dog id: the time from which it gives points again, and can be teased again. */
-  readonly #rewardReadyAt = new Map<string, number>();
+  /** Per dog id: the time from which it offers its route again, and can be teased again. */
+  readonly #routeReadyAt = new Map<string, number>();
   readonly #teaseReadyAt = new Map<string, number>();
 
   constructor(
-    rules: EncounterRules = NO_ENCOUNTER_RULES,
+    rules: EncounterRules,
+    ledger: ChallengeLedger,
     onResult?: (result: EncounterResult) => void,
     config: EncounterConfig = ENCOUNTER_CONFIG,
   ) {
     this.#rules = rules;
+    this.#ledger = ledger;
     this.#onResult = onResult;
     this.#config = config;
-  }
-
-  get score(): number {
-    return this.#score;
   }
 
   get kind(): EncounterKind {
@@ -192,6 +204,14 @@ export class EncounterSystem {
     if (this.#kind !== 'none') this.#finish('forfeit');
   }
 
+  /** Forgets what has been played: no outcome is shown and no dog needs a rest. */
+  restart(): void {
+    this.forfeit();
+    this.#result = null;
+    this.#routeReadyAt.clear();
+    this.#teaseReadyAt.clear();
+  }
+
   /** Whether the player may set this dog off now. Not from a safe zone: that would be no game. */
   canTease(dog: Dog): boolean {
     return (
@@ -211,11 +231,11 @@ export class EncounterSystem {
   /** Values for the debug panel. */
   describe(info: Record<string, number | string | boolean>): void {
     const next = this.#markers[this.#collected];
-    info.score = this.#score;
     info.encounter = this.#kind;
     info['encounter.dog'] = this.#dog?.profile.id ?? '';
     info['encounter.left'] = this.#kind === 'none' ? 0 : this.secondsLeft;
     info['encounter.result'] = this.#result?.outcome ?? '';
+    info['encounter.points'] = this.#result?.points ?? 0;
     info['encounter.warning'] = this.warningDog?.profile.id ?? '';
     info['markers.collected'] = this.#collected;
     info['markers.total'] = this.#markers.length;
@@ -230,7 +250,7 @@ export class EncounterSystem {
   #startPursuit(dog: Dog): void {
     const { id } = dog.profile;
     const route = this.#rules.pursuits[id];
-    if (!route || this.#time < (this.#rewardReadyAt.get(id) ?? 0)) return;
+    if (!route || this.#time < (this.#routeReadyAt.get(id) ?? 0)) return;
     this.#begin('pursuit', dog, route.timeLimit);
     this.#markers = route.markers;
     dog.leadAlong(route.markers);
@@ -249,8 +269,9 @@ export class EncounterSystem {
   #finish(outcome: EncounterOutcome): void {
     const dog = this.#dog;
     if (!dog) return;
-    const { id } = dog.profile;
+    const { id, displayName } = dog.profile;
     const kind = this.#kind;
+    const score = isSuccess(outcome) ? this.#scoreRun(kind) : 0;
     this.#kind = 'none';
     this.#dog = null;
     this.#markers = NO_MARKERS;
@@ -259,22 +280,22 @@ export class EncounterSystem {
     if (kind === 'pursuit') dog.callOff();
 
     const config = this.#config;
-    const rewardReadyAt = this.#rewardReadyAt.get(id) ?? 0;
-    let points = 0;
-    let waitSeconds = 0;
-    if (isSuccess(outcome)) {
-      if (this.#time >= rewardReadyAt) {
-        points = kind === 'pursuit' ? config.pursuitScore : config.escapeScore;
-        this.#rewardReadyAt.set(id, this.#time + config.rewardCooldown);
-      } else {
-        waitSeconds = Math.ceil(rewardReadyAt - this.#time);
-      }
-    }
-    this.#score += points;
+    const { points, best } =
+      score > 0 ? this.#ledger.recordChallenge(id, score) : { points: 0, best: 0 };
+    if (score > 0 && kind === 'pursuit') this.#routeReadyAt.set(id, this.#time + config.routeRest);
     this.#teaseReadyAt.set(id, this.#time + config.teaseCooldown);
-    this.#result = { outcome, dog: dog.profile.displayName, points, waitSeconds };
+    this.#result = { outcome, dog: displayName, score, points, best };
     this.#resultTimer = config.resultDuration;
     this.#onResult?.(this.#result);
+  }
+
+  /** What winning the running game now is worth. Only whole seconds count, as on the clock. */
+  #scoreRun(kind: EncounterKind): number {
+    const { escapeScore, escapeBonus, pursuitScore, pursuitBonus } = this.#config;
+    // Rounding keeps a sum of steps that ends a hair short of a second from losing it.
+    const elapsed = Math.floor(Math.min(this.#elapsed, this.#limit) + 1e-6);
+    if (kind === 'escape') return escapeScore + elapsed * escapeBonus;
+    return pursuitScore + Math.floor(this.#limit - this.#elapsed + 1e-6) * pursuitBonus;
   }
 
   #isSafe({ x, z }: Point3): boolean {

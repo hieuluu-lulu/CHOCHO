@@ -4,6 +4,7 @@ import type { SpawnPoint } from '../entities/Player/PlayerController';
 import type { CollisionWorld } from '../physics/CollisionWorld';
 import type { Solid } from '../physics/Solid';
 import type { EncounterRules } from '../systems/EncounterSystem';
+import type { AreaFinds } from '../systems/ExplorationSystem';
 import type { AreaNotice } from '../systems/InteractionSystem';
 import type { NavigationSystem } from '../systems/NavigationSystem';
 
@@ -29,6 +30,8 @@ export interface Area {
   readonly encounters: EncounterRules;
   /** What can be read here. */
   readonly notices: readonly AreaNotice[];
+  /** Keepsakes that lie around and places to discover. */
+  readonly finds: AreaFinds;
   /** Poses whatever moves on its own, for a point in simulation time (seconds). */
   pose(time: number): void;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DOG_AI_CONFIG, DOG_PROFILES } from '../../src/data/dogs';
 import { ENCOUNTER_CONFIG } from '../../src/data/encounters';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
-import type { GameplayHud } from '../../src/game/GameplayHud';
+import { EMPTY_HUD, type GameplayHud } from '../../src/game/GameplayHud';
 import type { PlayerActions } from '../../src/game/input/PlayerActions';
 import { Route } from '../../src/game/navigation/Route';
 import { NEIGHBORHOOD_SPAWN } from '../../src/game/world/neighborhood/layout';
@@ -210,12 +210,9 @@ describe('playing in the hamlet', () => {
   it('starts with nothing to do at the spawn but wave', () => {
     const { scene, info, hud, step } = play();
     expect(hud()).toEqual({
-      score: 0,
-      prompt: null,
-      warning: null,
-      encounter: null,
-      result: null,
-      notice: null,
+      ...EMPTY_HUD,
+      keepsakes: { found: 0, total: 10 },
+      objective: { mission: 'first-steps', done: 0, total: 5, lesson: 'walk' },
     });
     step({ interactPressed: true });
     expect(info()).toMatchObject({ waving: true, prompt: '', encounter: 'none', score: 0 });
@@ -261,16 +258,12 @@ describe('playing in the hamlet', () => {
     // The bark is the head start.
     for (let i = 0; i < 20 / DT && hud().result === null; i += 1) stepTo(0, 2);
     expect(info()['encounter.result']).toBe('escaped-safe');
+    const score = hud().result?.score ?? 0;
+    expect(score).toBeGreaterThan(ENCOUNTER_CONFIG.escapeScore);
     expect(hud()).toMatchObject({
-      score: ENCOUNTER_CONFIG.escapeScore,
       encounter: null,
       warning: null,
-      result: {
-        outcome: 'escaped-safe',
-        dog: 'Vàng',
-        points: ENCOUNTER_CONFIG.escapeScore,
-        waitSeconds: 0,
-      },
+      result: { outcome: 'escaped-safe', dog: 'Vàng', points: score, best: score },
     });
     expect(info()['vang.state']).toBe('RETURN_HOME');
     expect(game.read('z')).toBeGreaterThan(NEIGHBORHOOD_SAFE_ZONE.minZ);
@@ -279,29 +272,34 @@ describe('playing in the hamlet', () => {
 
     // The result leaves the screen by itself; the score stays.
     goTo(NEIGHBORHOOD_SPAWN.x, NEIGHBORHOOD_SPAWN.z, false, 0.6);
+    const total = hud().score;
+    expect(total).toBeGreaterThanOrEqual(score);
     game.run(ENCOUNTER_CONFIG.resultDuration);
-    expect(hud()).toMatchObject({ score: ENCOUNTER_CONFIG.escapeScore, result: null });
+    expect(hud()).toMatchObject({ score: total, result: null });
     scene.dispose();
   });
 
-  it('pays once for Vàng, however often it is set off within the minute', () => {
+  it('pays for Vàng only what beats the record, however often it is set off', () => {
     const game = play();
-    const { scene, info, hud, step, until, stepTo } = game;
-    const outcomes: (readonly [string, number, boolean])[] = [];
-    for (let round = 0; round < 2; round += 1) {
+    const { scene, hud, step, until, stepTo } = game;
+    let paid = 0;
+    let best = 0;
+    for (let round = 0; round < 3; round += 1) {
       goToVangsGate(game);
       until('the prompt', () => hud().prompt?.action === 'tease', 30);
+      const before = hud().score;
       step({ interactPressed: true });
       for (let i = 0; i < 20 / DT && hud().result === null; i += 1) stepTo(0, 2);
       const result = hud().result;
-      outcomes.push([result?.outcome ?? '', result?.points ?? -1, (result?.waitSeconds ?? 0) > 0]);
+      expect(result?.outcome).toBe('escaped-safe');
+      best = Math.max(best, result?.score ?? 0);
+      paid += result?.points ?? 0;
+      expect(result?.best).toBe(best);
+      // What the first win completes besides (a mission) comes only once, too.
+      if (round > 0) expect(hud().score - before).toBe(result?.points);
       until('the result gone', () => hud().result === null, 10);
     }
-    expect(outcomes).toEqual([
-      ['escaped-safe', ENCOUNTER_CONFIG.escapeScore, false],
-      ['escaped-safe', 0, true],
-    ]);
-    expect(info().score).toBe(ENCOUNTER_CONFIG.escapeScore);
+    expect(paid).toBe(best);
     scene.dispose();
   });
 
@@ -312,8 +310,7 @@ describe('playing in the hamlet', () => {
     goTo(-4.2, -13.8, false, 0.6);
     until('the end', () => hud().result !== null, 15);
     expect(hud()).toMatchObject({
-      score: 0,
-      result: { outcome: 'caught', dog: 'Vàng', points: 0 },
+      result: { outcome: 'caught', dog: 'Vàng', score: 0, points: 0 },
     });
     expect(info()).toMatchObject({ startled: true, 'vang.state': 'COOLDOWN' });
 
@@ -351,6 +348,7 @@ describe('playing in the hamlet', () => {
     const game = play();
     const { scene, info, hud, until, step, run, published } = game;
     goToVangsGate(game);
+    const { score } = hud();
     until('the prompt', () => hud().prompt?.action === 'tease', 15);
     // The pause menu's way back, which happens between two steps.
     scene.respawnPlayer();
@@ -360,7 +358,7 @@ describe('playing in the hamlet', () => {
     expect(info()).toMatchObject({ encounter: 'none', prompt: '', waving: true });
     expect(info()['vang.reason']).not.toBe('teased');
     run(4);
-    expect(hud()).toMatchObject({ score: 0, encounter: null, warning: null });
+    expect(hud()).toMatchObject({ score, encounter: null, warning: null });
     expect(published.some(({ result, encounter }) => result !== null || encounter !== null)).toBe(
       false,
     );
@@ -374,7 +372,7 @@ describe('playing in the hamlet', () => {
     goTo(-4.2, -13.8, false, 0.6);
     until('the chase', () => info().encounter === 'escape', 10);
     step({ resetPressed: true });
-    expect(hud()).toMatchObject({ score: 0, encounter: null, result: { outcome: 'forfeit' } });
+    expect(hud()).toMatchObject({ encounter: null, result: { outcome: 'forfeit', points: 0 } });
     expect([game.read('x'), game.read('z')]).toEqual([NEIGHBORHOOD_SPAWN.x, NEIGHBORHOOD_SPAWN.z]);
     run(0.5);
     // Vàng had hardly left its spot: it is on its way back there, or there already.
@@ -411,10 +409,12 @@ describe('playing in the hamlet', () => {
       collected = now;
     }
     const took = game.time() - started;
+    const { pursuitScore, pursuitBonus } = ENCOUNTER_CONFIG;
+    const left = Math.floor(MUC_ROUTE.timeLimit - took);
+    const score = pursuitScore + left * pursuitBonus;
     expect(hud()).toMatchObject({
-      score: ENCOUNTER_CONFIG.pursuitScore,
       encounter: null,
-      result: { outcome: 'pursuit-complete', dog: 'Mực', points: ENCOUNTER_CONFIG.pursuitScore },
+      result: { outcome: 'pursuit-complete', dog: 'Mực', score, points: score },
     });
     expect(collectedInOrder).toBe(true);
     // A sprint leaves a comfortable margin, and the dog never ran out of sight for good.
@@ -455,10 +455,8 @@ describe('playing in the hamlet', () => {
     expect(info().encounter).toBe('pursuit');
 
     walk(ROUND_WITH_MUC, () => hud().result !== null);
-    expect(hud()).toMatchObject({
-      score: ENCOUNTER_CONFIG.pursuitScore,
-      result: { outcome: 'pursuit-complete', points: ENCOUNTER_CONFIG.pursuitScore },
-    });
+    expect(hud().result?.outcome).toBe('pursuit-complete');
+    expect(hud().result?.points).toBeGreaterThan(ENCOUNTER_CONFIG.pursuitScore);
     scene.dispose();
   });
 
@@ -471,7 +469,7 @@ describe('playing in the hamlet', () => {
       stepTo(read('muc.x'), read('muc.z'), false);
     expect(info().encounter).toBe('pursuit');
     until('the end', () => hud().result !== null, MUC_ROUTE.timeLimit + 1);
-    expect(hud()).toMatchObject({ score: 0, result: { outcome: 'pursuit-timeout', points: 0 } });
+    expect(hud().result).toMatchObject({ outcome: 'pursuit-timeout', points: 0 });
     // The dog waited for the player rather than finishing the round by itself.
     expect(info()).toMatchObject({ 'muc.state': 'COOLDOWN', 'muc.reason': 'called-off' });
     scene.dispose();

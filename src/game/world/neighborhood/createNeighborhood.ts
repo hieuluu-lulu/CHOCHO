@@ -22,6 +22,7 @@ import { buildVillageYard } from './buildVillageYard';
 import { isPaved, NEIGHBORHOOD_GROUND, NEIGHBORHOOD_LIT } from './ground';
 import { NEIGHBORHOOD_BOUNDS, NEIGHBORHOOD_SPAWN } from './layout';
 import { createNeighborhoodNavigation, NEIGHBORHOOD_DOGS } from './neighborhoodDogs';
+import { NEIGHBORHOOD_FINDS } from './neighborhoodFinds';
 import { NEIGHBORHOOD_ENCOUNTERS, NEIGHBORHOOD_NOTICES } from './neighborhoodPlay';
 
 /** Fixes the scattering of grass, flowers, paddies and clouds, so every visit looks the same. */
@@ -103,6 +104,7 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     dogs: NEIGHBORHOOD_DOGS,
     encounters: NEIGHBORHOOD_ENCOUNTERS,
     notices: NEIGHBORHOOD_NOTICES,
+    finds: NEIGHBORHOOD_FINDS,
     pose(time) {
       gate.pose(time);
       sky.pose(time);

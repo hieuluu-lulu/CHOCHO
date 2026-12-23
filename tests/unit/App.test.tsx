@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createGameStore, createHudStore } from '../../src/app/gameStore';
 import { EMPTY_HUD, type GameplayHud } from '../../src/game/GameplayHud';
 import type { GameStatus } from '../../src/game/GameStatus';
+import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import { App } from '../../src/ui/App';
 import { ErrorBoundary } from '../../src/ui/components/ErrorBoundary';
 
@@ -25,19 +26,32 @@ function renderApp(initial?: GameStatus) {
     onPause: vi.fn(),
     onResume: vi.fn(),
     onRespawn: vi.fn(),
+    onErase: vi.fn(),
     onRetry: vi.fn(),
     onReload: vi.fn(),
   };
   const controls = { setStick: vi.fn(), setSprint: vi.fn(), press: vi.fn() };
   const hud = createHudStore();
+  const progress = new ProgressSystem();
   /** Publishes what the game would: the given parts of the play, the rest as at the start. */
   const play = (parts: Partial<GameplayHud>): void => {
     act(() => {
       hud.setHud({ ...EMPTY_HUD, ...parts });
     });
   };
-  render(<App status={store} controls={controls} hud={hud} {...actions} />);
-  return { store, controls, hud, play, ...actions };
+  render(
+    <App
+      status={store}
+      controls={controls}
+      hud={hud}
+      progress={progress}
+      onWear={(id) => {
+        progress.wear(id);
+      }}
+      {...actions}
+    />,
+  );
+  return { store, controls, hud, progress, play, ...actions };
 }
 
 describe('App', () => {
@@ -232,47 +246,52 @@ describe('play HUD', () => {
 
   it.each<[GameplayHud['result'], RegExp, string]>([
     [
-      { outcome: 'escaped-safe', dog: 'Vàng', points: 100, waitSeconds: 0 },
+      { outcome: 'escaped-safe', dog: 'Vàng', score: 100, points: 100, best: 100 },
       /An toàn rồi!.*Vàng không đuổi ra khỏi cổng làng.*\+100 điểm/,
       'toast--won',
     ],
     [
-      { outcome: 'escaped-tired', dog: 'Vàng', points: 0, waitSeconds: 37 },
-      /Thoát rồi!.*Chưa tính điểm: Vàng vừa chơi với bạn xong, chờ 37 giây/,
+      { outcome: 'escaped-tired', dog: 'Vàng', score: 110, points: 0, best: 130 },
+      /Thoát rồi!.*Được 110 điểm\. Kỷ lục của bạn vẫn là 130/,
       'toast--won',
     ],
     [
-      { outcome: 'escaped-lost', dog: 'Vàng', points: 100, waitSeconds: 0 },
+      { outcome: 'escaped-tired', dog: 'Vàng', score: 145, points: 15, best: 145 },
+      /Thoát rồi!.*\+15 điểm.*Kỷ lục mới: 145 điểm/,
+      'toast--won',
+    ],
+    [
+      { outcome: 'escaped-lost', dog: 'Vàng', score: 100, points: 100, best: 100 },
       /Cắt đuôi thành công!.*Vàng tìm mãi không thấy.*\+100 điểm/,
       'toast--won',
     ],
     [
-      { outcome: 'escaped-outran', dog: 'Vàng', points: 100, waitSeconds: 0 },
+      { outcome: 'escaped-outran', dog: 'Vàng', score: 100, points: 100, best: 100 },
       /Chạy nhanh quá!.*Vàng không dám đuổi xa nhà.*\+100 điểm/,
       'toast--won',
     ],
     [
-      { outcome: 'caught', dog: 'Vàng', points: 0, waitSeconds: 0 },
+      { outcome: 'caught', dog: 'Vàng', score: 0, points: 0, best: 0 },
       /Bị Vàng tóm rồi!.*chỉ dọa thôi/,
       'toast--lost',
     ],
     [
-      { outcome: 'pursuit-complete', dog: 'Mực', points: 150, waitSeconds: 0 },
+      { outcome: 'pursuit-complete', dog: 'Mực', score: 150, points: 150, best: 150 },
       /Theo kịp Mực rồi!.*\+150 điểm/,
       'toast--won',
     ],
     [
-      { outcome: 'pursuit-timeout', dog: 'Mực', points: 0, waitSeconds: 0 },
+      { outcome: 'pursuit-timeout', dog: 'Mực', score: 0, points: 0, best: 0 },
       /Hết giờ mất rồi!/,
       'toast--lost',
     ],
     [
-      { outcome: 'pursuit-left', dog: 'Mực', points: 0, waitSeconds: 0 },
+      { outcome: 'pursuit-left', dog: 'Mực', score: 0, points: 0, best: 0 },
       /Bỏ cuộc giữa chừng.*Mực thôi không chơi nữa/,
       'toast--lost',
     ],
     [
-      { outcome: 'forfeit', dog: 'Mực', points: 0, waitSeconds: 0 },
+      { outcome: 'forfeit', dog: 'Mực', score: 0, points: 0, best: 0 },
       /Về điểm an toàn.*không tính điểm/,
       'toast--lost',
     ],
@@ -320,6 +339,117 @@ describe('play HUD', () => {
     });
     expect(screen.getByText('Điểm: 100')).toBeTruthy();
     expect(screen.getAllByRole('status')[0]?.textContent).toContain('Vàng đuổi kìa');
+  });
+});
+
+describe('progress', () => {
+  const objective = { mission: 'first-steps', done: 1, total: 5, lesson: 'look' } as const;
+
+  it('points to the current mission, and says how for the device in use', () => {
+    const { play } = renderApp({ phase: 'running' });
+    play({ objective });
+    const panel = screen.getByRole('region', { name: 'Nhiệm vụ' });
+    expect(panel.textContent).toMatch(/Làm quen với xóm.*Bấm chuột.*1\/5/);
+    firePointer(document.body, 'pointerdown', { pointerType: 'touch' });
+    expect(panel.textContent).toMatch(/Kéo màn hình/);
+    // One thing to do needs no count.
+    play({ objective: { mission: 'follow-muc', done: 0, total: 1, lesson: null } });
+    expect(screen.getByRole('region', { name: 'Nhiệm vụ' }).textContent).not.toContain('0/1');
+  });
+
+  it.each<Partial<GameplayHud>>([
+    { warning: { dog: 'Vàng', teased: false } },
+    { encounter: { kind: 'escape', dog: 'Vàng', secondsLeft: 9 } },
+    { result: { outcome: 'caught', dog: 'Vàng', score: 0, points: 0, best: 0 } },
+    { news: { kind: 'place', id: 'shop', points: 10 } },
+    { notice: 'village-board' },
+  ])('takes the mission off while something else speaks: %j', (parts) => {
+    const { play } = renderApp({ phase: 'running' });
+    play({ objective, ...parts });
+    expect(screen.queryByRole('region', { name: 'Nhiệm vụ' })).toBeNull();
+  });
+
+  it.each<[GameplayHud['news'], RegExp]>([
+    [
+      { kind: 'keepsake', id: 'kite', points: 20, found: 3, total: 10 },
+      /Nhặt được Diều giấy!.*Kỷ vật 3\/10.*\+20 điểm/,
+    ],
+    [{ kind: 'place', id: 'lotus-pond', points: 10 }, /Khám phá: Ao sen.*\+10 điểm/],
+    [{ kind: 'mission', id: 'keepsakes', points: 100 }, /Xong nhiệm vụ: Kỷ vật tuổi thơ.*\+100/],
+    [{ kind: 'outfit', id: 'lotus' }, /Có đồ mới: Nón lá sen/],
+    [{ kind: 'save', health: 'recovered' }, /Bản lưu bị hỏng một phần/],
+    [{ kind: 'save', health: 'unavailable' }, /không cho lưu/],
+    [{ kind: 'save', health: 'newer' }, /phiên bản mới hơn/],
+  ])('announces %j', (news, text) => {
+    const { play } = renderApp({ phase: 'running' });
+    play({ news });
+    expect(screen.getAllByRole('status')[1]?.textContent).toMatch(text);
+  });
+
+  it('counts the keepsakes beside the points', () => {
+    const { play } = renderApp({ phase: 'running' });
+    play({ keepsakes: { found: 3, total: 10 } });
+    expect(screen.getByText('Kỷ vật: 3 trên 10')).toBeTruthy();
+  });
+
+  function openJournal() {
+    const app = renderApp({ phase: 'paused' });
+    act(() => {
+      app.progress.collect('kite');
+      for (const id of ['shop', 'banyan', 'tea-stall', 'village-gate'] as const)
+        app.progress.discover(id);
+      app.progress.recordChallenge('vang', 130);
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Sổ tay' }));
+    return app;
+  }
+
+  it('lists everything in the journal, and hides the names of what is not found', () => {
+    openJournal();
+    const dialog = screen.getByRole('dialog', { name: 'Sổ tay Xóm Nhỏ' });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Quay lại' }));
+    const section = (name: string): string =>
+      screen.getByRole('region', { name }).textContent.replace(/\s+/g, ' ');
+    expect(section('Nhiệm vụ')).toMatch(/Dạo một vòng.*Đã xong.*\+50 điểm/);
+    expect(section('Nhiệm vụ')).toMatch(/Kỷ vật tuổi thơ.*Đang làm.*1\/5/);
+    expect(section('Nhiệm vụ')).toMatch(/Nhà sưu tầm nhí.*Chưa mở/);
+    expect(section('Kỷ vật (1/10)')).toContain('Diều giấy');
+    expect(section('Kỷ vật (1/10)')).not.toContain('Bi ve');
+    expect(section('Địa điểm (4/8)')).toContain('Tạp hóa');
+    expect(section('Kỷ lục')).toMatch(/Thoát khỏi Vàng130 điểm.*Theo kịp MựcChưa có/);
+    expect(dialog.textContent).toContain('không gửi đi đâu');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quay lại' }));
+    expect(screen.getByRole('dialog', { name: 'Tạm dừng' })).toBeTruthy();
+  });
+
+  it('changes clothes, but only into what is unlocked', () => {
+    const { progress } = openJournal();
+    const outfit = (name: RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
+    expect(outfit(/Áo số 10/).getAttribute('aria-pressed')).toBe('true');
+    expect(outfit(/Đêm trăng/).disabled).toBe(true);
+    expect(outfit(/Đêm trăng/).textContent).toContain('Nhà sưu tầm nhí');
+    fireEvent.click(outfit(/Áo đỏ ngày hội/));
+    expect(progress.outfit).toBe('festival');
+    expect(outfit(/Áo đỏ ngày hội/).getAttribute('aria-pressed')).toBe('true');
+    expect(outfit(/Áo số 10/).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('erases only after asking, with the safe answer in focus', () => {
+    const { onErase } = openJournal();
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa tiến trình' }));
+    const dialog = screen.getByRole('alertdialog', { name: 'Xóa hết tiến trình?' });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Giữ lại' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Giữ lại' }));
+    expect(onErase).not.toHaveBeenCalled();
+    expect(dialog.isConnected).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa tiến trình' }));
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+    expect(onErase).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa tiến trình' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa và chơi lại từ đầu' }));
+    expect(onErase).toHaveBeenCalledOnce();
   });
 });
 

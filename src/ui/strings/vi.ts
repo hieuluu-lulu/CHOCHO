@@ -1,3 +1,5 @@
+import { viProgress } from './viProgress';
+
 /** A notice in the world, e.g. the hamlet's board: found by the id the game reports. */
 export interface NoticeText {
   readonly title: string;
@@ -12,7 +14,7 @@ const NOTICES: Readonly<Record<string, NoticeText | undefined>> = {
       'Lại gần chó rồi bấm nút tương tác để chọc nó.',
       'Bị đuổi thì chạy ra khỏi cổng làng, trèo lên chỗ cao hoặc cắt đuôi nó.',
       'Thấy Mực bỏ chạy thì đuổi theo các dấu chân vàng trước khi hết giờ.',
-      'Mỗi chú chó chỉ cho điểm một lần mỗi phút, đừng chọc mãi nhé!',
+      'Chơi lại với cùng một chú chó chỉ được thêm điểm khi phá kỷ lục.',
     ],
   },
 };
@@ -113,9 +115,11 @@ export const vi = {
     secondsLeft: 'Còn {seconds} giây',
     results: RESULTS,
     points: '+{points} điểm',
-    noPoints: 'Chưa tính điểm: {name} vừa chơi với bạn xong, chờ {seconds} giây nữa nhé.',
+    newRecord: 'Kỷ lục mới: {score} điểm!',
+    noRecord: 'Được {score} điểm. Kỷ lục của bạn vẫn là {best}.',
     notices: NOTICES,
   },
+  progress: viProgress,
   recovering: {
     title: 'Đang khôi phục đồ họa…',
     body: 'Trình duyệt vừa ngắt kết nối với card đồ họa. Nếu chờ quá lâu, hãy tải lại trang.',

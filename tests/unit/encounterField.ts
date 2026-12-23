@@ -5,6 +5,7 @@ import type { EncounterResult } from '../../src/game/GameplayHud';
 import type { Waypoint } from '../../src/game/navigation/NavGraph';
 import { CollisionWorld } from '../../src/game/physics/CollisionWorld';
 import type { Solid } from '../../src/game/physics/Solid';
+import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import { DogAISystem } from '../../src/game/systems/DogAISystem';
 import { EncounterSystem, type EncounterRules } from '../../src/game/systems/EncounterSystem';
 import { InteractionSystem, type AreaNotice } from '../../src/game/systems/InteractionSystem';
@@ -64,7 +65,9 @@ export function setupField({ solids = [], rules = RULES, notices = [] }: FieldOp
   });
   const results: EncounterResult[] = [];
   const log: string[] = [];
-  const encounters = new EncounterSystem(rules, (result) => results.push(result));
+  // No missions: the points are those of the chase games alone.
+  const progress = new ProgressSystem({ missions: [] });
+  const encounters = new EncounterSystem(rules, progress, (result) => results.push(result));
   const dogs = new DogAISystem(world, nav, PLACEMENTS, 3, (dog, from, to, reason) => {
     log.push(`${dog.profile.id} ${from}>${to}:${reason}`);
     encounters.onDogTransition(dog, from, to, reason);
@@ -123,6 +126,7 @@ export function setupField({ solids = [], rules = RULES, notices = [] }: FieldOp
     world,
     dogs,
     encounters,
+    progress,
     interactions,
     player,
     results,

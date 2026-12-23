@@ -43,7 +43,11 @@ npm run test:e2e
 | Pause | Esc, or the pause button | Pause button |
 
 ## How to play
-The notice board beside the village gate says it in five lines. Walk up to a dog and press interact to tease it. Vàng growls and then chases: get out through the gate, onto something high, or out of its sight before it reaches you, for 100 points. Mực runs away instead: follow it past all eight golden paw prints in 40 seconds for 150 points. Being caught only startles you. A dog gives points once a minute.
+The notice board beside the village gate says it in five lines. Walk up to a dog and press interact to tease it. Vàng growls and then chases: get out through the gate, onto something high, or out of its sight before it reaches you, for 100 points and 5 more for every second of the chase. Mực runs away instead: follow it past all eight golden paw prints in 40 seconds for 150 points and 5 more for every second left. Being caught only startles you. Playing with the same dog again adds points only when you beat your record.
+
+Ten childhood keepsakes lie in the yards and lanes, and eight places are waiting to be discovered. The line at the top of the screen names the current mission. The journal (pause menu, Sổ tay) shows missions, keepsakes with a hint for each one missing, records and outfits; missions unlock four outfits.
+
+Progress is saved in this browser only, as ids and numbers. "Xóa tiến trình" at the end of the journal erases it.
 
 The game opens in the hamlet, on the dike road in front of the village gate. `?scene=practice` opens the small walled yard that the tests of the dogs' behaviour and of walking into walls use.
 

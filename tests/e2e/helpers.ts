@@ -56,7 +56,8 @@ export interface Telemetry {
   /**
    * Per dog, keyed like `vang.state`: state, reason, x, z, speed, sees, distance and travel. Of the
    * chase games: `encounter.dog`, `.left`, `.result` and `.warning`, `markers.collected`, `.total`,
-   * `.nextX` and `.nextZ`, and `prompt.target`.
+   * `.nextX` and `.nextZ`, and `prompt.target`. Of the progress: `encounter.points` and
+   * `progress.keepsakes`, `.places`, `.missions`, `.objective`, `.lesson`, `.outfit` and `.saving`.
    */
   readonly [key: `${string}.${string}`]: number | string | boolean;
 }

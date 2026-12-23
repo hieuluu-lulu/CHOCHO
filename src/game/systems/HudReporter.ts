@@ -5,8 +5,18 @@ import type {
   GameplayHud,
   InteractionAction,
 } from '../GameplayHud';
+import type { ProgressNews, ProgressView } from '../ProgressView';
 import type { EncounterKind, EncounterSystem } from './EncounterSystem';
 import type { InteractionSystem } from './InteractionSystem';
+import type { NewsFeed } from './NewsFeed';
+import type { ProgressSystem } from './ProgressSystem';
+
+export interface HudSources {
+  readonly encounters: EncounterSystem;
+  readonly interactions: InteractionSystem;
+  readonly progress: ProgressSystem;
+  readonly news: NewsFeed;
+}
 
 /**
  * Tells the HUD about the play: it looks at the systems after every step and publishes a new
@@ -14,11 +24,11 @@ import type { InteractionSystem } from './InteractionSystem';
  * built a few times per second at most, since times are whole seconds.
  */
 export class HudReporter {
-  readonly #encounters: EncounterSystem;
-  readonly #interactions: InteractionSystem;
+  readonly #sources: HudSources;
   readonly #publish: (hud: GameplayHud) => void;
   #started = false;
-  #score = 0;
+  #progress: ProgressView | null = null;
+  #news: ProgressNews | null = null;
   #action: InteractionAction | null = null;
   #target: string | null = null;
   #warning: string | null = null;
@@ -30,21 +40,18 @@ export class HudReporter {
   #result: EncounterResult | null = null;
   #notice: string | null = null;
 
-  constructor(
-    encounters: EncounterSystem,
-    interactions: InteractionSystem,
-    publish: (hud: GameplayHud) => void,
-  ) {
-    this.#encounters = encounters;
-    this.#interactions = interactions;
+  constructor(sources: HudSources, publish: (hud: GameplayHud) => void) {
+    this.#sources = sources;
     this.#publish = publish;
   }
 
   /** Publishes the state of play if it differs from what was published last. */
   report(): void {
-    const encounters = this.#encounters;
-    const interactions = this.#interactions;
-    const { score, kind, collected, result } = encounters;
+    const { encounters, interactions } = this.#sources;
+    const { kind, collected, result } = encounters;
+    // A new object after every change, so comparing it compares everything in it.
+    const progress = this.#sources.progress.getSnapshot();
+    const news = this.#sources.news.current;
     const action = interactions.action;
     const target = interactions.target;
     const warning = encounters.warningDog?.profile.displayName ?? null;
@@ -55,7 +62,8 @@ export class HudReporter {
 
     const same =
       this.#started &&
-      score === this.#score &&
+      progress === this.#progress &&
+      news === this.#news &&
       action === this.#action &&
       target === this.#target &&
       warning === this.#warning &&
@@ -69,7 +77,8 @@ export class HudReporter {
     if (same) return;
 
     this.#started = true;
-    this.#score = score;
+    this.#progress = progress;
+    this.#news = news;
     this.#action = action;
     this.#target = target;
     this.#warning = warning;
@@ -89,8 +98,15 @@ export class HudReporter {
     }
     const alert: DogWarning | null =
       warning === null ? null : { dog: warning, teased: warningTeased };
+    const { score, objective, keepsakes } = progress;
     this.#publish({
       score,
+      keepsakes: {
+        found: keepsakes.filter(({ found }) => found).length,
+        total: keepsakes.length,
+      },
+      objective,
+      news,
       prompt: action !== null && target !== null ? { action, target } : null,
       warning: alert,
       encounter,

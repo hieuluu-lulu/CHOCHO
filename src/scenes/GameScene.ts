@@ -16,6 +16,8 @@ export interface GameScene {
   resize(aspect: number): void;
   /** Moves the player to the safe spawn unconditionally. */
   respawnPlayer(): void;
+  /** Starts the visit over, after the player's progress was erased. */
+  restart(): void;
   debugInfo(): DebugInfo;
   /** Releases GPU resources created by the scene. Assets stay owned by the AssetManager. */
   dispose(): void;

@@ -244,7 +244,7 @@
 
 /*
  * A phone held sideways: the card stays between the joystick and the buttons, and banner and
- * outcome go back to the top edge, narrow enough to stand beside the buttons in the corner.
+ * outcome go to the top left corner, narrow enough to stand beside the score in the other one.
  */
 @media (height < 30rem) {
   .notice-card--touch {
@@ -253,6 +253,11 @@
     max-height: calc(100% - 2rem);
     padding: 0.6rem 0.8rem 0.5rem;
     transform: translate(-50%, -50%) rotate(-1deg);
+  }
+
+  /* The rules need the full height; the score would lie over them and can wait until they are read. */
+  .hud:has(.notice-card--touch) .score-badge {
+    display: none;
   }
 
   .notice-card--touch h2 {
@@ -272,9 +277,12 @@
     bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 10.4rem);
   }
 
+  /* The corner on the left is free, and the score beside the pause button needs its room. */
   .play-status,
   .play-result {
-    width: min(24rem, max(12rem, calc(100% - 25rem)));
+    left: max(var(--edge), env(safe-area-inset-left));
+    width: min(24rem, calc(100% - 17rem - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    transform: none;
   }
 
   .play-status {

@@ -17,7 +17,7 @@ Every phase must pass:
 - [x] Dogs transition through intended states and do not pass through major buildings. (Phase 04: walls, terrace and props of the practice yard; Phase 03: Vàng and Mực live in the hamlet, every spot a dog can reach sees a waypoint)
 - [x] A triggered chase starts, remains fair and ends correctly. (Phase 04: the dog's side — warning, chase, catching by proximity, tiring, losing sight. Phase 05: teasing, alert, countdown, the safe zone outside the gate and an outcome for every ending; played end to end with keyboard and touch in emulation. Fairness is tested as rules, not yet judged by a person playing)
 - [x] A player-pursuit challenge can be completed without physical harm. (Phase 05: following Mực along eight paw-print markers; the dog is never caught, the finish is a place)
-- [ ] Mission state and collectibles persist after reload.
+- [x] Mission state and collectibles persist after reload. (Phase 06: keepsakes, missions, best scores and the worn outfit; reloaded in Chromium and in the Pixel 7 and iPhone 15 emulations)
 - [ ] Pause/resume and tab-hidden pause work.
 - [ ] Settings persist and affect runtime.
 - [ ] Audio sliders work.

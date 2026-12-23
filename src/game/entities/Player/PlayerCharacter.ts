@@ -1,7 +1,9 @@
 import {
   BackSide,
+  BufferAttribute,
   CapsuleGeometry,
   CircleGeometry,
+  Color,
   Group,
   LatheGeometry,
   Mesh,
@@ -14,6 +16,7 @@ import {
   type Object3D,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { DEFAULT_OUTFIT, OUTFITS, type OutfitId } from '../../../data/outfits';
 import { PLAYER_COLORS as COLOR } from '../../../data/playerColors';
 import { mergeColoredParts, type ColoredPart } from '../../../utils/mergeColoredParts';
 import { BODY_ORDER, CONTOUR_ORDER, createContour, createToneRamp } from '../celShading';
@@ -72,6 +75,9 @@ export class PlayerCharacter {
   readonly #rightLeg: Mesh;
   readonly #leftShin: Mesh;
   readonly #rightShin: Mesh;
+  /** The pieces with the colours they were built in, which outfits start from. */
+  readonly #pieces: { readonly colors: BufferAttribute; readonly original: Float32Array }[] = [];
+  #outfit: OutfitId = DEFAULT_OUTFIT;
 
   constructor() {
     this.object.name = 'player';
@@ -109,6 +115,26 @@ export class PlayerCharacter {
     this.#rightForearm.rotation.x = pose.rightElbow;
   }
 
+  /** Changes clothes: recolours shirt, shorts, sandals and hat. Does nothing if already worn. */
+  wear(outfit: OutfitId): void {
+    if (outfit === this.#outfit) return;
+    this.#outfit = outfit;
+    const definition = OUTFITS.find(({ id }) => id === outfit);
+    if (!definition) return;
+    const dyes = Object.entries(definition.colors).map(([part, color]) => ({
+      from: new Color(COLOR[part as keyof typeof definition.colors]),
+      to: new Color(color),
+    }));
+    for (const { colors, original } of this.#pieces) {
+      for (let i = 0; i < colors.count; i += 1) {
+        const [r = 0, g = 0, b = 0] = original.subarray(i * 3, i * 3 + 3);
+        const dye = dyes.find(({ from }) => isSame(from, r, g, b));
+        if (dye) colors.setXYZ(i, dye.to.r, dye.to.g, dye.to.b);
+      }
+      colors.needsUpdate = true;
+    }
+  }
+
   /** Releases what `disposeObject3D` cannot reach: the shading ramp. */
   dispose(): void {
     this.#tones.dispose();
@@ -119,6 +145,9 @@ export class PlayerCharacter {
     const geometry = mergeColoredParts(parts);
     const piece = new Mesh(geometry, this.#material);
     piece.name = `player-${name}`;
+    const colors = geometry.getAttribute('color');
+    if (colors instanceof BufferAttribute)
+      this.#pieces.push({ colors, original: Float32Array.from(colors.array) });
     piece.position.set(x, y, 0);
     piece.castShadow = true;
     piece.renderOrder = BODY_ORDER;
@@ -129,6 +158,11 @@ export class PlayerCharacter {
     parent.add(piece);
     return piece;
   }
+}
+
+/** Whether a vertex has this colour; it went through single precision. */
+function isSame(color: Color, r: number, g: number, b: number): boolean {
+  return Math.abs(color.r - r) + Math.abs(color.g - g) + Math.abs(color.b - b) < 1e-5;
 }
 
 /** Surface of revolution around Y from `[radius, height]` pairs, listed bottom to top. */

@@ -1,3 +1,5 @@
+import type { Objective, ProgressNews } from './ProgressView';
+
 /**
  * What the HUD shows of the play itself, besides the game's status: the second contract between
  * the game and the UI. A new object is published whenever any of it changes; times are whole
@@ -5,6 +7,11 @@
  */
 export interface GameplayHud {
   readonly score: number;
+  readonly keepsakes: { readonly found: number; readonly total: number };
+  /** The mission to point to; null when all are done. */
+  readonly objective: Objective | null;
+  /** Something the player has just achieved, for a moment. */
+  readonly news: ProgressNews | null;
   /** What "interact" would do right now; null when nothing is in reach. */
   readonly prompt: InteractionPrompt | null;
   /** A dog that is barking its warning at the player. */
@@ -66,16 +73,19 @@ export type EncounterOutcome =
 export interface EncounterResult {
   readonly outcome: EncounterOutcome;
   readonly dog: string;
+  /** How well a won game was played; 0 if it was not won. */
+  readonly score: number;
+  /** What that added to the player's points: by how much it beat the record. */
   readonly points: number;
-  /**
-   * Seconds until this dog gives points again, when the player won but had won against it too
-   * recently; 0 otherwise.
-   */
-  readonly waitSeconds: number;
+  /** The best score against this dog, this game included; 0 if it was not won. */
+  readonly best: number;
 }
 
 export const EMPTY_HUD: GameplayHud = {
   score: 0,
+  keepsakes: { found: 0, total: 0 },
+  objective: null,
+  news: null,
   prompt: null,
   warning: null,
   encounter: null,

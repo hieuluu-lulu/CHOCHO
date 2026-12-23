@@ -12,8 +12,11 @@ export const KIOSK_DEPTH = 3.6;
 export const KIOSK_AWNING = 1.5;
 
 const BODY_HEIGHT = 2.7;
-/** Depth of the open front that holds the counter and the shelves. */
-const RECESS = 1.1;
+/**
+ * Depth of the open front that holds the counter and the shelves, with room between them for the
+ * shopkeeper to stand.
+ */
+const RECESS = 1.4;
 const WING = 0.18;
 const PLINTH = 0.25;
 const HEADER = 0.5;

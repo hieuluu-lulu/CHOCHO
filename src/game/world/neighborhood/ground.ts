@@ -1,13 +1,31 @@
 import { PALETTE } from '../../../data/palette';
 import type { Bounds } from '../../physics/CollisionWorld';
 import type { GroundPlan, PavedStrip } from '../createGround';
-import type { LitVolume } from '../createDaylight';
+import type { LitReach } from '../createDaylight';
 import type { PlantingBed } from '../createVegetation';
 import { alongEdge, findPavingEdges } from '../pavingEdges';
+import { MARKET_AISLE } from './buildMarket';
+import { FIELD, FISHING_JETTY } from './buildRiverside';
 import { H_FRONT, PASSAGE, VILLAGE_YARD } from './buildVillageYard';
 import { brickYard, gateApron } from './compounds';
 import { ALL_COMPOUNDS, BLOCK_SPLIT, D_NORTH, POND_PATH } from './compoundPlan';
-import { area, BACK, CROSS, DITCH, EDGE, FENCE, HEDGE, LANE, MAIN, ROAD, VERGE } from './layout';
+import {
+  area,
+  BACK,
+  CROSS,
+  DITCH,
+  EDGE,
+  FENCE,
+  HEDGE,
+  LANE,
+  MAIN,
+  MARKET,
+  MEADOW,
+  PRECINCT,
+  ROAD,
+  ROAD_END,
+  VERGE,
+} from './layout';
 
 /** Tufts tried per meter of verge, and per square meter of open ground. */
 const VERGE_DENSITY = 2.2;
@@ -26,6 +44,44 @@ const SIDE = LANE + VERGE;
 const BACK_LANE = BACK - VERGE;
 const CROSS_LANE = { minZ: CROSS.north + VERGE, maxZ: CROSS.south - VERGE } as const;
 
+/** Half the width of the path round the football field, and the lines it runs on. */
+const TRACK = 1.2;
+const LOOP = { west: -74, east: -48, north: -34.2, south: -8.2 } as const;
+/**
+ * By the river: the path in from the road, the loop round the football field and the way to the
+ * fisherman's jetty.
+ */
+const MEADOW_PATHS: readonly Bounds[] = [
+  area(FIELD.x - TRACK, LOOP.south + TRACK, FIELD.x + TRACK, ROAD.north),
+  area(LOOP.west - TRACK, LOOP.south - TRACK, LOOP.east + TRACK, LOOP.south + TRACK),
+  area(LOOP.west - TRACK, LOOP.north + TRACK, LOOP.west + TRACK, LOOP.south - TRACK),
+  area(LOOP.west - TRACK, LOOP.north - TRACK, LOOP.east + TRACK, LOOP.north + TRACK),
+  area(LOOP.east - TRACK, LOOP.north + TRACK, LOOP.east + TRACK, LOOP.south - TRACK),
+  area(
+    MEADOW.west + 0.3,
+    FISHING_JETTY.z - FISHING_JETTY.width / 2,
+    LOOP.west - TRACK,
+    FISHING_JETTY.z + FISHING_JETTY.width / 2,
+  ),
+];
+const AISLE = 2;
+/** The market square is laid with old brick; the yard of the communal house too. */
+const MARKET_PAVING: readonly PavedStrip[] = [
+  { ...area(MARKET_AISLE - AISLE, PRECINCT.south, MARKET_AISLE + AISLE, ROAD.north), tint: SLABS },
+  {
+    ...area(MARKET.west + FENCE, PRECINCT.south, MARKET_AISLE - AISLE, MARKET.south - FENCE),
+    tint: BRICK,
+  },
+  {
+    ...area(MARKET_AISLE + AISLE, PRECINCT.south, MARKET.east - FENCE, MARKET.south - FENCE),
+    tint: BRICK,
+  },
+  {
+    ...area(PRECINCT.west + FENCE, -29.3, PRECINCT.east - FENCE, PRECINCT.south - FENCE),
+    tint: BRICK,
+  },
+];
+
 /** Lanes of trodden earth, as rectangles that touch but do not overlap. */
 const EARTH: readonly Bounds[] = [
   area(-FAR, ROAD.north, FAR, ROAD.south),
@@ -38,6 +94,7 @@ const EARTH: readonly Bounds[] = [
   area(HALF, POND_PATH.minZ + VERGE, SIDE, POND_PATH.maxZ - 0.15),
   area(PASSAGE.minX + 0.2, BACK_LANE, PASSAGE.maxX, VILLAGE_YARD.minZ),
   area(-SIDE, VILLAGE_YARD.minZ + 0.3, VILLAGE_YARD.minX, -32.9),
+  ...MEADOW_PATHS,
 ];
 
 /** What is laid with slabs or brick: the main lane, the yards and the ground under every gate. */
@@ -51,14 +108,15 @@ const PAVED: readonly PavedStrip[] = [
     { ...brickYard(compound), tint: BRICK },
     { ...gateApron(compound), tint: BRICK },
   ]),
+  ...MARKET_PAVING,
 ];
 
 const surfaced = [...PAVED, ...EARTH];
 const edges = findPavingEdges(surfaced);
 /** Verges only grow where somebody walks past them. */
 const NEAR: Bounds = {
-  minX: EDGE.west - 2,
-  maxX: EDGE.east + 2,
+  minX: ROAD_END.west,
+  maxX: ROAD_END.east,
   minZ: EDGE.north,
   maxZ: DITCH.north,
 };
@@ -82,6 +140,14 @@ const plan: GroundPlan = {
     [-2.6, -20, 1.1, 1.9],
     [2.7, -43, 1.4, 0.8],
     [-11.3, -35.2, 1.3, 0.9],
+    // In front of both goals, in the middle of the field and where the ferry lands.
+    [FIELD.x, FIELD.north + 1.6, 2.6, 1.5],
+    [FIELD.x, FIELD.south - 1.6, 2.6, 1.5],
+    [FIELD.x + 0.6, -21, 1.6, 1.3],
+    [MEADOW.west + 1.6, 5.9, 1.4, 2.2],
+    // Under the market's big tree and along the foot of its front wall.
+    [56.5, -3.3, 2.4, 1.9],
+    [-46.3, -4.3, 2.3, 1.9],
   ],
 };
 
@@ -110,6 +176,16 @@ const beds: readonly PlantingBed[] = [
   }),
   meadow(area(EDGE.west, EDGE.north, EDGE.east, EDGE.south)),
   meadow(area(EDGE.west, EDGE.south, EDGE.east, DITCH.north), 0.8),
+  // Along the dike road where it runs between the paddies, and in front of meadow and market.
+  meadow(area(ROAD_END.west, ROAD.south, EDGE.west, DITCH.north), 0.8),
+  meadow(area(EDGE.east, ROAD.south, ROAD_END.east, DITCH.north), 0.8),
+  meadow(area(MEADOW.west, MEADOW.south, MEADOW.east, ROAD.north), 0.8),
+  meadow(area(MARKET.west, MARKET.south, MARKET.east, ROAD.north), 0.8),
+  // The meadow by the river, the gardens beside the communal house and round the hall itself.
+  meadow(area(MEADOW.west, MEADOW.north, MEADOW.east, MEADOW.south), 0.3),
+  meadow(area(MARKET.west, MARKET.north, PRECINCT.west, PRECINCT.south), 0.6),
+  meadow(area(PRECINCT.east, MARKET.north, MARKET.east, PRECINCT.south), 0.6),
+  meadow(area(PRECINCT.west, PRECINCT.north, PRECINCT.east, -29.3), 0.25),
   // Beyond the fences, between them and the first paddies.
   meadow(area(EDGE.east + FENCE, EDGE.north, EDGE.east + 0.9, ROAD.north), 2),
   meadow(area(-9, EDGE.north - 0.9, 9, EDGE.north - FENCE), 2),
@@ -125,11 +201,8 @@ export function isPaved(x: number, z: number): boolean {
   );
 }
 
-/** What the sun's shadows have to cover: the hamlet, the dike road and the tallest bamboo. */
-export const NEIGHBORHOOD_LIT: LitVolume = {
-  minX: EDGE.west - 1.5,
-  maxX: EDGE.east + 1,
-  minZ: EDGE.north - 1.5,
-  maxZ: DITCH.north + 0.5,
-  height: 11,
-};
+/**
+ * How far around the player the sun's shadows reach, and how tall what throws them is: the map
+ * is too long for one shadow map, so the shadows go where the player goes.
+ */
+export const NEIGHBORHOOD_LIT: LitReach = { radius: 34, height: 11 };

@@ -31,6 +31,11 @@ const PLACES = {
   'big-house': 'Nhà ngói lớn',
   'kitchen-garden': 'Vườn rau',
   'areca-grove': 'Rặng cau',
+  market: 'Chợ quê',
+  'communal-house': 'Sân đình',
+  'football-field': 'Sân bóng bờ sông',
+  'river-landing': 'Bến đò',
+  'bike-repair': 'Tiệm sửa xe chú Bảy',
 } as const satisfies Record<PlaceId, string>;
 
 interface MissionText {
@@ -40,10 +45,27 @@ interface MissionText {
 
 const MISSIONS = {
   'first-steps': { title: 'Làm quen với xóm', hint: 'Thử từng nút điều khiển.' },
+  'story-meet-friends': { title: 'Nghỉ hè rồi!', hint: 'Vào xóm gặp Tí và Na cạnh tạp hóa.' },
+  'story-find-page': {
+    title: 'Trang giấy bay mất',
+    hint: 'Nhặt trang giấy trước cổng nhà Vàng. Vàng sủa thì chạy ra cổng làng.',
+  },
+  'story-return-page': { title: 'Đủ trang rồi nhé', hint: 'Mang trang giấy về cho Tí và Na.' },
+  'story-meet-bac-tu': { title: 'Tạp hóa bác Tư', hint: 'Chào bác Tư ở quầy tạp hóa.' },
+  'bike-and-sandals': { title: 'Xe đạp và dép tổ ong', hint: 'Thử đạp xe và ném dép.' },
   'look-around': { title: 'Dạo một vòng', hint: 'Ghé thăm các địa điểm trong xóm.' },
   keepsakes: { title: 'Kỷ vật tuổi thơ', hint: 'Nhặt những món đồ lấp lánh trong sân vườn.' },
   'escape-vang': { title: 'Chạy đâu cho thoát', hint: 'Chọc Vàng rồi chạy thoát khỏi nó.' },
   'follow-muc': { title: 'Theo dấu Mực', hint: 'Đuổi theo Mực qua hết các dấu chân vàng.' },
+  'escape-u': { title: 'Náo loạn chợ quê', hint: 'Ra chợ phía đông, để Ú đuổi rồi chạy thoát.' },
+  'follow-bong': {
+    title: 'Vòng quanh sân bóng',
+    hint: 'Ra bờ sông phía tây, chạy theo Bông hết một vòng.',
+  },
+  mischief: {
+    title: 'Nhất quỷ nhì ma',
+    hint: 'Bấm chuông xe chọc chó, rồi ném dép dụ Vàng khi bị nó đuổi.',
+  },
   'every-corner': { title: 'Thuộc từng ngõ ngách', hint: 'Khám phá hết các địa điểm trong xóm.' },
   collector: { title: 'Nhà sưu tầm nhí', hint: 'Tìm đủ mọi kỷ vật.' },
 } as const satisfies Record<MissionId, MissionText>;
@@ -55,6 +77,19 @@ const LESSONS = {
   sprint: { desktop: 'Giữ Shift và chạy thật nhanh.', touch: 'Bấm nút Chạy rồi đẩy cần.' },
   jump: { desktop: 'Bấm Space để nhảy.', touch: 'Bấm nút Nhảy.' },
   greet: { desktop: 'Bấm E để vẫy tay chào.', touch: 'Bấm nút Chào để vẫy tay.' },
+  ride: {
+    desktop: 'Lại gần chiếc xe đạp ở cổng làng, bấm E để lên xe rồi đạp một đoạn.',
+    touch: 'Lại gần chiếc xe đạp ở cổng làng, bấm Lên xe rồi đạp một đoạn.',
+  },
+  throw: { desktop: 'Bấm F để ném dép.', touch: 'Bấm nút Ném để ném dép.' },
+  ring: {
+    desktop: 'Đạp xe lại gần một chú chó rồi bấm E để bấm chuông.',
+    touch: 'Đạp xe lại gần một chú chó rồi bấm nút Chuông.',
+  },
+  lure: {
+    desktop: 'Đang bị Vàng đuổi thì bấm F ném dép cho nó ngửi.',
+    touch: 'Đang bị Vàng đuổi thì bấm Ném cho nó ngửi dép.',
+  },
 } as const satisfies Record<LessonId, { desktop: string; touch: string }>;
 
 const OUTFITS = {
@@ -68,6 +103,8 @@ const OUTFITS = {
 const RECORDS = {
   vang: 'Thoát khỏi Vàng',
   muc: 'Theo kịp Mực',
+  u: 'Thoát khỏi Ú',
+  bong: 'Theo kịp Bông',
 } as const satisfies Record<ChallengeId, string>;
 
 const SAVING = {

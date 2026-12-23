@@ -155,3 +155,6 @@ Ambient residents may walk short loops, sit, sweep, or chat. Keep them non-inter
 - Main route can be explored in 3–5 minutes.
 - No softlocks; reset works.
 - Stable frame pacing on target devices.
+
+## 18. Story
+The main narrative is “Mùa hè náo loạn”: on the first day of summer vacation, the player and friends Tí and Na create a neighborhood challenge sheet. A gust of wind scatters its pages and an accidental dog-bark misunderstanding starts a chain of funny neighborhood adventures. The player explores, completes errands, discovers shortcuts, survives a chase and follows a playful dog along checkpoints, then reunites with friends before dinner. See `docs/12_STORY_DESIGN.md` for the full cast, chapter beats, side stories, dialogue rules and acceptance criteria.

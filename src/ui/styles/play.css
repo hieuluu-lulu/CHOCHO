@@ -158,6 +158,51 @@
   transform: none;
 }
 
+/* Where there is a keyboard: the keys for the sandals and for the bicycle, in the corner. */
+.kit {
+  position: absolute;
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 0.7rem);
+  right: max(var(--edge), env(safe-area-inset-right));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3rem 1.1rem;
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  padding: 0.45rem 1.1rem 0.35rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 999px;
+  background: rgb(245 233 210 / 94%);
+  box-shadow: 0 3px 0 rgb(var(--shade) / 35%);
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+}
+
+.kit li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.kit kbd {
+  margin-top: -0.15rem;
+}
+
+.kit .icon {
+  width: 20px;
+  height: 20px;
+  margin-top: -0.2rem;
+  color: var(--terracotta);
+}
+
+.kit__spent {
+  opacity: 0.55;
+}
+
 /*
  * The one panel that takes pointers: when its text does not fit it scrolls, by wheel or by
  * finger. It ends above the prompt, and as far below the top, so that it stays centred.
@@ -223,6 +268,12 @@
 
 /* Without room beside the buttons in the corner, the banner moves below their row. */
 @media (width < 60rem) {
+  /* The banner is where the keys were: they go to the bottom corner, above the hint. */
+  .kit {
+    top: auto;
+    bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 6.8rem);
+  }
+
   .play-status {
     top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 0.6rem);
   }

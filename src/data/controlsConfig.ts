@@ -1,7 +1,7 @@
 /** Actions that last for as long as a key is down. */
 export type HeldAction = 'forward' | 'back' | 'left' | 'right' | 'sprint';
 /** Actions that fire once per press. */
-export type PressAction = 'jump' | 'interact' | 'reset' | 'pause';
+export type PressAction = 'jump' | 'interact' | 'throw' | 'skip' | 'reset' | 'pause';
 
 /** Keyboard layout by `KeyboardEvent.code`, i.e. by physical key position. */
 export interface KeyBindings {
@@ -23,7 +23,14 @@ export const CONTROLS_CONFIG = {
       ShiftLeft: 'sprint',
       ShiftRight: 'sprint',
     },
-    press: { Space: 'jump', KeyE: 'interact', KeyR: 'reset', Escape: 'pause' },
+    press: {
+      Space: 'jump',
+      KeyE: 'interact',
+      KeyF: 'throw',
+      KeyQ: 'skip',
+      KeyR: 'reset',
+      Escape: 'pause',
+    },
   } satisfies KeyBindings,
   /** Camera rotation in radians per CSS pixel of pointer travel. */
   look: { mouse: 0.0024, touch: 0.006 },

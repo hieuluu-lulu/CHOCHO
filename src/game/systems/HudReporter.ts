@@ -1,5 +1,6 @@
 import type {
   ActiveEncounter,
+  DialogueView,
   DogWarning,
   EncounterResult,
   GameplayHud,
@@ -16,6 +17,9 @@ export interface HudSources {
   readonly interactions: InteractionSystem;
   readonly progress: ProgressSystem;
   readonly news: NewsFeed;
+  readonly sandals: { readonly worn: number };
+  readonly ride: { readonly riding: boolean };
+  readonly story: { readonly dialogue: DialogueView | null };
 }
 
 /**
@@ -39,6 +43,9 @@ export class HudReporter {
   #collected = 0;
   #result: EncounterResult | null = null;
   #notice: string | null = null;
+  #sandals = 0;
+  #riding = false;
+  #dialogue: DialogueView | null = null;
 
   constructor(sources: HudSources, publish: (hud: GameplayHud) => void) {
     this.#sources = sources;
@@ -59,6 +66,9 @@ export class HudReporter {
     const dog = encounters.dog?.profile.displayName ?? null;
     const secondsLeft = kind === 'none' ? 0 : encounters.secondsLeft;
     const notice = interactions.openNotice;
+    const sandals = this.#sources.sandals.worn;
+    const { riding } = this.#sources.ride;
+    const { dialogue } = this.#sources.story;
 
     const same =
       this.#started &&
@@ -73,7 +83,10 @@ export class HudReporter {
       secondsLeft === this.#secondsLeft &&
       collected === this.#collected &&
       result === this.#result &&
-      notice === this.#notice;
+      notice === this.#notice &&
+      sandals === this.#sandals &&
+      riding === this.#riding &&
+      dialogue === this.#dialogue;
     if (same) return;
 
     this.#started = true;
@@ -89,6 +102,9 @@ export class HudReporter {
     this.#collected = collected;
     this.#result = result;
     this.#notice = notice;
+    this.#sandals = sandals;
+    this.#riding = riding;
+    this.#dialogue = dialogue;
 
     let encounter: ActiveEncounter | null = null;
     if (kind === 'escape' && dog !== null) {
@@ -112,6 +128,9 @@ export class HudReporter {
       encounter,
       result,
       notice,
+      sandals,
+      riding,
+      dialogue,
     });
   }
 }

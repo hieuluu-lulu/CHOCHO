@@ -9,7 +9,10 @@ import {
 } from '../../data/collectibles';
 import { LESSON_IDS, MISSIONS, type LessonId, type MissionDefinition } from '../../data/missions';
 import { DEFAULT_OUTFIT, OUTFITS, type OutfitDefinition, type OutfitId } from '../../data/outfits';
+import { STORY_CHAPTERS, type StoryChapter } from '../../data/story';
+import { STORY_FLAGS, type StoryFlag } from '../../data/storyFlags';
 import type {
+  ChapterView,
   MissionState,
   MissionView,
   Objective,
@@ -47,6 +50,7 @@ export class ProgressSystem implements ChallengeLedger {
   readonly #keepsakes = new Set<KeepsakeId>();
   readonly #places = new Set<PlaceId>();
   readonly #lessons = new Set<LessonId>();
+  readonly #flags = new Set<StoryFlag>();
   readonly #completed = new Set<string>();
   readonly #best = new Map<ChallengeId, number>();
   readonly #outfits = new Set<OutfitId>();
@@ -121,6 +125,17 @@ export class ProgressSystem implements ChallengeLedger {
     this.#commit();
   }
 
+  hasFlag(flag: StoryFlag): boolean {
+    return this.#flags.has(flag);
+  }
+
+  /** Something has happened in the story. It stays so. */
+  mark(flag: StoryFlag): void {
+    if (this.#flags.has(flag)) return;
+    this.#flags.add(flag);
+    this.#commit();
+  }
+
   /** A challenge was won with this score. It pays what it adds to the best one so far. */
   recordChallenge(id: string, score: number): ChallengeRecord {
     const [challenge] = known([id], CHALLENGE_IDS);
@@ -165,6 +180,7 @@ export class ProgressSystem implements ChallengeLedger {
     info['progress.missions'] = this.#completed.size;
     info['progress.objective'] = objective?.mission ?? '';
     info['progress.lesson'] = objective?.lesson ?? '';
+    info['progress.story'] = [...this.#flags].join(',');
     info['progress.outfit'] = this.#worn;
     info['progress.saving'] = saving;
   }
@@ -221,12 +237,20 @@ export class ProgressSystem implements ChallengeLedger {
 
   #progressOf({ goal }: MissionDefinition): { done: number; total: number } {
     switch (goal.kind) {
-      case 'lessons':
-        return { done: this.#lessons.size, total: LESSON_IDS.length };
+      case 'lessons': {
+        let done = 0;
+        for (const lesson of goal.lessons) if (this.#lessons.has(lesson)) done += 1;
+        return { done, total: goal.lessons.length };
+      }
       case 'keepsakes':
         return { done: Math.min(this.#keepsakes.size, goal.count), total: goal.count };
       case 'places':
         return { done: Math.min(this.#places.size, goal.count), total: goal.count };
+      case 'flags': {
+        let done = 0;
+        for (const flag of goal.flags) if (this.#flags.has(flag)) done += 1;
+        return { done, total: goal.flags.length };
+      }
       case 'challenge': {
         const best = this.#best.get(goal.challenge) ?? 0;
         return { done: best > 0 && best >= (goal.score ?? 0) ? 1 : 0, total: 1 };
@@ -245,7 +269,10 @@ export class ProgressSystem implements ChallengeLedger {
       const { done, total } = this.#progressOf(mission);
       if (state === 'completed') score += reward;
       if (state === 'active' && !objective) {
-        const lesson = goal.kind === 'lessons' ? this.#nextLesson() : null;
+        const lesson =
+          goal.kind === 'lessons'
+            ? (goal.lessons.find((id) => !this.#lessons.has(id)) ?? null)
+            : null;
         objective = { mission: id, done, total, lesson };
       }
       // Once complete it stays so, also if the mission asks for more than it did back then.
@@ -264,12 +291,25 @@ export class ProgressSystem implements ChallengeLedger {
         worn: id === this.#worn,
         mission: mission ?? null,
       })),
+      story: STORY_CHAPTERS.map((chapter) => this.#chapterView(chapter, missions)),
       saving: this.#store?.health ?? 'ok',
     };
   }
 
-  #nextLesson(): LessonId | null {
-    return LESSON_IDS.find((id) => !this.#lessons.has(id)) ?? null;
+  /**
+   * Where a chapter stands. One without missions is still to come; one whose missions are all
+   * locked waits for the chapter before it, whose missions unlock them.
+   */
+  #chapterView(chapter: StoryChapter, missions: readonly MissionView[]): ChapterView {
+    const { id } = chapter;
+    const missionIds: readonly string[] = chapter.missionIds;
+    const states = missions.filter((mission) => missionIds.includes(mission.id));
+    const total = missionIds.length;
+    const done = states.filter(({ state }) => state === 'completed').length;
+    if (total === 0) return { id, state: 'planned', done, total };
+    if (done === total) return { id, state: 'completed', done, total };
+    const locked = states.every(({ state }) => state === 'locked');
+    return { id, state: locked ? 'locked' : 'active', done, total };
   }
 
   /** Takes over what a save says, as far as this version of the game knows the ids in it. */
@@ -277,6 +317,7 @@ export class ProgressSystem implements ChallengeLedger {
     refill(this.#keepsakes, known(saved.discoveredCollectibleIds, KEEPSAKE_IDS));
     refill(this.#places, known(saved.discoveredPlaceIds, PLACE_IDS));
     refill(this.#lessons, known(saved.learnedLessonIds, LESSON_IDS));
+    refill(this.#flags, known(saved.storyFlagIds, STORY_FLAGS));
     refill(
       this.#completed,
       known(
@@ -304,6 +345,7 @@ export class ProgressSystem implements ChallengeLedger {
       bestScores: Object.fromEntries(this.#best),
       unlockedCosmeticIds: [...this.#outfits],
       wornCosmeticId: this.#worn,
+      storyFlagIds: [...this.#flags],
     });
     this.#reportHealth();
   }

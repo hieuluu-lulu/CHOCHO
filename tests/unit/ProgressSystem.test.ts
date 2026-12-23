@@ -8,6 +8,8 @@ import {
 import { DOG_PROFILES } from '../../src/data/dogs';
 import { LESSON_IDS, MISSIONS, type MissionDefinition } from '../../src/data/missions';
 import { OUTFITS } from '../../src/data/outfits';
+import { STORY_CHAPTERS } from '../../src/data/story';
+import { STORY_FLAGS } from '../../src/data/storyFlags';
 import type { ProgressNews } from '../../src/game/ProgressView';
 import { SAVE_KEY, SaveStore } from '../../src/game/save/SaveStore';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
@@ -30,6 +32,7 @@ function finish(progress: ProgressSystem): void {
   for (const id of PLACE_IDS) progress.discover(id);
   for (const id of KEEPSAKE_IDS) progress.collect(id);
   for (const id of CHALLENGE_IDS) progress.recordChallenge(id, 200);
+  for (const flag of STORY_FLAGS) progress.mark(flag);
 }
 
 describe('the catalogue', () => {
@@ -112,7 +115,7 @@ describe('missions', () => {
     expect(progress.getSnapshot().objective).toEqual({
       mission: 'first-steps',
       done: 0,
-      total: LESSON_IDS.length,
+      total: 5,
       lesson: 'walk',
     });
     progress.learn('jump');
@@ -120,8 +123,9 @@ describe('missions', () => {
     expect(progress.getSnapshot().objective).toMatchObject({ done: 2, lesson: 'look' });
     for (const id of LESSON_IDS) progress.learn(id);
     expect(missionOf(progress, 'first-steps')?.state).toBe('completed');
+    // Then the story leads: the friends are waiting.
     expect(progress.getSnapshot().objective).toMatchObject({
-      mission: 'look-around',
+      mission: 'story-meet-friends',
       lesson: null,
     });
   });
@@ -167,6 +171,89 @@ describe('missions', () => {
     expect(missionOf(progress, 'fast')).toMatchObject({ state: 'active', done: 0 });
     progress.recordChallenge('muc', 200);
     expect(missionOf(progress, 'fast')?.state).toBe('completed');
+  });
+});
+
+describe('the story', () => {
+  const chapters = (progress: ProgressSystem) =>
+    progress.getSnapshot().story.map(({ id, state, done, total }) => [id, state, done, total]);
+
+  it('never asks anybody to tease, startle or chase off a dog', () => {
+    const missions: readonly MissionDefinition[] = MISSIONS;
+    const mischief = ['ring', 'lure', 'throw'];
+    for (const { id, missionIds } of STORY_CHAPTERS) {
+      for (const missionId of missionIds) {
+        const { goal } = missions.find((mission) => mission.id === missionId) ?? {};
+        expect(goal, `${id}: ${missionId}`).toBeDefined();
+        expect(goal?.kind, missionId).not.toBe('challenge');
+        if (goal?.kind === 'lessons')
+          expect(goal.lessons.filter((lesson) => mischief.includes(lesson))).toEqual([]);
+      }
+    }
+  });
+
+  it('opens chapter by chapter, and names the chapters that are still to come', () => {
+    const progress = new ProgressSystem();
+    expect(chapters(progress)).toEqual([
+      ['prologue', 'active', 0, 2],
+      ['chapter-1', 'locked', 0, 3],
+      ['chapter-2', 'planned', 0, 0],
+      ['chapter-3', 'planned', 0, 0],
+      ['chapter-4', 'planned', 0, 0],
+      ['chapter-5', 'planned', 0, 0],
+    ]);
+    // Meeting the friends opens Chapter 1, also for whoever has not tried every button yet.
+    progress.mark('met-friends');
+    expect(chapters(progress).slice(0, 2)).toEqual([
+      ['prologue', 'active', 1, 2],
+      ['chapter-1', 'active', 0, 3],
+    ]);
+    for (const id of LESSON_IDS) progress.learn(id);
+    progress.mark('page-found');
+    progress.mark('met-bac-tu');
+    expect(chapters(progress).slice(0, 2)).toEqual([
+      ['prologue', 'completed', 2, 2],
+      ['chapter-1', 'active', 2, 3],
+    ]);
+    progress.mark('page-returned');
+    expect(chapters(progress)[1]).toEqual(['chapter-1', 'completed', 3, 3]);
+  });
+
+  it('pays for what happens in it once, and tells it once', () => {
+    const progress = new ProgressSystem();
+    progress.mark('met-friends');
+    expect(progress.hasFlag('met-friends')).toBe(true);
+    expect(progress.score).toBe(50);
+    expect(drain(progress)).toEqual([{ kind: 'mission', id: 'story-meet-friends', points: 50 }]);
+    const before = progress.getSnapshot();
+    progress.mark('met-friends');
+    expect(progress.getSnapshot()).toBe(before);
+    expect(drain(progress)).toEqual([]);
+  });
+
+  it('keeps the order of the story: a page handed back before it was found counts later', () => {
+    const progress = new ProgressSystem();
+    progress.mark('page-returned');
+    expect(missionOf(progress, 'story-return-page')?.state).toBe('locked');
+    progress.mark('met-friends');
+    progress.mark('page-found');
+    expect(missionOf(progress, 'story-return-page')?.state).toBe('completed');
+  });
+
+  it('is remembered by its flags, and forgotten on a reset', () => {
+    const { storage } = createFakeStorage();
+    const first = new ProgressSystem({ store: new SaveStore(storage) });
+    first.mark('met-friends');
+    first.mark('page-found');
+    expect(new SaveStore(storage).load().storyFlagIds).toEqual(['met-friends', 'page-found']);
+    const second = new ProgressSystem({ store: new SaveStore(storage) });
+    expect(second.hasFlag('page-found')).toBe(true);
+    expect(second.hasFlag('page-returned')).toBe(false);
+    expect(second.getSnapshot().story).toEqual(first.getSnapshot().story);
+    expect(drain(second)).toEqual([]);
+    second.reset();
+    expect(second.hasFlag('met-friends')).toBe(false);
+    expect(chapters(second)[1]).toEqual(['chapter-1', 'locked', 0, 3]);
   });
 });
 
@@ -232,11 +319,16 @@ describe('saving', () => {
       bestScores: { dragon: 9000, vang: 110 },
       unlockedCosmeticIds: ['cape'],
       wornCosmeticId: 'cape',
+      storyFlagIds: ['met-friends', 'met-a-dragon'],
     };
     const { storage } = createFakeStorage({
-      [SAVE_KEY]: JSON.stringify({ version: 1, updatedAt: 0, progress }),
+      [SAVE_KEY]: JSON.stringify({ version: 2, updatedAt: 0, progress }),
     });
     const system = new ProgressSystem({ store: new SaveStore(storage), missions: [] });
+    expect(system.hasFlag('met-friends')).toBe(true);
+    expect(new SaveStore(storage).load().storyFlagIds).toEqual(['met-friends', 'met-a-dragon']);
+    system.mark('page-found');
+    expect(new SaveStore(storage).load().storyFlagIds).toEqual(['met-friends', 'page-found']);
     expect(system.score).toBe(keepsakeScore + 110);
     expect(system.outfit).toBe('football');
   });

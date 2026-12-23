@@ -20,7 +20,14 @@ export interface Mover {
   head(direction: Spot): Promise<void>;
   /** Presses "interact". */
   interact(label: string): Promise<void>;
+  /** Presses "jump": on the bicycle that gets the rider off, and the button says so. */
+  jump(label: string): Promise<void>;
+  /** Throws a sandal. */
+  throwSandal(): Promise<void>;
 }
+
+/** The throw button says how many sandals are left; it is found by how its name begins. */
+const thrower = (page: Page): Locator => page.getByRole('button', { name: /^Ném dép/ });
 
 /** W, A, S and D with the camera looking north, as it does after the start. Always at a sprint. */
 export function keyboardMover(page: Page): Mover {
@@ -45,6 +52,12 @@ export function keyboardMover(page: Page): Mover {
     },
     async interact() {
       await page.keyboard.press('KeyE');
+    },
+    async jump() {
+      await page.keyboard.press('Space');
+    },
+    async throwSandal() {
+      await page.keyboard.press('KeyF');
     },
   };
 }
@@ -74,6 +87,14 @@ export async function touchMover(page: Page, fingers: Fingers): Promise<Mover> {
     },
     async interact(label) {
       await fingers.down(ACTION, await centerOf(button(page, label)));
+      await fingers.up(ACTION);
+    },
+    async jump(label) {
+      await fingers.down(ACTION, await centerOf(button(page, label)));
+      await fingers.up(ACTION);
+    },
+    async throwSandal() {
+      await fingers.down(ACTION, await centerOf(thrower(page)));
       await fingers.up(ACTION);
     },
   };

@@ -14,6 +14,8 @@ export interface PlayerPresence {
   /** Feet position. */
   readonly position: Point3;
   readonly horizontalSpeed: number;
+  /** Whether they are on a bicycle. */
+  readonly riding?: boolean;
 }
 
 /** Where a dog lives: it starts there, strolls around it and returns to it. */
@@ -46,6 +48,7 @@ export class Dog {
     distance: Infinity,
     visible: false,
     reachable: true,
+    riding: false,
   };
   readonly #eye = new Vector3();
   readonly #mark = new Vector3();
@@ -91,6 +94,7 @@ export class Dog {
     senses.playerX = target.x;
     senses.playerZ = target.z;
     senses.playerSpeed = player.horizontalSpeed;
+    senses.riding = player.riding === true;
     senses.distance = Math.hypot(target.x - position.x, target.z - position.z);
     senses.reachable = target.y <= DOG_AI_CONFIG.reachHeight;
     if (checkSight) {
@@ -128,6 +132,16 @@ export class Dog {
   /** The player, at the given spot, sets the dog off. Returns false if the dog is busy. */
   tease(playerX: number, playerZ: number): boolean {
     return this.brain.tease(playerX, playerZ);
+  }
+
+  /** Whether a sandal that lands near the dog would take it off what it is doing. */
+  get mindsSandals(): boolean {
+    return this.brain.mindsSandals;
+  }
+
+  /** A sandal has landed at this spot, beside the dog. Returns false if it does not care. */
+  inspect(sandalX: number, sandalZ: number): boolean {
+    return this.brain.inspect(sandalX, sandalZ);
   }
 
   /** Has the dog, while it runs away, lead the player along a route and wait at its end. */

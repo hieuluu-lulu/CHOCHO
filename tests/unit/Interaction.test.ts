@@ -238,10 +238,11 @@ describe('what the HUD is told', () => {
   function reporting() {
     const field = setup();
     const published: GameplayHud[] = [];
-    const { encounters, interactions, progress } = field;
+    const { encounters, interactions, progress, sandals, ride } = field;
     const news = new NewsFeed(progress);
-    const reporter = new HudReporter({ encounters, interactions, progress, news }, (hud) =>
-      published.push(hud),
+    const reporter = new HudReporter(
+      { encounters, interactions, progress, news, sandals, ride, story: { dialogue: null } },
+      (hud) => published.push(hud),
     );
     const step = (): void => {
       field.step();
@@ -269,7 +270,7 @@ describe('what the HUD is told', () => {
   it('starts with an empty snapshot and then keeps quiet while nothing changes', () => {
     const { published, reporter, run } = reporting();
     reporter.report();
-    expect(published).toEqual([{ ...EMPTY_HUD, keepsakes: { found: 0, total: 10 } }]);
+    expect(published).toEqual([{ ...EMPTY_HUD, keepsakes: { found: 0, total: 10 }, sandals: 2 }]);
     run(5);
     expect(published).toHaveLength(1);
   });

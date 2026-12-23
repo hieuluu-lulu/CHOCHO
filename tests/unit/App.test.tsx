@@ -139,7 +139,18 @@ describe('App', () => {
 
   it('hints at the desktop controls while playing', () => {
     renderApp({ phase: 'running' });
-    expect(screen.getByRole('list').textContent).toMatch(/Esc.*tạm dừng/);
+    expect(document.querySelector('.hud-hint')?.textContent).toMatch(/Esc.*tạm dừng/);
+  });
+
+  it('shows the key that throws and how many sandals are left, and the saddle keys when riding', () => {
+    const { play } = renderApp({ phase: 'running' });
+    play({ sandals: 2 });
+    const kit = (): string => document.querySelector('.kit')?.textContent ?? '';
+    expect(kit()).toBe('FNém dép×2Ném dép, còn 2 chiếc');
+    expect(document.querySelector('.kit__spent')).toBeNull();
+    play({ sandals: 0, riding: true });
+    expect(kit()).toMatch(/^SpaceXuống xeEChuôngFNém dép×0/);
+    expect(document.querySelector('.kit__spent')).not.toBeNull();
   });
 
   it('always offers a pause button and shows touch controls only for touch', () => {
@@ -213,6 +224,39 @@ describe('play HUD', () => {
     expect(controls.press).toHaveBeenCalledWith('interact');
     play({ prompt: { action: 'close', target: 'village-board' } });
     expect(screen.getByRole('button', { name: 'Đóng' })).toBeTruthy();
+    play({ prompt: { action: 'mount', target: 'bicycle' } });
+    expect(screen.getByRole('button', { name: 'Lên xe' })).toBeTruthy();
+    expect(document.querySelector('.prompt')?.textContent).toBe('Lên xe đạp');
+  });
+
+  it('says what the buttons do from the saddle, and how many sandals are left to throw', () => {
+    coarsePointer = true;
+    const { play, controls } = renderApp({ phase: 'running' });
+    play({ sandals: 2 });
+    const thrower = screen.getByRole('button', { name: 'Ném dép, còn 2 chiếc' });
+    expect(thrower.textContent).toBe('Ném2');
+    expect(thrower.className).not.toContain('touch-button--empty');
+    firePointer(thrower, 'pointerdown', {});
+    expect(controls.press).toHaveBeenLastCalledWith('throw');
+    // No keys on a touch screen, so no list of them either.
+    expect(document.querySelector('.kit')).toBeNull();
+
+    play({ sandals: 0, riding: true });
+    expect(screen.getByRole('button', { name: 'Ném dép, còn 0 chiếc' }).className).toContain(
+      'touch-button--empty',
+    );
+    // The jump button gets the rider off, and the wave is a ring of the bell.
+    expect(screen.queryByRole('button', { name: 'Nhảy' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Chào' })).toBeNull();
+    firePointer(screen.getByRole('button', { name: 'Xuống xe' }), 'pointerdown', {});
+    expect(controls.press).toHaveBeenLastCalledWith('jump');
+    firePointer(screen.getByRole('button', { name: 'Chuông' }), 'pointerdown', {});
+    expect(controls.press).toHaveBeenLastCalledWith('interact');
+    play({ sandals: 0, riding: true, prompt: { action: 'ring', target: 'Vàng' } });
+    expect(screen.getByRole('button', { name: 'Chuông' }).className).toContain(
+      'touch-button--ready',
+    );
+    expect(document.querySelector('.prompt')?.textContent).toBe('Bấm chuông chọc Vàng');
   });
 
   it("passes on a dog's warning, then announces the chase with its time", () => {
@@ -271,6 +315,11 @@ describe('play HUD', () => {
       'toast--won',
     ],
     [
+      { outcome: 'escaped-distracted', dog: 'Vàng', score: 105, points: 105, best: 105 },
+      /Dép bay cứu nguy!.*Vàng mải ngửi chiếc dép.*\+105 điểm/,
+      'toast--won',
+    ],
+    [
       { outcome: 'caught', dog: 'Vàng', score: 0, points: 0, best: 0 },
       /Bị Vàng tóm rồi!.*chỉ dọa thôi/,
       'toast--lost',
@@ -310,8 +359,10 @@ describe('play HUD', () => {
     const { play } = renderApp({ phase: 'running' });
     play({ notice: 'village-board' });
     const card = screen.getByRole('region', { name: 'Bảng tin Xóm Nhỏ' });
-    expect(card.querySelectorAll('li')).toHaveLength(5);
+    expect(card.querySelectorAll('li')).toHaveLength(8);
     expect(card.textContent).toContain('cổng làng');
+    // The one rule that matters most about the sandals.
+    expect(card.textContent).toContain('không bao giờ trúng chó');
     expect(card.className).toBe('notice-card');
     play({ notice: 'no-such-notice' });
     expect(screen.queryByRole('region')).toBeNull();
@@ -339,6 +390,97 @@ describe('play HUD', () => {
     });
     expect(screen.getByText('Điểm: 100')).toBeTruthy();
     expect(screen.getAllByRole('status')[0]?.textContent).toContain('Vàng đuổi kìa');
+  });
+});
+
+describe('a talk', () => {
+  const line = { speaker: 'ti', line: 'intro-1', emotion: 'happy', last: false } as const;
+
+  it('offers to talk to somebody by their name', () => {
+    const { play } = renderApp({ phase: 'running' });
+    play({ prompt: { action: 'talk', target: 'bac-tu' } });
+    expect(document.querySelector('.prompt')?.textContent).toBe('ENói chuyện với Bác Tư');
+  });
+
+  it('shows who speaks and what they say, with the keys that go on and skip', () => {
+    const { play, controls } = renderApp({ phase: 'running' });
+    expect(document.querySelector('.dialogue')).toBeNull();
+    play({
+      dialogue: line,
+      objective: { mission: 'first-steps', done: 0, total: 5, lesson: 'walk' },
+    });
+    const box = document.querySelector('.dialogue');
+    expect(box?.className).toContain('dialogue--ti');
+    expect(box?.querySelector('.dialogue__name')?.textContent).toBe('Tí nói:');
+    expect(box?.querySelector('.dialogue__line')?.textContent).toContain('Xóm Mình Có Gì Vui?');
+    // Read out as it changes, the buttons are not.
+    expect(box?.querySelector('[aria-live="polite"]')?.textContent).toContain('Tí nói:');
+    expect(box?.querySelector('.portrait')?.getAttribute('aria-hidden')).toBe('true');
+    // The talk has the screen: no mission, no list of keys for walking about.
+    expect(document.querySelector('.objective')).toBeNull();
+    expect(document.querySelector('.hud-hint')).toBeNull();
+    expect(document.querySelector('.kit')).toBeNull();
+
+    // The keycaps are for the eye: a screen reader hears what the buttons do.
+    const next = screen.getByRole('button', { name: 'Tiếp' });
+    expect(next.querySelector('kbd')?.textContent).toBe('E');
+    fireEvent.click(next);
+    expect(controls.press).toHaveBeenLastCalledWith('interact');
+    const skip = screen.getByRole('button', { name: 'Bỏ qua' });
+    expect(skip.querySelector('kbd')?.textContent).toBe('Q');
+    fireEvent.click(skip);
+    expect(controls.press).toHaveBeenLastCalledWith('skip');
+
+    play({ dialogue: { speaker: 'na', line: 'intro-6', emotion: 'worried', last: true } });
+    expect(document.querySelector('.dialogue--na .dialogue__name')?.textContent).toBe('Na nói:');
+    expect(screen.getByRole('button', { name: 'Xong' })).toBeTruthy();
+    play({});
+    expect(document.querySelector('.dialogue')).toBeNull();
+    expect(document.querySelector('.hud-hint')).not.toBeNull();
+  });
+
+  it('draws a face for everybody who speaks, in every mood', () => {
+    const { play } = renderApp({ phase: 'running' });
+    const faces = new Set<string>();
+    for (const speaker of ['ti', 'na', 'bac-tu'] as const) {
+      for (const emotion of [
+        'happy',
+        'worried',
+        'surprised',
+        'annoyed',
+        'curious',
+        null,
+      ] as const) {
+        play({ dialogue: { ...line, speaker, emotion } });
+        faces.add(document.querySelector('.portrait')?.innerHTML ?? '');
+      }
+    }
+    // No mood without a face of its own; no mood at all looks friendly.
+    expect(faces.size).toBe(15);
+    expect(faces.has('')).toBe(false);
+  });
+
+  it("puts the game's buttons away on a touch screen, and has its own without keys", () => {
+    coarsePointer = true;
+    const { play, controls } = renderApp({ phase: 'running' });
+    const pad = (): Element | null => document.querySelector('.touch-controls');
+    expect(pad()?.hasAttribute('hidden')).toBe(false);
+    play({ dialogue: line });
+    expect(pad()?.hasAttribute('hidden')).toBe(true);
+    expect(document.querySelector('.dialogue kbd')).toBeNull();
+    // Like the game's buttons they answer the touch itself, once, not its release.
+    const next = screen.getByRole('button', { name: 'Tiếp' });
+    firePointer(next, 'pointerdown', {});
+    fireEvent.click(next, { detail: 1 });
+    expect(controls.press.mock.calls).toEqual([['interact']]);
+    firePointer(screen.getByRole('button', { name: 'Bỏ qua' }), 'pointerdown', {});
+    expect(controls.press).toHaveBeenLastCalledWith('skip');
+    // The sprint toggle survives the talk: the buttons were hidden, not thrown away.
+    play({});
+    expect(pad()?.hasAttribute('hidden')).toBe(false);
+    play({ prompt: { action: 'talk', target: 'na' } });
+    expect(screen.getByRole('button', { name: 'Nói' })).toBeTruthy();
+    expect(document.querySelector('.prompt')?.textContent).toBe('Nói chuyện với Na');
   });
 });
 
@@ -410,12 +552,17 @@ describe('progress', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Quay lại' }));
     const section = (name: string): string =>
       screen.getByRole('region', { name }).textContent.replace(/\s+/g, ' ');
+    // The story first: where it has got to, and the chapters that are still to come.
+    expect(section('Câu chuyện')).toMatch(/Mở đầu — Nghỉ hè rồi!.*Đang làm.*0\/2/);
+    expect(section('Câu chuyện')).toMatch(/Chương 1 — Cả xóm thức giấc.*Chưa mở.*0\/3/);
+    expect(section('Câu chuyện')).toMatch(/Chương 5 — Trước giờ cơm tối.*Sắp có$/);
+    expect(section('Nhiệm vụ')).toMatch(/Nghỉ hè rồi!.*Đang làm.*\+50 điểm/);
     expect(section('Nhiệm vụ')).toMatch(/Dạo một vòng.*Đã xong.*\+50 điểm/);
     expect(section('Nhiệm vụ')).toMatch(/Kỷ vật tuổi thơ.*Đang làm.*1\/5/);
     expect(section('Nhiệm vụ')).toMatch(/Nhà sưu tầm nhí.*Chưa mở/);
     expect(section('Kỷ vật (1/10)')).toContain('Diều giấy');
     expect(section('Kỷ vật (1/10)')).not.toContain('Bi ve');
-    expect(section('Địa điểm (4/8)')).toContain('Tạp hóa');
+    expect(section('Địa điểm (4/13)')).toContain('Tạp hóa');
     expect(section('Kỷ lục')).toMatch(/Thoát khỏi Vàng130 điểm.*Theo kịp MựcChưa có/);
     expect(dialog.textContent).toContain('không gửi đi đâu');
 

@@ -1,22 +1,39 @@
 import { useEffect, useState } from 'react';
 import type { InteractionAction } from '../../game/GameplayHud';
 import type { VirtualControls } from '../../game/input/VirtualControls';
-import { strings } from '../strings';
+import { fill, strings } from '../strings';
+import type { IconName } from './Icon';
 import { Joystick } from './Joystick';
 import { TouchButton } from './TouchButton';
 
 interface TouchControlsProps {
   readonly controls: VirtualControls;
-  /** What interacting would do right now; null when it is a wave. */
+  /** What interacting would do right now; null when it is a wave, or a ring of the bell. */
   readonly action: InteractionAction | null;
+  /** On the bicycle the buttons do other things, and say so. */
+  readonly riding: boolean;
+  /** How many sandals are left to throw. */
+  readonly sandals: number;
+  /** Put away while somebody talks to the player: the talk has its own buttons. */
+  readonly hidden: boolean;
 }
 
+const ACTION_ICONS: Readonly<Record<InteractionAction, IconName>> = {
+  tease: 'paw',
+  read: 'paw',
+  close: 'paw',
+  mount: 'bicycle',
+  ring: 'bell',
+  talk: 'chat',
+};
+
 /**
- * On-screen joystick and action buttons. Dragging anywhere else turns the camera. The interact
- * button says what it would do where the player stands.
+ * On-screen joystick and action buttons. Dragging anywhere else turns the camera. Each button
+ * says what it would do where the player stands, or sits.
  */
-export function TouchControls({ controls, action }: TouchControlsProps) {
+export function TouchControls({ controls, action, riding, sandals, hidden }: TouchControlsProps) {
   const [sprinting, setSprinting] = useState(false);
+  const text = strings.hud;
 
   // A toggle, so the thumb stays free for the camera and for jumping.
   useEffect(() => {
@@ -26,18 +43,33 @@ export function TouchControls({ controls, action }: TouchControlsProps) {
     };
   }, [controls, sprinting]);
 
+  const idle = riding ? text.bell : text.interact;
+  const idleIcon: IconName = riding ? 'bell' : 'wave';
   return (
     <div
       className="touch-controls"
+      hidden={hidden}
       onContextMenu={(event) => {
         event.preventDefault();
       }}
     >
-      <Joystick label={strings.hud.joystick} controls={controls} />
+      <Joystick label={text.joystick} controls={controls} />
       <div className="touch-buttons">
         <TouchButton
-          label={action ? strings.hud.interactShort[action] : strings.hud.interact}
-          icon={action ? 'paw' : 'wave'}
+          label={text.throw}
+          name={fill(text.throwCount, { count: sandals })}
+          icon="sandal"
+          badge={sandals}
+          className={
+            sandals > 0 ? 'touch-button--throw' : 'touch-button--throw touch-button--empty'
+          }
+          onPress={() => {
+            controls.press('throw');
+          }}
+        />
+        <TouchButton
+          label={action ? text.interactShort[action] : idle}
+          icon={action ? ACTION_ICONS[action] : idleIcon}
           className={
             action ? 'touch-button--interact touch-button--ready' : 'touch-button--interact'
           }
@@ -46,7 +78,7 @@ export function TouchControls({ controls, action }: TouchControlsProps) {
           }}
         />
         <TouchButton
-          label={strings.hud.sprint}
+          label={text.sprint}
           icon="sprint"
           className="touch-button--sprint"
           pressed={sprinting}
@@ -55,8 +87,8 @@ export function TouchControls({ controls, action }: TouchControlsProps) {
           }}
         />
         <TouchButton
-          label={strings.hud.jump}
-          icon="jump"
+          label={riding ? text.dismount : text.jump}
+          icon={riding ? 'dismount' : 'jump'}
           className="touch-button--jump"
           onPress={() => {
             controls.press('jump');

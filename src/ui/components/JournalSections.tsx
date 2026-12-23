@@ -21,6 +21,40 @@ function countOf(finds: readonly FindView<string>[]): { found: number; total: nu
   return { found: finds.filter(({ found }) => found).length, total: finds.length };
 }
 
+const CHAPTER_ICONS = {
+  planned: 'book',
+  locked: 'lock',
+  active: 'flag',
+  completed: 'check',
+} as const;
+
+/** The story so far: its chapters, the one being played, and those that are still to come. */
+export function StoryList({ story }: Pick<ProgressView, 'story'>) {
+  const { chapters, planned, title } = strings.story;
+  return (
+    <Section title={title}>
+      <ul className="mission-list">
+        {story.map(({ id, state, done, total }) => {
+          const chapter = lookUp(chapters, id);
+          return (
+            <li key={id} className={`mission mission--${state}`}>
+              <Icon name={CHAPTER_ICONS[state]} />
+              <p>
+                <strong>{chapter?.title}</strong>
+                <span>{chapter?.summary}</span>
+              </p>
+              <p className="mission__state">
+                <span>{state === 'planned' ? planned : text.journal.state[state]}</span>
+                {total > 0 && <span>{fill(text.count, { done, total })}</span>}
+              </p>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
+}
+
 export function MissionList({ missions }: Pick<ProgressView, 'missions'>) {
   return (
     <Section title={text.journal.missions}>

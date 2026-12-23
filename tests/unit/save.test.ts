@@ -19,7 +19,14 @@ const PROGRESS: SavedProgress = {
   bestScores: { vang: 125 },
   unlockedCosmeticIds: ['festival'],
   wornCosmeticId: 'festival',
+  storyFlagIds: ['met-friends'],
 };
+
+/** A save exactly as version 1 of the game wrote it, before there was a story. */
+const VERSION_1_SAVE =
+  '{"version":1,"updatedAt":5,"progress":{"discoveredCollectibleIds":["kite","marbles"],' +
+  '"discoveredPlaceIds":["shop"],"learnedLessonIds":["walk"],"completedMissionIds":["first-steps"],' +
+  '"bestScores":{"vang":125},"unlockedCosmeticIds":["festival"],"wornCosmeticId":"festival"}}';
 
 describe('the save format', () => {
   it('reads back what it wrote', () => {
@@ -53,13 +60,14 @@ describe('the save format', () => {
 
   it('keeps what is valid of a damaged save and leaves out the rest', () => {
     const damaged = {
-      version: 1,
+      version: currentVersion(),
       progress: {
         ...PROGRESS,
         discoveredCollectibleIds: ['kite', 7, null, 'kite'],
         discoveredPlaceIds: 'shop',
         bestScores: { vang: 125, muc: 'many', other: -3, half: 0.5 },
         wornCosmeticId: null,
+        storyFlagIds: { 'met-friends': true },
       },
     };
     expect(readSave(JSON.stringify(damaged))).toEqual({
@@ -70,6 +78,7 @@ describe('the save format', () => {
         discoveredPlaceIds: [],
         bestScores: { vang: 125 },
         wornCosmeticId: '',
+        storyFlagIds: [],
       },
     });
   });
@@ -81,8 +90,38 @@ describe('the save format', () => {
 });
 
 describe('migration', () => {
-  // The game is at its first version, so the steps are made up; the code that runs them is the
-  // one a real step will go through.
+  it('brings a save from before the story along: everything in it, and no story yet', () => {
+    expect(currentVersion()).toBe(2);
+    expect(readSave(VERSION_1_SAVE)).toEqual({
+      status: 'ok',
+      progress: { ...PROGRESS, storyFlagIds: [] },
+    });
+  });
+
+  it('writes the save of version 1 back as one of this version', () => {
+    const { storage, items } = createFakeStorage({ [SAVE_KEY]: VERSION_1_SAVE });
+    const store = new SaveStore(storage, () => 9);
+    const progress = store.load();
+    expect(store.health).toBe('ok');
+    store.write(progress);
+    expect(JSON.parse(items.get(SAVE_KEY) ?? '')).toEqual({
+      version: 2,
+      updatedAt: 9,
+      progress: { ...PROGRESS, storyFlagIds: [] },
+    });
+  });
+
+  it('does not make a damaged save of version 1 any worse', () => {
+    const damaged = '{"version":1,"progress":{"discoveredCollectibleIds":["kite"],"bestScores":7}}';
+    expect(readSave(damaged)).toEqual({
+      status: 'repaired',
+      progress: { ...EMPTY_PROGRESS, discoveredCollectibleIds: ['kite'] },
+    });
+    expect(readSave('{"version":1,"progress":[]}')).toEqual({ status: 'corrupt' });
+  });
+
+  // The steps below are made up, to show that any number of them run in order; the code that
+  // runs them is the one the real step above goes through.
   const renameField: SaveMigration = ({ progress, ...save }) => {
     const { collectibles, ...rest } = progress as Record<string, unknown>;
     return { ...save, progress: { ...rest, discoveredCollectibleIds: collectibles } };

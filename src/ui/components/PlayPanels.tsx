@@ -5,7 +5,7 @@ import type {
   InteractionPrompt as Prompt,
 } from '../../game/GameplayHud';
 import type { ProgressNews } from '../../game/ProgressView';
-import { fill, strings } from '../strings';
+import { fill, lookUp, strings } from '../strings';
 import { Icon } from './Icon';
 import { Keys } from './Keys';
 import { NewsToast } from './ProgressPanels';
@@ -117,9 +117,10 @@ function ResultToast({ result }: { readonly result: EncounterResult }) {
   );
 }
 
-/** What a prompt says, e.g. "Chọc Vàng". */
+/** What a prompt says, e.g. "Chọc Vàng". Somebody to talk to is named by the story's strings. */
 export function promptLabel({ action, target }: Prompt): string {
-  return fill(text.prompt[action], { name: target });
+  const name = action === 'talk' ? (lookUp(strings.story.speakers, target) ?? target) : target;
+  return fill(text.prompt[action], { name });
 }
 
 /** What "interact" would do here, with the key for it where there is a keyboard. */
@@ -136,6 +137,42 @@ export function InteractionPrompt({
       {!touch && <Keys keys={[strings.hud.interactKey]} />}
       {promptLabel(prompt)}
     </p>
+  );
+}
+
+interface KitHintProps {
+  readonly sandals: number;
+  readonly riding: boolean;
+}
+
+/**
+ * Where there is a keyboard: which key throws a sandal and how many are left, and from the saddle
+ * the keys for the bell and for getting off. On touch the buttons say all of that themselves.
+ */
+export function KitHint({ sandals, riding }: KitHintProps) {
+  const { kit } = strings.hud;
+  return (
+    <ul className="kit">
+      {riding && (
+        <>
+          <li>
+            <Keys keys={[strings.hud.dismountKey]} />
+            {kit.dismount}
+          </li>
+          <li>
+            <Keys keys={[strings.hud.interactKey]} />
+            {kit.bell}
+          </li>
+        </>
+      )}
+      <li className={sandals > 0 ? undefined : 'kit__spent'}>
+        <Keys keys={[strings.hud.throwKey]} />
+        <span aria-hidden="true">{kit.throw}</span>
+        <Icon name="sandal" />
+        <span aria-hidden="true">{fill(kit.sandals, { count: sandals })}</span>
+        <span className="visually-hidden">{fill(strings.hud.throwCount, { count: sandals })}</span>
+      </li>
+    </ul>
   );
 }
 

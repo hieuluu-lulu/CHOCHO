@@ -15,7 +15,21 @@ export interface ProgressView {
   readonly places: readonly FindView<PlaceId>[];
   readonly records: readonly { readonly challenge: ChallengeId; readonly score: number }[];
   readonly outfits: readonly OutfitView[];
+  /** The story's chapters, in order. */
+  readonly story: readonly ChapterView[];
   readonly saving: SaveHealth;
+}
+
+/**
+ * `planned`: named by the story, not playable yet. `locked`: opens when the chapter before it is
+ * done.
+ */
+export interface ChapterView {
+  readonly id: string;
+  readonly state: 'planned' | 'locked' | 'active' | 'completed';
+  /** How many of its missions are done. */
+  readonly done: number;
+  readonly total: number;
 }
 
 export type MissionState = 'locked' | 'active' | 'completed';

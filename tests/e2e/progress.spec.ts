@@ -69,7 +69,7 @@ test('what was found survives a reload, and erasing it is asked about and final'
   await expect(page.getByText('Kỷ vật: 1 trên 10', { exact: true })).toBeAttached();
   await openJournal(page);
   await expect(page.getByRole('region', { name: 'Kỷ vật (1/10)' })).toContainText('Lợn đất');
-  await expect(page.getByRole('region', { name: 'Địa điểm (1/8)' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Địa điểm (1/13)' })).toBeVisible();
 
   // Asked first; saying no changes nothing.
   await button(page, 'Xóa tiến trình').click();

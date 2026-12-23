@@ -7,6 +7,8 @@ export interface SavedProgress {
   readonly bestScores: Readonly<Record<string, number>>;
   readonly unlockedCosmeticIds: readonly string[];
   readonly wornCosmeticId: string;
+  /** What has happened in the story. Since version 2. */
+  readonly storyFlagIds: readonly string[];
 }
 
 export interface SaveData {
@@ -24,7 +26,14 @@ export type SaveMigration = (save: JsonObject) => JsonObject;
  * One step per version there has been: the first turns version 1 into 2, and so on. To change the
  * format, append a step here; the current version follows from the length of the list.
  */
-export const SAVE_MIGRATIONS: readonly SaveMigration[] = [];
+export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
+  // 1 → 2: the story. A save from before it has seen none of it.
+  (save) => ({
+    ...save,
+    version: 2,
+    progress: isObject(save.progress) ? { ...save.progress, storyFlagIds: [] } : save.progress,
+  }),
+];
 
 export const EMPTY_PROGRESS: SavedProgress = {
   discoveredCollectibleIds: [],
@@ -34,6 +43,7 @@ export const EMPTY_PROGRESS: SavedProgress = {
   bestScores: {},
   unlockedCosmeticIds: [],
   wornCosmeticId: '',
+  storyFlagIds: [],
 };
 
 export type SaveReading =
@@ -111,6 +121,7 @@ function validate(progress: JsonObject): SaveReading {
     bestScores: scores(progress.bestScores),
     unlockedCosmeticIds: ids(progress.unlockedCosmeticIds),
     wornCosmeticId: typeof worn === 'string' ? worn : '',
+    storyFlagIds: ids(progress.storyFlagIds),
   };
   return { status: intact ? 'ok' : 'repaired', progress: read };
 }

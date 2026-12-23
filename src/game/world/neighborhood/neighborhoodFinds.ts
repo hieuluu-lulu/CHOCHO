@@ -28,5 +28,12 @@ export const NEIGHBORHOOD_FINDS: AreaFinds = {
     { id: 'big-house', x: 7, z: -35.4, radius: 1.8 },
     { id: 'kitchen-garden', x: -13.9, z: -38.6, radius: 1.8 },
     { id: 'areca-grove', x: 16.4, z: -27.4, radius: 2.8 },
+    // East along the dike road: the market, and the yard of the communal house behind it.
+    { id: 'market', x: 65, z: -10, radius: 3.4 },
+    { id: 'communal-house', x: 65, z: -25, radius: 3.6 },
+    { id: 'bike-repair', x: 81.6, z: -3.4, radius: 2.6 },
+    // West along it: the football field by the river, and the landing at the end of the road.
+    { id: 'football-field', x: -61, z: -21, radius: 5 },
+    { id: 'river-landing', x: -80.6, z: 5.9, radius: 2.6 },
   ],
 };

@@ -70,6 +70,48 @@ export const DOG_LOOKS = {
       contour: '#17131A',
     },
   },
+  /** Small, round, sandy dog with a big head, pricked ears and a tail curled tight. */
+  chubby: {
+    scale: 0.7,
+    headScale: 1.2,
+    ears: 'pricked',
+    tail: 'curled',
+    browDots: false,
+    colors: {
+      coat: '#D29A52',
+      belly: '#F6E7C8',
+      muzzle: '#F6E7C8',
+      paws: '#F6E7C8',
+      brow: '#D29A52',
+      nose: '#2A1B16',
+      eye: '#2A1B16',
+      tongue: '#E8857A',
+      collar: '#3F7FB5',
+      tag: '#E0B050',
+      contour: '#4A2C1A',
+    },
+  },
+  /** White dog as soft as its name, with floppy ears, a pink nose and a red collar. */
+  cotton: {
+    scale: 0.9,
+    headScale: 1.06,
+    ears: 'floppy',
+    tail: 'curled',
+    browDots: false,
+    colors: {
+      coat: '#F4EEE2',
+      belly: '#FFFFFF',
+      muzzle: '#FFFFFF',
+      paws: '#E9DFCC',
+      brow: '#F4EEE2',
+      nose: '#3A2A2A',
+      eye: '#2A1B16',
+      tongue: '#E8857A',
+      collar: '#C8402F',
+      tag: '#E0B050',
+      contour: '#5A4A3F',
+    },
+  },
 } as const satisfies Record<string, DogLook>;
 
 export type DogLookId = keyof typeof DOG_LOOKS;

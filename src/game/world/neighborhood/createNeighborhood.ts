@@ -1,11 +1,11 @@
-import { Group } from 'three';
+import { Box3, Group, Vector3 } from 'three';
 import type { LoadedAssets } from '../../assets/assetTypes';
 import type { BOOT_ASSETS } from '../../assets/manifest';
 import { CollisionWorld } from '../../physics/CollisionWorld';
 import type { Solid } from '../../physics/Solid';
 import { createRandom } from '../../../utils/createRandom';
 import type { Area } from '../Area';
-import { createDaylight } from '../createDaylight';
+import { createFollowingDaylight } from '../createDaylight';
 import { createGround } from '../createGround';
 import { createPaddies } from '../createPaddies';
 import { createVegetation } from '../createVegetation';
@@ -14,8 +14,10 @@ import { createSurfaceMaterials, type SurfaceMaterials } from '../surfaces';
 import { VILLAGE_GATE_SOLIDS, VillageGate } from '../VillageGate';
 import { WorldBuilder } from '../WorldBuilder';
 import { buildBackdrop, NEIGHBORHOOD_PADDIES } from './buildBackdrop';
-import { buildBambooRing, buildFront } from './buildPerimeter';
+import { buildMarket } from './buildMarket';
+import { buildBambooRing, buildFront, buildRoad } from './buildPerimeter';
 import { buildPondBlock } from './buildPondBlock';
+import { buildRiverside } from './buildRiverside';
 import { buildSouthBlocks } from './buildSouthBlocks';
 import { buildUtilities } from './buildUtilities';
 import { buildVillageYard } from './buildVillageYard';
@@ -23,7 +25,12 @@ import { isPaved, NEIGHBORHOOD_GROUND, NEIGHBORHOOD_LIT } from './ground';
 import { NEIGHBORHOOD_BOUNDS, NEIGHBORHOOD_SPAWN } from './layout';
 import { createNeighborhoodNavigation, NEIGHBORHOOD_DOGS } from './neighborhoodDogs';
 import { NEIGHBORHOOD_FINDS } from './neighborhoodFinds';
-import { NEIGHBORHOOD_ENCOUNTERS, NEIGHBORHOOD_NOTICES } from './neighborhoodPlay';
+import {
+  NEIGHBORHOOD_BICYCLE,
+  NEIGHBORHOOD_ENCOUNTERS,
+  NEIGHBORHOOD_NOTICES,
+} from './neighborhoodPlay';
+import { NEIGHBORHOOD_STORY, villagerSolids } from './neighborhoodStory';
 
 /** Fixes the scattering of grass, flowers, paddies and clouds, so every visit looks the same. */
 const WORLD_SEED = 20261222;
@@ -37,12 +44,31 @@ interface District {
   readonly castShadow: boolean;
 }
 
+/** Beyond this distance the haze has swallowed a district, and it is not drawn at all. */
+const DRAW_DISTANCE = 104;
+
 /**
- * The hamlet is built in a few districts. Each becomes one mesh per surface, so that what lies
- * behind the camera is not drawn.
+ * The world is built in a few districts. Each becomes one mesh per surface, so that what lies
+ * behind the camera, or far off in the haze, is not drawn.
  */
 const DISTRICTS: readonly District[] = [
   { name: 'bamboo-ring', build: buildBambooRing, castShadow: false },
+  {
+    name: 'road-west',
+    build(world) {
+      buildRoad(world, 'west');
+    },
+    castShadow: true,
+  },
+  {
+    name: 'road-east',
+    build(world) {
+      buildRoad(world, 'east');
+    },
+    castShadow: true,
+  },
+  { name: 'market', build: buildMarket, castShadow: true },
+  { name: 'riverside', build: buildRiverside, castShadow: true },
   {
     name: 'front',
     build(world) {
@@ -63,7 +89,7 @@ export function buildNeighborhood(materials: SurfaceMaterials): {
 } {
   const object = new Group();
   object.name = 'neighborhood';
-  const solids: Solid[] = [...VILLAGE_GATE_SOLIDS];
+  const solids: Solid[] = [...VILLAGE_GATE_SOLIDS, ...villagerSolids(NEIGHBORHOOD_STORY)];
   for (const { name, build, castShadow } of DISTRICTS) {
     const world = new WorldBuilder();
     build(world);
@@ -81,6 +107,12 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
   const gate = new VillageGate(materials);
   const world = new CollisionWorld(built.solids, NEIGHBORHOOD_BOUNDS);
   const sky = new Sky(random);
+  const daylight = createFollowingDaylight(NEIGHBORHOOD_LIT);
+  const districts = built.object.children.map((district) => ({
+    district,
+    bounds: new Box3().setFromObject(district),
+  }));
+  const focus = new Vector3();
   const isBare = (x: number, z: number): boolean =>
     !isPaved(x, z) && world.groundHeight(x, z, TUFT_RADIUS, Infinity) === 0;
 
@@ -91,7 +123,7 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     createGround(assets.paving, random, materials, NEIGHBORHOOD_GROUND.plan),
     createPaddies(random, NEIGHBORHOOD_PADDIES),
     createVegetation(random, NEIGHBORHOOD_GROUND.beds, isBare),
-    createDaylight(NEIGHBORHOOD_LIT),
+    daylight.object,
     buildBackdrop(materials),
     gate.object,
     built.object,
@@ -105,9 +137,17 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     encounters: NEIGHBORHOOD_ENCOUNTERS,
     notices: NEIGHBORHOOD_NOTICES,
     finds: NEIGHBORHOOD_FINDS,
-    pose(time) {
+    bicycle: NEIGHBORHOOD_BICYCLE,
+    story: NEIGHBORHOOD_STORY,
+    pose(time, around) {
       gate.pose(time);
       sky.pose(time);
+      if (!around) return;
+      daylight.follow(around.x, around.z);
+      focus.set(around.x, around.y, around.z);
+      for (const { district, bounds } of districts) {
+        district.visible = bounds.distanceToPoint(focus) < DRAW_DISTANCE;
+      }
     },
   };
 }

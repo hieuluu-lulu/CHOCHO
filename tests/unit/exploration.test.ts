@@ -112,6 +112,26 @@ describe('LessonSystem', () => {
     lessons.greet();
     expect(progress.getSnapshot().missions[0]?.state).toBe('completed');
   });
+
+  it('counts a ride once it has gone somewhere, and a throw, a ring and a lure as they happen', () => {
+    const progress = new ProgressSystem();
+    const lessons = new LessonSystem(progress);
+    const mission = (id: string) =>
+      progress.getSnapshot().missions.find((entry) => entry.id === id);
+    lessons.ride(5);
+    expect(progress.hasLesson('ride')).toBe(false);
+    lessons.ride(6);
+    expect(mission('bike-and-sandals')).toMatchObject({ state: 'active', done: 1, total: 2 });
+    lessons.did('throw');
+    expect(mission('bike-and-sandals')?.state).toBe('completed');
+    // The next one was waiting for it.
+    expect(mission('mischief')).toMatchObject({ state: 'active', done: 0, total: 2 });
+    lessons.did('ring');
+    lessons.did('lure');
+    lessons.did('lure');
+    expect(mission('mischief')?.state).toBe('completed');
+    expect(progress.score).toBe(150);
+  });
 });
 
 describe('NewsFeed', () => {

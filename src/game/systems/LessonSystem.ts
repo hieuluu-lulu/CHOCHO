@@ -1,8 +1,9 @@
 import type { PlayerActions } from '../input/PlayerActions';
 import type { ProgressSystem } from './ProgressSystem';
 
-/** How much of each it takes: metres walked, radians looked around, seconds sprinted. */
+/** How much of each it takes: metres walked or ridden, radians looked around, seconds sprinted. */
 const WALK_DISTANCE = 3;
+const RIDE_DISTANCE = 6;
 const LOOK_ANGLE = 0.7;
 const SPRINT_TIME = 0.8;
 
@@ -40,6 +41,16 @@ export class LessonSystem {
   /** The player waved, or interacted with something. */
   greet(): void {
     this.#progress.learn('greet');
+  }
+
+  /** The player has ridden this far since they got onto the bicycle. */
+  ride(distance: number): void {
+    if (distance >= RIDE_DISTANCE) this.#progress.learn('ride');
+  }
+
+  /** The player threw a sandal, rang a dog into action, or got away from one with a sandal. */
+  did(deed: 'throw' | 'ring' | 'lure'): void {
+    this.#progress.learn(deed);
   }
 
   /** Starts over, after the progress was erased. */

@@ -132,7 +132,9 @@ for (const { name: layout, ...viewport } of LAYOUTS) {
 
     const locators = [
       joystick(page),
-      ...['Chào', 'Chạy', 'Nhảy', 'Tạm dừng'].map((name) => button(page, name)),
+      ...['Chào', 'Chạy', 'Nhảy', 'Ném dép, còn 2 chiếc', 'Tạm dừng'].map((name) =>
+        button(page, name),
+      ),
     ];
     const boxes = await Promise.all(locators.map((locator) => locator.boundingBox()));
     boxes.forEach((box, index) => {

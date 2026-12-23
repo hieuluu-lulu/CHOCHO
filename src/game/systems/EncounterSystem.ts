@@ -47,7 +47,8 @@ const NO_MARKERS: readonly Spot[] = [];
  * well it was played. One game runs at a time. Simulation only: the HUD and the markers read it.
  *
  * Getting away (`escape`) starts when a dog gives chase after its warning and ends with the dog:
- * tired, shaken off, left behind, or the player caught. A safe zone ends it at once, and nothing
+ * tired, shaken off, left behind, taken in by a sandal, or the player caught. A safe zone ends it
+ * at once, and nothing
  * starts for a player who stands in one. Following (`pursuit`) starts
  * when a dog with a route bolts: it runs from marker to marker, waiting for the player now and
  * then, and the player has to pass every marker in order before the time is up.
@@ -311,6 +312,7 @@ function escapeOutcome(reason: TransitionReason, reachedSafety: boolean): Encoun
   if (reason === 'caught') return 'caught';
   if (reason === 'tired') return 'escaped-tired';
   if (reason === 'left-territory') return 'escaped-outran';
+  if (reason === 'distracted') return 'escaped-distracted';
   if (reason === 'player-safe') return reachedSafety ? 'escaped-safe' : 'forfeit';
   // It gave up looking, or stopped for any other reason of its own.
   return 'escaped-lost';

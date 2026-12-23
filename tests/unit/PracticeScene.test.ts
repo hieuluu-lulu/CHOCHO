@@ -211,8 +211,9 @@ describe('PracticeScene', () => {
 
     const disposeRamp = vi.spyOn(DataTexture.prototype, 'dispose');
     scene.dispose();
-    // The shading ramps of the player, the dogs and the keepsakes are the scene's own textures and go with it.
-    expect(disposeRamp).toHaveBeenCalledTimes(3);
+    // The shading ramps of the player, the dogs, the keepsakes, the sandals and the story's
+    // people and things are the scene's own textures and go with it.
+    expect(disposeRamp).toHaveBeenCalledTimes(5);
     expect(disposals.length).toBeGreaterThan(0);
     expect(disposals.every((spy) => spy.mock.calls.length > 0)).toBe(true);
     expect(disposeTexture).not.toHaveBeenCalled();

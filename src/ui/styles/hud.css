@@ -136,7 +136,7 @@
   bottom: max(var(--edge), env(safe-area-inset-bottom));
   display: grid;
   grid-template-areas:
-    '. interact'
+    'throw interact'
     'sprint jump';
   align-items: end;
   justify-items: center;
@@ -178,6 +178,40 @@
 
 .touch-button--sprint {
   grid-area: sprint;
+}
+
+.touch-button--throw {
+  position: relative;
+  grid-area: throw;
+}
+
+/* How many sandals are left, in the corner of the button. */
+.touch-button__badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 1px 4px 0;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 999px;
+  background: var(--orange);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Both sandals are out: the button stays where it is, and shows that it has nothing to give. */
+.touch-button--empty {
+  background: var(--paper-shade);
+  color: rgb(var(--shade) / 60%);
+}
+
+.touch-button--empty .touch-button__badge {
+  background: var(--paper);
 }
 
 .touch-button--jump {

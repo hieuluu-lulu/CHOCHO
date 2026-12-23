@@ -20,7 +20,7 @@ import { mergeColoredParts, type ColoredPart } from '../../../utils/mergeColored
  * origin is in the middle, and the best side faces along Z.
  */
 const MODELS: Readonly<Record<KeepsakeId, () => ColoredPart[]>> = {
-  'honeycomb-sandal': honeycombSandal,
+  'honeycomb-sandal': () => honeycombSandal(),
   'spinning-top': spinningTop,
   marbles,
   'clay-pig': clayPig,
@@ -73,8 +73,26 @@ function stick(length: number, radius = 0.014): CylinderGeometry {
   return new CylinderGeometry(radius, radius, length, 8);
 }
 
+/** The three tones of a honeycomb sandal. */
+export interface SandalTones {
+  readonly sole: string;
+  readonly strap: string;
+  readonly holes: string;
+}
+
+const SANDAL_TONES: SandalTones = { sole: '#E9A640', strap: '#F6C868', holes: '#8E5A1E' };
+
+/**
+ * A sandal of the player's, lying flat with its toes towards -Z, in tones of grey that a
+ * material's colour turns into the colour of the pair being worn.
+ */
+export function createSandalGeometry(): BufferGeometry {
+  const tones = { sole: '#D2D2D2', strap: '#FFFFFF', holes: '#7E7E7E' };
+  return mergeColoredParts(honeycombSandal(tones)).rotateX(-Math.PI / 2);
+}
+
 /** Dép tổ ong: the plastic sandal everybody had, with its rows of holes. */
-function honeycombSandal(): ColoredPart[] {
+function honeycombSandal(tones: SandalTones = SANDAL_TONES): ColoredPart[] {
   const sole = new Shape();
   sole.moveTo(-0.075, -0.25);
   sole.bezierCurveTo(-0.11, -0.12, -0.075, -0.02, -0.105, 0.1);
@@ -83,7 +101,7 @@ function honeycombSandal(): ColoredPart[] {
   sole.bezierCurveTo(0.065, -0.09, 0.1, -0.16, 0.075, -0.25);
   sole.bezierCurveTo(0.05, -0.31, -0.05, -0.31, -0.075, -0.25);
   const parts: ColoredPart[] = [
-    { geometry: cutOut(sole, 0.045), color: '#E9A640' },
+    { geometry: cutOut(sole, 0.045), color: tones.sole },
     {
       // The strap arches over the toes.
       geometry: new CylinderGeometry(0.125, 0.135, 0.17, 24, 1, true, -Math.PI / 2, Math.PI).scale(
@@ -91,7 +109,7 @@ function honeycombSandal(): ColoredPart[] {
         1,
         0.95,
       ),
-      color: '#F6C868',
+      color: tones.strap,
       y: 0.09,
       z: 0.015,
     },
@@ -99,7 +117,7 @@ function honeycombSandal(): ColoredPart[] {
       geometry: new TorusGeometry(0.13, 0.011, 6, 20, Math.PI)
         .rotateX(Math.PI / 2)
         .scale(1, 1, 0.95),
-      color: '#E9A640',
+      color: tones.sole,
       y,
       z: 0.015,
     })),
@@ -108,7 +126,7 @@ function honeycombSandal(): ColoredPart[] {
     for (const angle of row === 1 ? [-0.75, -0.25, 0.25, 0.75] : [-1, -0.5, 0, 0.5, 1]) {
       parts.push({
         geometry: new CircleGeometry(0.0155, 6).rotateY(angle),
-        color: '#8E5A1E',
+        color: tones.holes,
         x: Math.sin(angle) * 0.1325,
         y,
         z: 0.015 + Math.cos(angle) * 0.127,

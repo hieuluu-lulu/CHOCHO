@@ -3,18 +3,33 @@ import type { DogPlacement } from '../../entities/Dog/Dog';
 import type { Waypoint } from '../../navigation/NavGraph';
 import type { Bounds, CollisionWorld } from '../../physics/CollisionWorld';
 import { NavigationSystem } from '../../systems/NavigationSystem';
-import { EDGE } from './layout';
+import { EDGE, MARKET, MEADOW } from './layout';
 
 /**
- * Dogs keep inside the bamboo and do not follow the player out through the village gate: the dike
- * road in front of it is the safe place of the hamlet.
+ * Dogs keep north of the dike road, in the hamlet, the market and the meadow, each of which is
+ * fenced towards the paddies: no dog follows the player out onto the road, which is the safe
+ * place of all three.
  */
 export const NEIGHBORHOOD_DOG_AREA: Bounds = {
-  minX: EDGE.west + 0.3,
-  maxX: EDGE.east - 0.3,
+  minX: MEADOW.west + 0.4,
+  maxX: MARKET.east - 0.3,
   minZ: EDGE.north + 0.3,
   maxZ: -0.9,
 };
+
+/** In the open ground of market and meadow waypoints stand in a grid of this pitch. */
+const GRID = 3;
+/** The parts that are laid out with a grid of waypoints, each with a name for their ids. */
+const GRIDS: readonly (readonly [name: string, bounds: Bounds])[] = [
+  [
+    'market',
+    { minX: MARKET.west + 1.4, maxX: MARKET.east - 1.4, minZ: MARKET.north + 1.2, maxZ: -1.4 },
+  ],
+  [
+    'meadow',
+    { minX: MEADOW.west + 1.4, maxX: MEADOW.east - 1.4, minZ: MEADOW.north + 1.2, maxZ: -1.6 },
+  ],
+];
 
 /** Waypoints further apart than this are not linked, which keeps routes on the lanes. */
 export const NEIGHBORHOOD_LINK_LENGTH = 8;
@@ -128,20 +143,91 @@ export const NEIGHBORHOOD_WAYPOINTS: readonly Waypoint[] = [
 ];
 
 /**
+ * Hand-placed waypoints of market and meadow, where the grid does not reach or a gap has to be
+ * found: the gate of the communal house, the ways round its yard, the fisherman's corner.
+ */
+export const OUTLYING_WAYPOINTS: readonly Waypoint[] = [
+  { id: 'precinct-gate-out', x: 65, z: -18.6 },
+  { id: 'precinct-gate', x: 65, z: -20.15 },
+  { id: 'precinct-gate-in', x: 65, z: -21.8 },
+  { id: 'precinct-north-west', x: 49.2, z: -39.1 },
+  { id: 'precinct-north-mid-west', x: 57, z: -39.1 },
+  { id: 'precinct-north', x: 65, z: -39.1 },
+  { id: 'precinct-north-mid-east', x: 73, z: -39.1 },
+  { id: 'precinct-north-east', x: 80.8, z: -39.1 },
+  { id: 'hall-west', x: 54.6, z: -34.6 },
+  { id: 'hall-east', x: 75.4, z: -34.6 },
+  { id: 'hut-door', x: -73.6, z: -21 },
+  { id: 'hut-north', x: -78.9, z: -25.6 },
+  { id: 'hut-rack', x: -77.9, z: -18.2 },
+  { id: 'hut-south', x: -78.6, z: -15.2 },
+];
+
+/**
  * Vàng guards the yard behind the open gate at the crossroads; Mực hangs around the far corner of
- * the village yard, next to the passage and the footpath it bolts into.
+ * the village yard, next to the passage and the footpath it bolts into. Ú dozes behind the
+ * stalls of the market, by the gate of the communal house, far enough from the road for a
+ * chase to be one. Bông waits in front of the fisherman's hut by the river.
  */
 export const NEIGHBORHOOD_DOGS: readonly DogPlacement[] = [
   { profile: DOG_PROFILES.vang, x: -5.2, z: -15.2, facing: -Math.PI / 2 },
   { profile: DOG_PROFILES.muc, x: -10.4, z: -32.4, facing: -Math.PI * 0.75 },
+  { profile: DOG_PROFILES.u, x: 61.2, z: -17, facing: Math.PI },
+  { profile: DOG_PROFILES.bong, x: -73.4, z: -21.2, facing: -Math.PI / 2 },
 ];
 
-/** Navigation over the hamlet's solids, with room for the largest dog on every route. */
+/** Room the navigation keeps between a dog and a wall; a waypoint needs a little more. */
+const CLEARANCE = 0.06;
+const WAYPOINT_ROOM = 0.3;
+
+/**
+ * Waypoints for the open ground of market and meadow: a grid, less every spot where something
+ * stands and every spot that cannot be walked to from where the dog of that part lives. Lanes
+ * need waypoints at their corners; open ground needs them everywhere.
+ */
+function gridWaypoints(world: CollisionWorld, radius: number, height: number): Waypoint[] {
+  const { stepHeight } = DOG_AI_CONFIG;
+  const kept: Waypoint[] = [];
+  for (const [name, { minX, maxX, minZ, maxZ }] of GRIDS) {
+    const columns = Math.round((maxX - minX) / GRID);
+    const rows = Math.round((maxZ - minZ) / GRID);
+    const candidates: Waypoint[] = [];
+    for (let column = 0; column <= columns; column += 1) {
+      for (let row = 0; row <= rows; row += 1) {
+        const x = minX + (column / columns) * (maxX - minX);
+        const z = minZ + (row / rows) * (maxZ - minZ);
+        // With room to spare: a waypoint in a tight corner is one a dog gets stuck at.
+        if (!world.isCircleFree(x, z, radius + WAYPOINT_ROOM, stepHeight, height)) continue;
+        candidates.push({ id: `${name}-${String(column)}-${String(row)}`, x, z });
+      }
+    }
+    // Spread from the first one a dog at home can walk to, along what the graph will link.
+    const home = NEIGHBORHOOD_DOGS.find(({ x }) => x >= minX && x <= maxX);
+    const walks = (from: { x: number; z: number }, to: Waypoint): boolean =>
+      Math.hypot(to.x - from.x, to.z - from.z) <= NEIGHBORHOOD_LINK_LENGTH &&
+      world.isSegmentClear(from.x, from.z, to.x, to.z, radius + CLEARANCE, stepHeight, height);
+    const reached = new Set(candidates.filter((waypoint) => home && walks(home, waypoint)));
+    for (const from of reached) {
+      for (const to of candidates) if (!reached.has(to) && walks(from, to)) reached.add(to);
+    }
+    kept.push(...candidates.filter((waypoint) => reached.has(waypoint)));
+  }
+  return kept;
+}
+
+/** Navigation over the world's solids, with room for the largest dog on every route. */
 export function createNeighborhoodNavigation(world: CollisionWorld): NavigationSystem {
   const profiles = NEIGHBORHOOD_DOGS.map(({ profile }) => profile);
-  return new NavigationSystem(world, NEIGHBORHOOD_WAYPOINTS, {
-    radius: Math.max(...profiles.map(({ radius }) => radius)),
-    height: Math.max(...profiles.map(({ height }) => height)),
+  const radius = Math.max(...profiles.map((profile) => profile.radius));
+  const height = Math.max(...profiles.map((profile) => profile.height));
+  const waypoints = [
+    ...NEIGHBORHOOD_WAYPOINTS,
+    ...OUTLYING_WAYPOINTS,
+    ...gridWaypoints(world, radius, height),
+  ];
+  return new NavigationSystem(world, waypoints, {
+    radius,
+    height,
     stepHeight: DOG_AI_CONFIG.stepHeight,
     area: NEIGHBORHOOD_DOG_AREA,
     maxLinkLength: NEIGHBORHOOD_LINK_LENGTH,

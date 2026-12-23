@@ -1,0 +1,110 @@
+import { addHaystack } from '../kit/farmyard';
+import { addArecaPalm } from '../kit/palms';
+import { addBananaPlant, addShadeTree } from '../kit/plants';
+import { addBambooGoal, addFootball } from '../kit/playground';
+import { addBoat, addFishRack, addJetty, addReeds } from '../kit/riverside';
+import { addShed } from '../kit/sheds';
+import type { WorldBuilder } from '../WorldBuilder';
+import { sealBank, viewFence } from './barriers';
+import { addFence } from './compounds';
+import { DITCH, FACING, FENCE, HEDGE, MEADOW, ROAD, ROADSIDE_FENCE, run } from './layout';
+
+/** The river's near bank. */
+const BANK = MEADOW.west;
+/** The landing at the end of the dike road, and the fisherman's own a little upstream. */
+export const LANDING = { z: (ROAD.north + ROAD.south) / 2, length: 6, width: 2.4 } as const;
+export const FISHING_JETTY = { z: -24, length: 4.5, width: 1.8 } as const;
+/** The football field: a goal at either end, north and south. */
+export const FIELD = { x: -61, north: -30.6, south: -11.4 } as const;
+/** The hedge along the front of the meadow stands on this line. */
+const FRONT = MEADOW.south - HEDGE / 2;
+
+/**
+ * Bãi sông: the meadow by the river. A football field with two bamboo goals inside a loop of
+ * trodden path, a fisherman's hut with its jetty and its catch hung up to dry, and at the end of
+ * the dike road the landing where the ferry puts in. The river is looked at, not entered.
+ */
+export function buildRiverside(world: WorldBuilder): void {
+  addEnclosure(world);
+  addRiver(world);
+  addField(world);
+  addHut(world);
+}
+
+/** Fences towards the paddies, and a hibiscus hedge along the road with two ways in. */
+function addEnclosure(world: WorldBuilder): void {
+  const { east, north } = MEADOW;
+  viewFence(world, run(east - FENCE / 2, north, east - FENCE / 2, ROADSIDE_FENCE));
+  viewFence(world, run(BANK - FENCE, north - FENCE / 2, east, north - FENCE / 2));
+  const ways = [BANK, -76.5, -73.5, -62.2, -57.8, east - FENCE];
+  for (let index = 0; index < ways.length; index += 2) {
+    const [from, to] = [ways[index] ?? 0, ways[index + 1] ?? 0];
+    addFence(world, 'hedge', from, FRONT, to, FRONT);
+  }
+}
+
+/** The bank, sealed but for the two jetties, and what floats and grows beyond it. */
+function addRiver(world: WorldBuilder): void {
+  const gaps = [FISHING_JETTY, LANDING].map(
+    ({ z, width }) => [z - width / 2, z + width / 2] as const,
+  );
+  sealBank(world, BANK - FENCE / 2 - 0.05, MEADOW.north - 1, DITCH.south + 2, gaps);
+  addJetty(world, {
+    x: BANK,
+    z: LANDING.z,
+    yaw: FACING.west,
+    length: LANDING.length,
+    width: LANDING.width,
+  });
+  addJetty(world, {
+    x: BANK,
+    z: FISHING_JETTY.z,
+    yaw: FACING.west,
+    length: FISHING_JETTY.length,
+    width: FISHING_JETTY.width,
+  });
+  // The ferry at the landing, a boat at the fisherman's jetty, and one drifting at its pole.
+  addBoat(world, { x: BANK - 4.4, y: 0.05, z: LANDING.z + 2.3, yaw: 1.45, length: 5.2 });
+  addBoat(world, { x: BANK - 3.2, y: 0.05, z: FISHING_JETTY.z + 1.7, yaw: 1.2 });
+  addBoat(world, { x: BANK - 6.4, y: 0.05, z: -9.4, yaw: 0.3, length: 4 });
+
+  const stands: readonly (readonly [z: number, count: number])[] = [
+    [-38.2, 11],
+    [-34.4, 8],
+    [-30.6, 10],
+    [-27.4, 7],
+    [-19.6, 9],
+    [-15.8, 11],
+    [-11.2, 8],
+    [-6.4, 10],
+    [-2.2, 9],
+    [1.6, 8],
+    [9.6, 10],
+  ];
+  stands.forEach(([z, count], index) => {
+    addReeds(world, { x: BANK - 1 - (index % 3) * 0.35, z, count, spread: 0.75 });
+  });
+}
+
+/** Two goals, the ball, the old tree at the corner and the haystacks behind the field. */
+function addField(world: WorldBuilder): void {
+  addBambooGoal(world, { x: FIELD.x, z: FIELD.north, yaw: FACING.south });
+  addBambooGoal(world, { x: FIELD.x, z: FIELD.south, yaw: FACING.north });
+  addFootball(world, { x: FIELD.x + 2.8, z: -19.4 });
+
+  addShadeTree(world, { x: -46.3, z: -4.3 });
+  addHaystack(world, { x: -44.5, z: -37.2 });
+  addHaystack(world, { x: -77.2, z: -36.9, scale: 0.9 });
+  addArecaPalm(world, { x: -43.6, z: -14.2, height: 6.6 });
+  addArecaPalm(world, { x: -43.9, z: -21.4, yaw: 2, height: 7.3 });
+  addArecaPalm(world, { x: -43.5, z: -28.6, yaw: 4, height: 6.1 });
+  addBananaPlant(world, { x: -78.5, z: -30.8, yaw: 1, scale: 1.6, solid: true });
+  addBananaPlant(world, { x: -78.6, z: -4.6, yaw: 2.6, scale: 1.7, solid: true });
+}
+
+/** The fisherman's hut with its door to the field, his catch on a rack, and a boat ashore. */
+function addHut(world: WorldBuilder): void {
+  addShed(world, { x: -76.6, z: -20.9, yaw: FACING.east });
+  addFishRack(world, { x: -75.9, z: -16.9 });
+  addBoat(world, { x: -77.5, y: 0.12, z: -12.6, yaw: 0.5, length: 4, solid: true });
+}

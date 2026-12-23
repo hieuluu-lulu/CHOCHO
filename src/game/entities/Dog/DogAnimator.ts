@@ -133,6 +133,16 @@ const MOODS = {
   },
   tracking: { ...CALM, sniff: 'always', ears: 0.3, tailLift: 0.2, wag: 0.1, wagRate: 3 },
   scanning: { ...CALM, sweep: 1, headPitch: 0.15, ears: 0.8, tailLift: 0.4, wag: 0 },
+  // Nose on a sandal, rump up, tail going: this is the best thing that has happened all day.
+  sniffing: {
+    ...CALM,
+    bow: 0.55,
+    sniff: 'always',
+    ears: 0.9,
+    tailLift: 0.9,
+    wag: 0.7,
+    wagRate: 6,
+  },
   homing: { ...CALM, tailLift: 0.15, wag: 0.35, wagRate: 2.5 },
   panting: { ...CALM, sit: 1, pant: 1, gaze: 0.5, ears: -0.2, tailLift: 0, wag: 0.3, wagRate: 1.5 },
 } as const satisfies Record<string, Mood>;
@@ -316,6 +326,8 @@ export class DogAnimator {
         return standing ? MOODS.bowing : MOODS.fleeing;
       case 'SEARCH':
         return standing ? MOODS.scanning : MOODS.tracking;
+      case 'INSPECT_SANDAL':
+        return standing ? MOODS.sniffing : MOODS.running;
       case 'RETURN_HOME':
         return MOODS.homing;
       case 'COOLDOWN':

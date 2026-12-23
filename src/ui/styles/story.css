@@ -1,0 +1,204 @@
+/* The story: what somebody says to the player, and the chapters in the journal. */
+
+/*
+ * A slip of paper along the bottom: a face, a name on a coloured tab, one short line, and the two
+ * buttons. On touch the joystick and the game's buttons are put away while it is open.
+ */
+.dialogue {
+  --voice: var(--turquoise-dark);
+
+  position: absolute;
+  bottom: max(var(--edge), env(safe-area-inset-bottom));
+  left: 50%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'face words'
+    'actions actions';
+  gap: 0.35rem 0.9rem;
+  align-items: start;
+  width: min(40rem, calc(100% - 2 * max(var(--edge), env(safe-area-inset-left))));
+  padding: 0.8rem 1rem 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 1.1rem;
+  background: var(--paper-light);
+  box-shadow:
+    0 5px 0 rgb(var(--shade) / 40%),
+    0 14px 26px rgb(var(--shade) / 28%);
+  color: var(--ink);
+  pointer-events: auto;
+  transform: translateX(-50%);
+  animation: dialogue-in 160ms ease-out both;
+}
+
+.dialogue--ti {
+  --voice: #c2521c;
+}
+
+.dialogue--na {
+  --voice: #2f7f78;
+}
+
+.dialogue--bac-tu {
+  --voice: #6b5340;
+}
+
+.portrait {
+  grid-area: face;
+  width: 4.4rem;
+  height: 4.4rem;
+  margin-top: -1.9rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper-shade);
+  box-shadow: 0 3px 0 rgb(var(--shade) / 35%);
+}
+
+.dialogue__words {
+  grid-area: words;
+  min-width: 0;
+}
+
+.dialogue__name {
+  display: inline-block;
+  margin: -1.75rem 0 0.3rem -0.2rem;
+  padding: 0.2rem 0.9rem 0.05rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--voice);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.dialogue__line {
+  /* Room for three lines, so the box does not jump from one line to the next. */
+  min-height: 2.7em;
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.dialogue__actions {
+  grid-area: actions;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.dialogue__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: 6.5rem;
+  min-height: 44px;
+  padding: 0.3rem 1.1rem 0.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brick);
+  box-shadow: 0 3px 0 var(--terracotta-dark);
+  color: #fff;
+  font: inherit;
+  font-size: 1.02rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.dialogue__button--skip {
+  background: var(--paper-light);
+  box-shadow:
+    inset 0 0 0 2px var(--paper-edge-dark),
+    0 3px 0 var(--paper-edge-dark);
+  color: var(--terracotta);
+}
+
+.dialogue__button:active {
+  box-shadow: 0 1px 0 var(--terracotta-dark);
+  transform: translateY(2px);
+}
+
+.dialogue__button--skip:active {
+  box-shadow:
+    inset 0 0 0 2px var(--paper-edge-dark),
+    0 1px 0 var(--paper-edge-dark);
+}
+
+.dialogue__button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.dialogue__button kbd {
+  margin-top: -0.1rem;
+  color: var(--ink);
+}
+
+/* The game's own buttons make way for the talk's. */
+.touch-controls[hidden] {
+  display: none;
+}
+
+@keyframes dialogue-in {
+  from {
+    opacity: 0;
+    translate: 0 0.6rem;
+  }
+}
+
+/* A phone held sideways: everything a size smaller, the buttons beside the words. */
+@media (height < 30rem) {
+  .dialogue {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: 'face words actions';
+    align-items: center;
+    width: min(46rem, calc(100% - 2 * max(var(--edge), env(safe-area-inset-left))));
+    padding: 0.55rem 0.7rem 0.5rem;
+  }
+
+  .portrait {
+    width: 3.4rem;
+    height: 3.4rem;
+    margin-top: 0;
+  }
+
+  .dialogue__name {
+    margin: 0 0 0.15rem;
+    padding: 0.1rem 0.7rem 0;
+    font-size: 0.9rem;
+  }
+
+  .dialogue__line {
+    font-size: 0.98rem;
+    line-height: 1.3;
+  }
+
+  .dialogue__actions {
+    flex-direction: column-reverse;
+    gap: 0.4rem;
+  }
+
+  .dialogue__button {
+    min-width: 5.4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialogue {
+    animation: none;
+  }
+}
+
+/* The journal: chapters that the story names but that cannot be played yet. */
+.mission--planned {
+  border-style: dashed;
+}
+
+.mission--planned,
+.mission--planned .icon {
+  color: var(--ink-soft);
+}

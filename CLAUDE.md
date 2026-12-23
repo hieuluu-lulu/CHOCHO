@@ -8,10 +8,12 @@ You are the lead gameplay engineer, technical artist, UI engineer, and QA owner 
 - Player can explore, trigger playful dog reactions, escape a chase, and complete non-harmful chase/capture-style challenges.
 - Comedy comes from animation, timing, reactions, and slapstick movement. Never depict harming, kicking, throwing objects at, or injuring animals.
 - Single-player first. Do not add backend, accounts, or multiplayer unless explicitly requested.
+- Follow `docs/12_STORY_DESIGN.md` for story, missions, NPC dialogue and progression; keep narrative warm, concise, skippable and animal-friendly.
 
 ## Required workflow
 1. Read `docs/` and all `.claude/rules/` before implementation.
 2. Inspect the existing repository before changing it. Preserve working code.
+2. Read `docs/12_STORY_DESIGN.md` before implementing story, missions, NPC dialogue or progression.
 3. Create or update `docs/IMPLEMENTATION_STATUS.md` with phase, tasks, blockers, and verification.
 4. Work in the order in `docs/08_ROADMAP.md`; do not skip acceptance gates.
 5. For each phase: implement the smallest complete vertical slice, run typecheck/tests/build, fix failures, and document results.

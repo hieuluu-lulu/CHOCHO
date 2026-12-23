@@ -1,6 +1,6 @@
 # Implementation Status
 
-- Current phase: Phase 06 complete (missions, collectibles, progression and saving); Phase 07 is next
+- Current phase: Phase 06 complete as handoff v1.1 writes it (missions, collectibles, progression, saving, and the story's prologue and Chapter 1), plus a bicycle, sandals and a wider world at the owner's request
 - Current build status: Passing
 - Last updated: 2026-12-23
 
@@ -15,6 +15,47 @@
 - [ ] Phase 08 — Audio/polish
 - [ ] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
+
+## The story: prologue and Chapter 1 (2026-12-23, handoff v1.1, D-086)
+The second half of Phase 06 as handoff v1.1 writes it. The owner's decisions on where the story met the game as built are D-086.
+- [x] Handoff v1.1 in the repository: `docs/12_STORY_DESIGN.md`, rule `07-narrative.md`, the Phase 06 brief, and the lines it adds to `CLAUDE.md`, the GDD, the roadmap and the README
+- [x] The story as data (D-088): three speakers, 17 lines in 8 talks, six chapters of which two have missions, four flags; the words by key in `viStory.ts`
+- [x] Three people in the hamlet (D-087, D-092): Tí and Na at the crossroads by the shop, bác Tư behind his counter. They breathe, turn body and head to whoever comes near, wave at a hello, and carry a speech bubble while they have something new to say
+- [x] The prologue: the friends tell of the list "Xóm Mình Có Gì Vui?" and of the hour to be home; a gust of wind takes its sheets
+- [x] Chapter 1: the page before the gate of Vàng's yard is fetched (Vàng barks, or chases, as Vàng does: D-090), brought back to the friends, and bác Tư is met. Four missions, 220 points
+- [x] Talks (D-089): one line at a time with the speaker's face in a mood (D-093), next and skip by key and by button, the listener stands still, a chase breaks it off, the camera comes round to the speaker
+- [x] Chapters 2 to 5 named in the data and listed in the journal as still to come (D-091)
+- [x] Save version 2 with the first real migration step; a save of version 1 is brought along unharmed
+- [x] Touch: the interact button says "Nói", the talk has its own buttons and the game's are put away meanwhile
+- [x] Tests: the story's data against its words, telling it (order, skip, break off, the page), people, talking as an interaction, the HUD, figures, the UI, the whole of Chapter 1 played in the hamlet with a reload, and end-to-end with keyboard and touch
+
+## A wider world (2026-12-23, owner request after the bicycle)
+Not a roadmap phase (D-080); the roadmap has "expand initial zone into 3 sub-areas" in Phase 09. The owner found the map small once it could be cycled across. See `docs/11_WORLD_MAP.md`.
+- [x] The dike road runs on both ways, 170 m from the river to the poles east of the market; about 7,000 m² can be walked, against 2,900 m² before
+- [x] East: the market behind its arch (ten stalls with seven kinds of goods, a tea stall, Chú Bảy's bicycle repair stall, a big tree) and behind it the walled yard of the communal house (gate, hall on a platform under a hipped roof with upturned corners, incense burner, festival flag, banyan, stele), with gardens to either side
+- [x] West: the meadow by the river (a football field with two bamboo goals and a ball inside a loop of path, a fisherman's hut with his jetty, rack and boats, haystacks and palms), and at the end of the road the landing with the ferry
+- [x] Paddies between the parts, behind a fence along the road; the ditch along the whole south side; a signpost at the village gate
+- [x] Two more dogs, named after the v1.1 story (D-083): Ú at the market, who warns longest and chases; Bông by the river, who leads once round the field
+- [x] Five more places to discover (13 in all), two more records and two more missions
+- [x] Collision for everything; every part fenced towards the paddies; unseen barriers at the river, the ditch and both ends of the road
+- [x] Waypoints for open ground from a grid (D-082); the dogs' territories do not touch
+- [x] Shadows that follow the player, districts hidden beyond the haze, dogs out of view not drawn (D-081)
+- [x] Tests: the whole world walked and jumped from the spawn for leaks and traps, the dogs' ground in each part, the new kit pieces, and whole games with Ú and Bông
+
+## Bicycle and sandals (2026-12-23, owner request after Phase 06)
+Not a roadmap phase (D-075). The owner found teasing a dog by waving at it too plain and asked for a bicycle to ride and sandals to throw.
+- [x] A child's bicycle in front of the gate: got onto with interact, steered like walking but with a turning circle, 9 m/s at a sprint against 6 on foot; it cannot jump, and the jump button gets the rider off (D-077)
+- [x] The bell: interact from the saddle sets off a dog within 7 m that sees the rider; dogs run faster after a bicycle, and away from one
+- [x] Crashing into a wall at speed startles the rider for 0.7 s; being caught stops the bicycle dead. Nobody is hurt
+- [x] Two sandals to throw, with F or the Ném button: aimed short of the nearest dog that sees the thrower, or beside the dog that is chasing, or straight ahead. The feet are bare for as long as the sandals are out
+- [x] Never at a dog (D-076): a sandal lands beside one and is kept 0.7 m clear of every dog while it flies
+- [x] What a sandal does: Vàng at peace barks and gives chase; Vàng in a chase turns off to sniff at it, which wins the chase (`escaped-distracted`); Mực fetches it, runs its round with it and drops it at the finish (D-078)
+- [x] Sandals are picked up by walking over them and come back by themselves after 14 s
+- [x] Tenth dog state `INSPECT_SANDAL`, listed and tested like the others
+- [x] Two missions and four lessons that teach the new verbs; no change to the save format (D-079)
+- [x] HUD: a throw button with the number left and saddle labels on touch; the keys in the corner where there is a keyboard; three more rules on the notice board
+- [x] Models built in code: the bicycle with rolling wheels, turning fork and cranks, a rider's pose with feet on the pedals and hands on the grips, the flying sandal
+- [x] Tests: bicycle, ride, sandals (with a fuzz of the never-at-a-dog rule), dog brain, whole games in the hamlet, and end-to-end rides and sandal games with keyboard and touch
 
 ## Phase 06 tasks (2026-12-23)
 - [x] Seven missions as data (D-068): the controls, places, keepsakes, getting away from Vàng, following Mực, and two that unlock later; the HUD names the current one
@@ -91,22 +132,103 @@ Requested by the owner; not a roadmap phase. Layout, collisions and controls of 
 - [x] Toolchain, responsive canvas, boot/loading/error screens, pause on hidden tab, WebGL recovery, fixed-step loop, asset manager
 
 ## Latest verification
-Run on 2026-12-23 after Phase 06: macOS 26.5, Apple M4, Node 26.12.1, npm 11.20.0. Phase 05 and its reviews were verified on another machine (Windows 11, Core i5-12500H, Iris Xe).
+Run on 2026-12-23 after the story's prologue and Chapter 1: macOS 26.5, Apple M4, Node 26.12.1, npm 11.20.0. Phase 05 and its reviews were verified on another machine (Windows 11, Core i5-12500H, Iris Xe).
 
 | Command | Result | Notes |
 |---|---|---|
 | `npm run typecheck` | Pass | 0 errors, strict mode |
 | `npm run lint` | Pass | 0 errors, 0 warnings |
 | `npm run format:check` | Pass | |
-| `npm run test` | Pass | 850 tests in 30 files; 749 in 27 files before the phase |
-| `npm run build` | Pass | The game's own script is 207 kB (76 kB gzipped; 169 kB before the phase); Three.js 678 kB (170 kB), React 218 kB (68 kB), CSS 22 kB |
-| `npm run test:e2e` | Pass | 83 passed, 46 skipped because desktop tests do not apply to mobile profiles and vice versa. 2.5 minutes |
+| `npm run test` | Pass | 1065 tests in 35 files; 1005 in 33 files before the story |
+| `npm run build` | Pass | The game's own script is 285 kB (102 kB gzipped; 261 kB before); Three.js 678 kB (170 kB), React 218 kB (68 kB), CSS 26 kB |
+| `npm run test:e2e` | Pass | 97 passed, 53 skipped because desktop tests do not apply to mobile profiles and vice versa. 3.4 minutes |
 
-The first full end-to-end run failed twice, in one test on both mobile profiles: the score badge, wider now that it counts keepsakes, lay over the notice board's text at 568×320. On a phone held sideways the badge now hides while the board is read. The full suite passed after that.
+Found while the story was built, and fixed: the first run of the new end-to-end tests failed on both phone profiles because the test pressed the talk's buttons with a mouse click, at which the game rightly switched to its keyboard layout. The buttons now answer the touch itself, like the game's other buttons, and the test taps them with a finger. A test of the lanes counted Tí and Na as something left standing in the way; people are now exempt there, and a test of their own checks that dogs get past them. One long test of the whole chapter needed more than five seconds when the browser tests ran beside it, and has a longer limit. The stylesheet's new import was added before its file existed, which a running `npm run dev` remembers as an error until it is restarted.
+
+Found by the tests while the world was widened, and fixed before anything was looked at: a corridor between a tree and a stall, the space behind every stall's table, a gap beside the stele and a corner behind a tree, in each of which a dog could stand without a waypoint in sight; Ú's first home, four metres from the safe road; a signpost in the straight line from the spawn to the notice board. The first measurement showed 155 draw calls at the spawn, over the budget, which D-081 brought down.
+
+Found by the tests while the bicycle and the sandals were built, and fixed: interact and jump pressed in the same step got the rider off and straight back on; the bicycle first stood where riding straight ahead hit a pillar of the gate, and now points through it. Two end-to-end tests of the notice board were changed because the way back from the board now passes the bicycle, whose prompt may show.
+
+After Phase 06: The first full end-to-end run failed twice, in one test on both mobile profiles: the score badge, wider now that it counts keepsakes, lay over the notice board's text at 568×320. On a phone held sideways the badge now hides while the board is read. The full suite passed after that.
 
 The end-to-end suite covers Chromium desktop, Chromium with Pixel 7 emulation and WebKit with iPhone 15 emulation, with four workers (D-044). The tests of the controls run in the hamlet, except the one that walks into the yard's walls; the tests of the dogs' behaviour stay in the practice yard (D-046); `tests/e2e/village.spec.ts` walks the hamlet and `tests/e2e/chase.spec.ts` plays both chase games in it; `tests/e2e/progress.spec.ts` finds, reloads, dresses and erases. No console errors or warnings in any run. Firefox and desktop WebKit were not run in this phase.
 
 The WebKit smoke test "pauses when hidden … resumes on request", which had timed out once in four runs after Phase 04, failed in the first full run of Phase 03 and in 3 of 6 repeats. The cause was in the UI, not in the test (D-053). After the fix it passed 8 times out of 8, and it passed in every run of Phase 05.
+
+### The story: what was checked
+| Acceptance (Phase 06 brief, story part) | Result | Evidence |
+|---|---|---|
+| Data-driven chapters and missions, later chapters data-ready | Met | `src/data/story.ts`, `storyFlags.ts`, four missions with the goal `flags`; `tests/unit/Story.test.ts` checks lines against words, talks that begin and end, chapters against missions; chapters 2 to 5 have titles and no missions |
+| Short dialogue that can be skipped | Met | At most six lines of at most 120 characters, by test. Skipping settles what the talk settles, by unit test and end to end with Q and with "Bỏ qua" |
+| Prologue and Chapter 1 can be played | Met | `Story.test.ts` plays them in the scene as the game runs it: hello, six lines, wind, page, back to the friends, bác Tư, 220 points, and the same after a reload. `tests/e2e/story.spec.ts` plays the talks with keyboard and with touch |
+| The story asks for no teasing | Met | `ProgressSystem.test.ts`: no mission of a chapter is a challenge or one of the lessons `ring`, `lure`, `throw`. In the played test nobody presses interact near a dog |
+| Progress survives a reload | Met | Flags in save version 2; real reloads in Chromium and in the Pixel 7 and iPhone 15 emulations |
+| Migration tests pass | Met | `tests/unit/save.test.ts`: a save exactly as version 1 wrote it comes along with everything in it and no story; it is written back as version 2; a damaged version 1 save is made no worse |
+| Reset works | Met | `ProgressSystem.test.ts`: flags and chapters are gone after a reset; the erase flow of `progress.spec.ts` still passes |
+| No personal data is stored | Met | The save's test still holds: ids and numbers only. The story adds four ids |
+| All checks pass | Met | Table above |
+
+Looked at in the running game, in screenshots at 1280×720 and three phone sizes (568×320, 915×412, 360×640): Tí and Na by the shop, the speech bubbles over them and in front of bác Tư, the first line with Tí's happy face and one with his surprised face, the sheets in the wind, bác Tư behind his counter from the lane and from both sides, his first line, the journal with its chapters, and the box on the three phones. What they showed and was changed: the camera stood behind the listener, who hid the speaker, and now comes round over a shoulder; a string of sachets hung across bác Tư's face, and the two nearest him are short now; his speech bubble was inside the shop's roof and is under the awning now; the bubbles turned and showed their edge, and now face the camera. Not looked at: the page itself up close and with Vàng at its gate, the faces for worried, annoyed and curious, the bubbles from further than 10 m, anything in motion, and anything on a real phone. The owner has seen none of it.
+
+### Performance (the story, production build, full Chromium, 1280×720)
+Apple M4 with a 60 Hz cap. Draw calls counted at the WebGL context, without the debug overlay.
+
+| Where | Average FPS | Worst frame | Draw calls, most | Draw calls, usual |
+|---|---|---|---|---|
+| Spawn | 60.0 | 16.8 ms | 133 | 125 |
+| Up the lane to the shop | 60.0 | 16.8 ms | 125 | 111 |
+| Talking to Tí, camera coming round | 60.0 | 16.8 ms | 99 | 96 |
+| The sheets in the wind | 60.0 | 16.8 ms | 101 | 101 |
+| Crossroads with all three people, looking round | 60.0 | 16.8 ms | 100 | 97 |
+
+The spawn costs 14 draw calls less than before the story (147 at most, 139 usually), although three people were added: the player is one skinned mesh now instead of some seventeen parts (D-087). JavaScript heap was 63 MB (58 MB before). Triangles were not counted again; each person adds about 20,000 a frame with the contour, and 10,000 more in the shadow pass. Nothing was measured on a real phone, on the slower laptop, or at 2560×1440.
+
+### A wider world: what was checked
+| Claim | Result | Evidence |
+|---|---|---|
+| Every place can be walked to from the spawn | Met | `tests/unit/neighborhood.test.ts`: 49 named places in the three parts and on the road, the platform of the hall and both jetties |
+| Nobody leaves the world, stands on water or gets stuck | Met | The same test floods the world on a 0.4 m grid, walking and jumping: every spot reached lies inside one of the parts or on the road, nothing above 1.16 m is stood on, and every spot has a way back |
+| No dog loses its way or leaves its part | Met | From each dog's home, every spot it can walk to has a waypoint within 9 m in a straight line; the graphs of market and meadow are each connected and linked to nothing else; no spot reached lies on the road |
+| Chases and rounds work in the new parts | Met | In the scene as the game runs it: Ú warns for more than 1.2 s, chases, and is got away from on the road; Bông leads its nine markers and waits; the road ends on the landing and at the poles |
+| It still fits the budget | Met | Table below |
+| All checks pass | Met | Table above |
+
+Looked at in the running game, in 11 screenshots: the signpost at the gate, the road between the paddies, the arch, the west row of stalls with Ú and one stall up close, the gate and yard of the communal house, the hall from the side, the meadow with a goal, the hut and Bông, the fisherman's jetty with a boat. Not looked at: the east row of stalls and the repair stall, the gardens, the landing with the ferry, the hall from the front, and anything on a phone.
+
+### Performance (the wider world, production build, full Chromium, 1280×720)
+Apple M4 with a 60 Hz cap. A run on foot from the spawn east into the market and west into the meadow, turning the camera full circle at each stop.
+
+| Where | Average FPS | Worst frame | Draw calls, most | Draw calls, usual |
+|---|---|---|---|---|
+| Spawn | 60.0 | 16.8 ms | 147 | 139 |
+| Road east and the market | 60.0 | 16.8 ms | 117 | 91–100 |
+| Road west and the meadow | 60.0 | 16.8 ms | 141 | 71–109 |
+
+The spawn is the most expensive view there is: the gate, the parked bicycle and two districts of the hamlet at once. It leaves three draw calls under the budget of 150; a route's markers or thrown sandals there would use them. The panel counts 300,000 to 350,000 triangles a frame including the shadow pass, against about 245,000 before. JavaScript heap was 58 MB (42 MB before). Nothing was measured on a real phone, on the slower laptop, or at 2560×1440.
+
+### Bicycle and sandals: what was checked
+| Claim | Result | Evidence |
+|---|---|---|
+| A sandal never touches a dog | Met | `tests/unit/Sandals.test.ts`: four simulated minutes of throws at two dogs that are teased, chase and flee; no sandal in the air is ever closer to a dog than its radius plus 0.7 m. A second test throws one straight over a sitting dog and sees it pushed aside |
+| A sandal sets off a dog, lures a chasing one, and is carried off by Mực | Met | Unit tests in an open field for each, and whole games in the hamlet; end to end with keyboard and touch: one sandal starts Vàng's chase, the other ends it |
+| The bicycle can be ridden, left and found again | Met | Unit tests of the bicycle alone and with the player; in the hamlet a ride up the lane is faster than a sprint; end to end on all three profiles |
+| The bicycle never gets into anything solid or out of the map | Met | Three minutes of random riding among walls in a unit test and 2.5 minutes in the real hamlet: never inside a solid, never out of bounds, never thrown off |
+| Every new transition of a dog is listed and taken | Met | `DogBrain.test.ts`: the fuzz takes exactly the 37 listed transitions; focused tests for each way into and out of `INSPECT_SANDAL` |
+| Keyboard and touch can do the same | Met | F and the Ném button, Space and Xuống xe, E and Chuông or Lên xe; the saddle's buttons are checked for size and overlap at 568×320 |
+| All checks pass | Met | Table above |
+
+Looked at in the running game: the parked bicycle with its ring, the rider from behind, in a turn and ringing the bell, a crash, the sandal in the air and on the ground, bare feet after both throws, the result of a lure, and the buttons on a Pixel 7 emulation in and out of the saddle. Not looked at: Mực with a sandal in its mouth, and the sniffing pose up close.
+
+### Performance (bicycle and sandals, 7 s ride up the lane with two throws and the bell, production build, full Chromium)
+Apple M4 with a 60 Hz cap, one run each.
+
+| Setup | Average FPS | Worst frame | 95th percentile | Draw calls per frame |
+|---|---|---|---|---|
+| Desktop 1280×720 | 60.0 | 16.8 ms | 16.7 ms | 129 |
+| Desktop 2560×1440 | 60.0 | 16.8 ms | 16.7 ms | 129 |
+| Pixel 7 landscape size, CPU slowed 4× | 60.0 | 16.8 ms | 16.8 ms | 130 |
+
+Ten draw calls more than after Phase 06 (119); the budget is 150. JavaScript heap was 41–44 MB. No console errors or warnings. Nothing was measured on a real phone.
 
 ### Phase 06 acceptance
 | Criterion | Result | Evidence |
@@ -267,7 +389,23 @@ The integrated GPU is what limits 2560×1440, with and without dogs. The debug o
 Four seeded runs of random play, five simulated minutes each, never put the player or the camera inside a solid and never got stuck. They ran again on the redecorated yard, and again with the dogs in it. This table was verified on macOS before Phase 04; the browsers it names beyond the three emulated profiles were not run again.
 
 ## Known limitations
-- The hamlet has two dogs; GDD §9 asks for 3–5 dog homes (D-052).
+- The story stops after Chapter 1. Chapters 2 to 5, the ending, Cô Hạnh, Chú Bảy as a person and every side story of the document are not built; the journal says "Sắp có" for the chapters.
+- The main character never speaks and cannot be named; the friends say "cậu". The document's nickname and customisation are not built.
+- Nothing measures the hour to be home. The friends speak of the loudspeaker; there is no clock, no loudspeaker and no evening.
+- Whether Vàng barks or chases when the page is fetched depends on where Vàng is in its yard. A player who walks up from the east side of the lane may pick the page up and hear nothing, and then the "lesson in getting away" of the document does not happen.
+- The document's slapstick after Vàng's bark (a bicycle falling over, a chair rolling into the lane, a neighbour calling) is not there: Vàng barks or chases, and Tí tells it taller afterwards.
+- Vàng growls at whoever stands at the counter while it looks out of its gate. The talk with bác Tư goes on under the warning; only a chase breaks it off.
+- Seen from the south end of the shop, the lowest sachet of a short string still touches the top of bác Tư's hair.
+- People stand where they stand. They do not walk, sit, or react to a chase passing them, and the faces of the figures in the world do not change; mood is in the portrait.
+- The speech bubble over somebody's head is small from more than about 15 m, and nothing on the screen points to the friends but the mission's line "Vào xóm gặp Tí và Na cạnh tạp hóa".
+- The words were written by the developer. No Vietnamese reader other than the developer has read them, and the owner has not; tone is the owner's to judge.
+- Talks have no sound and no voice. Lines appear at once, without a typewriter effect.
+- A person costs about 10,000 triangles and two draw calls, the player included. With all three in view by the shop that is 30,000 triangles more than before; it was measured on desktop only.
+- The spawn view uses 133 of the 150 draw calls in the budget, and the world draws up to 350,000 triangles a frame, some 90,000 more with the three people in view. A mid-range phone will need the Low preset of Phase 09; nothing was measured on one.
+- The market square is large and bare between its stalls: nobody sells or buys there yet. The only people in the world are Tí, Na and bác Tư.
+- The paddies between the parts cannot be entered; a fence along the road keeps the player on it.
+- Bông is white on green grass and reads well; Ú is sandy on red brick and small. Neither was looked at in motion.
+- Vàng keeps its name where the v1.1 story says Vện; that is the owner's decision (D-086).
 - The owner has seen the first, rejected build only. The hamlet was checked in screenshots by the developer and has not been confirmed by the owner.
 - The player can hop every fence into every yard (D-047). That is intended, and it makes yards a way out of a chase; whether it is too easy has not been playtested.
 - The phase's "several minutes of exploring" was simulated and walked by script, not played by hand.
@@ -280,6 +418,12 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - A dog can be teased only while it sees the player; behind a wall there is no prompt, and nothing says why.
 - On the smallest portrait phones (320×560) the notice shows three of its five rules at a time and the rest by scrolling; nothing but the cut line says that there is more.
 - Screen readers were not tried. The countdown is marked not to be read out every second and the score has a spoken sentence, but neither was heard on a device.
+- There is one bicycle. The three in the shop's yard and the one in the village yard are scenery, and nothing says so but the missing ring on the ground.
+- A parked bicycle blocks nobody and can be walked through (D-077).
+- The bicycle cannot jump, so it cannot follow Mực's round where that needs no jump either way; it was not checked whether the whole round can be ridden.
+- A sandal that lands near Mực while Mực cannot see the thrower is fetched, and dropped again at once if Mực has no round to run.
+- How the bicycle steers, how fast dogs run after it and how far a sandal flies were tuned by scripts and screenshots, not by a person playing; nothing was tried on a real phone.
+- The bell and the sandal make no sound yet (Phase 08).
 - Nothing is bought with the score; outfits come from missions.
 - Two tabs open at once do not know of each other: the one that saves last wins.
 - Progress lives in one browser. It cannot be exported, and clearing the site's data deletes it.
@@ -314,8 +458,8 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - None.
 
 ## Next phase readiness
-Phases 01 to 06 pass their gates. Phase 07 (UI/UX) is next and can start:
+Phases 01 to 06 pass their gates, Phase 06 as handoff v1.1 writes it, and the bicycle, the sandals and the wider world are in. Nothing of it has been played by a person other than through scripts and screenshots. What comes next is the owner's to choose:
 
-- Settings can be saved by adding them to the save as version 2, with the first step in `SAVE_MIGRATIONS` (D-072) and a test with a real version 1 save.
-- `ProgressView` already holds everything a main menu needs to offer "continue"; the game still goes from the loading bar straight into play.
-- The dialog, the wide sheet of the journal and its confirmation can be reused for settings.
+- **Phase 07 (UI/UX)**, which is next in the roadmap: settings saved as save version 3, a main menu with "continue", the journal's sheet reused for settings.
+- **More of the story.** Chapter 2 (Na's shortcuts, Mực leading to a hidden yard) needs nothing new but its talks, two shortcuts to mark and a mission; Chapter 3 is Bông's round, which exists. The world has the places for the rest: the yard of the communal house, Chú Bảy's stall, the ball on the field.
+- A tuning panel with a slider per value, after the reference repository's example, would let the owner set how the bicycle, the dogs and the sandals feel.

@@ -10,6 +10,8 @@ export function actionsWith(overrides: Partial<PlayerActions>): PlayerActions {
     sprint: false,
     jumpPressed: false,
     interactPressed: false,
+    throwPressed: false,
+    skipPressed: false,
     resetPressed: false,
     pausePressed: false,
     ...overrides,

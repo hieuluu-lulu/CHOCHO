@@ -1,12 +1,14 @@
 import type { Object3D } from 'three';
+import type { BicyclePlacement } from '../entities/Bicycle/Bicycle';
 import type { DogPlacement } from '../entities/Dog/Dog';
 import type { SpawnPoint } from '../entities/Player/PlayerController';
-import type { CollisionWorld } from '../physics/CollisionWorld';
+import type { CollisionWorld, Point3 } from '../physics/CollisionWorld';
 import type { Solid } from '../physics/Solid';
 import type { EncounterRules } from '../systems/EncounterSystem';
 import type { AreaFinds } from '../systems/ExplorationSystem';
 import type { AreaNotice } from '../systems/InteractionSystem';
 import type { NavigationSystem } from '../systems/NavigationSystem';
+import type { AreaStory } from '../systems/StorySystem';
 
 /** Something visible and the collision shapes that belong to it. */
 export interface BuiltArea {
@@ -32,6 +34,13 @@ export interface Area {
   readonly notices: readonly AreaNotice[];
   /** Keepsakes that lie around and places to discover. */
   readonly finds: AreaFinds;
-  /** Poses whatever moves on its own, for a point in simulation time (seconds). */
-  pose(time: number): void;
+  /** Where the bicycle stands that the player can ride; null where there is none. */
+  readonly bicycle: BicyclePlacement | null;
+  /** Who of the story stands here, and where its lost page lies; `NO_STORY` where it does not reach. */
+  readonly story: AreaStory;
+  /**
+   * Poses whatever moves on its own, for a point in simulation time (seconds). `around` is where
+   * the player is: a large area keeps its shadows there and leaves out what is too far to see.
+   */
+  pose(time: number, around?: Point3): void;
 }

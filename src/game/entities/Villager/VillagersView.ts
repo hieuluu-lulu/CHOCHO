@@ -1,0 +1,77 @@
+import { Group, type Camera, type DataTexture } from 'three';
+import { FIGURE_LOOKS } from '../../../data/figureLooks';
+import { SPEAKER_LOOKS, type SpeakerId } from '../../../data/story';
+import { ViewCuller } from '../../rendering/ViewCuller';
+import { Figure } from '../Figure/Figure';
+import { PlayerAnimator } from '../Player/PlayerAnimator';
+import type { Villager } from './Villager';
+
+interface VillagerView {
+  readonly villager: Villager;
+  readonly figure: Figure;
+  readonly animator: PlayerAnimator;
+}
+
+/** Somebody who stands still, as the animator sees them. */
+const STANDING = { horizontalSpeed: 0, grounded: true } as const;
+/** A person and their shadow fit into a sphere of this size around their feet. */
+const CULL_RADIUS = 4;
+/** People further away than this are specks in the haze, and not worth their triangles. */
+const DRAW_DISTANCE = 60;
+
+/**
+ * Shows the people of an area: one figure each, breathing, turning to whoever comes near and
+ * waving when spoken to. It only reads the villagers.
+ */
+export class VillagersView {
+  readonly object = new Group();
+  readonly #views: readonly VillagerView[];
+  readonly #culler = new ViewCuller();
+
+  /** `tones` is the shading ramp of whoever shows the people; it stays theirs. */
+  constructor(villagers: readonly Villager[], tones: DataTexture) {
+    this.object.name = 'villagers';
+    this.#views = villagers.map((villager) => {
+      const { id, x, y = 0, z } = villager.placement;
+      const figure = new Figure(`villager-${id}`, FIGURE_LOOKS[SPEAKER_LOOKS[id]], tones);
+      figure.object.position.set(x, y, z);
+      this.object.add(figure.object);
+      return { villager, figure, animator: new PlayerAnimator() };
+    });
+  }
+
+  /** Somebody greets: a wave, as the player waves. */
+  greet(id: SpeakerId): void {
+    this.#views.find(({ villager }) => villager.placement.id === id)?.animator.startWave();
+  }
+
+  /** Advances the animations by one simulation step. */
+  step(dt: number): void {
+    for (const { animator } of this.#views) animator.step(dt, STANDING);
+  }
+
+  /** Writes the villagers, between the last two steps, into the scene graph. */
+  interpolate(alpha: number): void {
+    for (const { villager, figure, animator } of this.#views) {
+      figure.object.rotation.y = villager.facingAt(alpha);
+      animator.pose.headYaw = villager.headYaw;
+      figure.applyPose(animator.pose);
+    }
+  }
+
+  /** Leaves out whoever the camera cannot see. Call after the camera has been placed. */
+  cull(camera: Camera): void {
+    this.#culler.set(camera);
+    for (const { figure } of this.#views) {
+      const { position } = figure.object;
+      figure.object.visible =
+        position.distanceTo(camera.position) < DRAW_DISTANCE &&
+        this.#culler.sees(position, CULL_RADIUS);
+    }
+  }
+
+  /** Releases what `disposeObject3D` cannot reach: the skeletons. */
+  dispose(): void {
+    for (const { figure } of this.#views) figure.dispose();
+  }
+}

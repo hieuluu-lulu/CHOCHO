@@ -105,12 +105,22 @@ function addShelves(prop: PropBuilder, { back, floor, ceiling, halfWidth }: Kios
   }
 }
 
-/** Strings of sachets hanging from the header, as in every corner shop. */
+/**
+ * Strings of sachets hanging from the header, as in every corner shop: a long one at the end of
+ * the counter and two short ones, which end above the head of the shopkeeper who looks out
+ * between them.
+ */
 function addSachets(prop: PropBuilder, { front, ceiling }: KioskRecess): void {
-  [-1.75, -0.45, 0.85].forEach((x, string) => {
+  const strings = [
+    [-1.75, 5],
+    [-0.85, 3],
+    [1.25, 3],
+  ] as const;
+  strings.forEach(([x, packets], string) => {
     const z = front + 0.2;
-    prop.box(PALETTE.wallWhite, 0.008, 0.6, 0.008, { x, y: ceiling - 0.6, z });
-    for (let packet = 0; packet < 5; packet += 1) {
+    const length = 0.025 + packets * 0.115;
+    prop.box(PALETTE.wallWhite, 0.008, length, 0.008, { x, y: ceiling - length, z });
+    for (let packet = 0; packet < packets; packet += 1) {
       const at = { x, y: ceiling - 0.14 - packet * 0.115, z };
       prop.box(pick(PACKAGING, string * 3 + packet), 0.11, 0.09, 0.02, at);
     }

@@ -11,6 +11,9 @@ export interface PlayerActions {
   readonly sprint: boolean;
   readonly jumpPressed: boolean;
   readonly interactPressed: boolean;
+  readonly throwPressed: boolean;
+  /** Skips what somebody is saying. */
+  readonly skipPressed: boolean;
   readonly resetPressed: boolean;
   readonly pausePressed: boolean;
 }

@@ -92,7 +92,7 @@ async function readTheBoard(page: Page, mover: Mover, labels: { read: string; cl
   await mover.interact(labels.read);
   const board = page.getByRole('region', { name: BOARD_TITLE });
   await expect(board).toBeVisible();
-  await expect(board.getByRole('listitem')).toHaveCount(5);
+  await expect(board.getByRole('listitem')).toHaveCount(8);
   await expect(prompt(page)).toHaveText(/Đóng bảng tin$/);
   await expectReadable(board);
   // Reading is not waving.
@@ -104,9 +104,11 @@ async function readTheBoard(page: Page, mover: Mover, labels: { read: string; cl
   await expect(board).toBeVisible();
   await waitForTelemetry(page, 'the board is open', (t) => t.notice !== '');
   // Walking away closes it too.
-  await walk(page, mover, [{ x: 0, z: 6.5 }], (t) => t.notice === '');
+  const away = await walk(page, mover, [{ x: 0, z: 6.5 }], (t) => t.notice === '');
   await expect(board).toBeHidden();
-  await expect(prompt(page)).toBeHidden();
+  // Nothing is said about the board any more; the way back passes the bicycle, which may be.
+  expect(['', 'mount']).toContain(away.prompt);
+  await expect(prompt(page)).not.toHaveText(/bảng tin/);
 }
 
 /** Teases Vàng from the lane and runs back out through the gate. */
@@ -266,7 +268,10 @@ test.describe('with touch', () => {
     // Away from everything the button waves; in front of the board it reads.
     await expect(button(page, 'Chào')).toBeVisible();
     await readTheBoard(page, await touchMover(page, fingers), { read: 'Đọc', close: 'Đóng' });
-    await expect(button(page, 'Chào')).toBeVisible();
+    // The button is done with the board. It waves again, or offers the bicycle on the way back.
+    await expect(button(page, 'Đọc')).toBeHidden();
+    await expect(button(page, 'Đóng')).toBeHidden();
+    await expect(button(page, 'Chào').or(button(page, 'Lên xe'))).toBeVisible();
     expect(problems).toEqual([]);
   });
 

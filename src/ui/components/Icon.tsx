@@ -91,6 +91,22 @@ const ICONS = {
       strokeWidth="1.2"
     />
   ),
+  chat: (
+    <>
+      <path
+        d="M5 4.5h14A2.5 2.5 0 0 1 21.5 7v7.5A2.5 2.5 0 0 1 19 17h-6.5L8 21v-4H5a2.5 2.5 0 0 1-2.5-2.5V7A2.5 2.5 0 0 1 5 4.5z"
+        {...ROUND}
+        strokeWidth="1.2"
+      />
+      <path
+        d="M7.5 9.2h9M7.5 12.6h6"
+        fill="none"
+        stroke="#fdf6e7"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+    </>
+  ),
   back: (
     <path
       d="M19 12H6.5M12 5.5L5.5 12l6.5 6.5"
@@ -106,6 +122,44 @@ const ICONS = {
       <rect x="4.5" y="5.5" width="15" height="2.6" rx="1.3" />
       <rect x="9" y="3" width="6" height="3.5" rx="1.3" />
       <path d="M6.5 9.5h11l-.9 10.2a1.5 1.5 0 0 1-1.5 1.3H8.9a1.5 1.5 0 0 1-1.5-1.3z" />
+    </>
+  ),
+  sandal: (
+    <>
+      <path d="M9.2 2.6c2.9-.7 5.4 1.2 5.8 4.2.3 2.2-.5 3.6 0 5.7.5 2.3 1.9 3.8 1.4 6.1-.5 2.3-2.6 3.3-4.8 2.7-2.2-.6-3-2.6-3.5-4.9-.6-2.7-2.3-4.3-2.6-7.2-.3-2.9 1.2-5.9 3.7-6.6z" />
+      <path
+        d="M6 9.4c2.4-2.3 6.3-2.8 9-.8"
+        fill="none"
+        stroke="#fdf6e7"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  bicycle: (
+    <>
+      <circle cx="5.8" cy="15.8" r="3.9" fill="none" stroke="currentColor" strokeWidth="2.2" />
+      <circle cx="18.2" cy="15.8" r="3.9" fill="none" stroke="currentColor" strokeWidth="2.2" />
+      <path
+        d="M5.8 15.8 9.6 8.6h6.2l2.4 7.2M9.6 8.6l3.4 7.2h-7.2M15.8 8.6l-2.8 7.2M8.4 6.2h2.8M15.8 8.6l-.8-3h2.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
+  ),
+  bell: (
+    <>
+      <path d="M12 3.2a1.5 1.5 0 0 1 1.5 1.5v.5c2.7.7 4.3 3 4.3 6v3.6l1.7 2.6H4.5l1.7-2.6v-3.6c0-3 1.6-5.3 4.3-6v-.5A1.5 1.5 0 0 1 12 3.2z" />
+      <path d="M9.6 19.2h4.8a2.4 2.4 0 0 1-4.8 0z" />
+    </>
+  ),
+  dismount: (
+    <>
+      <path d="M12 16.5 5.5 9h4V3.5h5V9h4z" {...ROUND} strokeWidth="1.8" />
+      <rect x="6.5" y="18.8" width="11" height="2.6" rx="1.3" />
     </>
   ),
   paw: (

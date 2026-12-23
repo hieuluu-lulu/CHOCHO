@@ -4,6 +4,7 @@ import type { BOOT_ASSETS } from '../game/assets/manifest';
 import { CollisionWorld } from '../game/physics/CollisionWorld';
 import { NO_ENCOUNTER_RULES } from '../game/systems/EncounterSystem';
 import { NO_FINDS } from '../game/systems/ExplorationSystem';
+import { NO_STORY } from '../game/systems/StorySystem';
 import type { Area } from '../game/world/Area';
 import {
   buildPracticeYard,
@@ -71,6 +72,8 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
     encounters: NO_ENCOUNTER_RULES,
     notices: [],
     finds: NO_FINDS,
+    bicycle: null,
+    story: NO_STORY,
     pose(time) {
       gate.pose(time);
       sky.pose(time);

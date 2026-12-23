@@ -1,10 +1,12 @@
 import type { GameplayHudSource } from '../../app/gameStore';
 import type { VirtualControls } from '../../game/input/VirtualControls';
+import { DialogueBox } from '../components/DialogueBox';
 import { Icon } from '../components/Icon';
 import { Keys } from '../components/Keys';
 import {
   EncounterBanner,
   InteractionPrompt,
+  KitHint,
   NoticeCard,
   OutcomePanel,
   ScoreBadge,
@@ -25,8 +27,14 @@ interface HudProps {
 export function Hud({ touch, controls, hud: source, onPause }: HudProps) {
   const hud = useGameplayHud(source);
   // The objective stands back while anything else has something to say.
-  const { objective } = hud;
-  const quiet = !hud.warning && !hud.encounter && !hud.result && !hud.news && hud.notice === null;
+  const { objective, dialogue } = hud;
+  const quiet =
+    !hud.warning &&
+    !hud.encounter &&
+    !hud.result &&
+    !hud.news &&
+    hud.notice === null &&
+    dialogue === null;
   return (
     <div className="hud">
       <ScoreBadge score={hud.score} keepsakes={hud.keepsakes} />
@@ -43,17 +51,27 @@ export function Hud({ touch, controls, hud: source, onPause }: HudProps) {
       {quiet && objective && <ObjectivePanel objective={objective} touch={touch} />}
       <NoticeCard notice={hud.notice} touch={touch} />
       <InteractionPrompt prompt={hud.prompt} touch={touch} />
+      {dialogue && <DialogueBox dialogue={dialogue} touch={touch} controls={controls} />}
       {touch ? (
-        <TouchControls controls={controls} action={hud.prompt?.action ?? null} />
-      ) : (
-        <ul className="hud-hint">
-          {strings.hud.desktopHint.map(([inputs, effect]) => (
-            <li key={effect}>
-              <Keys keys={inputs} />
-              {effect}
-            </li>
-          ))}
-        </ul>
+        <TouchControls
+          controls={controls}
+          action={hud.prompt?.action ?? null}
+          riding={hud.riding}
+          sandals={hud.sandals}
+          hidden={dialogue !== null}
+        />
+      ) : dialogue ? null : (
+        <>
+          <ul className="hud-hint">
+            {strings.hud.desktopHint.map(([inputs, effect]) => (
+              <li key={effect}>
+                <Keys keys={inputs} />
+                {effect}
+              </li>
+            ))}
+          </ul>
+          <KitHint sandals={hud.sandals} riding={hud.riding} />
+        </>
       )}
     </div>
   );

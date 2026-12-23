@@ -9,6 +9,7 @@ import {
   OutfitPicker,
   PlaceList,
   RecordList,
+  StoryList,
 } from '../components/JournalSections';
 import { fill, strings } from '../strings';
 
@@ -48,6 +49,7 @@ export function Journal({ progress, onWear, onErase, onClose }: JournalProps) {
         </p>
       </div>
       <div className="journal">
+        <StoryList story={progress.story} />
         <MissionList missions={progress.missions} />
         <KeepsakeGrid keepsakes={progress.keepsakes} />
         <PlaceList places={progress.places} />

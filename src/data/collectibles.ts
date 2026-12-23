@@ -27,11 +27,16 @@ export const PLACE_IDS = [
   'big-house',
   'kitchen-garden',
   'areca-grove',
+  'market',
+  'communal-house',
+  'football-field',
+  'river-landing',
+  'bike-repair',
 ] as const;
 export type PlaceId = (typeof PLACE_IDS)[number];
 
 /** Challenges that keep a best score, by the id of the dog they are played with. */
-export const CHALLENGE_IDS = ['vang', 'muc'] as const;
+export const CHALLENGE_IDS = ['vang', 'muc', 'u', 'bong'] as const;
 export type ChallengeId = (typeof CHALLENGE_IDS)[number];
 
 export const EXPLORATION_CONFIG = {

@@ -8,12 +8,11 @@ import type { Point3 } from '../game/physics/CollisionWorld';
 import type { ProgressSystem } from '../game/systems/ProgressSystem';
 import { StorySystem, type AreaStory } from '../game/systems/StorySystem';
 
-/** What each thing that happens in the story looks like in the world. */
-const EVENTS: Readonly<Record<StoryEvent, (view: StoryView) => void>> = {
-  wind(view) {
-    view.gust();
-  },
-};
+interface StoryStageOptions {
+  /** Something happens in the story: for whoever makes it heard, or hands over a postcard. */
+  readonly onEvent?: (event: StoryEvent) => void;
+  readonly onFound?: () => void;
+}
 
 /**
  * The story in a scene: the system that tells it, the people who stand in the area, and what the
@@ -27,11 +26,15 @@ export class StoryStage {
   /** The shading ramp that the people and the story's things share. */
   readonly #tones = createToneRamp();
 
-  constructor(progress: ProgressSystem, story: AreaStory) {
+  constructor(progress: ProgressSystem, story: AreaStory, options: StoryStageOptions = {}) {
     this.system = new StorySystem(progress, story, {
       onEvent: (event) => {
-        EVENTS[event](this.#view);
+        if (event === 'wind') this.#view.gust();
+        // Ú's bark makes Tí jump, and with that the page falls out.
+        if (event === 'bark') this.#villagers.startle('ti');
+        options.onEvent?.(event);
       },
+      onFound: () => options.onFound?.(),
       onGreeting: (id) => {
         this.#villagers.greet(id);
       },
@@ -66,7 +69,13 @@ export class StoryStage {
     return Math.atan2(from.x - x, from.z - z);
   }
 
-  /** One simulation step: people look at the player, and the page is picked up. */
+  /** How far from the camera people and things are drawn with their outline. */
+  setOutlineDistance(distance: number): void {
+    this.#villagers.setOutlineDistance(distance);
+    this.#view.setOutlineDistance(distance);
+  }
+
+  /** One simulation step: people look at the player, and things are picked up. */
   step(dt: number, player: Point3): void {
     this.system.update(dt, player);
     this.#villagers.step(dt);
@@ -84,6 +93,7 @@ export class StoryStage {
   /** Leaves out whoever the camera cannot see. Call after the camera has been placed. */
   cull(camera: Camera): void {
     this.#villagers.cull(camera);
+    this.#view.cull(camera);
   }
 
   /** Releases what `disposeObject3D` cannot reach: the shading ramp and the skeletons. */

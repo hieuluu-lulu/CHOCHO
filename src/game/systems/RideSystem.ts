@@ -56,10 +56,16 @@ export class RideSystem {
   mount(): boolean {
     const { bicycle } = this;
     if (!bicycle || !this.canMount(this.#player.position)) return false;
-    bicycle.mount();
-    this.#distance = 0;
-    this.#player.placeAt(bicycle.position, bicycle.facing);
+    this.#getOn(bicycle);
     return true;
+  }
+
+  /** Somebody brings the bicycle to where it is needed, and the player gets on there. */
+  lend(place: BicyclePlacement): void {
+    const { bicycle } = this;
+    if (!bicycle) return;
+    bicycle.standAt(place);
+    this.#getOn(bicycle);
   }
 
   /** The player gets off and stands beside the bicycle, which stays where it is. */
@@ -91,6 +97,12 @@ export class RideSystem {
     if (!this.riding || this.sinceBell < CONFIG.bellCooldown) return false;
     this.#rangAt = this.#time;
     return true;
+  }
+
+  #getOn(bicycle: Bicycle): void {
+    bicycle.mount();
+    this.#distance = 0;
+    this.#player.placeAt(bicycle.position, bicycle.facing);
   }
 
   /** The rider is stopped where they are, e.g. by a dog that caught them. */

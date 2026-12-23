@@ -1,8 +1,8 @@
-import { Fog, MathUtils, PerspectiveCamera, Scene } from 'three';
+import { Color, Fog, MathUtils, PerspectiveCamera, Scene } from 'three';
 import { BICYCLE_CONFIG } from '../data/bicycle';
 import { ENCOUNTER_CONFIG } from '../data/encounters';
 import { PALETTE } from '../data/palette';
-import type { QualityPreset } from '../data/settings';
+import { QUALITY_PRESETS, type QualityPreset } from '../data/settings';
 import { fitVerticalFov } from '../game/camera/fitVerticalFov';
 import { ThirdPersonCamera } from '../game/camera/ThirdPersonCamera';
 import type { CompassView } from '../game/CompassView';
@@ -12,6 +12,7 @@ import type { PlayerPresence } from '../game/entities/Dog/Dog';
 import { DogPackView } from '../game/entities/Dog/DogPackView';
 import { KeepsakeView } from '../game/entities/Keepsakes/KeepsakeView';
 import { EncounterMarkers } from '../game/entities/Markers/EncounterMarkers';
+import { RunPosts } from '../game/entities/Markers/RunPosts';
 import { PlayerAnimator, type PlayerMotion } from '../game/entities/Player/PlayerAnimator';
 import { PlayerCharacter } from '../game/entities/Player/PlayerCharacter';
 import { PlayerController } from '../game/entities/Player/PlayerController';
@@ -46,6 +47,10 @@ const MIN_HORIZONTAL_FOV = 48;
 const TALK_CAMERA = { delay: 0.4, rate: 2.4, offset: 0.55 } as const;
 /** The compass is told every so many steps: fifteen times a second is as fast as it is read. */
 const COMPASS_EVERY = 4;
+/** The haze begins and ends at these shares of the distance to which the world is drawn. */
+const HAZE = { from: 0.33, to: 0.915 } as const;
+const DAY_HAZE = new Color(PALETTE.skyHorizon);
+const DUSK_HAZE = new Color(PALETTE.duskHorizon);
 /** Behind the title the player waves at whoever looks, this often, in seconds. */
 const TITLE_WAVE_EVERY = 7;
 /** Fixes everything the dogs do at random. */
@@ -107,6 +112,7 @@ export class AreaScene implements GameScene {
   readonly #encounters: EncounterSystem;
   readonly #interactions: InteractionSystem;
   readonly #markers: EncounterMarkers;
+  readonly #posts: RunPosts;
   readonly #progress: ProgressSystem;
   readonly #exploration: ExplorationSystem;
   readonly #lessons: LessonSystem;
@@ -121,6 +127,9 @@ export class AreaScene implements GameScene {
   readonly #guide: GuideSystem;
   readonly #feel: FeelStage;
   readonly #onCompass: ((compass: CompassView) => void) | undefined;
+  /** What is far off fades into the colour of the sky above the horizon. */
+  readonly #haze = new Fog(PALETTE.skyHorizon);
+  #dusk = 0;
   #compass: CompassView | null = null;
   #sinceCompass = 0;
   #view: SceneView = 'play';
@@ -174,11 +183,23 @@ export class AreaScene implements GameScene {
       get steering() {
         return ride.bicycle?.steering ?? 0;
       },
+      // A dog that only runs away has no part in a run, and lets the runner pass.
+      isFamiliarTo: ({ id, reaction }) =>
+        this.#story.system.isAtEase(id) || (reaction === 'flee' && this.#encounters.kind === 'run'),
     };
     this.#sandals = new SandalSystem(world, this.#dogs.dogs, this.#encounters, (event) => {
       if (event === 'lured') this.#lessons.did('lure');
     });
-    this.#story = new StoryStage(progress, area.story);
+    this.#story = new StoryStage(progress, area.story, {
+      onEvent: (event) => {
+        this.#feel.happened(event);
+        // The end of the story is something to take home.
+        if (event === 'dinner') this.#interactions.hand('postcard', this.#player.position);
+      },
+      onFound: () => {
+        this.#feel.reached();
+      },
+    });
     this.#interactions = new InteractionSystem(
       this.#dogs.dogs,
       area.notices,
@@ -190,6 +211,7 @@ export class AreaScene implements GameScene {
     this.#sandalView = new SandalView(this.#sandals.sandals);
     this.#character.object.rotation.order = 'YXZ';
     this.#markers = new EncounterMarkers(this.#encounters);
+    this.#posts = new RunPosts(this.#encounters);
     this.#hud = options.onHud
       ? new HudReporter(
           {
@@ -234,12 +256,14 @@ export class AreaScene implements GameScene {
       ? new DogDebugOverlay(navigation.graph, this.#dogs.dogs)
       : null;
 
-    this.scene.fog = new Fog(PALETTE.skyHorizon, 34, 95);
+    this.scene.fog = this.#haze;
+    this.setQuality(QUALITY_PRESETS.high);
     this.scene.add(
       area.object,
       this.#character.object,
       this.#dogViews.object,
       this.#markers.object,
+      this.#posts.object,
       this.#keepsakes.object,
       this.#sandalView.object,
       this.#story.object,
@@ -324,6 +348,7 @@ export class AreaScene implements GameScene {
     this.#dogViews.interpolate(alpha);
     const facing = title ? this.#title.yawAt(time) : this.#cameraRig.yaw;
     this.#markers.update(time, alpha, facing);
+    this.#posts.update(time);
     this.#keepsakes.update(time);
     this.#story.interpolate(alpha, time, facing);
     this.#feel.update();
@@ -331,7 +356,17 @@ export class AreaScene implements GameScene {
     if (title) this.#title.interpolate(alpha, time);
     else this.#cameraRig.apply(alpha);
     this.#dogViews.cull(this.camera);
+    this.#keepsakes.cull(this.camera);
     this.#story.cull(this.camera);
+    this.#shine(this.#story.system.dusk);
+  }
+
+  /** The light of the day, or of the evening on which the story ends. */
+  #shine(dusk: number): void {
+    if (dusk === this.#dusk) return;
+    this.#dusk = dusk;
+    this.#area.setDusk(dusk);
+    this.#haze.color.lerpColors(DAY_HAZE, DUSK_HAZE, dusk);
   }
 
   resize(aspect: number): void {
@@ -360,7 +395,12 @@ export class AreaScene implements GameScene {
   }
 
   setQuality(quality: QualityPreset): void {
-    this.#area.shade(quality.shadowMapSize);
+    this.#area.setQuality(quality);
+    this.#haze.near = quality.viewDistance * HAZE.from;
+    this.#haze.far = quality.viewDistance * HAZE.to;
+    this.#dogViews.setOutlineDistance(quality.outlineDistance);
+    this.#keepsakes.setOutlineDistance(quality.outlineDistance);
+    this.#story.setOutlineDistance(quality.outlineDistance);
   }
 
   restart(): void {
@@ -478,19 +518,28 @@ export class AreaScene implements GameScene {
    * or from the saddle a ring of the bell.
    */
   #interact(): void {
-    const { target } = this.#interactions;
+    const { target, run } = this.#interactions;
     const done = this.#interactions.trigger(this.#player.position);
     this.#lessons.greet();
     if (done === 'talk') {
       // Whoever speaks to somebody turns to them, with a wave.
       const yaw = target === null ? null : this.#story.talkTo(target, this.#player.position);
       if (yaw === null) return;
+      this.#encounters.leaveDog();
       this.#player.face(yaw);
       this.#animator.startWave();
     } else if (done === 'mount') {
       this.#ride.mount();
+    } else if (done === 'run') {
+      this.#feel.reached();
+      if (!run?.bicycle) return;
+      this.#ride.lend(run.bicycle);
+      this.#snapCamera();
     } else if (this.#ride.riding) {
-      if (this.#ride.ring()) this.#feel.rang();
+      if (this.#ride.ring()) {
+        this.#feel.rang();
+        this.#encounters.rang(this.#player.position);
+      }
       if (done === 'ring') this.#lessons.did('ring');
     } else if (done === null || done === 'tease') {
       // Teasing a dog is done by waving at it.

@@ -72,9 +72,12 @@ export interface BoatOptions extends Offset {
   readonly solid?: boolean;
 }
 
+/** The boards in a boat lie this far above its waterline, so that no water shows between them. */
+const BOAT_FLOOR = 0.09;
+
 /**
- * Thuyền nan: a small wooden boat, its bow towards -Z, with two thwarts and a pole laid across
- * them. The origin is at the waterline, or on the ground for a boat pulled ashore.
+ * Thuyền nan: a small wooden boat, its bow towards -Z, floored with boards, with two thwarts and
+ * a pole laid across them. The origin is at the waterline, or on the ground for a boat pulled ashore.
  */
 export function addBoat(
   world: WorldBuilder,
@@ -108,8 +111,30 @@ export function addBoat(
       outside.band(near, far, [0, 0.3, z], false);
       inside.band(near, far, [0, -3, z], false);
     }
+    // Closed at bow and stern.
+    for (const [end, out] of [
+      [sections[0], -1],
+      [sections[stations], 1],
+    ] as const) {
+      const [rim, ...rest] = end ?? [];
+      if (!rim) continue;
+      outside.fan(rim, rest, [0, 0.2, 0], false);
+      inside.fan(rim, rest, [0, 0.2, out * length], false);
+    }
     prop.shape(outside.build(), PALETTE.woodDark);
     prop.shape(inside.build(), PALETTE.wood);
+    // The keel lies below the water, which would show inside without a floor over it.
+    const floor = new Facets();
+    const edges = sections.map((points) => floorEdge(points));
+    for (let index = 0; index < stations; index += 1) {
+      const [near, far] = [edges[index], edges[index + 1]];
+      if (near && far) floor.band(near, far, [0, -3, 0], false);
+    }
+    prop.shape(floor.build(), PALETTE.bambooOld);
+    for (const along of [-0.3, -0.06, 0.06, 0.3]) {
+      const width = beam * 2 * (Math.abs(along) > 0.2 ? 0.54 : 0.74);
+      prop.box(PALETTE.woodDark, width, 0.03, 0.06, { y: BOAT_FLOOR, z: along * length });
+    }
     // Tarred along the gunwale.
     for (const side of [0, 4]) {
       for (let index = 0; index < stations; index += 1) {
@@ -118,7 +143,7 @@ export function addBoat(
       }
     }
     for (const z of [-length * 0.2, length * 0.18]) {
-      prop.box(PALETTE.sunlitCream, beam * 1.8, 0.04, 0.22, { y: 0.26, z }, 'wood');
+      prop.box(PALETTE.sunlitCream, beam * 1.58, 0.04, 0.22, { y: 0.26, z }, 'wood');
     }
     prop.shape(
       tube([0.2, 0.33, -length * 0.36], [-0.25, 0.4, length * 0.4], 0.03, 5),
@@ -126,6 +151,19 @@ export function addBoat(
     );
     if (solid) prop.solidBox(beam * 2, 0.5, length * 0.92);
   });
+}
+
+/** Where the boards meet the hull at one of its sections, on either side. */
+function floorEdge(section: readonly Point[]): Point[] {
+  const [gunwale, chine, keel] = section;
+  if (!gunwale || !chine || !keel) return [];
+  const [low, high] = BOAT_FLOOR > chine[1] ? [chine, gunwale] : [keel, chine];
+  const share = Math.max((BOAT_FLOOR - low[1]) / (high[1] - low[1]), 0);
+  const x = low[0] + (high[0] - low[0]) * share;
+  return [
+    [x, BOAT_FLOOR, keel[2]],
+    [-x, BOAT_FLOOR, keel[2]],
+  ];
 }
 
 /**

@@ -139,7 +139,7 @@ describe('createVegetation', () => {
     { minX: 20, maxX: 22, minZ: 0, maxZ: 10, attempts: 120 },
   ];
   const scatter = (isFree: (x: number, z: number) => boolean): InstancedMesh[] =>
-    createVegetation(createRandom(1), BEDS, isFree).children.filter(
+    createVegetation(createRandom(1), BEDS, isFree).object.children.filter(
       (child): child is InstancedMesh => child instanceof InstancedMesh,
     );
   const positionsOf = (mesh: InstancedMesh): Vector3[] =>
@@ -150,15 +150,16 @@ describe('createVegetation', () => {
     });
 
   it('keeps to its beds and off occupied ground', () => {
-    const [tufts, flowers] = scatter((x) => x < 6 || x > 21);
-    if (!tufts || !flowers) throw new Error('Expected tufts and flowers');
-    const places = positionsOf(tufts);
+    const plots = scatter((x) => x < 6 || x > 21);
+    const of = (kind: string) => plots.filter(({ name }) => name === `vegetation-${kind}`);
+    const places = of('tufts').flatMap(positionsOf);
+    const flowers = of('flowers').flatMap(positionsOf);
     expect(places.length).toBeGreaterThan(150);
     expect(places.every(({ x }) => (x >= -13 && x < 6) || (x > 21 && x <= 22))).toBe(true);
     expect(places.filter(({ x }) => x > 21).length).toBeGreaterThan(20);
     expect(places.every(({ z }) => z >= -11 && z <= 24)).toBe(true);
-    expect(flowers.count).toBeGreaterThan(10);
-    expect(flowers.count).toBeLessThan(tufts.count);
+    expect(flowers.length).toBeGreaterThan(10);
+    expect(flowers.length).toBeLessThan(places.length);
   });
 
   it('is the same meadow every time', () => {
@@ -168,11 +169,36 @@ describe('createVegetation', () => {
     expect(positionsOf(first)).toEqual(positionsOf(second));
   });
 
+  it('is thinned out evenly, and drawn only where it is near', () => {
+    const vegetation = createVegetation(createRandom(1), BEDS, () => true);
+    const plots = vegetation.object.children.filter(
+      (child): child is InstancedMesh => child instanceof InstancedMesh,
+    );
+    const drawn = (): number =>
+      plots.reduce((sum, { visible, count }) => sum + (visible ? count : 0), 0);
+    const all = drawn();
+    vegetation.setDensity(0.4);
+    expect(drawn() / all).toBeCloseTo(0.4, 1);
+    // What is left of a plot reaches over nearly all of it.
+    const [largest] = [...plots].sort((a, b) => b.count - a.count);
+    if (!largest) throw new Error('Nothing grows');
+    const xs = positionsOf(largest).map(({ x }) => x);
+    vegetation.setDensity(1);
+    const before = positionsOf(largest).map(({ x }) => x);
+    const width = (values: number[]): number => Math.max(...values) - Math.min(...values);
+    expect(width(xs)).toBeGreaterThan(width(before) * 0.85);
+    vegetation.cull(0, 0, 200);
+    expect(drawn()).toBe(all);
+    vegetation.cull(300, 0, 40);
+    expect(drawn()).toBe(0);
+  });
+
   it('releases instance buffers on disposal', () => {
     const vegetation = createVegetation(createRandom(1), BEDS, () => true);
     const dispose = vi.spyOn(InstancedMesh.prototype, 'dispose');
-    disposeObject3D(vegetation);
-    expect(dispose).toHaveBeenCalledTimes(2);
+    const meshes = vegetation.object.children.length;
+    disposeObject3D(vegetation.object);
+    expect(dispose).toHaveBeenCalledTimes(meshes);
   });
 });
 

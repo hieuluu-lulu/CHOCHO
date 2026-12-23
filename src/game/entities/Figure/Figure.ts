@@ -46,9 +46,13 @@ export class Figure {
   readonly #ownsTones: boolean;
   readonly #shape: FigureGeometry;
   readonly #contour: BufferGeometry;
-  /** The colours and the places the figure was built with, which dyes and bare feet start from. */
-  readonly #builtColors: Float32Array;
-  readonly #builtPositions: readonly [Float32Array, Float32Array];
+  readonly #meshes: { readonly body: SkinnedMesh; readonly contour: SkinnedMesh };
+  /**
+   * The colours and the places the figure was built with, which dyes and bare feet start from.
+   * Copied when first needed: only the player ever changes clothes or loses a sandal.
+   */
+  #builtColors: Float32Array | null = null;
+  #builtPositions: readonly [Float32Array, Float32Array] | null = null;
   #dye: Dye = {};
   #sandals = 2;
 
@@ -66,11 +70,6 @@ export class Figure {
     this.#shape = createFigureGeometry(look);
     const { geometry } = this.#shape;
     this.#contour = createContour(geometry, CONTOUR_WIDTH);
-    this.#builtColors = Float32Array.from(attribute(geometry, 'color').array);
-    this.#builtPositions = [
-      Float32Array.from(attribute(geometry, 'position').array),
-      Float32Array.from(attribute(this.#contour, 'position').array),
-    ];
 
     const body = new SkinnedMesh(
       geometry,
@@ -97,6 +96,7 @@ export class Figure {
       // The bounds of the bind pose say nothing once the figure runs, sits or waves.
       mesh.frustumCulled = false;
     }
+    this.#meshes = { body, contour };
     const model = new Group();
     model.scale.setScalar(look.scale);
     model.add(this.#bones.body, contour, body);
@@ -122,6 +122,12 @@ export class Figure {
     bones['right-forearm'].rotation.x = pose.rightElbow;
   }
 
+  /** From afar the outline is thinner than a pixel, and a shadow falls where none are drawn. */
+  setDetail(outline: boolean, shadow: boolean): void {
+    this.#meshes.contour.visible = outline;
+    this.#meshes.body.castShadow = shadow;
+  }
+
   /** Recolours the clothes: every colour named replaces the one the figure was built in. */
   dye(dye: Dye): void {
     if (sameDye(dye, this.#dye)) return;
@@ -132,7 +138,7 @@ export class Figure {
       return to === undefined ? [] : [{ from: new Color(base[part]), to: new Color(to) }];
     });
     const colors = attribute(this.#shape.geometry, 'color');
-    const built = this.#builtColors;
+    const built = (this.#builtColors ??= Float32Array.from(colors.array));
     for (let i = 0; i < colors.count; i += 1) {
       const [r = 0, g = 0, b = 0] = [built[i * 3], built[i * 3 + 1], built[i * 3 + 2]];
       const swap = swaps.find(({ from }) => isSame(from, r, g, b));
@@ -147,12 +153,16 @@ export class Figure {
     if (worn === this.#sandals) return;
     this.#sandals = worn;
     const geometries = [this.#shape.geometry, this.#contour];
+    const places = (this.#builtPositions ??= [
+      Float32Array.from(attribute(this.#shape.geometry, 'position').array),
+      Float32Array.from(attribute(this.#contour, 'position').array),
+    ]);
     (['right', 'left'] as const).forEach((side, index) => {
       const bare = index >= worn;
       const { range, foot } = this.#shape.sandals[side];
       geometries.forEach((geometry, which) => {
         const positions = attribute(geometry, 'position');
-        const built = this.#builtPositions[which === 0 ? 0 : 1];
+        const built = places[which === 0 ? 0 : 1];
         for (let i = range.start; i < range.start + range.count; i += 1) {
           // Off the foot, a sandal is drawn as nothing: all of it in one spot.
           if (bare) positions.setXYZ(i, foot[0] ?? 0, foot[1] ?? 0, foot[2] ?? 0);

@@ -4,7 +4,7 @@ import { STORY_CONFIG } from '../../data/story';
 import type { Dog } from '../entities/Dog/Dog';
 import type { InteractionAction } from '../GameplayHud';
 import type { Point3 } from '../physics/CollisionWorld';
-import type { EncounterSystem } from './EncounterSystem';
+import type { EncounterSystem, RunRoute } from './EncounterSystem';
 
 /** Something to read: a board or a sign. Its text belongs to the UI and is found by `id`. */
 export interface AreaNotice {
@@ -28,10 +28,13 @@ export interface People {
   readonly active: boolean;
   /** Whether a talk can begin now. */
   readonly ready: boolean;
+  /** Whether what somebody has to say moves the story on. */
+  hasNews(id: string): boolean;
 }
 
-const NO_PEOPLE: People = { villagers: [], active: false, ready: false };
+const NO_PEOPLE: People = { villagers: [], active: false, ready: false, hasNews: () => false };
 const NO_NOTICES: readonly AreaNotice[] = [];
+const NO_RUNS: readonly RunRoute[] = [];
 const NO_RIDE: Ride = { riding: false, bicycle: null, canMount: () => false };
 /** What a prompt calls the bicycle; the UI has the words for it. */
 export const BICYCLE_TARGET = 'bicycle';
@@ -39,9 +42,10 @@ export const BICYCLE_TARGET = 'bicycle';
 /**
  * Works out what "interact" means where the player stands: the nearest thing in reach decides.
  * A dog that sees the player can be teased; a notice can be read and put away again; the bicycle
- * can be got onto; somebody of the village can be talked to. From the saddle only dogs count,
- * from further away: the bell carries. With nothing in reach there is no target, and the scene
- * falls back to a wave, or to the bell. Getting onto the bicycle and talking are left to the
+ * can be got onto; somebody of the village can be talked to; at its post a run can be started.
+ * From the saddle only dogs count, from further away, since the bell carries, and on a run that
+ * is ridden the next marker. With nothing in reach there is no target, and the scene falls back
+ * to a wave, or to the bell. Getting onto the bicycle, talking and the bell are left to the
  * caller, who knows what else they take.
  */
 export class InteractionSystem {
@@ -54,9 +58,14 @@ export class InteractionSystem {
   #person: string | null = null;
   #dog: Dog | null = null;
   #bicycle = false;
+  #run: RunRoute | null = null;
   #notice: AreaNotice | null = null;
   #open: AreaNotice | null = null;
+  /** Whether what is being read was handed to the player, and hangs nowhere. */
+  #handed = false;
   #openTimer = 0;
+  /** Seconds since it was handed over. */
+  #heldFor = 0;
   /** Set when the player has just been moved: what the dogs sense is from before that. */
   #settling = false;
 
@@ -80,20 +89,39 @@ export class InteractionSystem {
   get action(): InteractionAction | null {
     // Whoever listens to somebody does nothing else.
     if (this.#people.active) return null;
+    // Whatever stands around waits until the hands are free again.
+    if (this.#handed && this.#open) return 'close';
+    if (this.#ride.riding && this.#encounters.bellInReach) return 'bell';
     if (this.#teasable) return this.#ride.riding ? 'ring' : 'tease';
     if (this.#talkable !== null) return 'talk';
-    if (this.#bicycle && !this.#ride.riding) return 'mount';
+    if (this.run) return 'run';
+    if (this.#mountable) return 'mount';
     if (this.#notice) return this.#notice === this.#open ? 'close' : 'read';
     return null;
   }
 
-  /** Whom or what the action is about: a dog's name or a notice's id. */
+  /** Whom or what the action is about: a dog's name or the id of anything else. */
   get target(): string | null {
+    if (this.#handed && this.#open) return this.#open.id;
+    const { run } = this.#encounters;
+    if (run && this.#ride.riding && this.#encounters.bellInReach) return run.id;
     const dog = this.#teasable;
     if (dog) return dog.profile.displayName;
     if (this.#talkable !== null) return this.#talkable;
-    if (this.#bicycle && !this.#ride.riding) return BICYCLE_TARGET;
+    if (this.run) return this.run.id;
+    if (this.#mountable) return BICYCLE_TARGET;
     return this.#notice?.id ?? null;
+  }
+
+  /**
+   * Hands the player something to read that is nowhere to be found, like a postcard. They keep it
+   * in their hand until they put it away, with the button or by walking off.
+   */
+  hand(id: string, { x, z }: Point3): void {
+    this.#open = { id, x, z, radius: this.#config.noticeRange };
+    this.#handed = true;
+    this.#openTimer = Infinity;
+    this.#heldFor = 0;
   }
 
   /** The dog found in reach, unless it has been set off since: by the player or by itself. */
@@ -101,9 +129,26 @@ export class InteractionSystem {
     return this.#dog && this.#encounters.canTease(this.#dog) ? this.#dog : null;
   }
 
-  /** Whoever is in reach and can be spoken to now: not in the middle of a game with a dog. */
+  /** Whoever is in reach and can be spoken to now. */
   get #talkable(): string | null {
-    return this.#people.ready && this.#encounters.kind === 'none' ? this.#person : null;
+    return this.#people.ready && this.#isFree ? this.#person : null;
+  }
+
+  /** The run whose post is in reach, if it can be started now: one game at a time. */
+  get run(): RunRoute | null {
+    return !this.#ride.riding && this.#encounters.canStartRun ? this.#run : null;
+  }
+
+  /** Whether there is a bicycle in reach to get onto; not on a run that goes on foot. */
+  get #mountable(): boolean {
+    const { run } = this.#encounters;
+    return this.#bicycle && !this.#ride.riding && (!run || run.bicycle !== undefined);
+  }
+
+  /** Not with a dog after them, nor on a run; a dog that only runs ahead can be left to it. */
+  get #isFree(): boolean {
+    const { kind } = this.#encounters;
+    return kind === 'none' || kind === 'pursuit';
   }
 
   /** Id of the notice being read. */
@@ -116,6 +161,7 @@ export class InteractionSystem {
     const open = this.#open;
     if (open) {
       this.#openTimer -= dt;
+      this.#heldFor += dt;
       const away = Math.hypot(player.x - open.x, player.z - open.z) > this.#config.noticeRange;
       if (away || this.#openTimer <= 0) this.#open = null;
     }
@@ -124,6 +170,7 @@ export class InteractionSystem {
     this.#dog = null;
     this.#notice = null;
     this.#bicycle = false;
+    this.#run = null;
     this.#person = null;
     const { riding, bicycle } = this.#ride;
     // Nobody reads a board from the saddle.
@@ -142,14 +189,29 @@ export class InteractionSystem {
         this.#notice = null;
       }
     }
+    for (const run of riding ? NO_RUNS : this.#encounters.runs) {
+      const distance = Math.hypot(player.x - run.start.x, player.z - run.start.z);
+      if (distance > this.#config.runStartRange || distance >= nearest) continue;
+      nearest = distance;
+      this.#run = run;
+      this.#notice = null;
+      this.#bicycle = false;
+    }
     // Nobody holds a conversation from the saddle either.
+    // Of two who stand together the one with something new to say comes first, not the nearer.
+    let news = false;
     for (const { placement } of riding ? NO_PEOPLE.villagers : this.#people.villagers) {
       const distance = Math.hypot(player.x - placement.x, player.z - placement.z);
-      if (distance > STORY_CONFIG.talkRange || distance >= nearest) continue;
+      if (distance > STORY_CONFIG.talkRange) continue;
+      const hasNews = this.#people.hasNews(placement.id);
+      const comesFirst = this.#person !== null && hasNews !== news ? hasNews : distance < nearest;
+      if (!comesFirst) continue;
+      news = hasNews;
       nearest = distance;
       this.#person = placement.id;
       this.#notice = null;
       this.#bicycle = false;
+      this.#run = null;
     }
     const reach = riding ? BICYCLE_CONFIG.bellRange : this.#config.teaseRange;
     // After a respawn the dogs have not looked yet: none of them is a target for this step.
@@ -166,6 +228,7 @@ export class InteractionSystem {
       this.#dog = dog;
       this.#notice = null;
       this.#bicycle = false;
+      this.#run = null;
       this.#person = null;
     }
   }
@@ -175,11 +238,19 @@ export class InteractionSystem {
    * the bicycle is left to the caller, who knows what else that takes.
    */
   trigger(player: Point3): InteractionAction | null {
-    const { action } = this;
+    const { action, run } = this;
+    if (action === 'bell') return action;
+    if (this.#handed && action === 'close') {
+      // A press too many after the last word does not put away what has just been handed over.
+      if (this.#heldFor >= STORY_CONFIG.talkPause) this.#open = null;
+      return action;
+    }
     const dog = this.#teasable;
     if (dog) return this.#encounters.tease(dog, player) ? action : null;
+    if (action === 'run' && run) return this.#encounters.startRun(run) ? action : null;
     if (action === 'read') {
       this.#open = this.#notice;
+      this.#handed = false;
       this.#openTimer = this.#config.noticeDuration;
     } else if (action === 'close') {
       this.#open = null;
@@ -196,6 +267,7 @@ export class InteractionSystem {
     this.#dog = null;
     this.#notice = null;
     this.#bicycle = false;
+    this.#run = null;
     this.#person = null;
     this.#settling = true;
   }

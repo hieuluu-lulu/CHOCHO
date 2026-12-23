@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { MathUtils } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fitVerticalFov } from '../../src/game/camera/fitVerticalFov';

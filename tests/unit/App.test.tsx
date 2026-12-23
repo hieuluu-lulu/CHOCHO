@@ -1,9 +1,12 @@
+// @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCompassStore, createGameStore, createHudStore } from '../../src/app/gameStore';
 import { EMPTY_HUD, type GameplayHud } from '../../src/game/GameplayHud';
 import type { GameStatus } from '../../src/game/GameStatus';
+import { LESSON_IDS } from '../../src/data/missions';
 import type { QualityLevel } from '../../src/data/settings';
+import { STORY_FLAGS } from '../../src/data/storyFlags';
 import { SettingsStore } from '../../src/game/settings/SettingsStore';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import { App } from '../../src/ui/App';
@@ -318,57 +321,57 @@ describe('play HUD', () => {
 
   it.each<[GameplayHud['result'], RegExp, string]>([
     [
-      { outcome: 'escaped-safe', dog: 'Vàng', score: 100, points: 100, best: 100 },
+      { outcome: 'escaped-safe', dog: 'Vàng', run: null, score: 100, points: 100, best: 100 },
       /An toàn rồi!.*Vàng không đuổi ra khỏi cổng làng.*\+100 điểm/,
       'toast--won',
     ],
     [
-      { outcome: 'escaped-tired', dog: 'Vàng', score: 110, points: 0, best: 130 },
+      { outcome: 'escaped-tired', dog: 'Vàng', run: null, score: 110, points: 0, best: 130 },
       /Thoát rồi!.*Được 110 điểm\. Kỷ lục của bạn vẫn là 130/,
       'toast--won',
     ],
     [
-      { outcome: 'escaped-tired', dog: 'Vàng', score: 145, points: 15, best: 145 },
+      { outcome: 'escaped-tired', dog: 'Vàng', run: null, score: 145, points: 15, best: 145 },
       /Thoát rồi!.*\+15 điểm.*Kỷ lục mới: 145 điểm/,
       'toast--won',
     ],
     [
-      { outcome: 'escaped-lost', dog: 'Vàng', score: 100, points: 100, best: 100 },
+      { outcome: 'escaped-lost', dog: 'Vàng', run: null, score: 100, points: 100, best: 100 },
       /Cắt đuôi thành công!.*Vàng tìm mãi không thấy.*\+100 điểm/,
       'toast--won',
     ],
     [
-      { outcome: 'escaped-outran', dog: 'Vàng', score: 100, points: 100, best: 100 },
+      { outcome: 'escaped-outran', dog: 'Vàng', run: null, score: 100, points: 100, best: 100 },
       /Chạy nhanh quá!.*Vàng không dám đuổi xa nhà.*\+100 điểm/,
       'toast--won',
     ],
     [
-      { outcome: 'escaped-distracted', dog: 'Vàng', score: 105, points: 105, best: 105 },
+      { outcome: 'escaped-distracted', dog: 'Vàng', run: null, score: 105, points: 105, best: 105 },
       /Dép bay cứu nguy!.*Vàng mải ngửi chiếc dép.*\+105 điểm/,
       'toast--won',
     ],
     [
-      { outcome: 'caught', dog: 'Vàng', score: 0, points: 0, best: 0 },
+      { outcome: 'caught', dog: 'Vàng', run: null, score: 0, points: 0, best: 0 },
       /Bị Vàng tóm rồi!.*chỉ dọa thôi/,
       'toast--lost',
     ],
     [
-      { outcome: 'pursuit-complete', dog: 'Mực', score: 150, points: 150, best: 150 },
+      { outcome: 'pursuit-complete', dog: 'Mực', run: null, score: 150, points: 150, best: 150 },
       /Theo kịp Mực rồi!.*\+150 điểm/,
       'toast--won',
     ],
     [
-      { outcome: 'pursuit-timeout', dog: 'Mực', score: 0, points: 0, best: 0 },
+      { outcome: 'pursuit-timeout', dog: 'Mực', run: null, score: 0, points: 0, best: 0 },
       /Hết giờ mất rồi!/,
       'toast--lost',
     ],
     [
-      { outcome: 'pursuit-left', dog: 'Mực', score: 0, points: 0, best: 0 },
+      { outcome: 'pursuit-left', dog: 'Mực', run: null, score: 0, points: 0, best: 0 },
       /Bỏ cuộc giữa chừng.*Mực thôi không chơi nữa/,
       'toast--lost',
     ],
     [
-      { outcome: 'forfeit', dog: 'Mực', score: 0, points: 0, best: 0 },
+      { outcome: 'forfeit', dog: 'Mực', run: null, score: 0, points: 0, best: 0 },
       /Về điểm an toàn.*không tính điểm/,
       'toast--lost',
     ],
@@ -387,13 +390,60 @@ describe('play HUD', () => {
     const { play } = renderApp({ phase: 'running' });
     play({ notice: 'village-board' });
     const card = screen.getByRole('region', { name: 'Bảng tin Xóm Quẹo' });
-    expect(card.querySelectorAll('li')).toHaveLength(8);
+    expect(card.querySelectorAll('li')).toHaveLength(9);
     expect(card.textContent).toContain('cổng làng');
     // The one rule that matters most about the sandals.
     expect(card.textContent).toContain('không bao giờ trúng chó');
     expect(card.className).toBe('notice-card');
     play({ notice: 'no-such-notice' });
     expect(screen.queryByRole('region')).toBeNull();
+  });
+
+  it('shows the postcard with its picture, signed, and says how to put it away', () => {
+    const { play } = renderApp({ phase: 'running' });
+    play({ notice: 'postcard', prompt: { action: 'close', target: 'postcard' } });
+    const card = screen.getByRole('region', { name: 'Xóm Quẹo, một chiều hè' });
+    expect(card.className).toBe('notice-card notice-card--postcard');
+    expect(card.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(card.textContent).toMatch(/Mai lại sang nhé!Bác Tư, Tí và Na$/);
+    expect(document.querySelector('.prompt')?.textContent).toBe('ECất vào sổ tay');
+  });
+
+  it('offers a run by its name, counts its markers and says how it went', () => {
+    const { play } = renderApp({ phase: 'running' });
+    play({ prompt: { action: 'run', target: 'shortcut-run' } });
+    expect(document.querySelector('.prompt')?.textContent).toBe('EXuất phát: Chạy đường tắt');
+    const [status] = screen.getAllByRole('status');
+    const run = { kind: 'run', secondsLeft: 31, total: 10 } as const;
+    play({ encounter: { ...run, run: 'shortcut-run', collected: 4 } });
+    expect(status?.textContent).toMatch(/Chạy đường tắt!.*lá cờ vàng.*Cờ 4\/10.*Còn 31 giây/);
+    play({
+      encounter: { ...run, run: 'bell-ride', collected: 2 },
+      prompt: { action: 'bell', target: 'bell-ride' },
+    });
+    expect(status?.textContent).toMatch(/Thử chuông.*bấm chuông.*Chuông 2\/10/);
+    expect(document.querySelector('.prompt')?.textContent).toBe('EBấm chuông!');
+    const result = { dog: '', run: 'bell-ride', score: 160, points: 160, best: 160 } as const;
+    play({ result: { ...result, outcome: 'run-complete' } });
+    const toast = document.querySelector('.toast');
+    expect(toast?.className).toContain('toast--won');
+    expect(toast?.textContent).toMatch(/Về đích rồi!Thử chuông xe đạp: .*\+160 điểm/);
+    play({ result: { ...result, outcome: 'run-timeout', score: 0, points: 0, best: 0 } });
+    expect(document.querySelector('.toast')?.textContent).toMatch(/Hết giờ mất rồi!.*cột cờ/);
+  });
+
+  it('has touch buttons that start a run and ring the bell at its markers', () => {
+    coarsePointer = true;
+    const { play, controls } = renderApp({ phase: 'running' });
+    play({ prompt: { action: 'run', target: 'shortcut-run' } });
+    const start = screen.getByRole('button', { name: 'Xuất phát' });
+    expect(start.className).toContain('touch-button--ready');
+    firePointer(start, 'pointerdown', {});
+    expect(controls.press).toHaveBeenLastCalledWith('interact');
+    play({ riding: true, prompt: { action: 'bell', target: 'bell-ride' } });
+    expect(screen.getByRole('button', { name: 'Chuông' }).className).toContain(
+      'touch-button--ready',
+    );
   });
 
   it('hangs the notice clear of the on-screen controls on a touch screen', () => {
@@ -586,7 +636,7 @@ describe('progress', () => {
   it.each<Partial<GameplayHud>>([
     { warning: { dog: 'Vàng', teased: false } },
     { encounter: { kind: 'escape', dog: 'Vàng', secondsLeft: 9 } },
-    { result: { outcome: 'caught', dog: 'Vàng', score: 0, points: 0, best: 0 } },
+    { result: { outcome: 'caught', dog: 'Vàng', run: null, score: 0, points: 0, best: 0 } },
     { news: { kind: 'place', id: 'shop', points: 10 } },
     { notice: 'village-board' },
   ])('takes the mission off while something else speaks: %j', (parts) => {
@@ -639,13 +689,15 @@ describe('progress', () => {
     // The story first: where it has got to, and the chapters that are still to come.
     expect(section('Câu chuyện')).toMatch(/Mở đầu — Nghỉ hè rồi!.*Đang làm.*0\/2/);
     expect(section('Câu chuyện')).toMatch(/Chương 1 — Cả xóm thức giấc.*Chưa mở.*0\/3/);
-    expect(section('Câu chuyện')).toMatch(/Chương 5 — Trước giờ cơm tối.*Sắp có$/);
+    expect(section('Câu chuyện')).toMatch(
+      /Chương 5 — Trước giờ cơm tối.*Chưa mở.*0\/4.*Kết — Chuyện kể đầu ngõ.*Chưa mở.*0\/1/,
+    );
     expect(section('Nhiệm vụ')).toMatch(/Nghỉ hè rồi!.*Đang làm.*\+50 điểm/);
     expect(section('Nhiệm vụ')).toMatch(/Dạo một vòng.*Đã xong.*\+50 điểm/);
     expect(section('Nhiệm vụ')).toMatch(/Kỷ vật tuổi thơ.*Đang làm.*1\/5/);
     expect(section('Nhiệm vụ')).toMatch(/Nhà sưu tầm nhí.*Chưa mở/);
-    expect(section('Kỷ vật (1/10)')).toContain('Diều giấy');
-    expect(section('Kỷ vật (1/10)')).not.toContain('Bi ve');
+    expect(section('Kỷ vật (1/16)')).toContain('Diều giấy');
+    expect(section('Kỷ vật (1/16)')).not.toContain('Bi ve');
     expect(section('Địa điểm (4/13)')).toContain('Tạp hóa');
     expect(section('Kỷ lục')).toMatch(/Thoát khỏi Vàng130 điểm.*Theo kịp MựcChưa có/);
     expect(dialog.textContent).toContain('không gửi đi đâu');
@@ -664,6 +716,22 @@ describe('progress', () => {
     expect(progress.outfit).toBe('festival');
     expect(outfit(/Áo đỏ ngày hội/).getAttribute('aria-pressed')).toBe('true');
     expect(outfit(/Áo số 10/).getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('keeps the postcard in the journal once the story has been told', () => {
+    const { progress } = openJournal();
+    const story = screen.getByRole('region', { name: 'Câu chuyện' });
+    expect(story.querySelector('.postcard')).toBeNull();
+    act(() => {
+      for (const lesson of LESSON_IDS) progress.learn(lesson);
+      for (const id of ['marbles', 'spinning-top', 'star-lantern'] as const) progress.collect(id);
+      for (const challenge of ['shortcut-run', 'bong']) progress.recordChallenge(challenge, 100);
+      for (const flag of STORY_FLAGS) progress.mark(flag);
+    });
+    const card = story.querySelector('.postcard');
+    expect(card?.querySelector('h3')?.textContent).toBe('Xóm Quẹo, một chiều hè');
+    expect(card?.querySelector('svg')).toBeTruthy();
+    expect(card?.textContent).toMatch(/Bác Tư, Tí và Na$/);
   });
 
   it('has nothing in the journal that could lose anything', () => {

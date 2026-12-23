@@ -1,3 +1,4 @@
+import { unpackAdpcm } from './adpcm';
 import {
   createNoise,
   playRecording,
@@ -71,7 +72,7 @@ export class AudioSystem {
   #village: GainLike | null = null;
   #wind: GainLike | null = null;
   #noise: BufferLike | null = null;
-  /** The recordings' files until there is an engine to decode them, and what came of them. */
+  /** The recordings' files until there is an engine to play them, and what came of them. */
   #files: ReadonlyMap<RecordedCue, ArrayBuffer> = new Map();
   readonly #recorded = new Map<RecordedCue, BufferLike>();
   #meter: AnalyserLike | null = null;
@@ -113,7 +114,7 @@ export class AudioSystem {
   /** Hands over the recordings' files, whenever they have arrived. Until then they are not heard. */
   addRecordings(files: ReadonlyMap<RecordedCue, ArrayBuffer>): void {
     this.#files = files;
-    if (this.#engine) this.#decode(this.#engine);
+    if (this.#engine) this.#unpack(this.#engine);
   }
 
   /** Lets sound start. Call it from a press or a key; calling it again does no harm. */
@@ -228,15 +229,20 @@ export class AudioSystem {
     ];
     this.#applyVolumes(true);
     this.#startWind(engine, village);
-    this.#decode(engine);
+    this.#unpack(engine);
   }
 
   /** A file that is no sound is left out, like one that never arrived. */
-  #decode(engine: AudioEngine): void {
-    for (const [cue, bytes] of this.#files) {
-      engine.decodeAudioData(bytes).then((samples) => {
-        this.#recorded.set(cue, samples);
-      }, ignore);
+  #unpack(engine: AudioEngine): void {
+    for (const [cue, file] of this.#files) {
+      try {
+        const { rate, samples } = unpackAdpcm(file);
+        const buffer = engine.createBuffer(1, samples.length, rate);
+        buffer.getChannelData(0).set(samples);
+        this.#recorded.set(cue, buffer);
+      } catch {
+        // Done without.
+      }
     }
     this.#files = new Map();
   }

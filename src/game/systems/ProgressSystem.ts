@@ -7,7 +7,13 @@ import {
   type KeepsakeId,
   type PlaceId,
 } from '../../data/collectibles';
-import { LESSON_IDS, MISSIONS, type LessonId, type MissionDefinition } from '../../data/missions';
+import {
+  LESSON_IDS,
+  MISSIONS,
+  type LessonId,
+  type MissionDefinition,
+  type MissionId,
+} from '../../data/missions';
 import { DEFAULT_OUTFIT, OUTFITS, type OutfitDefinition, type OutfitId } from '../../data/outfits';
 import { STORY_CHAPTERS, type StoryChapter } from '../../data/story';
 import { STORY_FLAGS, type StoryFlag } from '../../data/storyFlags';
@@ -136,6 +142,16 @@ export class ProgressSystem implements ChallengeLedger {
     this.#commit();
   }
 
+  /** Whether a mission can be worked on, or is done already. */
+  isOpen(mission: MissionId): boolean {
+    const definition = this.#missions.find(({ id }) => id === mission);
+    return definition !== undefined && this.#stateOf(definition) !== 'locked';
+  }
+
+  isDone(mission: MissionId): boolean {
+    return this.#completed.has(mission);
+  }
+
   /** A challenge was won with this score. It pays what it adds to the best one so far. */
   recordChallenge(id: string, score: number): ChallengeRecord {
     const [challenge] = known([id], CHALLENGE_IDS);
@@ -232,7 +248,8 @@ export class ProgressSystem implements ChallengeLedger {
 
   #stateOf({ id, requires }: MissionDefinition): MissionState {
     if (this.#completed.has(id)) return 'completed';
-    return requires === undefined || this.#completed.has(requires) ? 'active' : 'locked';
+    const needed: readonly string[] = typeof requires === 'string' ? [requires] : (requires ?? []);
+    return needed.every((mission) => this.#completed.has(mission)) ? 'active' : 'locked';
   }
 
   #progressOf({ goal }: MissionDefinition): { done: number; total: number } {
@@ -254,6 +271,11 @@ export class ProgressSystem implements ChallengeLedger {
       case 'challenge': {
         const best = this.#best.get(goal.challenge) ?? 0;
         return { done: best > 0 && best >= (goal.score ?? 0) ? 1 : 0, total: 1 };
+      }
+      case 'missions': {
+        let done = 0;
+        for (const mission of goal.missions) if (this.#completed.has(mission)) done += 1;
+        return { done, total: goal.missions.length };
       }
     }
   }
@@ -301,8 +323,8 @@ export class ProgressSystem implements ChallengeLedger {
   }
 
   /**
-   * Where a chapter stands. One without missions is still to come; one whose missions are all
-   * locked waits for the chapter before it, whose missions unlock them.
+   * Where a chapter stands. One whose missions are all locked waits for the chapter before it,
+   * whose missions unlock them.
    */
   #chapterView(chapter: StoryChapter, missions: readonly MissionView[]): ChapterView {
     const { id } = chapter;
@@ -310,7 +332,6 @@ export class ProgressSystem implements ChallengeLedger {
     const states = missions.filter((mission) => missionIds.includes(mission.id));
     const total = missionIds.length;
     const done = states.filter(({ state }) => state === 'completed').length;
-    if (total === 0) return { id, state: 'planned', done, total };
     if (done === total) return { id, state: 'completed', done, total };
     const locked = states.every(({ state }) => state === 'locked');
     return { id, state: locked ? 'locked' : 'active', done, total };

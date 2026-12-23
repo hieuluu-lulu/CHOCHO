@@ -16,7 +16,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:browsers": "playwright test --config playwright.browsers.config.ts",
     "assets:generate": "node scripts/generate-textures.mjs",
+    "measure": "node scripts/measure-performance.mjs",
     "build": "vite build",
     "preview": "vite preview"
   },

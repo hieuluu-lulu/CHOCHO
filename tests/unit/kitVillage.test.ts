@@ -156,6 +156,7 @@ describe('paddies', () => {
 
 describe('earth lanes', () => {
   const plan: GroundPlan = {
+    grass: { minX: -20, maxX: 20, minZ: -20, maxZ: 20 },
     paved: [{ minX: -2, maxX: 2, minZ: -10, maxZ: 10 }],
     earth: [
       { minX: 2, maxX: 12, minZ: -1.5, maxZ: 1.5 },

@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { readTelemetry, type Fingers, type Telemetry } from './helpers';
+import { readTelemetry, waitForTelemetry, type Fingers, type Telemetry } from './helpers';
 import { directionTo, WAY_REACH, type Spot } from './pursuitPath';
 
 const THUMB = 1;
@@ -100,9 +100,19 @@ export async function touchMover(page: Page, fingers: Fingers): Promise<Mover> {
   };
 }
 
+/** Looks at somebody who does not move, although they try to, before they try something else. */
+const STUCK_AFTER = 5;
+
+/** Where the shorter part of the way to a spot ends: one of eight directions leaves it out. */
+function besideTheWay(from: Spot, to: Spot): Spot {
+  const isAcross = Math.abs(to.x - from.x) > Math.abs(to.z - from.z);
+  return isAcross ? { x: from.x, z: to.z } : { x: to.x, z: from.z };
+}
+
 /**
  * Walks from spot to spot, deciding the direction anew from the live position about ten times a
- * second, until the last spot is reached or `done` says so. Returns the live values at the end.
+ * second, until the last spot is reached or `done` says so. Whoever runs up against something on
+ * a slow machine goes along it for a moment, as anybody would. Returns the live values at the end.
  */
 export async function walk(
   page: Page,
@@ -114,6 +124,7 @@ export async function walk(
   const spots = typeof way === 'function' ? null : [...way];
   const deadline = Date.now() + timeout;
   let telemetry = await readTelemetry(page);
+  let stuck = 0;
   while (!done(telemetry)) {
     if (Date.now() > deadline) throw new Error(`Still on the way at ${JSON.stringify(telemetry)}`);
     while (
@@ -123,10 +134,30 @@ export async function walk(
       spots.shift();
     const next = spots ? spots[0] : (way as (telemetry: Telemetry) => Spot)(telemetry);
     if (!next) break;
-    await mover.head(directionTo(telemetry, next));
+    stuck = telemetry.speed < 0.2 ? stuck + 1 : 0;
+    const goal = stuck > STUCK_AFTER ? besideTheWay(telemetry, next) : next;
+    await mover.head(directionTo(telemetry, goal, telemetry.cameraYaw));
     await page.waitForTimeout(60);
     telemetry = await readTelemetry(page);
   }
   await mover.head({ x: 0, z: 0 });
   return telemetry;
+}
+
+/**
+ * Walks up to something and stands there. On a slow machine a sprint carries on for a step or two
+ * after `done` held; whoever has run past it turns round and comes back.
+ */
+export async function walkUpTo(
+  page: Page,
+  mover: Mover,
+  way: readonly Spot[],
+  done: (telemetry: Telemetry) => boolean,
+): Promise<Telemetry> {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    await walk(page, mover, attempt === 0 ? way : way.slice(-1), done);
+    const there = await waitForTelemetry(page, 'standing', ({ speed }) => speed === 0);
+    if (done(there)) return there;
+  }
+  throw new Error('Ran past it six times');
 }

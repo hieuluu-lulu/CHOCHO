@@ -185,23 +185,55 @@ function wrapDistance(a, b, size) {
   return distance > size / 2 ? distance - size : distance;
 }
 
-/** Encodes 8-bit RGB pixels as a PNG. */
+/**
+ * Encodes 8-bit RGB pixels as a PNG with a palette. Every texture is shades of a few materials, so
+ * its colours fit into one, and nothing is lost: it takes a third less than spelling them out.
+ */
 function encodePng(size, pixels) {
-  const stride = size * 3;
-  const raw = Buffer.alloc(size * (stride + 1));
-  for (let y = 0; y < size; y += 1) {
-    pixels.copy(raw, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
-  }
+  const colorAt = (i) => pixels.readUIntBE(i * 3, 3);
+  const colors = [...new Set(Array.from({ length: size * size }, (_, i) => colorAt(i)))];
+  if (colors.length > 256) throw new Error(`${colors.length} colours do not fit into a palette`);
+  // From dark to light, so that neighbours in the picture are neighbours in the palette.
+  colors.sort((a, b) => a - b);
+  const places = new Map(colors.map((color, place) => [color, place]));
+  const palette = Buffer.alloc(colors.length * 3);
+  colors.forEach((color, place) => palette.writeUIntBE(color, place * 3, 3));
+  const indices = Buffer.from(
+    Array.from({ length: size * size }, (_, i) => places.get(colorAt(i))),
+  );
   const header = Buffer.alloc(13);
   header.writeUInt32BE(size, 0);
   header.writeUInt32BE(size, 4);
-  header.set([8, 2, 0, 0, 0], 8);
+  header.set([8, 3, 0, 0, 0], 8);
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk('IHDR', header),
-    chunk('IDAT', deflateSync(raw, { level: 9 })),
+    chunk('PLTE', palette),
+    chunk('IDAT', smallest(size, indices)),
     chunk('IEND', Buffer.alloc(0)),
   ]);
+}
+
+/** Deflates the rows as they are, or as differences to the left or upwards: what takes least. */
+function smallest(size, indices) {
+  const before = [
+    () => -1,
+    (x, y) => (x > 0 ? y * size + x - 1 : -1),
+    (x, y) => (y - 1) * size + x,
+  ];
+  const attempts = before.map((neighbour, filter) => {
+    const rows = Buffer.alloc(size * (size + 1));
+    for (let y = 0; y < size; y += 1) {
+      rows[y * (size + 1)] = filter;
+      for (let x = 0; x < size; x += 1) {
+        const from = neighbour(x, y);
+        const difference = indices[y * size + x] - (from < 0 ? 0 : indices[from]);
+        rows[y * (size + 1) + 1 + x] = difference & 255;
+      }
+    }
+    return deflateSync(rows, { level: 9 });
+  });
+  return attempts.sort((a, b) => a.length - b.length)[0];
 }
 
 function chunk(type, data) {

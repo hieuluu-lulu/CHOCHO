@@ -67,12 +67,39 @@ export interface QualityPreset {
   readonly pixelRatio: number;
   /** Side of the sun's shadow map in texels; 0 draws no shadows at all. */
   readonly shadowMapSize: number;
+  /** How far the world is drawn, in meters. The haze thickens towards it, so nothing pops up. */
+  readonly viewDistance: number;
+  /** People, dogs and things that lie about are drawn with their outline up to this far away. */
+  readonly outlineDistance: number;
+  /** The share of the grass and flowers that is drawn. */
+  readonly grass: number;
 }
 
 export const QUALITY_PRESETS: Readonly<Record<QualityLevel, QualityPreset>> = {
-  low: { level: 'low', pixelRatio: 1, shadowMapSize: 0 },
-  medium: { level: 'medium', pixelRatio: 1.5, shadowMapSize: 1024 },
-  high: { level: 'high', pixelRatio: 2, shadowMapSize: 2048 },
+  low: {
+    level: 'low',
+    pixelRatio: 1,
+    shadowMapSize: 0,
+    viewDistance: 72,
+    outlineDistance: 12,
+    grass: 0.4,
+  },
+  medium: {
+    level: 'medium',
+    pixelRatio: 1.5,
+    shadowMapSize: 1024,
+    viewDistance: 88,
+    outlineDistance: 22,
+    grass: 0.75,
+  },
+  high: {
+    level: 'high',
+    pixelRatio: 2,
+    shadowMapSize: 2048,
+    viewDistance: 104,
+    outlineDistance: 36,
+    grass: 1,
+  },
 };
 
 /** How `auto` decides. Times are seconds. */

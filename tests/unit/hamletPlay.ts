@@ -3,7 +3,10 @@ import type { PlayerActions } from '../../src/game/input/PlayerActions';
 import { Route } from '../../src/game/navigation/Route';
 import type { NavigationSystem } from '../../src/game/systems/NavigationSystem';
 import type { ProgressSystem } from '../../src/game/systems/ProgressSystem';
-import { NEIGHBORHOOD_DOG_AREA } from '../../src/game/world/neighborhood/neighborhoodDogs';
+import {
+  NEIGHBORHOOD_DOG_AREA,
+  NEIGHBORHOOD_DOGS,
+} from '../../src/game/world/neighborhood/neighborhoodDogs';
 import type { AreaSceneOptions } from '../../src/scenes/AreaScene';
 import { NeighborhoodScene } from '../../src/scenes/NeighborhoodScene';
 import { actionsWith } from './actionsWith';
@@ -36,9 +39,19 @@ export function playHamlet(
     if (!last) throw new Error('Nothing published');
     return last;
   };
+  /** The dogs that ran, after the player or from them; looked up ten times a second. */
+  const ran = new Set<string>();
+  let steps = 0;
   const step = (actions: Partial<PlayerActions> = {}): void => {
     scene.update(DT, actionsWith(actions));
     seconds += DT;
+    steps += 1;
+    if (steps % 6 !== 0) return;
+    const now = info();
+    for (const { profile } of NEIGHBORHOOD_DOGS) {
+      const state = String(now[`${profile.id}.state`]);
+      if (state === 'CHASE_PLAYER' || state === 'FLEE_PLAYER') ran.add(profile.id);
+    }
   };
   const run = (duration: number, actions: Partial<PlayerActions> = {}): void => {
     for (let i = 0; i < Math.round(duration / DT); i += 1) step(actions);
@@ -95,6 +108,7 @@ export function playHamlet(
     scene,
     published,
     info,
+    ran,
     read,
     hud,
     step,

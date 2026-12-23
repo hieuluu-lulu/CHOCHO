@@ -75,6 +75,7 @@ function setup(overrides: Partial<DogProfile> = {}, { random = () => 0.5 }: Opti
     visible: false,
     reachable: true,
     riding: false,
+    familiar: false,
   };
   const self = { x: 0, z: 0, travel: 'idle' as TravelStatus };
   const step = (): void => {
@@ -599,6 +600,25 @@ describe('fleeing', () => {
     const { log, until } = fleeing();
     expect(until('COOLDOWN')).toBeCloseTo(VANG.fleeDuration, 1);
     expect(log.at(-1)).toBe('FLEE_PLAYER>COOLDOWN:tired');
+  });
+
+  it('lets a player pass whom it knows, wherever it stands, until they tease it', () => {
+    const { brain, log, senses, show, run, until } = setup({ reaction: 'flee' });
+    senses.familiar = true;
+    show(CATCH_DISTANCE + 0.2);
+    run(3);
+    expect(log.filter((change) => !/^(IDLE|WANDER)>(IDLE|WANDER)/.test(change))).toEqual([]);
+    // Nor does one bolt that was calming down when the player became somebody it knows.
+    const other = setup({ reaction: 'flee' });
+    other.show(VANG.triggerRadius + 0.5);
+    other.until('COOLDOWN');
+    other.senses.familiar = true;
+    other.show(VANG.triggerRadius - 1);
+    other.until('IDLE');
+    expect(other.log.some((change) => change.includes('FLEE_PLAYER'))).toBe(false);
+
+    expect(brain.tease(1, 0)).toBe(true);
+    until('FLEE_PLAYER');
   });
 
   it('is caught by a player who gets right up to it', () => {

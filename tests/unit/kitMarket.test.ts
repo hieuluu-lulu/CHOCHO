@@ -1,3 +1,4 @@
+import { Raycaster, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { addCommunalHouse, COMMUNAL_HOUSE_WIDTH } from '../../src/game/world/kit/communalHouse';
 import { addFestivalFlag, addIncenseUrn, addStele } from '../../src/game/world/kit/festival';
@@ -16,7 +17,8 @@ import {
   JETTY_HEIGHT,
 } from '../../src/game/world/kit/riverside';
 import { addMarketArch, addSignpost } from '../../src/game/world/kit/signs';
-import type { WorldBuilder } from '../../src/game/world/WorldBuilder';
+import { WorldBuilder } from '../../src/game/world/WorldBuilder';
+import { createFakeMaterials } from './fakeAssets';
 import { BLOCKING, build, REACH, STANDABLE } from './kitChecks';
 
 const GOODS: readonly StallGoods[] = [
@@ -192,6 +194,31 @@ describe('by the water', () => {
     expect(rails).toHaveLength(3);
     // Nothing across the near end.
     expect(rails.every((rail) => rail.z < -2.9 || Math.abs(rail.x) > 1.2)).toBe(true);
+  });
+
+  it('has boats that are dry inside: boards above the water, and closed at both ends', () => {
+    const length = 4.4;
+    const world = new WorldBuilder();
+    addBoat(world, { length });
+    const boat = world.build('boat', createFakeMaterials());
+    boat.updateMatrixWorld(true);
+    const ray = new Raycaster();
+    const hit = (from: Vector3, to: Vector3): Vector3 | undefined => {
+      ray.set(from, to);
+      return ray.intersectObject(boat, true)[0]?.point;
+    };
+    const down = new Vector3(0, -1, 0);
+    for (let along = -0.46; along <= 0.46; along += 0.04) {
+      for (const side of [-0.15, 0, 0.15]) {
+        const floor = hit(new Vector3(side, 2, along * length), down);
+        expect(floor?.y, `${along.toFixed(2)}, ${String(side)}`).toBeGreaterThan(0.05);
+      }
+    }
+    // From the middle, over the boards and under the thwarts, there is no way out.
+    for (const out of [-1, 1]) {
+      const end = hit(new Vector3(0, 0.2, 0), new Vector3(0, 0, out));
+      expect(Math.abs(end?.z ?? Infinity)).toBeLessThanOrEqual(length / 2 + 0.01);
+    }
   });
 
   it('has reeds and floating boats that are in the way of nobody', () => {

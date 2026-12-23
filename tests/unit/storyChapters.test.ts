@@ -1,0 +1,391 @@
+import { describe, expect, it } from 'vitest';
+import { DIALOGUES, lineId } from '../../src/data/dialogues';
+import { DOG_PROFILES } from '../../src/data/dogs';
+import { LESSON_IDS, MISSIONS, type MissionDefinition } from '../../src/data/missions';
+import { PLAYER_CONFIG } from '../../src/data/playerConfig';
+import {
+  SPEAKER_IDS,
+  STORY_CHAPTERS,
+  STORY_CONFIG,
+  type SpeakerId,
+  type StoryEvent,
+} from '../../src/data/story';
+import { STORY_FLAGS } from '../../src/data/storyFlags';
+import { SaveStore } from '../../src/game/save/SaveStore';
+import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
+import { StorySystem } from '../../src/game/systems/StorySystem';
+import { NEIGHBORHOOD_DOGS } from '../../src/game/world/neighborhood/neighborhoodDogs';
+import { NEIGHBORHOOD_FINDS } from '../../src/game/world/neighborhood/neighborhoodFinds';
+import { NEIGHBORHOOD_SAFE_ZONE } from '../../src/game/world/neighborhood/neighborhoodPlay';
+import { NEIGHBORHOOD_STORY } from '../../src/game/world/neighborhood/neighborhoodStory';
+import { createFakeStorage } from './fakeStorage';
+import { DT, playHamlet } from './hamletPlay';
+import { createNeighborhoodNav, roam } from './neighborhoodMap';
+
+const { nav, world } = createNeighborhoodNav();
+const { radius, height } = PLAYER_CONFIG;
+const DEFINITIONS: readonly MissionDefinition[] = MISSIONS;
+const STORY_ORDER = STORY_CHAPTERS.flatMap(({ missionIds }) => [...missionIds]);
+const AWAY = { x: 0, y: 0, z: 200 };
+
+/** The story of the hamlet, without the hamlet: people and things, and a player who is told where to be. */
+function telling(progress = new ProgressSystem()) {
+  const events: StoryEvent[] = [];
+  const said = new Set<string>();
+  const story = new StorySystem(progress, NEIGHBORHOOD_STORY, {
+    onEvent: (event) => events.push(event),
+  });
+  const hear = (id: SpeakerId): string => {
+    expect(story.talkTo(id), id).toBe(true);
+    const [first] = [story.dialogue?.line ?? ''];
+    while (story.dialogue) {
+      said.add(story.dialogue.line);
+      story.advance();
+    }
+    // What the talk has set flying comes down before anybody can pick it up.
+    story.update(STORY_CONFIG.arrivalTime + DT, AWAY);
+    return first;
+  };
+  /** Has a word with everybody who has nothing new to say. */
+  const chat = (): void => {
+    for (const { placement } of story.villagers)
+      if (!story.hasNews(placement.id)) hear(placement.id);
+  };
+  const openMission = (): string | undefined =>
+    STORY_ORDER.find((id) => progress.isOpen(id) && !progress.isDone(id));
+  /** Does what a mission of the story asks for next, where the compass says it can be done. */
+  const work = (id: string): void => {
+    const goal = DEFINITIONS.find((mission) => mission.id === id)?.goal;
+    if (goal?.kind === 'challenge') progress.recordChallenge(goal.challenge, 100);
+    else if (goal?.kind === 'lessons') for (const lesson of goal.lessons) progress.learn(lesson);
+    else if (goal?.kind === 'keepsakes')
+      for (const { id: found } of NEIGHBORHOOD_FINDS.keepsakes.slice(0, goal.count))
+        progress.collect(found);
+    else if (goal?.kind === 'flags') {
+      const next = goal.flags.find((flag) => story.spotOf(flag) !== null);
+      if (next === undefined) throw new Error(`${id} leads nowhere`);
+      const spot = story.spotOf(next) ?? AWAY;
+      const somebody = story.villagers.find(({ placement }) => placement === spot);
+      if (somebody) hear(somebody.placement.id);
+      else story.update(DT, { x: spot.x, y: 0, z: spot.z });
+      expect(progress.hasFlag(next), next).toBe(true);
+    }
+  };
+  return { progress, story, events, said, hear, chat, openMission, work };
+}
+
+describe('the whole story', () => {
+  it('can be told from beginning to end by doing what the missions say, in their order', () => {
+    const { progress, events, said, hear, chat, openMission, work } = telling();
+    const order: string[] = [];
+    chat();
+    for (let id = openMission(); id !== undefined; id = openMission()) {
+      if (order.at(-1) !== id) order.push(id);
+      expect(order.length).toBeLessThan(40);
+      // Whoever asks bác Tư first is sent on to the others.
+      if (id === 'story-clues' && !progress.hasFlag('clue-shop')) hear('bac-tu');
+      else work(id);
+      chat();
+    }
+    expect(order).toEqual(STORY_ORDER);
+    expect(progress.getSnapshot().story.map(({ state }) => state)).toEqual(
+      STORY_CHAPTERS.map(() => 'completed'),
+    );
+    expect(events).toEqual(['wind', 'gust', 'bark', 'dinner']);
+
+    // The favours beside it: the ferryman's snack, and the bell.
+    hear('ba-sau');
+    chat();
+    hear('ong-lai');
+    chat();
+    progress.recordChallenge('bell-ride', 100);
+    chat();
+    // By now every line there is has been heard: nothing was written that nobody ever says.
+    const written = DIALOGUES.flatMap(({ id, lines }) =>
+      lines.map((_, index) => lineId(id, index)),
+    );
+    expect(written.filter((line) => !said.has(line))).toEqual([]);
+    expect(STORY_FLAGS.filter((flag) => !progress.hasFlag(flag))).toEqual([]);
+  });
+
+  it('is evening from the last page on, and the next visit begins a new day', () => {
+    const { storage } = createFakeStorage();
+    const progress = new ProgressSystem({ store: new SaveStore(storage) });
+    const { story, openMission, work } = telling(progress);
+    const pass = (seconds: number): void => {
+      for (let i = 0; i < Math.round(seconds / DT); i += 1) story.update(DT, AWAY);
+    };
+    while (openMission() !== 'story-missing') work(openMission() ?? '');
+    pass(20);
+    expect([story.dusk, story.pinned]).toEqual([0, false]);
+    work('story-missing');
+    expect(story.dusk).toBeLessThan(0.3);
+    pass(STORY_CONFIG.duskTime / 2);
+    expect(story.dusk).toBeGreaterThan(0.4);
+    expect(story.dusk).toBeLessThan(0.8);
+    pass(STORY_CONFIG.duskTime);
+    expect(story.dusk).toBe(1);
+    // Whoever comes back in the middle of the chapter comes back to the evening.
+    const back = () =>
+      new StorySystem(new ProgressSystem({ store: new SaveStore(storage) }), NEIGHBORHOOD_STORY);
+    expect(back().dusk).toBe(1);
+
+    for (let id = openMission(); id !== undefined; id = openMission()) work(id);
+    expect([story.dusk, story.pinned]).toEqual([1, true]);
+    pass(30);
+    expect(story.dusk).toBe(1);
+    // After the ending a new visit is a new day; the list stays where it was pinned.
+    expect([back().dusk, back().pinned]).toEqual([0, true]);
+    story.restart();
+    expect(story.dusk).toBe(0);
+  });
+
+  it('shows the paw prints and the chalk arrows only while somebody follows them', () => {
+    const { story, openMission, work } = telling();
+    const shown = (): string[] =>
+      story.things.filter((thing) => thing.shown).map(({ placement }) => placement.flag);
+    while (openMission() !== 'story-plan') work(openMission() ?? '');
+    expect([story.trailShown, shown()]).toEqual([false, []]);
+    work('story-plan');
+    expect(story.trailShown).toBe(true);
+    expect(shown()).toEqual(['shortcut-yard', 'shortcut-house', 'den-found']);
+    work('story-den');
+    expect(story.trailShown).toBe(false);
+    expect(shown()).toEqual(['shortcut-yard', 'shortcut-house']);
+  });
+
+  it('has the last page fall before it can be picked up, also by whoever stands below', () => {
+    const { progress, story, openMission, work } = telling();
+    while (openMission() !== 'story-last-page') work(openMission() ?? '');
+    const { x, z } =
+      story.things.find((thing) => thing.placement.flag === 'last-page-found')?.placement ?? AWAY;
+    const below = { x, y: 0, z };
+    story.talkTo('ti');
+    story.skip();
+    expect(progress.hasFlag('page-fell')).toBe(true);
+    for (let i = 0; i < Math.floor(STORY_CONFIG.arrivalTime / DT) - 1; i += 1)
+      story.update(DT, below);
+    expect(progress.hasFlag('last-page-found')).toBe(false);
+    for (let i = 0; i < 3; i += 1) story.update(DT, below);
+    expect(progress.hasFlag('last-page-found')).toBe(true);
+  });
+
+  it('has Mực let the player pass as long as the way leads past it, and no other dog', () => {
+    const { story, openMission, work } = telling();
+    const atEase: string[] = [];
+    for (let id = openMission(); id !== undefined; id = openMission()) {
+      if (story.isAtEase('muc')) atEase.push(id);
+      for (const other of ['vang', 'u', 'bong']) expect(story.isAtEase(other)).toBe(false);
+      work(id);
+    }
+    expect([...new Set(atEase)]).toEqual([
+      'story-shortcuts',
+      'story-den',
+      'story-keepsakes',
+      'story-run',
+    ]);
+  });
+});
+
+describe('where the story plays', () => {
+  const walk = roam(world, PLAYER_CONFIG.stepHeight);
+  const { villagers, things, trail } = NEIGHBORHOOD_STORY;
+
+  it('has everybody there once, and everything', () => {
+    expect(villagers.map(({ id }) => id).sort()).toEqual([...SPEAKER_IDS].sort());
+    expect(new Set(things.map(({ flag }) => flag)).size).toBe(things.length);
+  });
+
+  it.each(things)('$flag lies in the open and can be walked to', ({ x, z }) => {
+    expect(world.isCircleFree(x, z, radius, 0.1, height)).toBe(true);
+    expect(world.groundHeight(x, z, radius, 0.5)).toBe(0);
+    expect(walk.reaches(x, z)).toBe(true);
+  });
+
+  it.each(villagers)('$id can be walked up to, from more than one side of the crowd', (person) => {
+    const { x, y = 0, z } = person;
+    const around = walk.spots.filter(
+      (spot) =>
+        Math.abs(spot.y - y) < 1 &&
+        Math.hypot(spot.x - x, spot.z - z) < STORY_CONFIG.talkRange - 0.3,
+    );
+    expect(around.length).toBeGreaterThan(5);
+    // Nobody stands where a dog lives.
+    for (const dog of NEIGHBORHOOD_DOGS)
+      expect(Math.hypot(dog.x - x, dog.z - z)).toBeGreaterThan(dog.profile.detectionRadius);
+  });
+
+  it('leads along the paw prints to the stash, in steps that can be followed by eye', () => {
+    const stash = things.find(({ flag }) => flag === 'den-found') ?? AWAY;
+    const way = [...trail, stash];
+    for (const [index, to] of way.entries()) {
+      const from = way[index - 1];
+      expect(walk.reaches(to.x, to.z)).toBe(true);
+      if (!from) continue;
+      expect(world.isSegmentClear(from.x, from.z, to.x, to.z, 0.2, 0.1, height)).toBe(true);
+      expect(Math.hypot(to.x - from.x, to.z - from.z)).toBeLessThan(7);
+    }
+  });
+
+  it('lets the ball be fetched without coming near Ú: round it, as cô Hạnh says', () => {
+    const ball = things.find(({ flag }) => flag === 'ball-found') ?? AWAY;
+    const home = NEIGHBORHOOD_DOGS.find(({ profile }) => profile.id === 'u') ?? AWAY;
+    const keep = DOG_PROFILES.u.detectionRadius;
+    expect(Math.hypot(ball.x - home.x, ball.z - home.z)).toBeGreaterThan(keep + 2);
+    // From the road, where no dog goes, there is a way in to it on the far side of the stalls.
+    const far = walk.spots.filter(
+      (spot) => spot.y === 0 && Math.hypot(spot.x - home.x, spot.z - home.z) > keep + 1,
+    );
+    const key = (x: number, z: number): string =>
+      `${String(Math.round(x / 0.4))}|${String(Math.round(z / 0.4))}`;
+    const open = new Map(far.map((spot) => [key(spot.x, spot.z), spot]));
+    const queue = [...open.values()].filter(({ z }) => z > NEIGHBORHOOD_SAFE_ZONE.minZ);
+    const seen = new Set(queue.map(({ x, z }) => key(x, z)));
+    for (const { x, z } of queue) {
+      for (const [dx, dz] of [
+        [0.4, 0],
+        [-0.4, 0],
+        [0, 0.4],
+        [0, -0.4],
+      ] as const) {
+        const at = key(x + dx, z + dz);
+        const next = open.get(at);
+        if (!next || seen.has(at)) continue;
+        seen.add(at);
+        queue.push(next);
+      }
+    }
+    expect(queue.some(({ x, z }) => Math.hypot(ball.x - x, ball.z - z) < 0.6)).toBe(true);
+  });
+});
+
+describe('Chapters 2 to 5 in the hamlet', () => {
+  /** The three parts of the world, each with the way out of it onto the dike road. */
+  const PARTS = [
+    { holds: (x: number) => x < -30, gate: { x: -61, z: -2.4 } },
+    { holds: (x: number) => Math.abs(x) <= 30, gate: { x: 0, z: -2.4 } },
+    { holds: (x: number) => x > 30, gate: { x: 65, z: -2.4 } },
+  ];
+  const partOf = (x: number) => PARTS.find(({ holds }) => holds(x));
+
+  it('are played to the end on foot, from the friends to the postcard', () => {
+    const progress = new ProgressSystem();
+    for (const lesson of LESSON_IDS) progress.learn(lesson);
+    for (const flag of ['met-friends', 'page-found', 'page-returned', 'met-bac-tu'] as const)
+      progress.mark(flag);
+    const game = playHamlet(nav, progress);
+    const { scene, hud, info, read, step, run, goTo, until } = game;
+    const onRoad = (z: number): boolean => z > 0;
+    /** Out onto the road, along it and in again, if the way leads to another part of the world. */
+    const travel = (x: number, z: number, reach = 0.5): void => {
+      const [from, to] = [partOf(read('x')), partOf(x)];
+      if (from !== to || onRoad(z) !== onRoad(read('z'))) {
+        if (!onRoad(read('z')) && from) {
+          goTo(from.gate.x, from.gate.z, true, 0.6);
+          goTo(from.gate.x, 4, true, 0.8);
+        }
+        if (to) goTo(to.gate.x, 5.4, true, 1, 60);
+        if (!onRoad(z) && to) goTo(to.gate.x, to.gate.z, true, 0.6);
+      }
+      goTo(x, z, true, reach, 60);
+    };
+    const thing = (flag: string) => {
+      const found = NEIGHBORHOOD_STORY.things.find((placement) => placement.flag === flag);
+      if (!found) throw new Error(`Nothing called ${flag}`);
+      return found;
+    };
+    const fetch = (flag: string): void => {
+      const { x, z } = thing(flag);
+      travel(x, z);
+      const isFound = (): boolean => String(info()['progress.story']).split(',').includes(flag);
+      until(`${flag} is found`, isFound, STORY_CONFIG.arrivalTime + 0.2);
+    };
+    /** Goes up to somebody from the side they look to, and hears them out. */
+    const speakTo = (id: SpeakerId, first: string): void => {
+      const person = NEIGHBORHOOD_STORY.villagers.find((villager) => villager.id === id);
+      if (!person) throw new Error(`Nobody called ${id}`);
+      const spot = {
+        x: person.x - Math.sin(person.facing) * 1.7,
+        z: person.z - Math.cos(person.facing) * 1.7,
+      };
+      travel(spot.x, spot.z, 0.45);
+      until(`${id} can be spoken to`, () => hud().prompt?.action === 'talk', 5);
+      step({ interactPressed: true });
+      expect(hud().dialogue?.line, id).toBe(first);
+      step({ skipPressed: true });
+      run(STORY_CONFIG.talkPause + 0.1);
+    };
+    /** From marker to marker until the game is over, one way or the other. */
+    const runAlong = (): void => {
+      for (let i = 0; i < 60 / DT && hud().result === null; i += 1)
+        game.stepTo(read('markers.nextX'), read('markers.nextZ'));
+    };
+    const objective = () => progress.getSnapshot().objective?.mission;
+
+    // Chapter 2: Na's shortcuts, Mực's stash, three keepsakes, and the run.
+    expect(objective()).toBe('story-plan');
+    speakTo('na', 'shortcuts-1');
+    fetch('shortcut-yard');
+    fetch('den-found');
+    fetch('shortcut-house');
+    for (const id of ['marbles', 'spinning-top', 'star-lantern'] as const) {
+      const { x, z } = NEIGHBORHOOD_FINDS.keepsakes.find((find) => find.id === id) ?? AWAY;
+      travel(x, z);
+    }
+    expect(objective()).toBe('story-run');
+    travel(-1.3, -20.6);
+    until('the run is offered', () => hud().prompt?.action === 'run', 5);
+    step({ interactPressed: true });
+    expect(hud().encounter).toMatchObject({ kind: 'run', run: 'shortcut-run', collected: 0 });
+    runAlong();
+    expect(hud().result).toMatchObject({ outcome: 'run-complete', run: 'shortcut-run' });
+    expect(hud().result?.points).toBeGreaterThan(150);
+    // All of it past Mực's bed, and Mực did not mind; nor did any other dog have to run.
+    expect([...game.ran]).toEqual([]);
+
+    // Chapter 3: Tí's dare, and a round of the football field with Bông.
+    expect(objective()).toBe('story-dare');
+    speakTo('ti', 'dare-1');
+    travel(-61, -8.2);
+    for (let i = 0; i < 40 / DT && info().encounter !== 'pursuit'; i += 1)
+      game.stepTo(read('bong.x'), read('bong.z'), false);
+    runAlong();
+    expect(hud().result).toMatchObject({ outcome: 'pursuit-complete', dog: 'Bông' });
+    expect(objective()).toBe('story-race-told');
+    speakTo('ti', 'race-done-1');
+
+    // Chapter 4: the parcel, the gust, the hats and the ball.
+    speakTo('bac-tu', 'parcel-1');
+    expect(objective()).toBe('story-deliver');
+    speakTo('co-hanh', 'delivery-1');
+    for (const flag of ['hat-tree', 'hat-urn', 'hat-steps', 'ball-found']) fetch(flag);
+    expect(objective()).toBe('story-yard-calm');
+    speakTo('co-hanh', 'calm-1');
+
+    // Chapter 5: the last page, before dinner time.
+    speakTo('na', 'missing-1');
+    speakTo('co-hanh', 'clue-yard-1');
+    speakTo('chu-bay', 'clue-repair-1');
+    speakTo('bac-tu', 'clue-shop-1');
+    expect(objective()).toBe('story-last-page');
+    speakTo('ti', 'backpack-1');
+    fetch('last-page-found');
+    speakTo('ti', 'reunion-1');
+    expect(objective()).toBe('story-ending');
+    speakTo('bac-tu', 'ending-1');
+
+    // The postcard is handed over with the last word, and put away again.
+    expect(hud()).toMatchObject({ notice: 'postcard', prompt: { action: 'close' } });
+    run(STORY_CONFIG.talkPause);
+    step({ interactPressed: true });
+    expect(hud().notice).toBeNull();
+    expect(info()['story.dusk']).toBe(1);
+    expect(progress.getSnapshot().story.every(({ state }) => state === 'completed')).toBe(true);
+    expect(progress.wear('evening')).toBe(true);
+    // Nobody was frightened for it, on purpose or by accident: Bông is the one that likes to run.
+    expect([...game.ran]).toEqual(['bong']);
+    // And the hamlet stays open: there is still something to do.
+    expect(objective()).toBeDefined();
+    scene.dispose();
+  }, 60_000);
+});

@@ -60,9 +60,9 @@ test('what was found survives a reload, and erasing it is asked about and final'
   await reloadGame(page);
   const back = await readTelemetry(page);
   expect(back).toMatchObject({ score: 30, 'progress.keepsakes': 1, 'progress.places': 1 });
-  await expect(page.getByText('Kỷ vật: 1 trên 10', { exact: true })).toBeAttached();
+  await expect(page.getByText('Kỷ vật: 1 trên 16', { exact: true })).toBeAttached();
   await openJournal(page);
-  await expect(page.getByRole('region', { name: 'Kỷ vật (1/10)' })).toContainText('Lợn đất');
+  await expect(page.getByRole('region', { name: 'Kỷ vật (1/16)' })).toContainText('Lợn đất');
   await expect(page.getByRole('region', { name: 'Địa điểm (1/13)' })).toBeVisible();
 
   // Erasing is in the settings. Asked first; saying no changes nothing.

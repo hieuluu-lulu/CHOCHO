@@ -1,4 +1,5 @@
 import type { Object3D } from 'three';
+import type { QualityPreset } from '../../data/settings';
 import type { TitleShot } from '../camera/TitleCamera';
 import type { BicyclePlacement } from '../entities/Bicycle/Bicycle';
 import type { DogPlacement } from '../entities/Dog/Dog';
@@ -38,17 +39,20 @@ export interface Area {
   readonly finds: AreaFinds;
   /** Where the bicycle stands that the player can ride; null where there is none. */
   readonly bicycle: BicyclePlacement | null;
-  /** Who of the story stands here, and where its lost page lies; `NO_STORY` where it does not reach. */
+  /** Who of the story stands here, and what of it lies about; `NO_STORY` where it does not reach. */
   readonly story: AreaStory;
   /** How the area is shown behind the title: where the camera circles, and where a dog strolls. */
   readonly title: TitleShot;
   /** What the ground is made of at a spot, for the sound of a step on it. */
   surfaceAt(x: number, z: number): Surface;
-  /** Sets how finely the sun's shadows are drawn: the side of their map in texels, 0 for none. */
-  shade(shadowMapSize: number): void;
+  /** Sets how finely everything is drawn, and how far. */
+  setQuality(quality: QualityPreset): void;
+  /** Turns the light from late morning, 0, to evening, 1. */
+  setDusk(dusk: number): void;
   /**
    * Poses whatever moves on its own, for a point in simulation time (seconds). `around` is where
-   * the player is: a large area keeps its shadows there and leaves out what is too far to see.
+   * the player is: the sky goes along, and a large area keeps its shadows there and leaves out what
+   * is too far to see.
    */
-  pose(time: number, around?: Point3): void;
+  pose(time: number, around: Point3): void;
 }

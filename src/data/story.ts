@@ -1,15 +1,25 @@
+import type { DogId } from './dogs';
 import type { FigureLookId } from './figureLooks';
 import type { MissionId } from './missions';
 import type { StoryFlag } from './storyFlags';
 
 /**
- * The story "Mùa hè náo loạn" as data: who speaks, what is said in which order, what a talk
- * settles, and the chapters with the missions that make them up. See `docs/12_STORY_DESIGN.md`.
- * Ids are written into saves and looked up in the UI strings: never rename one.
+ * The story "Mùa hè náo loạn" as data: who speaks, which chapters there are with the missions
+ * that make them up, and what of the story lies about in the world. What is said is in
+ * `dialogues.ts`. See `docs/12_STORY_DESIGN.md`. Ids are written into saves and looked up in the
+ * UI strings: never rename one.
  */
 
 /** People who speak. What they are called is in the UI strings. */
-export const SPEAKER_IDS = ['ti', 'na', 'bac-tu'] as const;
+export const SPEAKER_IDS = [
+  'ti',
+  'na',
+  'bac-tu',
+  'co-hanh',
+  'chu-bay',
+  'ba-sau',
+  'ong-lai',
+] as const;
 export type SpeakerId = (typeof SPEAKER_IDS)[number];
 
 /** What each of them looks like. */
@@ -17,106 +27,95 @@ export const SPEAKER_LOOKS: Readonly<Record<SpeakerId, FigureLookId>> = {
   ti: 'ti',
   na: 'na',
   'bac-tu': 'bacTu',
+  'co-hanh': 'coHanh',
+  'chu-bay': 'chuBay',
+  'ba-sau': 'baSau',
+  'ong-lai': 'ongLai',
+};
+
+/** How high each of them speaks: 1 is the middle, children are above it. */
+export const SPEAKER_VOICES: Readonly<Record<SpeakerId, number>> = {
+  ti: 1.25,
+  na: 1.5,
+  'bac-tu': 0.8,
+  'co-hanh': 1.15,
+  'chu-bay': 0.9,
+  'ba-sau': 1.05,
+  'ong-lai': 0.7,
 };
 
 export type Emotion = 'happy' | 'worried' | 'surprised' | 'annoyed' | 'curious';
 
-/** One thing somebody says. The words are in the UI strings, under `textKey`. */
-export interface DialogueLine {
-  readonly id: string;
-  readonly speakerId: SpeakerId;
-  readonly textKey: string;
-  readonly emotion?: Emotion;
-  /** The line after it; the talk ends where there is none. */
-  readonly nextId?: string;
+/**
+ * What happens in the world when a talk ends. `wind` takes the sheets of the list; `gust` blows
+ * through the yard of the communal house; `bark` is Ú, heard all the way from the market;
+ * `dinner` is the loudspeaker, and the postcard.
+ */
+export type StoryEvent = 'wind' | 'gust' | 'bark' | 'dinner';
+
+/** When something of the story is there: everything named has to hold. */
+export interface StoryCondition {
+  /** All of this has happened. */
+  readonly after?: readonly StoryFlag[];
+  /** This mission is open: it can be worked on, or is done already. */
+  readonly since?: MissionId;
+  /** This mission is done. */
+  readonly done?: MissionId;
 }
 
-/** Lines in the order they are spoken, each by one speaker in one mood. */
-function talk(
-  id: string,
-  lines: readonly (readonly [speaker: SpeakerId, emotion: Emotion])[],
-): DialogueLine[] {
-  return lines.map(([speakerId, emotion], index) => {
-    const line = `${id}-${String(index + 1)}`;
-    const next = index + 1 < lines.length ? { nextId: `${id}-${String(index + 2)}` } : {};
-    return { id: line, speakerId, textKey: line, emotion, ...next };
-  });
+/** What a thing of the story looks like. */
+export type StoryThingKind = 'page' | 'arrow' | 'stash' | 'hat' | 'ball';
+
+/**
+ * Something of the story that lies, or is drawn, somewhere in the world until the player has
+ * been there: reaching it is what sets its flag. Where it lies is area data.
+ */
+export interface StoryThing extends StoryCondition {
+  readonly flag: StoryFlag;
+  readonly kind: StoryThingKind;
 }
 
-export const DIALOGUE_LINES: readonly DialogueLine[] = [
-  // The friends at the crossroads: the list, the deadline, and the gust of wind.
-  ...talk('intro', [
-    ['ti', 'happy'],
-    ['na', 'curious'],
-    ['ti', 'happy'],
-    ['na', 'worried'],
-    ['ti', 'surprised'],
-    ['na', 'worried'],
-  ]),
-  ...talk('ti-waiting', [['ti', 'curious']]),
-  ...talk('na-waiting', [['na', 'worried']]),
-  ...talk('page-back', [
-    ['na', 'happy'],
-    ['ti', 'surprised'],
-    ['na', 'curious'],
-  ]),
-  ...talk('ti-chatter', [['ti', 'happy']]),
-  ...talk('na-chatter', [['na', 'curious']]),
-  ...talk('bac-tu-hello', [
-    ['bac-tu', 'happy'],
-    ['bac-tu', 'curious'],
-    ['bac-tu', 'happy'],
-  ]),
-  ...talk('bac-tu-again', [['bac-tu', 'happy']]),
-];
+export const STORY_THINGS = [
+  { flag: 'page-found', kind: 'page', after: ['met-friends'] },
+  // Chalk arrows of Na's, halfway along each shortcut: whoever reaches one has taken it.
+  { flag: 'shortcut-yard', kind: 'arrow', since: 'story-shortcuts' },
+  { flag: 'shortcut-house', kind: 'arrow', since: 'story-shortcuts' },
+  { flag: 'den-found', kind: 'stash', since: 'story-den' },
+  { flag: 'hat-steps', kind: 'hat', since: 'story-hats' },
+  { flag: 'hat-urn', kind: 'hat', since: 'story-hats' },
+  { flag: 'hat-tree', kind: 'hat', since: 'story-hats' },
+  { flag: 'ball-found', kind: 'ball', since: 'story-ball' },
+  { flag: 'last-page-found', kind: 'page', after: ['page-fell'] },
+] as const satisfies readonly StoryThing[];
 
-/** What happens in the world when a talk ends. */
-export type StoryEvent = 'wind';
+/** The flags that are set by reaching something, as opposed to by a talk. */
+export type StoryThingFlag = (typeof STORY_THINGS)[number]['flag'];
 
-/** A talk: where it begins, and what it settles once it has been heard or skipped to its end. */
-export interface StoryDialogue {
-  readonly id: string;
-  readonly firstLineId: string;
-  readonly grants: readonly StoryFlag[];
-  readonly event?: StoryEvent;
-}
-
-export const DIALOGUES = [
-  { id: 'intro', firstLineId: 'intro-1', grants: ['met-friends'], event: 'wind' },
-  { id: 'ti-waiting', firstLineId: 'ti-waiting-1', grants: [] },
-  { id: 'na-waiting', firstLineId: 'na-waiting-1', grants: [] },
-  { id: 'page-back', firstLineId: 'page-back-1', grants: ['page-returned'] },
-  { id: 'ti-chatter', firstLineId: 'ti-chatter-1', grants: [] },
-  { id: 'na-chatter', firstLineId: 'na-chatter-1', grants: [] },
-  { id: 'bac-tu-hello', firstLineId: 'bac-tu-hello-1', grants: ['met-bac-tu'] },
-  { id: 'bac-tu-again', firstLineId: 'bac-tu-again-1', grants: [] },
-] as const satisfies readonly StoryDialogue[];
-
-export type DialogueId = (typeof DIALOGUES)[number]['id'];
+/**
+ * Dogs that the way of these missions leads past, as near as a step: while one of them is to be
+ * done, the dog lets the player pass, so that nobody has to frighten it to get on in the story.
+ * Whoever teases it still gets what they asked for.
+ */
+export const DOGS_AT_EASE: Readonly<Partial<Record<DogId, readonly MissionId[]>>> = {
+  muc: ['story-shortcuts', 'story-den', 'story-run'],
+};
 
 export interface StoryChapter {
   readonly id: string;
   readonly titleKey: string;
   readonly summaryKey: string;
-  /** Done when all of these are; a chapter that is only planned has none yet. */
+  /** Done when all of these are. */
   readonly missionIds: readonly MissionId[];
-  readonly startDialogueId?: DialogueId;
-  readonly completionDialogueId?: DialogueId;
   /** Chapters that open once this one is done. */
   readonly unlocks: readonly string[];
 }
 
-/**
- * The prologue and Chapter 1 can be played. Chapters 2 to 5 are here as the story names them,
- * ready for their missions.
- */
 export const STORY_CHAPTERS = [
   {
     id: 'prologue',
     titleKey: 'prologue',
     summaryKey: 'prologue',
     missionIds: ['first-steps', 'story-meet-friends'],
-    startDialogueId: 'intro',
     unlocks: ['chapter-1'],
   },
   {
@@ -124,44 +123,51 @@ export const STORY_CHAPTERS = [
     titleKey: 'chapter-1',
     summaryKey: 'chapter-1',
     missionIds: ['story-find-page', 'story-return-page', 'story-meet-bac-tu'],
-    completionDialogueId: 'page-back',
     unlocks: ['chapter-2'],
   },
   {
     id: 'chapter-2',
     titleKey: 'chapter-2',
     summaryKey: 'chapter-2',
-    missionIds: [],
+    missionIds: ['story-plan', 'story-shortcuts', 'story-den', 'story-keepsakes', 'story-run'],
     unlocks: ['chapter-3'],
   },
   {
     id: 'chapter-3',
     titleKey: 'chapter-3',
     summaryKey: 'chapter-3',
-    missionIds: [],
+    missionIds: ['story-dare', 'story-follow-bong', 'story-race-told'],
     unlocks: ['chapter-4'],
   },
   {
     id: 'chapter-4',
     titleKey: 'chapter-4',
     summaryKey: 'chapter-4',
-    missionIds: [],
+    missionIds: ['story-parcel', 'story-deliver', 'story-hats', 'story-ball', 'story-yard-calm'],
     unlocks: ['chapter-5'],
   },
-  { id: 'chapter-5', titleKey: 'chapter-5', summaryKey: 'chapter-5', missionIds: [], unlocks: [] },
+  {
+    id: 'chapter-5',
+    titleKey: 'chapter-5',
+    summaryKey: 'chapter-5',
+    missionIds: ['story-missing', 'story-clues', 'story-last-page', 'story-reunion'],
+    unlocks: ['epilogue'],
+  },
+  {
+    id: 'epilogue',
+    titleKey: 'epilogue',
+    summaryKey: 'epilogue',
+    missionIds: ['story-ending'],
+    unlocks: [],
+  },
 ] as const satisfies readonly StoryChapter[];
 
 export type ChapterId = (typeof STORY_CHAPTERS)[number]['id'];
 
-/**
- * Where each thing that happens in the story happens: with somebody, or where the page lies. The
- * compass points there while a mission waits for it.
- */
-export const FLAG_PLACES: Readonly<Record<StoryFlag, SpeakerId | 'page'>> = {
-  'met-friends': 'ti',
-  'page-found': 'page',
-  'page-returned': 'ti',
-  'met-bac-tu': 'bac-tu',
+/** The last day of the story turns to evening here, and it is evening until the next visit. */
+export const EVENING: { readonly from: StoryFlag; readonly ending: StoryFlag } = {
+  from: 'last-page-missing',
+  ending: 'list-pinned',
 };
 
 export const STORY_CONFIG = {
@@ -169,8 +175,12 @@ export const STORY_CONFIG = {
   talkRange: 2.6,
   /** A villager turns to look at whoever comes this close. */
   attentionRange: 6,
-  /** The page that the wind took is picked up from this close. */
+  /** Something that lies about is picked up from this close. */
   pickupRadius: 1,
-  /** Seconds after a talk before the next can begin. */
+  /** Seconds after a talk before the next can begin, or what it handed over is put away. */
   talkPause: 0.6,
+  /** Seconds that something takes to come flying, or rolling, to where it will lie. */
+  arrivalTime: 1.8,
+  /** Seconds in which day turns to evening. */
+  duskTime: 8,
 } as const;

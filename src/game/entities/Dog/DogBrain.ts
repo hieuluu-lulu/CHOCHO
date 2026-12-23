@@ -18,6 +18,8 @@ export interface DogSenses {
   reachable: boolean;
   /** Whether the player is on a bicycle: no dog can resist one, and each runs its fastest. */
   riding: boolean;
+  /** Whether the dog knows this player for now, and lets them pass without a look. */
+  familiar: boolean;
 }
 
 /** What a dog wants to do with its legs in one step. */
@@ -129,7 +131,8 @@ const SANDAL_REACH = 0.55;
  * losing sight of the player for `sightMemory`. So no two states can alternate rapidly.
  *
  * A dog that has had its run takes no notice of the same player again until they have gone away:
- * someone who stays next to it cannot set it off over and over.
+ * someone who stays next to it cannot set it off over and over. Nor does it take notice of a
+ * player who is `familiar`, until they tease it.
  *
  * Two things come from outside, for the chase games. `tease` sets off a dog that has not run
  * yet, wherever the player stands: after its bark it reacts as if they had come too close.
@@ -362,6 +365,7 @@ export class DogBrain {
     const notices =
       this.#refractory === 0 &&
       !this.#usedToPlayer &&
+      !senses.familiar &&
       senses.visible &&
       senses.distance <= profile.detectionRadius;
     const caught = senses.visible && senses.reachable && senses.distance <= this.#catchDistance;
@@ -390,7 +394,8 @@ export class DogBrain {
 
       case 'BARK_REACT': {
         const provoked =
-          this.#teased || (this.#seesPlayer && senses.distance <= profile.triggerRadius);
+          this.#teased ||
+          (this.#seesPlayer && !senses.familiar && senses.distance <= profile.triggerRadius);
         // A dog that chases barks to the end, which is the player's warning. One that runs does
         // not wait for a player who is already too close.
         const bolts = provoked && profile.reaction === 'flee' && time >= STARTLED_BARK;
@@ -595,7 +600,11 @@ export class DogBrain {
   #isStartled(senses: DogSenses): boolean {
     const { reaction, triggerRadius } = this.#profile;
     return (
-      reaction === 'flee' && !this.#spent && this.#seesPlayer && senses.distance <= triggerRadius
+      reaction === 'flee' &&
+      !this.#spent &&
+      !senses.familiar &&
+      this.#seesPlayer &&
+      senses.distance <= triggerRadius
     );
   }
 

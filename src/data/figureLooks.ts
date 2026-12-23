@@ -27,8 +27,11 @@ export interface FigureLook {
   /** Size of the head against the body. Grown-ups carry a smaller one. */
   readonly headScale: number;
   readonly hat: 'leaf' | 'none';
-  /** `bowl`: a bowl cut. `cropped`: short, with a tuft that will not lie down. `pigtails`: two bunches. */
-  readonly hair: 'bowl' | 'cropped' | 'pigtails';
+  /**
+   * `bowl`: a bowl cut. `cropped`: short, with a tuft that will not lie down. `pigtails`: two
+   * bunches. `bun`: combed back into a knot.
+   */
+  readonly hair: 'bowl' | 'cropped' | 'pigtails' | 'bun';
   /** A big 10 on the back of the shirt. */
   readonly number: boolean;
   readonly moustache: boolean;
@@ -46,6 +49,16 @@ const CHILD = {
   moustache: false,
   apron: null,
   trousers: false,
+} as const;
+
+const GROWN_UP = {
+  scale: 1.22,
+  headScale: 0.82,
+  hat: 'none',
+  number: false,
+  moustache: false,
+  apron: null,
+  trousers: true,
 } as const;
 
 export const FIGURE_LOOKS = {
@@ -103,6 +116,76 @@ export const FIGURE_LOOKS = {
       shirt: '#F4EFE6',
       shorts: '#6B5340',
       sandal: '#5A3A2A',
+    },
+  },
+  /** Cô Hạnh: keeps the yard of the communal house. A knot of dark hair, a plum blouse. */
+  coHanh: {
+    ...GROWN_UP,
+    scale: 1.18,
+    hair: 'bun',
+    colors: {
+      ...PLAYER_COLORS,
+      skin: '#F0C09A',
+      skinShade: '#DDA680',
+      hair: '#2A2022',
+      shirt: '#8E4A86',
+      shorts: '#2E2A3A',
+      trim: '#F3D9EC',
+      sandal: '#B9566B',
+    },
+  },
+  /** Chú Bảy: mends bicycles. Short dark hair, a blue work shirt and an apron black with oil. */
+  chuBay: {
+    ...GROWN_UP,
+    scale: 1.27,
+    hair: 'cropped',
+    apron: '#3B3F46',
+    colors: {
+      ...PLAYER_COLORS,
+      skin: '#C98F62',
+      skinShade: '#B47A4F',
+      blush: '#C97A62',
+      hair: '#1F1B1A',
+      shirt: '#4C82B8',
+      shorts: '#4A4238',
+      trim: '#E8EEF4',
+      sandal: '#2F2B28',
+    },
+  },
+  /** Bà Sáu: sells fruit and fried cakes at the market. Grey under a leaf hat, a brown blouse. */
+  baSau: {
+    ...GROWN_UP,
+    scale: 1.1,
+    hat: 'leaf',
+    hair: 'bun',
+    colors: {
+      ...PLAYER_COLORS,
+      skin: '#DDA880',
+      skinShade: '#C78F68',
+      hair: '#B9B4AE',
+      shirt: '#9A5B3A',
+      shorts: '#2F2A2A',
+      trim: '#F0DFC4',
+      sandal: '#7A4A35',
+    },
+  },
+  /** Ông Lái: the ferryman. White moustache under a leaf hat, a faded indigo shirt. */
+  ongLai: {
+    ...GROWN_UP,
+    scale: 1.2,
+    hat: 'leaf',
+    hair: 'cropped',
+    moustache: true,
+    colors: {
+      ...PLAYER_COLORS,
+      skin: '#B97F55',
+      skinShade: '#A36C45',
+      blush: '#B9705A',
+      hair: '#E4E1DA',
+      shirt: '#5C6F86',
+      shorts: '#6A5A48',
+      trim: '#D9DFE6',
+      sandal: '#4A3A30',
     },
   },
 } as const satisfies Record<string, FigureLook>;

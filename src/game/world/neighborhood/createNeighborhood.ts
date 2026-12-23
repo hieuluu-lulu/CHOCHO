@@ -3,6 +3,7 @@ import type { LoadedAssets } from '../../assets/assetTypes';
 import type { BOOT_ASSETS } from '../../assets/manifest';
 import { CollisionWorld } from '../../physics/CollisionWorld';
 import type { Solid } from '../../physics/Solid';
+import { QUALITY_PRESETS } from '../../../data/settings';
 import { createRandom } from '../../../utils/createRandom';
 import type { Area } from '../Area';
 import { createFollowingDaylight } from '../createDaylight';
@@ -45,8 +46,8 @@ interface District {
   readonly castShadow: boolean;
 }
 
-/** Beyond this distance the haze has swallowed a district, and it is not drawn at all. */
-const DRAW_DISTANCE = 104;
+/** Tufts of grass are too small to be made out beyond this share of the view. */
+const GRASS_REACH = 0.5;
 
 /**
  * The world is built in a few districts. Each becomes one mesh per surface, so that what lies
@@ -114,16 +115,23 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     bounds: new Box3().setFromObject(district),
   }));
   const focus = new Vector3();
+  /** Beyond this distance the haze has swallowed a district, and it is not drawn at all. */
+  let viewDistance = QUALITY_PRESETS.high.viewDistance;
   const isBare = (x: number, z: number): boolean =>
     !isPaved(x, z) && world.groundHeight(x, z, TUFT_RADIUS, Infinity) === 0;
+
+  // In this order, for they share the dice.
+  const ground = createGround(assets.paving, random, materials, NEIGHBORHOOD_GROUND.plan);
+  const paddies = createPaddies(random, NEIGHBORHOOD_PADDIES);
+  const vegetation = createVegetation(random, NEIGHBORHOOD_GROUND.beds, isBare);
 
   const object = new Group();
   object.name = 'neighborhood-area';
   object.add(
     sky.object,
-    createGround(assets.paving, random, materials, NEIGHBORHOOD_GROUND.plan),
-    createPaddies(random, NEIGHBORHOOD_PADDIES),
-    createVegetation(random, NEIGHBORHOOD_GROUND.beds, isBare),
+    ground,
+    paddies,
+    vegetation.object,
     daylight.object,
     buildBackdrop(materials),
     gate.object,
@@ -142,18 +150,24 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     story: NEIGHBORHOOD_STORY,
     title: NEIGHBORHOOD_TITLE,
     surfaceAt: surfaceOf(NEIGHBORHOOD_GROUND.plan),
-    shade(shadowMapSize) {
-      daylight.setShadowMapSize(shadowMapSize);
+    setQuality(quality) {
+      daylight.setShadowMapSize(quality.shadowMapSize);
+      vegetation.setDensity(quality.grass);
+      viewDistance = quality.viewDistance;
+    },
+    setDusk(dusk) {
+      daylight.setDusk(dusk);
+      sky.setDusk(dusk);
     },
     pose(time, around) {
       gate.pose(time);
-      sky.pose(time);
-      if (!around) return;
+      sky.pose(time, around);
       daylight.follow(around.x, around.z);
       focus.set(around.x, around.y, around.z);
       for (const { district, bounds } of districts) {
-        district.visible = bounds.distanceToPoint(focus) < DRAW_DISTANCE;
+        district.visible = bounds.distanceToPoint(focus) < viewDistance;
       }
+      vegetation.cull(around.x, around.z, viewDistance * GRASS_REACH);
     },
   };
 }

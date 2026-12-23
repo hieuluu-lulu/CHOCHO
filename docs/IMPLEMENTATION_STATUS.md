@@ -1,6 +1,6 @@
 # Implementation Status
 
-- Current phase: Phase 08 complete (the sounds of the play and the village, dust, camera feedback, look-at and blending)
+- Current phase: Phase 09 complete (the whole story, runs against the clock, 16 keepsakes, quality levels that change what is drawn, smaller downloads, measurements)
 - Current build status: Passing
 - Last updated: 2026-12-23
 
@@ -13,8 +13,23 @@
 - [x] Phase 06 — Missions/progression
 - [x] Phase 07 — UI/UX
 - [x] Phase 08 — Audio/polish
-- [ ] Phase 09 — Content/optimization
+- [x] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
+
+## Phase 09 tasks (2026-12-23)
+Three connected parts of the world and four dogs were there since "A wider world" below; this phase fills them and makes them cheaper.
+- [x] The story to its end (D-118, D-119): Chapters 2 to 5 and the ending, 18 more missions, 44 more talks, a postcard that is kept in the journal (D-129); four more people (cô Hạnh, chú Bảy, bà Sáu, ông Lái); things that lie about: chalk arrows, Mực's den with paw prints to it, a ball, three hats, the list at the shop
+- [x] Seven things to do: finding things, getting away (Vàng, Ú), following (Mực, Bông), a run on foot, a ride with the bell (D-120), errands for people, pranks with bell and sandals
+- [x] 16 keepsakes, six of them new and outside the hamlet; two more outfits, a mission for whoever has done everything (D-122)
+- [x] The evening in which the story ends (D-123)
+- [x] Quality levels that change how far the world is drawn, outlines and grass; grass in plots, nothing drawn that is out of sight or lost in the haze (D-125)
+- [x] The sky goes with the player and the land reaches to the haze, which it did not at the edges of the world (D-124)
+- [x] Recordings and textures at two fifths of their size (D-126)
+- [x] A script that measures frames, download and memory (D-127), and the measurements below
+- [x] Interact answers whoever has something new to say, and a dog that is being followed does not block talks (D-121)
+- [x] Tests: the whole story by its rules and played in the hamlet to the postcard, both runs, every quality level, the sky, the evening, the packed recordings, saves from before this phase; end to end on the three profiles the run on foot, the bell ride and the ending
+- [x] Unit tests without jsdom where none is needed (D-128); end-to-end tests that know a browser without Web Audio from one whose sound is broken (D-130)
+- [x] A review of all of it by a second reader, and its findings fixed (below)
 
 ## Phase 08 tasks (2026-12-23)
 - [x] Sounds for the play, made in code (D-105): footsteps on stone, earth, grass and wood, jump and landing, the sandal's whoosh and slap, the bicycle's bell and its crash, a blip in each speaker's voice at every line of a talk
@@ -162,16 +177,17 @@ Requested by the owner; not a roadmap phase. Layout, collisions and controls of 
 - [x] Toolchain, responsive canvas, boot/loading/error screens, pause on hidden tab, WebGL recovery, fixed-step loop, asset manager
 
 ## Latest verification
-Run on 2026-12-23 after Phase 08: macOS 26.5, Apple M4, Node 26.12.1, npm 11.20.0. Phase 05 and its reviews were verified on another machine (Windows 11, Core i5-12500H, Iris Xe).
+Run on 2026-12-23 after Phase 09: Windows 11, Core i5-12500H, Iris Xe, Node 22.20. Phases 07 and 08 were verified on another machine (macOS 26.5, Apple M4).
 
 | Command | Result | Notes |
 |---|---|---|
 | `npm run typecheck` | Pass | 0 errors, strict mode |
 | `npm run lint` | Pass | 0 errors, 0 warnings |
 | `npm run format:check` | Pass | |
-| `npm run test` | Pass | 1213 tests in 42 files; 1143 in 40 files before Phase 08 |
-| `npm run build` | Pass | The game's own script is 345 kB (122 kB gzipped; 329 kB before); Three.js 678 kB (170 kB), React 218 kB (68 kB), CSS 35 kB. The dogs' 14 recordings are 253 kB |
-| The end-to-end suite, against the build above | Pass | 113 passed, 55 skipped because desktop tests do not apply to mobile profiles and vice versa. 3.9 minutes, run as two halves of two workers side by side. With six workers following Mực by touch once ran out of time; it passed 8 times out of 8 with four |
+| `npm run test` | Pass | 1304 tests in 45 files, 53 s |
+| `npm run build` | Pass | The game's own script is 405 kB (141 kB gzipped; 345 and 122 before); Three.js 679 kB (170 kB), React 218 kB (68 kB), CSS 35 kB (8 kB) |
+| `npx playwright test` | Pass | 122 passed, 55 skipped because desktop tests do not apply to mobile profiles and vice versa; 7.6 minutes with four workers. Run before the boats got their floor; after it, the desktop tests of the village and the story |
+| `npm run test:browsers` | One known failure | The whole suite in Chrome, Edge, Firefox and desktop WebKit: 150 passed, 78 skipped, 8 failed while the laptop was busy. Run again by themselves, the five tests concerned passed in Chrome, Edge and Firefox. In WebKit capturing the mouse fails for good, because Playwright's build does not grant it; and the notice board's test wanted a prompt where there may be none, which was the test's mistake and is corrected |
 
 Found while Phase 08 was built, and fixed. By a screenshot: "Giới thiệu" opened at its end on a phone held sideways, because the button there has the focus; it opens at its top now, and `menu.spec.ts` checks that. By rendering every sound on its own: a bark was quieter than a button's tick, and a jump, a thrown sandal and a dog's breath were a quarter as loud as a footstep, because noise through a filter keeps a part of its level only; the levels were set again by what the render measured (D-115). By a new test of the player's blending: getting on and off the bicycle moved every joint a quarter of the way in its first step. By the first measurement in the browser: the legs' swing gave eight footsteps a second at a sprint, a rattle; steps have a pace of their own now (D-109). By the owner, who listened: there was no bark to be heard, and once there was, it sounded odd. Recording the game's own output showed why for the first: a bark left at 0.10 to 0.14 of full scale under steps and a tune at 0.23, pressed down by a compressor that began too early and measured from the camera instead of the player. For the second the synthesised voices were replaced by recordings of real dogs (D-116). By looking: a question mark that spins is a question mark a third of the time, so it faces the camera and sways. By asking what was still silent: the bicycle, which now clicks as it rolls. By a test: dust that was timed by the frames drawn stood still in a test that draws none, and has a clock of its own.
 
@@ -192,6 +208,70 @@ After Phase 06: The first full end-to-end run failed twice, in one test on both 
 The end-to-end suite covers Chromium desktop, Chromium with Pixel 7 emulation and WebKit with iPhone 15 emulation, with four workers (D-044). The tests of the controls run in the hamlet, except the one that walks into the yard's walls; the tests of the dogs' behaviour stay in the practice yard (D-046); `tests/e2e/village.spec.ts` walks the hamlet and `tests/e2e/chase.spec.ts` plays both chase games in it; `tests/e2e/progress.spec.ts` finds, reloads, dresses and erases. No console errors or warnings in any run. Firefox and desktop WebKit were not run in this phase.
 
 The WebKit smoke test "pauses when hidden … resumes on request", which had timed out once in four runs after Phase 04, failed in the first full run of Phase 03 and in 3 of 6 repeats. The cause was in the UI, not in the test (D-053). After the fix it passed 8 times out of 8, and it passed in every run of Phase 05.
+
+### Phase 09 acceptance
+| Acceptance | Result | Evidence |
+|---|---|---|
+| Three connected parts of the world | Met | Hamlet, river and field, market and communal house, joined by the dike road (D-080); the story leads through all three |
+| Four dog profiles | Met | Vàng, Mực, Ú and Bông, each with a home and a way of its own. Mực's changed in this phase: it lets the story and runners pass (D-119) |
+| Five to seven activities | Met, seven | Finding things, getting away, following, the run on foot, the ride with the bell, errands, pranks |
+| At least 15 collectibles | Met, 16 | `exploration.test.ts` reaches every one of them on foot |
+| All content is complete | Met | `storyChapters.test.ts` plays the prologue, five chapters and the ending in the hamlet; `activities.spec.ts` plays both runs and the ending on the three profiles. 36 missions, 52 talks, all in Vietnamese and English |
+| Quality presets, instancing, compressed assets | Met | D-125, D-126, and the tables below |
+| Mobile controls fully supported | Met in emulation | Everything new is played by touch on both phone profiles; no physical phone |
+| Memory stable | Met | Level over 12 visits, table below |
+| Performance, download and device matrix documented | Met | Tables below, and the matrix in `06_QA_ACCEPTANCE.md` |
+| No release blockers | None known | Checked against the list in `06_QA_ACCEPTANCE.md`. Nobody has played it by hand |
+
+Looked at in screenshots: every new person, thing and keepsake, the evening, the sky from the edges of the world, the postcard on four sizes of screen. Not looked at: anything in motion.
+
+### Review of Phase 09 (2026-12-23), and what measuring found
+A second reader went through the whole change before the last measurements. All of its findings are fixed, each with a test:
+- Mực fled from whoever came for the last page of Chapter 2 and from runners, which made the story startle a dog. It knows the player while the chapter leads past it (D-119).
+- One press too many at the last word put the postcard away for good. It stays in the hand and is kept in the journal (D-129).
+- Things that the wind or a dog brings could be picked up before they had landed.
+- A run could be set off while a teased dog was about to give chase; and one could get on the bicycle in the middle of a run on foot.
+- A broken recording could keep the unpacking busy for ever; it is refused now.
+- Three talks spoke of things that had not happened yet, or no longer held.
+
+Found by measuring, and fixed (D-131): at 2560×1440 the high level had become a fifth slower than before the phase, because the new sky was painted under everything else; and the heap had grown by 24 MB, mostly copies that nobody read.
+
+Found by looking (D-124): behind the market a part of the sky was black, and the river ended a few meters off the jetty. Both had been so since the world was widened.
+
+Found by the tests, in the tests: Playwright's WebKit for Windows has no Web Audio, so four older tests could not pass here (D-130); and several walks overshot their goal when a phone profile drew seven frames a second. They walk up to a place now, and step aside when stuck.
+
+Found by the owner, looking at the river: water stood in the boats. Their keel lies below the water and they had no floor; looked at closely, they were open at both ends as well, and the seats stuck out through the hull. They have boards, a bow and a stern now, and a test that they are dry (`kitMarket.test.ts`).
+
+### Performance (Phase 09, production build, `npm run measure`)
+Core i5-12500H, Iris Xe, 120 Hz display, Chromium 161. Fixed routes at a sprint: from the gate up the lane past Vàng to the friends, and along the dike road into the market. "Before" is the build that was on `main`, measured in turns with the new one.
+
+| Screen | Level | Where | FPS | p95 | FPS before | Draw calls (before) | Triangles (before) |
+|---|---|---|---|---|---|---|---|
+| 1280×720 | low | hamlet | 120 | 8.5 ms | 120 | 78 (81) | 219k (312k) |
+| 1280×720 | medium | hamlet | 120 | 8.5 ms | 120 | 125 (126) | 405k (464k) |
+| 1280×720 | high | hamlet | 120 | 8.5 ms | 120 | 132 (126) | 423k (464k) |
+| 2560×1440 | high | hamlet | 80 | 16.8 ms | 77 | 132 (126) | 423k (464k) |
+| Pixel 7 emulation, processor 4× slower | low | hamlet | 118 | 8.5 ms | 118 | 85 (86) | 257k (359k) |
+| Pixel 7 emulation, processor 4× slower | medium | hamlet | 115 | 8.5 ms | 116 | 133 (131) | 453k (511k) |
+| 1280×720 | low | market | 120 | 8.5 ms | 120 | 83 (84) | 248k (351k) |
+| 1280×720 | medium | market | 120 | 8.5 ms | 120 | 130 (129) | 422k (503k) |
+| 1280×720 | high | market | 120 | 8.5 ms | 120 | 136 (129) | 475k (503k) |
+| 2560×1440 | high | market | 85 | 16.8 ms | 85 | 136 (129) | 475k (503k) |
+| Pixel 7 emulation, processor 4× slower | low | market | 119 | 8.5 ms | 120 | 88 (90) | 266k (369k) |
+| Pixel 7 emulation, processor 4× slower | medium | market | 118 | 16.6 ms | 119 | 136 (135) | 440k (521k) |
+
+How far to trust this: 120 is the display's limit, so at 1280×720 the table only says that there is room to spare. The laptop was in use, and at times both builds ran slower together, down to 26 frames a second on the emulated phone; the rows are from its quiet moments. In a busy one the emulated phone at the medium level in the market gave 69 and 85 frames, against 102 and 101 before: with less processor to spare, the new people and things there do cost something. Single runs of either build had one frame of up to a second, whose cause was not found. The graphics chip in the phone rows is the laptop's.
+
+| | Now | Before |
+|---|---|---|
+| First visit, over the network | **588 kB** | 797 kB |
+| of it scripts | 378 kB | 358 kB |
+| of it recordings | 73 kB | 262 kB |
+| of it textures | 82 kB | 121 kB |
+| of it fonts, styles, the rest | 56 kB | 56 kB |
+| Heap at the first title | 59.1 MB | 63.6 MB |
+| Heap after 12 visits to the title | 60.1 MB | 64.8 MB |
+| Buffers and textures after 3 and after 12 visits | 596, 596 | 628 after 12 |
 
 ### Phase 08 acceptance
 | Acceptance | Result | Evidence |
@@ -514,23 +594,29 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - There are two dogs' voices for four dogs: Vàng, Mực and Bông share one at three pitches, Ú has the other. The growl is a phone recording of 0.6 s and the roughest of the files.
 - A sound has a side and a distance, not a front and a back: a dog behind the camera sounds like one in front of it (D-107).
 - There is one tune of four bars, ten seconds long. It goes quieter in a chase; it does not change.
-- Only the player, the dogs, the bicycle and the sandals are heard. People make no sound but the blip at the start of a line, and nothing in the village does: no hens, no radio, no loudspeaker.
+- Only the player, the dogs, the bicycle and the sandals are heard. People make no sound but the blip at the start of a line, and nothing in the village does: no hens, no radio. The loudspeaker is heard once, at the ending.
 - Sounds have no captions (D-100). What a dog is about to do is always shown as well, by the mark over it and the banner; steps, the bell and the village are heard only.
 - Dust rises from bare earth, at a landing, a crash and a sandal's landing only, and is the same at every quality level. Paving and grass raise none.
 - The question mark is shown over the dog of the running game only; a second dog that searches has none.
 - The camera's jolt, the widening view and the head turning were tuned by numbers and tests, not watched by a person. They are off, the head apart, under `prefers-reduced-motion`; there is no switch for them in the settings.
 - Sound starts at the first press, as browsers demand, so the title is silent until something is pressed.
 - "Auto" quality tries a higher level again after a while (D-103). On a machine that cannot do better, that is a few seconds of slow frames once every five minutes at the worst. It was only ever watched with made-up frame times.
-- The quality levels do not change how far the world is drawn, how much grass there is or the people's triangles. A slow phone may need more than they give.
+- A person is as finely built at a distance as close by: about 5,000 triangles and as many again for the outline. Leaving the outline out far away is what the quality levels do; there is no coarser model.
+- The evening comes once, for the visit in which the story ends. There is no clock and no change of light before that, although the story speaks of dinner time from the start.
+- The ride with the bell lends its own bicycle; the one from the village gate stands where it was left and is not brought along.
+- The two runs have one route each, always the same.
+- Mực lets the player pass while Chapter 2 leads past it, and lets every runner pass (D-119). After the chapter somebody who strolls by startles it as before.
+- The postcard can be looked at again in the journal only, not in the world.
+- Nobody walks: Tí, who is said to run about in Chapter 5, stands where he always stood. Ú's bark that makes him jump is heard, not seen.
+- The puddles, chairs and carts that the story design puts into the run of Chapter 2 are not there: the run is about finding the way.
 - The joystick's dead zone cannot be set, only its size; keys cannot be remapped.
 - The title's camera takes nothing in its way into account. The hamlet's shot was chosen by eye; a utility pole stands in its right edge.
 - Behind the title the player and the strolling dog vanish and the camera jumps when play is pressed: there is no transition.
 - The dog in the title is Bông's look on a walk along the road. It is scenery: it does not sense the player and is not there once the game is on.
 - Two tabs open at once do not know of each other's settings either: the one that changes last wins.
 - Running the end-to-end suite on a Mac keeps its display on until the run ends (D-104).
-- The story stops after Chapter 1. Chapters 2 to 5, the ending, Cô Hạnh, Chú Bảy as a person and every side story of the document are not built; the journal says "Sắp có" for the chapters.
+- Of the side stories of the document there are two: chú Bảy's bell and a snack to be delivered. The others are not built.
 - The main character never speaks and cannot be named; the friends say "cậu". The document's nickname and customisation are not built.
-- Nothing measures the hour to be home. The friends speak of the loudspeaker; there is no clock, no loudspeaker and no evening.
 - Whether Vàng barks or chases when the page is fetched depends on where Vàng is in its yard. A player who walks up from the east side of the lane may pick the page up and hear nothing, and then the "lesson in getting away" of the document does not happen.
 - The document's slapstick after Vàng's bark (a bicycle falling over, a chair rolling into the lane, a neighbour calling) is not there: Vàng barks or chases, and Tí tells it taller afterwards.
 - Vàng growls at whoever stands at the counter while it looks out of its gate. The talk with bác Tư goes on under the warning; only a chase breaks it off.
@@ -540,8 +626,7 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - The words were written by the developer. No Vietnamese reader other than the developer has read them, and the owner has not; tone is the owner's to judge.
 - Talks have no voice: a line begins with a blip at the speaker's pitch and appears at once, without a typewriter effect.
 - A person costs about 10,000 triangles and two draw calls, the player included. With all three in view by the shop that is 30,000 triangles more than before; it was measured on desktop only.
-- The spawn view uses 133 of the 150 draw calls in the budget, and the world draws up to 350,000 triangles a frame, some 90,000 more with the three people in view. A mid-range phone will need the Low preset of Phase 09; nothing was measured on one.
-- The market square is large and bare between its stalls: nobody sells or buys there yet. The only people in the world are Tí, Na and bác Tư.
+- The market has two people in it, bà Sáu and chú Bảy, and is bare between its stalls. Seven people live in the whole world.
 - The paddies between the parts cannot be entered; a fence along the road keeps the player on it.
 - Bông is white on green grass and reads well; Ú is sandy on red brick and small. Neither was looked at in motion.
 - Vàng keeps its name where the v1.1 story says Vện; that is the owner's decision (D-086).
@@ -576,17 +661,16 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - Dogs never climb or jump. A chasing dog below the terrace only bays.
 - Only static geometry is known to the route planner. Anything else in a dog's way is handled by trying another waypoint after a second without progress.
 - The look of the dogs was checked in screenshots, not in motion at full frame rate, and has not been confirmed by the owner. The jaw and tongue, the play bow and the lowered tail were not looked at up close.
-- At 2560×1440 this laptop's integrated GPU reaches about 32 FPS, and about 36 without dogs.
 - The end-to-end suite needs at most four workers on this laptop.
-- `package-lock.json` shows 30 removed `libc` lines in the working tree. That came from an npm run on this machine, not from this phase, and should not be committed with it.
-- Nothing has been tested on a physical phone. Feel, reach and heat need a real device.
+- Nothing has been tested on a physical phone. The phone profiles are a desktop browser with a phone's screen, touch and a slower processor; its graphics chip is the laptop's. Feel, reach, heat and the real frame rate need a real device.
+- Playwright's WebKit for Windows has no Web Audio (D-130), so the recordings in their new packing have not been heard, or measured, in WebKit. The game unpacks them itself and needs nothing from the browser but `createBuffer`, which Safari has.
 - WebKit multi-touch is tested with synthetic pointer events, because Playwright offers no real ones.
-- Mouse capture is verified in Chromium and Firefox. Playwright's WebKit does not grant it, so desktop Safari is only verified with the drag fallback. Edge is untested.
+- Mouse capture is verified in Chromium and Firefox. Playwright's WebKit does not grant it, so desktop Safari is only verified with the drag fallback.
 - Pausing on a hidden tab is still tested by overriding `document.hidden`; automated Chromium never reports a hidden page.
+- The ferry cannot be ridden and the river cannot be crossed; ông Lái only talks. The world is one road with three parts on it, without a loop to ride.
 - Waving has no effect on anybody; it is what interact does with nothing in reach.
 - Leaving the play area respawns the player without a message; feedback comes with the later UI phases.
 - Ramps are not supported, only steps.
-- The hamlet draws about 200,000 triangles per frame including the shadow pass. That has only been measured on desktop hardware and in emulation; a real phone may need the Low preset planned for Phase 09.
 - Cel shading and the contour are used on the character only, not on the scenery.
 - The character's look is a matter of taste and has been reworked once on the owner's feedback; it has not been confirmed yet.
 - Keys cannot be remapped (D-100).
@@ -595,8 +679,11 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - None.
 
 ## Next phase readiness
-Phases 01 to 08 pass their gates. Nothing of the game has been played by a person other than through scripts and screenshots, and of its sounds the owner has judged the synthesised barks only, which are gone: before Phase 09 is the moment for the owner to play ten minutes with the sound on, because how it sounds is the one thing no test here can say. What comes next:
+Phases 01 to 09 pass their gates, so Phase 10 (release) could start. **The owner's verdict on 2026-12-23 says it should wait:** the game is dull and the world too small; exploring the village by bicycle and riding the ferry are what is wanted. That is new content outside the roadmap, and its extent is the owner's to decide.
 
-- **Phase 09 (content and optimization)**, which is next in the roadmap. The wider world of D-080 is its content in part already. The quality levels change pixels and shadows only (D-097); a phone will want less grass, fewer triangles in the people and a shorter view, and nothing has been measured on one.
-- **More of the story.** Chapter 2 (Na's shortcuts, Mực leading to a hidden yard) needs nothing new but its talks, two shortcuts to mark and a mission; Chapter 3 is Bông's round, which exists. The world has the places for the rest: the yard of the communal house, Chú Bảy's stall, the ball on the field.
-- If a sound does not please: a synthesised one is a few lines in `src/game/audio/soundCues.ts`, and a recorded one a file in `public/assets/audio/` with its loudness in `recordings.ts`. A new file needs a licence and a line in `ASSET_CREDITS.md` (rule 03).
+What the numbers say about it: the dike road is 170 m, 19 s on the bicycle at full speed, and there is no loop to ride. A larger world needs its parts drawn only when near, which districts do already; at 2560×1440 this laptop draws 80 frames a second at the high level, so there is room on a PC.
+
+What a release still needs besides, and is not code:
+- **Somebody has to play it through**, from the prologue to the postcard, with the sound on. Scripts and screenshots did so far.
+- **The words.** 52 talks in Vietnamese, written by the developer; their tone is the owner's to judge. They are in `src/ui/strings/viStory.ts`.
+- **For the release itself**, by `.claude/phases/phase-10.md`: a place to host it (Cloudflare Pages or GitHub Pages, the owner's choice and account), a preview picture for shared links, release notes, and a last run of the checklist on the published address.

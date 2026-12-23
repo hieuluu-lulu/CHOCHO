@@ -9,9 +9,11 @@ import {
   MeshBasicMaterial,
   MeshToonMaterial,
   RingGeometry,
+  type Camera,
 } from 'three';
 import type { KeepsakeId } from '../../../data/collectibles';
 import { PALETTE } from '../../../data/palette';
+import { QUALITY_PRESETS } from '../../../data/settings';
 import type { KeepsakePlacement } from '../../systems/ExplorationSystem';
 import { BODY_ORDER, CONTOUR_ORDER, createContour, createToneRamp } from '../celShading';
 import { createKeepsakeGeometry } from './keepsakeModels';
@@ -23,12 +25,15 @@ const CONTOUR_WIDTH = 0.012;
 /** How long a keepsake takes to leap up and vanish when it is picked up. */
 const PICKUP_TIME = 0.45;
 const PICKUP_LEAP = 1.1;
+/** Beyond this distance nobody makes them out. */
+const DRAW_DISTANCE = 55;
 /** Just above lanes, paving and curbs. */
 const RING_LIFT = 0.06;
 
 interface Item {
   readonly placement: KeepsakePlacement;
   readonly mesh: Mesh;
+  readonly contour: Mesh;
   /** Simulation time at which it was seen to be gone; null while it lies there. */
   takenAt: number | null;
 }
@@ -44,6 +49,7 @@ export class KeepsakeView {
   readonly #tones = createToneRamp();
   readonly #rings: InstancedMesh;
   readonly #matrix = new Matrix4();
+  #outlineDistance: number = QUALITY_PRESETS.high.outlineDistance;
 
   constructor(placements: readonly KeepsakePlacement[], isTaken: (id: KeepsakeId) => boolean) {
     this.object.name = 'keepsakes';
@@ -70,7 +76,7 @@ export class KeepsakeView {
       mesh.visible = !taken;
       this.object.add(mesh);
       // Taken long ago, as far as the leap is concerned.
-      return { placement, mesh, takenAt: taken ? -Infinity : null };
+      return { placement, mesh, contour, takenAt: taken ? -Infinity : null };
     });
     this.#rings = new InstancedMesh(
       new RingGeometry(0.34, 0.46, 28).rotateX(-Math.PI / 2),
@@ -109,6 +115,21 @@ export class KeepsakeView {
       mesh.scale.setScalar(SCALE * (leap < 0.3 ? 1 + leap : 1.3 * (1 - (leap - 0.3) / 0.7)));
     }
     this.#rings.instanceMatrix.needsUpdate = true;
+  }
+
+  /** Keepsakes are drawn with their outline up to this far from the camera. */
+  setOutlineDistance(distance: number): void {
+    this.#outlineDistance = distance;
+  }
+
+  /** Leaves out what is too far off to be made out. Call after `update`. */
+  cull(camera: Camera): void {
+    for (const { mesh, contour } of this.#items) {
+      if (!mesh.visible) continue;
+      const away = mesh.position.distanceTo(camera.position);
+      mesh.visible = away < DRAW_DISTANCE;
+      contour.visible = away < this.#outlineDistance;
+    }
   }
 
   /** Releases what `disposeObject3D` cannot reach: the shading ramp. */

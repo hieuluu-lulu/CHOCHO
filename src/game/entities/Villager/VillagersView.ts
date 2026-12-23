@@ -1,5 +1,6 @@
 import { Group, type Camera, type DataTexture } from 'three';
 import { FIGURE_LOOKS } from '../../../data/figureLooks';
+import { QUALITY_PRESETS } from '../../../data/settings';
 import { SPEAKER_LOOKS, type SpeakerId } from '../../../data/story';
 import { ViewCuller } from '../../rendering/ViewCuller';
 import { Figure } from '../Figure/Figure';
@@ -14,10 +15,14 @@ interface VillagerView {
 
 /** Somebody who stands still, as the animator sees them. */
 const STANDING = { horizontalSpeed: 0, grounded: true } as const;
+/** Seconds that a fright lasts. */
+const STARTLED = 1.1;
 /** A person and their shadow fit into a sphere of this size around their feet. */
 const CULL_RADIUS = 4;
 /** People further away than this are specks in the haze, and not worth their triangles. */
 const DRAW_DISTANCE = 60;
+/** And a shadow is only cast where the light around the player reaches. */
+const SHADOW_DISTANCE = 40;
 
 /**
  * Shows the people of an area: one figure each, breathing, turning to whoever comes near and
@@ -27,6 +32,7 @@ export class VillagersView {
   readonly object = new Group();
   readonly #views: readonly VillagerView[];
   readonly #culler = new ViewCuller();
+  #outlineDistance: number = QUALITY_PRESETS.high.outlineDistance;
 
   /** `tones` is the shading ramp of whoever shows the people; it stays theirs. */
   constructor(villagers: readonly Villager[], tones: DataTexture) {
@@ -40,9 +46,20 @@ export class VillagersView {
     });
   }
 
+  /** People are drawn with their outline up to this far from the camera. */
+  setOutlineDistance(distance: number): void {
+    this.#outlineDistance = distance;
+  }
+
   /** Somebody greets: a wave, as the player waves. */
   greet(id: SpeakerId): void {
     this.#views.find(({ villager }) => villager.placement.id === id)?.animator.startWave();
+  }
+
+  /** Somebody gets a fright, and flails for a moment. */
+  startle(id: SpeakerId): void {
+    const view = this.#views.find(({ villager }) => villager.placement.id === id);
+    view?.animator.startStartle(STARTLED);
   }
 
   /** Advances the animations by one simulation step. */
@@ -64,9 +81,9 @@ export class VillagersView {
     this.#culler.set(camera);
     for (const { figure } of this.#views) {
       const { position } = figure.object;
-      figure.object.visible =
-        position.distanceTo(camera.position) < DRAW_DISTANCE &&
-        this.#culler.sees(position, CULL_RADIUS);
+      const away = position.distanceTo(camera.position);
+      figure.object.visible = away < DRAW_DISTANCE && this.#culler.sees(position, CULL_RADIUS);
+      figure.setDetail(away < this.#outlineDistance, away < SHADOW_DISTANCE);
     }
   }
 

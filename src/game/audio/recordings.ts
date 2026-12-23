@@ -1,8 +1,9 @@
 /**
  * What dogs sound like is recorded, not synthesised: nothing drawn in tones passes for a dog.
  * Each is a file `public/assets/audio/<name>.wav`, cut from a CC0 recording that
- * `ASSET_CREDITS.md` names, with its peak at 0.9 of full scale. The number is how loud it is
- * played, before the volume of its bus: a bark is the loudest thing in the game.
+ * `ASSET_CREDITS.md` names, with its peak at 0.9 of full scale, and packed (see `adpcm.ts`). The
+ * number is how loud it is played, before the volume of its bus: a bark is the loudest thing in
+ * the game.
  */
 export const RECORDINGS = {
   'bark-big-1': 0.6,

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { DataTexture, Mesh } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';

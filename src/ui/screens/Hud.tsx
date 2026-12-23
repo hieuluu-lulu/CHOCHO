@@ -4,11 +4,11 @@ import { Compass } from '../components/Compass';
 import { DialogueBox } from '../components/DialogueBox';
 import { Icon } from '../components/Icon';
 import { Keys } from '../components/Keys';
+import { NoticeCard } from '../components/NoticeCard';
 import {
   EncounterBanner,
   InteractionPrompt,
   KitHint,
-  NoticeCard,
   OutcomePanel,
   ScoreBadge,
 } from '../components/PlayPanels';

@@ -143,6 +143,7 @@ describe('dust', () => {
 describe('what is underfoot', () => {
   it('is paving, a trodden lane or grass, by the plan of the ground', () => {
     const surface = surfaceOf({
+      grass: { minX: -10, maxX: 10, minZ: -10, maxZ: 10 },
       paved: [{ minX: 0, maxX: 2, minZ: 0, maxZ: 2 }],
       earth: [{ minX: 2, maxX: 6, minZ: 0, maxZ: 2 }],
       curbs: [],

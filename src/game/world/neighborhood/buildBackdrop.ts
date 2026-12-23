@@ -9,10 +9,8 @@ import { addBananaPlant, addTree } from '../kit/plants';
 import { seedAt } from '../kit/variation';
 import type { SurfaceMaterials } from '../surfaces';
 import { WorldBuilder } from '../WorldBuilder';
-import { area, BAMBOO, DITCH, EDGE, FACING, MARKET, MEADOW, ROAD } from './layout';
+import { area, BAMBOO, DITCH, EDGE, FACING, LAND, MARKET, MEADOW, ROAD } from './layout';
 
-/** How far the fields are laid out: to where the haze has swallowed everything. */
-const FAR = 96;
 /** The first paddies begin this far beyond a fence or the bamboo. */
 const BANK = 0.9;
 const NORTH = EDGE.north - BAMBOO - 0.4;
@@ -21,8 +19,10 @@ const EAST = EDGE.east + BANK;
 const WEST = EDGE.west - BAMBOO - 0.5;
 /** Where the paddies end south of the roadside fence. */
 const ROADSIDE = ROAD.north - 0.5;
-/** The river is this wide: its far bank is lost in the haze. */
-const RIVER = { near: MEADOW.west, far: -FAR - 30 } as const;
+/** The bank of the river. Its other bank is lost in the haze. */
+const RIVER = MEADOW.west;
+/** The plots this near to where people go have rows of rice; the others are flat colour. */
+const NEARBY = 16;
 
 /**
  * Paddies between and around the hamlet, the market and the meadow, the ditch along the dike
@@ -31,21 +31,21 @@ const RIVER = { near: MEADOW.west, far: -FAR - 30 } as const;
 export const NEIGHBORHOOD_PADDIES: PaddyPlan = {
   regions: [
     // South of the ditch, all along the road.
-    { ...area(RIVER.near + 0.8, DITCH.south + 0.3, FAR, FAR), rows: 'z' },
+    { ...area(RIVER + 0.8, DITCH.south + 0.3, LAND.maxX, LAND.maxZ), rows: 'z' },
     // Between the hamlet and the market, and round the market.
-    { ...area(EAST, -FAR, MARKET.west - BANK, ROADSIDE), rows: 'x' },
-    { ...area(MARKET.west - BANK, -FAR, FAR, MARKET.north - BANK), rows: 'z' },
-    { ...area(MARKET.east + BANK, MARKET.north - BANK, FAR, ROADSIDE), rows: 'x' },
+    { ...area(EAST, LAND.minZ, MARKET.west - BANK, ROADSIDE), rows: 'x' },
+    { ...area(MARKET.west - BANK, LAND.minZ, LAND.maxX, MARKET.north - BANK), rows: 'z' },
+    { ...area(MARKET.east + BANK, MARKET.north - BANK, LAND.maxX, ROADSIDE), rows: 'x' },
     // North of the hamlet.
-    { ...area(WEST, -FAR, EAST, NORTH), rows: 'z' },
+    { ...area(WEST, LAND.minZ, EAST, NORTH), rows: 'z' },
     // Between the hamlet and the meadow, and north of the meadow as far as the river.
-    { ...area(MEADOW.east + BANK, -FAR, WEST, ROADSIDE), rows: 'x' },
-    { ...area(RIVER.near + 0.8, -FAR, MEADOW.east + BANK, MEADOW.north - BANK), rows: 'z' },
+    { ...area(MEADOW.east + BANK, LAND.minZ, WEST, ROADSIDE), rows: 'x' },
+    { ...area(RIVER + 0.8, LAND.minZ, MEADOW.east + BANK, MEADOW.north - BANK), rows: 'z' },
   ],
-  detailed: area(RIVER.near, MARKET.north - 16, FAR, DITCH.south + 15),
+  detailed: area(RIVER, MARKET.north - NEARBY, MARKET.east + NEARBY, DITCH.south + NEARBY),
   water: [
-    area(RIVER.near, DITCH.north, FAR, DITCH.south),
-    area(RIVER.far, -FAR - 30, RIVER.near, FAR + 30),
+    area(RIVER, DITCH.north, LAND.maxX, DITCH.south),
+    area(LAND.minX, LAND.minZ, RIVER, LAND.maxZ),
   ],
 };
 

@@ -1,7 +1,7 @@
 /**
- * What there is to find in the hamlet. The ids are written into saves: never rename one, and only
- * ever add to the end. Where each lies is area data (`neighborhoodFinds.ts`), what it is called is
- * in the UI strings.
+ * What there is to find in and around the hamlet. The ids are written into saves: never rename
+ * one, and only ever add to the end. Where each lies is area data (`neighborhoodFinds.ts`), what it
+ * is called is in the UI strings.
  */
 export const KEEPSAKE_IDS = [
   'honeycomb-sandal',
@@ -14,6 +14,12 @@ export const KEEPSAKE_IDS = [
   'dough-rooster',
   'paper-drum',
   'bamboo-dragonfly',
+  'paper-mask',
+  'tin-boat',
+  'bamboo-flute',
+  'shuttlecock',
+  'paper-boat',
+  'festival-ball',
 ] as const;
 export type KeepsakeId = (typeof KEEPSAKE_IDS)[number];
 
@@ -35,8 +41,12 @@ export const PLACE_IDS = [
 ] as const;
 export type PlaceId = (typeof PLACE_IDS)[number];
 
-/** Challenges that keep a best score, by the id of the dog they are played with. */
-export const CHALLENGE_IDS = ['vang', 'muc', 'u', 'bong'] as const;
+/** Runs against the clock, along markers and without a dog: one on foot, one on the bicycle. */
+export const RUN_IDS = ['shortcut-run', 'bell-ride'] as const;
+export type RunId = (typeof RUN_IDS)[number];
+
+/** Challenges that keep a best score: by the id of the dog they are played with, and the runs. */
+export const CHALLENGE_IDS = ['vang', 'muc', 'u', 'bong', ...RUN_IDS] as const;
 export type ChallengeId = (typeof CHALLENGE_IDS)[number];
 
 export const EXPLORATION_CONFIG = {

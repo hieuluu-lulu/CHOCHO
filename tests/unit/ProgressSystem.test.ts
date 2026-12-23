@@ -4,6 +4,7 @@ import {
   EXPLORATION_CONFIG,
   KEEPSAKE_IDS,
   PLACE_IDS,
+  RUN_IDS,
 } from '../../src/data/collectibles';
 import { DOG_PROFILES } from '../../src/data/dogs';
 import { LESSON_IDS, MISSIONS, type MissionDefinition } from '../../src/data/missions';
@@ -41,15 +42,20 @@ describe('the catalogue', () => {
     const seen = new Set<string>();
     for (const { id, goal, reward, requires } of missions) {
       expect(seen.has(id)).toBe(false);
-      if (requires !== undefined) expect(seen.has(requires), id).toBe(true);
+      for (const before of [requires ?? []].flat())
+        expect(seen.has(before), `${id}: ${before}`).toBe(true);
+      if (goal.kind === 'missions')
+        for (const other of goal.missions) expect(seen.has(other), `${id}: ${other}`).toBe(true);
       seen.add(id);
       expect(reward).toBeGreaterThan(0);
       if (goal.kind === 'keepsakes') expect(goal.count).toBeLessThanOrEqual(KEEPSAKE_IDS.length);
       if (goal.kind === 'places') expect(goal.count).toBeLessThanOrEqual(PLACE_IDS.length);
     }
     for (const outfit of OUTFITS) if ('mission' in outfit) expect(seen).toContain(outfit.mission);
-    // A challenge is played with a dog that exists.
-    expect(Object.keys(DOG_PROFILES)).toEqual(expect.arrayContaining([...CHALLENGE_IDS]));
+    // A challenge is a run, or played with a dog that exists.
+    expect([...Object.keys(DOG_PROFILES), ...RUN_IDS]).toEqual(
+      expect.arrayContaining([...CHALLENGE_IDS]),
+    );
   });
 
   it('can be completed', () => {
@@ -144,7 +150,34 @@ describe('missions', () => {
     const progress = new ProgressSystem();
     expect(missionOf(progress, 'collector')?.state).toBe('locked');
     for (const id of KEEPSAKE_IDS.slice(0, 5)) progress.collect(id);
-    expect(missionOf(progress, 'collector')).toMatchObject({ state: 'active', done: 5, total: 10 });
+    expect(missionOf(progress, 'collector')).toMatchObject({
+      state: 'active',
+      done: 5,
+      total: KEEPSAKE_IDS.length,
+    });
+  });
+
+  it('can wait for several others, and be made of others', () => {
+    const missions: MissionDefinition[] = [
+      { id: 'a', goal: { kind: 'keepsakes', count: 1 }, reward: 5 },
+      { id: 'b', goal: { kind: 'places', count: 1 }, reward: 5 },
+      { id: 'both', goal: { kind: 'missions', missions: ['a', 'b'] }, reward: 5 },
+      {
+        id: 'after',
+        goal: { kind: 'lessons', lessons: ['walk'] },
+        reward: 5,
+        requires: ['a', 'b'],
+      },
+    ];
+    const progress = new ProgressSystem({ missions });
+    progress.learn('walk');
+    progress.collect('kite');
+    expect(missionOf(progress, 'both')).toMatchObject({ state: 'active', done: 1, total: 2 });
+    expect(missionOf(progress, 'after')?.state).toBe('locked');
+    progress.discover('shop');
+    expect(missionOf(progress, 'both')?.state).toBe('completed');
+    expect(missionOf(progress, 'after')?.state).toBe('completed');
+    expect(progress.score).toBe(keepsakeScore + placeScore + 20);
   });
 
   it('complete at once when unlocked if there is nothing left to do', () => {
@@ -181,26 +214,29 @@ describe('the story', () => {
   it('never asks anybody to tease, startle or chase off a dog', () => {
     const missions: readonly MissionDefinition[] = MISSIONS;
     const mischief = ['ring', 'lure', 'throw'];
+    // Runs, and running along with Bông, who likes to: it is walked up to and never teased.
+    const harmless = [...RUN_IDS, 'bong'];
     for (const { id, missionIds } of STORY_CHAPTERS) {
       for (const missionId of missionIds) {
         const { goal } = missions.find((mission) => mission.id === missionId) ?? {};
         expect(goal, `${id}: ${missionId}`).toBeDefined();
-        expect(goal?.kind, missionId).not.toBe('challenge');
+        if (goal?.kind === 'challenge') expect(harmless, missionId).toContain(goal.challenge);
         if (goal?.kind === 'lessons')
           expect(goal.lessons.filter((lesson) => mischief.includes(lesson))).toEqual([]);
       }
     }
   });
 
-  it('opens chapter by chapter, and names the chapters that are still to come', () => {
+  it('opens chapter by chapter', () => {
     const progress = new ProgressSystem();
     expect(chapters(progress)).toEqual([
       ['prologue', 'active', 0, 2],
       ['chapter-1', 'locked', 0, 3],
-      ['chapter-2', 'planned', 0, 0],
-      ['chapter-3', 'planned', 0, 0],
-      ['chapter-4', 'planned', 0, 0],
-      ['chapter-5', 'planned', 0, 0],
+      ['chapter-2', 'locked', 0, 5],
+      ['chapter-3', 'locked', 0, 3],
+      ['chapter-4', 'locked', 0, 5],
+      ['chapter-5', 'locked', 0, 4],
+      ['epilogue', 'locked', 0, 1],
     ]);
     // Meeting the friends opens Chapter 1, also for whoever has not tried every button yet.
     progress.mark('met-friends');
@@ -216,7 +252,11 @@ describe('the story', () => {
       ['chapter-1', 'active', 2, 3],
     ]);
     progress.mark('page-returned');
-    expect(chapters(progress)[1]).toEqual(['chapter-1', 'completed', 3, 3]);
+    expect(chapters(progress).slice(1, 4)).toEqual([
+      ['chapter-1', 'completed', 3, 3],
+      ['chapter-2', 'active', 0, 5],
+      ['chapter-3', 'locked', 0, 3],
+    ]);
   });
 
   it('pays for what happens in it once, and tells it once', () => {
@@ -347,6 +387,23 @@ describe('saving', () => {
     const eased = new ProgressSystem({ store: new SaveStore(storage) });
     expect(missionOf(eased, 'look-around')?.state).toBe('completed');
     expect(drain(new ProgressSystem({ store: new SaveStore(storage) }))).toEqual([]);
+  });
+
+  it('takes back nothing that was paid for, even where a mission asks for more by now', () => {
+    const { storage } = createFakeStorage();
+    const store = new SaveStore(storage);
+    // The ten keepsakes that were all there was before Phase 09, and what they were worth.
+    store.write({
+      ...store.load(),
+      discoveredCollectibleIds: KEEPSAKE_IDS.slice(0, 10),
+      completedMissionIds: ['keepsakes', 'collector'],
+      unlockedCosmeticIds: ['lotus', 'moonlight'],
+      wornCosmeticId: 'moonlight',
+    });
+    const progress = new ProgressSystem({ store: new SaveStore(storage) });
+    expect(missionOf(progress, 'collector')?.state).toBe('completed');
+    expect([progress.score, progress.outfit]).toEqual([10 * keepsakeScore + 300, 'moonlight']);
+    expect(drain(progress)).toEqual([]);
   });
 
   it('says when a save was damaged, and goes on from what could be read', () => {

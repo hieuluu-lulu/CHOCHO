@@ -1,5 +1,7 @@
-import { Frustum, Group, Matrix4, Sphere, type Camera } from 'three';
+import { Group, type Camera } from 'three';
 import { DOG_LOOKS } from '../../../data/dogLooks';
+import { QUALITY_PRESETS } from '../../../data/settings';
+import { ViewCuller } from '../../rendering/ViewCuller';
 import { createToneRamp } from '../celShading';
 import type { Dog } from './Dog';
 import { DogAnimator, type DogMotion } from './DogAnimator';
@@ -9,6 +11,10 @@ type Motion = { -readonly [Key in keyof DogMotion]: DogMotion[Key] };
 
 /** A dog and its shadow fit into a sphere of this size around its paws. */
 const CULL_RADIUS = 4;
+/** Dogs further away than this are specks in the haze. */
+const DRAW_DISTANCE = 70;
+/** A shadow is only cast where the light around the player reaches. */
+const SHADOW_DISTANCE = 40;
 
 interface DogView {
   readonly dog: Dog;
@@ -26,9 +32,8 @@ export class DogPackView {
   /** One shading ramp for all dogs. */
   readonly #tones = createToneRamp();
   readonly #views: readonly DogView[];
-  readonly #frustum = new Frustum();
-  readonly #projection = new Matrix4();
-  readonly #reach = new Sphere();
+  readonly #culler = new ViewCuller();
+  #outlineDistance: number = QUALITY_PRESETS.high.outlineDistance;
 
   constructor(dogs: readonly Dog[]) {
     this.object.name = 'dogs';
@@ -39,6 +44,11 @@ export class DogPackView {
       const motion: Motion = { state: dog.brain.state, speed: 0, turnSpeed: 0, attention: null };
       return { dog, character, animator: new DogAnimator(dog.profile), motion };
     });
+  }
+
+  /** Dogs are drawn with their outline up to this far from the camera. */
+  setOutlineDistance(distance: number): void {
+    this.#outlineDistance = distance;
   }
 
   /** Advances the animations by one simulation step. Call after the dogs have been stepped. */
@@ -69,13 +79,12 @@ export class DogPackView {
    * after the camera has been placed for the frame.
    */
   cull(camera: Camera): void {
-    camera.updateMatrixWorld();
-    this.#projection.copy(camera.matrixWorld).invert().premultiply(camera.projectionMatrix);
-    this.#frustum.setFromProjectionMatrix(this.#projection);
+    this.#culler.set(camera);
     for (const { character } of this.#views) {
-      this.#reach.center.copy(character.object.position);
-      this.#reach.radius = CULL_RADIUS;
-      character.object.visible = this.#frustum.intersectsSphere(this.#reach);
+      const { position } = character.object;
+      const away = position.distanceTo(camera.position);
+      character.object.visible = away < DRAW_DISTANCE && this.#culler.sees(position, CULL_RADIUS);
+      character.setDetail(away < this.#outlineDistance, away < SHADOW_DISTANCE);
     }
   }
 

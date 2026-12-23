@@ -2,17 +2,22 @@ import {
   CapsuleGeometry,
   CircleGeometry,
   CylinderGeometry,
-  ExtrudeGeometry,
-  LatheGeometry,
   Shape,
-  SphereGeometry,
   TorusGeometry,
-  Vector2,
   type BufferGeometry,
 } from 'three';
 import type { KeepsakeId } from '../../../data/collectibles';
 import { PALETTE } from '../../../data/palette';
 import { mergeColoredParts, type ColoredPart } from '../../../utils/mergeColoredParts';
+import { blob, cutOut, polygon, stick, turned } from './keepsakeShapes';
+import {
+  bambooFlute,
+  festivalBall,
+  paperBoat,
+  paperMask,
+  shuttlecock,
+  tinBoat,
+} from './outlyingKeepsakes';
 
 /**
  * The keepsakes: toys and odds and ends of a village childhood, about half a metre tall so that
@@ -30,6 +35,12 @@ const MODELS: Readonly<Record<KeepsakeId, () => ColoredPart[]>> = {
   'dough-rooster': doughRooster,
   'paper-drum': paperDrum,
   'bamboo-dragonfly': bambooDragonfly,
+  'paper-mask': paperMask,
+  'tin-boat': tinBoat,
+  'bamboo-flute': bambooFlute,
+  shuttlecock,
+  'paper-boat': paperBoat,
+  'festival-ball': festivalBall,
 };
 
 export function createKeepsakeGeometry(id: KeepsakeId): BufferGeometry {
@@ -39,39 +50,6 @@ export function createKeepsakeGeometry(id: KeepsakeId): BufferGeometry {
 const CREAM = '#FBF0D9';
 const INK = '#2A1B16';
 const JADE = '#3E9C7C';
-
-/** Ellipsoid; everything rounded starts as one. */
-function blob(x: number, y: number, z: number, detail = 16): SphereGeometry {
-  return new SphereGeometry(1, detail, Math.ceil(detail * 0.7)).scale(x, y, z);
-}
-
-/** Surface of revolution around Y from `[radius, height]` pairs, bottom to top. */
-function turned(profile: readonly (readonly [number, number])[], segments = 24): LatheGeometry {
-  return new LatheGeometry(
-    profile.map(([radius, height]) => new Vector2(radius, height)),
-    segments,
-  );
-}
-
-/** A flat cut-out with softened edges, centred on the XY plane. */
-function cutOut(shape: Shape, thickness: number, bevel = 0.012): BufferGeometry {
-  return new ExtrudeGeometry(shape, {
-    depth: thickness,
-    bevelEnabled: true,
-    bevelThickness: bevel,
-    bevelSize: bevel,
-    bevelSegments: 2,
-    curveSegments: 10,
-  }).translate(0, 0, -thickness / 2);
-}
-
-function polygon(points: readonly (readonly [number, number])[]): Shape {
-  return new Shape(points.map(([x, y]) => new Vector2(x, y)));
-}
-
-function stick(length: number, radius = 0.014): CylinderGeometry {
-  return new CylinderGeometry(radius, radius, length, 8);
-}
 
 /** The three tones of a honeycomb sandal. */
 export interface SandalTones {
@@ -89,6 +67,11 @@ const SANDAL_TONES: SandalTones = { sole: '#E9A640', strap: '#F6C868', holes: '#
 export function createSandalGeometry(): BufferGeometry {
   const tones = { sole: '#D2D2D2', strap: '#FFFFFF', holes: '#7E7E7E' };
   return mergeColoredParts(honeycombSandal(tones)).rotateX(-Math.PI / 2);
+}
+
+/** The same sandal, upright and in colours of its own. */
+export function createColoredSandal(tones: SandalTones): BufferGeometry {
+  return mergeColoredParts(honeycombSandal(tones));
 }
 
 /** Dép tổ ong: the plastic sandal everybody had, with its rows of holes. */

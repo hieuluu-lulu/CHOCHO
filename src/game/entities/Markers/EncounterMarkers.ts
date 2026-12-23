@@ -7,8 +7,12 @@ import {
   IcosahedronGeometry,
   Mesh,
   MeshBasicMaterial,
+  PlaneGeometry,
   RingGeometry,
+  Shape,
+  ShapeGeometry,
   TorusGeometry,
+  Vector2,
   type BufferGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -34,8 +38,9 @@ const ALERT_COLORS: Readonly<Record<AlertMood, string>> = {
 };
 
 /**
- * What the chase games put into the world: a floating paw print at every marker of the route
- * being followed, the next one larger, golden and ringed on the ground, an exclamation mark
+ * What the chase games and the runs put into the world: a floating paw print at every marker of
+ * the route being followed, or a pennant or a bell on a run, the next one larger, golden and
+ * ringed on the ground, an exclamation mark
  * over a dog that warns or chases, and a question mark over one that has lost whom it chased.
  * It only reads the `EncounterSystem`.
  */
@@ -45,6 +50,8 @@ export class EncounterMarkers {
   readonly #prints: Mesh<BufferGeometry, MeshBasicMaterial>[] = [];
   readonly #next = new MeshBasicMaterial({ color: PALETTE.gold, side: DoubleSide });
   readonly #later = new MeshBasicMaterial({ color: PALETTE.wallWhite, side: DoubleSide });
+  /** What floats at a marker: where a dog ran, where to run, and where to ring the bell. */
+  readonly #shapes: Readonly<Record<'paw' | 'flag' | 'bell', BufferGeometry>>;
   readonly #ring: Mesh;
   readonly #alert: Mesh<BufferGeometry, MeshBasicMaterial>;
   readonly #marks: Readonly<Record<'alert' | 'puzzled', BufferGeometry>>;
@@ -54,9 +61,9 @@ export class EncounterMarkers {
     this.#encounters = encounters;
     this.object.name = 'encounter-markers';
 
-    const print = createPawPrint();
+    this.#shapes = { paw: createPawPrint(), flag: createPennant(), bell: createBell() };
     for (let index = 0; index < POOL_SIZE; index += 1) {
-      const mesh = new Mesh(print, this.#later);
+      const mesh = new Mesh(this.#shapes.paw, this.#later);
       mesh.visible = false;
       this.#prints.push(mesh);
       this.object.add(mesh);
@@ -78,7 +85,8 @@ export class EncounterMarkers {
    * `facing` the yaw at which something flat is seen face on: that of the camera.
    */
   update(time: number, alpha: number, facing = 0): void {
-    const { markers, collected } = this.#encounters;
+    const { markers, collected, run } = this.#encounters;
+    const shape = this.#shapes[run ? (run.bicycle ? 'bell' : 'flag') : 'paw'];
     for (let index = 0; index < this.#prints.length; index += 1) {
       const mesh = this.#prints[index];
       const marker = markers[collected + index];
@@ -86,6 +94,7 @@ export class EncounterMarkers {
       mesh.visible = marker !== undefined;
       if (!marker) continue;
       const isNext = index === 0;
+      mesh.geometry = shape;
       mesh.material = isNext ? this.#next : this.#later;
       mesh.scale.setScalar(isNext ? NEXT_SCALE : 1);
       const bob = isNext ? Math.sin(time * 4) * 0.12 : 0;
@@ -108,6 +117,7 @@ export class EncounterMarkers {
 
   /** Releases what no mesh may be wearing when the scene is disposed. */
   dispose(): void {
+    for (const shape of Object.values(this.#shapes)) shape.dispose();
     this.#next.dispose();
     this.#later.dispose();
     this.#marks.alert.dispose();
@@ -153,6 +163,30 @@ function createPawPrint(): BufferGeometry {
   return mergeGeometries([
     new CircleGeometry(0.19, 14).scale(1.15, 0.9, 1).translate(0, -0.09, 0),
     ...toes.map(([x, y]) => new CircleGeometry(0.08, 10).translate(x, y, 0)),
+  ]);
+}
+
+/** A pennant on its stick, upright in the XY plane. */
+function createPennant(): BufferGeometry {
+  return mergeGeometries([
+    new PlaneGeometry(0.05, 0.72).translate(-0.2, -0.04, 0),
+    new ShapeGeometry(
+      new Shape([new Vector2(-0.17, 0.32), new Vector2(0.32, 0.13), new Vector2(-0.17, -0.06)]),
+    ),
+  ]);
+}
+
+/** A bell, upright in the XY plane: its body, the rim and the clapper below it. */
+function createBell(): BufferGeometry {
+  const body = new Shape();
+  body.moveTo(-0.2, -0.12);
+  body.bezierCurveTo(-0.13, -0.05, -0.15, 0.24, 0, 0.25);
+  body.bezierCurveTo(0.15, 0.24, 0.13, -0.05, 0.2, -0.12);
+  return mergeGeometries([
+    new ShapeGeometry(body, 8),
+    new PlaneGeometry(0.48, 0.06).translate(0, -0.17, 0),
+    new CircleGeometry(0.06, 10).translate(0, -0.26, 0),
+    new CircleGeometry(0.045, 8).translate(0, 0.28, 0),
   ]);
 }
 

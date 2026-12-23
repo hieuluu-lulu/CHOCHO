@@ -7,6 +7,7 @@ import {
   waitForTelemetry,
   watchProblems,
 } from './helpers';
+import { directionTo } from './pursuitPath';
 
 test.skip(({ isMobile }) => !isMobile, 'touch');
 
@@ -55,15 +56,19 @@ test('moves, looks, sprints and jumps with several fingers at once', async ({
   await waitForTelemetry(page, 'standing', ({ speed }) => speed === 0);
   // The camera finger is still down and unaffected by the others.
   await fingers.move(CAMERA, { x: open.x, y: open.y });
-  await waitForTelemetry(page, 'turned back', (t) => Math.abs(t.cameraYaw) < 0.1);
+  const at = await waitForTelemetry(page, 'turned back', (t) => Math.abs(t.cameraYaw) < 0.1);
   await fingers.up(CAMERA);
 
-  // Sprint back along the open lane.
+  // Sprint back onto the road, or on up the lane for whoever got through the gate: on a slow
+  // machine more is walked while the camera turns.
+  const free = at.z > 0.6 ? { x: at.x, z: at.z + 6 } : { x: 0, z: at.z - 2 };
+  const way = directionTo(at, free);
   await fingers.down(ACTION, await centerOf(button(page, 'Chạy')));
   await fingers.up(ACTION);
   await expect(button(page, 'Chạy')).toHaveAttribute('aria-pressed', 'true');
   await fingers.down(THUMB, stick);
-  await fingers.move(THUMB, { x: stick.x, y: stick.y + 48 });
+  const tilt = 48 / Math.hypot(way.x, way.z);
+  await fingers.move(THUMB, { x: stick.x + way.x * tilt, y: stick.y + way.z * tilt });
   await waitForTelemetry(page, 'sprinting', ({ speed }) => speed > 5);
   await fingers.up(THUMB);
   await waitForTelemetry(page, 'standing again', ({ speed }) => speed === 0);

@@ -1,6 +1,6 @@
 import type { PlaceId } from '../../data/collectibles';
 import { MISSIONS, type LessonId, type MissionDefinition } from '../../data/missions';
-import { FLAG_PLACES } from '../../data/story';
+import type { StoryFlag } from '../../data/storyFlags';
 import type { CompassView } from '../CompassView';
 import type { Spot } from '../navigation/Spot';
 import type { Point3 } from '../physics/CollisionWorld';
@@ -9,10 +9,8 @@ import type { ProgressSystem } from './ProgressSystem';
 /** What of an area and of the play the guide looks at; systems and placements are all of these. */
 export interface GuideSources {
   readonly progress: ProgressSystem;
-  readonly story: {
-    readonly villagers: readonly { readonly placement: { id: string; x: number; z: number } }[];
-    readonly page: Spot | null;
-  };
+  /** Knows where a thing of the story can be made to happen now. */
+  readonly story: { spotOf(flag: StoryFlag): Spot | null };
   /** Where each dog lives. */
   readonly dogs: readonly { readonly profile: { readonly id: string }; x: number; z: number }[];
   readonly places: readonly { readonly id: PlaceId; readonly x: number; readonly z: number }[];
@@ -24,6 +22,8 @@ export interface GuideSources {
     readonly kind: string;
     readonly markers: readonly Spot[];
     readonly collected: number;
+    /** The runs, each with the post it is started at. */
+    readonly runs: readonly { readonly id: string; readonly start: Spot }[];
   };
 }
 
@@ -37,9 +37,9 @@ const DEFINITIONS: readonly MissionDefinition[] = MISSIONS;
 const stepped = (angle: number): number => Math.round(angle / ANGLE_STEP) * ANGLE_STEP;
 
 /**
- * Knows where the current mission leads, for the compass: to somebody of the story, to the lost
- * page, to the dog a mission is about, to the bicycle, to the nearest place not yet discovered,
- * or along a route to its next marker. A mission that is a search, like the keepsakes, leads
+ * Knows where the current mission leads, for the compass: to somebody of the story or to
+ * something of it that lies about, to the dog a mission is about, to the post of a run, to the
+ * bicycle, to the nearest place not yet discovered, or along a route to its next marker. A mission that is a search, like the keepsakes, leads
  * nowhere: finding them is the game. Simulation only; it reads, and changes nothing.
  */
 export class GuideSystem {
@@ -53,8 +53,9 @@ export class GuideSystem {
   /** The spot to go to now; null when the mission leads nowhere in particular. */
   target(player: Point3): Spot | null {
     const { encounters, progress } = this.#sources;
-    // A dog that is being followed is all that matters while it is.
-    if (encounters.kind === 'pursuit') return encounters.markers[encounters.collected] ?? null;
+    // A dog that is being followed is all that matters while it is, and so is the clock on a run.
+    if (encounters.kind === 'pursuit' || encounters.kind === 'run')
+      return encounters.markers[encounters.collected] ?? null;
     if (encounters.kind !== 'none') return null;
     const { objective } = progress.getSnapshot();
     const mission = DEFINITIONS.find(({ id }) => id === objective?.mission);
@@ -87,18 +88,20 @@ export class GuideSystem {
   }
 
   #goalOf(mission: MissionDefinition, lesson: LessonId | null, player: Point3): Spot | null {
-    const { progress, story, dogs, places, ride } = this.#sources;
+    const { progress, story, dogs, places, ride, encounters } = this.#sources;
     const { goal } = mission;
     switch (goal.kind) {
-      case 'flags': {
-        const flag = goal.flags.find((each) => !progress.hasFlag(each));
-        if (!flag) return null;
-        const where = FLAG_PLACES[flag];
-        if (where === 'page') return story.page;
-        return story.villagers.find(({ placement }) => placement.id === where)?.placement ?? null;
-      }
+      case 'flags':
+        return nearest(
+          goal.flags.map((flag) => story.spotOf(flag)).filter((spot) => spot !== null),
+          player,
+        );
       case 'challenge':
-        return dogs.find(({ profile }) => profile.id === goal.challenge) ?? null;
+        return (
+          dogs.find(({ profile }) => profile.id === goal.challenge) ??
+          encounters.runs.find(({ id }) => id === goal.challenge)?.start ??
+          null
+        );
       case 'places':
         return nearest(
           places.filter(({ id }) => !progress.hasPlace(id)),
@@ -111,6 +114,7 @@ export class GuideSystem {
           return dogs.find(({ profile }) => profile.id === 'vang') ?? nearest(dogs, player);
         return null;
       case 'keepsakes':
+      case 'missions':
         return null;
     }
   }

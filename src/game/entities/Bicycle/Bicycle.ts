@@ -93,7 +93,11 @@ export class Bicycle {
 
   /** Puts it back to where it belongs, without a rider. */
   reset(): void {
-    const { x, z, yaw } = this.#home;
+    this.standAt(this.#home);
+  }
+
+  /** Puts it somewhere else, without a rider. Its own place stays where it is. */
+  standAt({ x, z, yaw }: BicyclePlacement): void {
     this.position.set(x, 0, z);
     this.#facing = yaw;
     this.#ridden = false;

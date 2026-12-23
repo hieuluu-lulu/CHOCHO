@@ -1,11 +1,10 @@
 import {
   CapsuleGeometry,
   ConeGeometry,
-  Float32BufferAttribute,
   LatheGeometry,
   SphereGeometry,
   TorusGeometry,
-  Uint16BufferAttribute,
+  Uint8BufferAttribute,
   Vector2,
   type BufferGeometry,
 } from 'three';
@@ -159,14 +158,15 @@ export function createDogGeometry(look: DogLook): BufferGeometry {
       })),
     );
     const count = piece.getAttribute('position').count;
-    const indices = new Uint16Array(count * 4);
-    const weights = new Float32Array(count * 4);
+    // A byte is plenty for a dog's bones, and for weights that are all or nothing.
+    const indices = new Uint8Array(count * 4);
+    const weights = new Uint8Array(count * 4);
     for (let i = 0; i < count; i += 1) {
       indices[i * 4] = index;
-      weights[i * 4] = 1;
+      weights[i * 4] = 255;
     }
-    piece.setAttribute('skinIndex', new Uint16BufferAttribute(indices, 4));
-    piece.setAttribute('skinWeight', new Float32BufferAttribute(weights, 4));
+    piece.setAttribute('skinIndex', new Uint8BufferAttribute(indices, 4));
+    piece.setAttribute('skinWeight', new Uint8BufferAttribute(weights, 4, true));
     pieces.push(piece);
   });
   return mergeGeometries(pieces);

@@ -2,11 +2,10 @@ import {
   CapsuleGeometry,
   CircleGeometry,
   ConeGeometry,
-  Float32BufferAttribute,
   LatheGeometry,
   SphereGeometry,
   TorusGeometry,
-  Uint16BufferAttribute,
+  Uint8BufferAttribute,
   Vector2,
   type BufferGeometry,
 } from 'three';
@@ -149,10 +148,13 @@ export function createFigureGeometry(look: FigureLook): FigureGeometry {
     offset += count;
   }
   const geometry = mergeColoredParts(parts);
-  const weights = new Float32Array(offset * 4);
-  for (let i = 0; i < offset; i += 1) weights[i * 4] = 1;
-  geometry.setAttribute('skinIndex', new Uint16BufferAttribute(skinIndices, 4));
-  geometry.setAttribute('skinWeight', new Float32BufferAttribute(weights, 4));
+  // Nobody wears a texture.
+  geometry.deleteAttribute('uv');
+  // A byte is plenty for eleven bones, and for weights that are all or nothing.
+  const weights = new Uint8Array(offset * 4);
+  for (let i = 0; i < offset; i += 1) weights[i * 4] = 255;
+  geometry.setAttribute('skinIndex', new Uint8BufferAttribute(skinIndices, 4));
+  geometry.setAttribute('skinWeight', new Uint8BufferAttribute(weights, 4, true));
 
   const foot = (side: 'left' | 'right'): number[] => {
     const [x, y, z] = bindPosition(`${side}-shin`);
@@ -418,13 +420,21 @@ function head({ colors, hat: worn, moustache }: FigureLook): FigurePart[] {
   return onHead(parts);
 }
 
+/** Where hair ends over the brow and at the nape, against the middle of the head. */
+const HAIRLINES: Readonly<Record<FigureLook['hair'], readonly [fringe: number, nape: number]>> = {
+  bowl: [0.3, -0.5],
+  pigtails: [0.3, -0.5],
+  cropped: [0.52, -0.12],
+  bun: [0.46, -0.36],
+};
+
 /**
  * Hair as a shell just outside the skull that hangs to the nape at the back and sides and is cut
- * straight across the forehead: low for a bowl cut, high for cropped hair. Bunches and a tuft are
- * added to it.
+ * straight across the forehead: low for a bowl cut, high for cropped hair. Bunches, a knot and a
+ * tuft are added to it.
  */
 function hair({ colors, hair: style, hat: worn }: FigureLook): FigurePart[] {
-  const [fringe, nape] = style === 'cropped' ? [0.52, -0.12] : [0.3, -0.5];
+  const [fringe, nape] = HAIRLINES[style];
   const shell = new SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.68);
   const positions = shell.getAttribute('position');
   for (let i = 0; i < positions.count; i += 1) {
@@ -443,7 +453,24 @@ function hair({ colors, hair: style, hat: worn }: FigureLook): FigurePart[] {
   shell.computeVertexNormals();
   const parts: ColoredPart[] = [{ geometry: shell, color: colors.hair, y: HEAD.lift }];
 
-  if (style === 'cropped') {
+  if (style === 'bun') {
+    parts.push(
+      {
+        geometry: ball(1).scale(0.115, 0.105, 0.095),
+        color: colors.hair,
+        y: HEAD.lift + 0.02,
+        z: HEAD.z + 0.07,
+      },
+      {
+        // A wooden pin through it.
+        geometry: new CapsuleGeometry(0.011, 0.24, 2, 6).rotateZ(Math.PI / 2 - 0.35),
+        color: '#A8672F',
+        y: HEAD.lift + 0.03,
+        z: HEAD.z + 0.08,
+      },
+    );
+  }
+  if (style === 'cropped' && worn === 'none') {
     // The tuft that no comb gets down.
     parts.push({
       geometry: new ConeGeometry(0.05, 0.13, 6).rotateX(-0.5),

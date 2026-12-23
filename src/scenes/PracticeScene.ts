@@ -52,12 +52,15 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
 
   const daylight = createDaylight(PRACTICE_YARD_LIT);
 
+  const ground = createGround(assets.paving, random, materials, PRACTICE_YARD_GROUND.plan);
+  const vegetation = createVegetation(random, beds, isBare);
+
   const object = new Group();
   object.name = 'practice-area';
   object.add(
     sky.object,
-    createGround(assets.paving, random, materials, PRACTICE_YARD_GROUND.plan),
-    createVegetation(random, beds, isBare),
+    ground,
+    vegetation.object,
     daylight.object,
     buildSurroundings(materials),
     gate.object,
@@ -89,12 +92,17 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
       stroll: null,
     },
     surfaceAt: surfaceOf(PRACTICE_YARD_GROUND.plan),
-    shade(shadowMapSize) {
+    setQuality({ shadowMapSize, grass }) {
       daylight.setShadowMapSize(shadowMapSize);
+      vegetation.setDensity(grass);
     },
-    pose(time) {
+    setDusk(dusk) {
+      daylight.setDusk(dusk);
+      sky.setDusk(dusk);
+    },
+    pose(time, around) {
       gate.pose(time);
-      sky.pose(time);
+      sky.pose(time, around);
     },
   };
 }

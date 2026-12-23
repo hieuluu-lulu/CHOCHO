@@ -156,13 +156,6 @@ export class FakeAudioEngine implements AudioEngine {
     return new FakeBuffer(length, length / sampleRate);
   }
 
-  /** Every file is a third of a second long, but for an empty one, which is no sound. */
-  decodeAudioData(bytes: ArrayBuffer): Promise<FakeBuffer> {
-    return bytes.byteLength === 0
-      ? Promise.reject(new Error('Not a sound'))
-      : Promise.resolve(new FakeBuffer(100, 1 / 3));
-  }
-
   createBufferSource(): FakeBufferSource {
     const source = new FakeBufferSource();
     this.sources.push(source);

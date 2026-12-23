@@ -31,6 +31,27 @@ export const enProgress: UiStrings['progress'] = {
       name: 'Bamboo dragonfly',
       hint: 'By the lotus pond, under the areca palms.',
     },
+    'paper-mask': {
+      name: 'Paper festival mask',
+      hint: 'The yard of the communal house, behind the stone stele.',
+    },
+    'tin-boat': { name: 'Tin steamboat', hint: 'At the market, behind the toy stall.' },
+    'bamboo-flute': {
+      name: 'Bamboo flute',
+      hint: 'The garden east of the market, outside the wall of the communal house.',
+    },
+    shuttlecock: {
+      name: 'Foot shuttlecock',
+      hint: 'By the football field, near the big tree on the dike road.',
+    },
+    'paper-boat': {
+      name: 'Paper boat',
+      hint: "The end of the fisherman's jetty, out over the river.",
+    },
+    'festival-ball': {
+      name: 'Festival cloth ball',
+      hint: 'The far corner of the meadow, near a haystack.',
+    },
   },
   places: {
     'village-gate': 'Village gate',
@@ -65,6 +86,51 @@ export const enProgress: UiStrings['progress'] = {
       title: "Uncle Tư's shop",
       hint: 'Say hello to Uncle Tư at the shop counter.',
     },
+    'story-plan': { title: "Na's plan", hint: 'Ask Na about the shortcuts of the hamlet.' },
+    'story-shortcuts': {
+      title: 'Two shortcuts',
+      hint: 'Walk past both chalk arrows: behind the well yard, and beside the big tiled house.',
+    },
+    'story-den': {
+      title: "Mực's treasure",
+      hint: 'Follow the paw prints from the banyan into the kitchen garden.',
+    },
+    'story-keepsakes': { title: 'Three keepsakes', hint: 'Pick up any three shiny things.' },
+    'story-run': {
+      title: 'All in one go',
+      hint: 'Start at the pennants by the crossroads and run the shortcuts before time is up.',
+    },
+    'story-dare': { title: "Tí's dare", hint: 'Go back to Tí at the crossroads.' },
+    'story-follow-bong': {
+      title: 'Who is chasing whom?',
+      hint: 'Go to the river in the west and run a round of the football field after Bông.',
+    },
+    'story-race-told': { title: 'Tell Tí about it', hint: 'Back to the crossroads with the news.' },
+    'story-parcel': { title: 'A favour for Uncle Tư', hint: 'Look in at the shop counter.' },
+    'story-deliver': {
+      title: 'Tea for Aunt Hạnh',
+      hint: 'East along the dike road, through the market, to the communal house.',
+    },
+    'story-hats': { title: 'Three flying hats', hint: 'Pick up the three hats in the yard.' },
+    'story-ball': {
+      title: 'The ball that rolled away',
+      hint: 'Fetch it from between the stalls. Go round Ú, and do not startle it.',
+    },
+    'story-yard-calm': { title: 'Peace and quiet again', hint: 'Hats and ball to Aunt Hạnh.' },
+    'story-missing': { title: 'One page short!', hint: 'Na is looking for you at the crossroads.' },
+    'story-clues': {
+      title: 'Where has Tí been?',
+      hint: 'Ask Aunt Hạnh, Uncle Bảy at the end of the market, and Uncle Tư at the shop.',
+    },
+    'story-last-page': {
+      title: 'The very last page',
+      hint: 'Have Tí look in that backpack again.',
+    },
+    'story-reunion': { title: 'All of it, at last', hint: 'Talk to Tí and Na.' },
+    'story-ending': {
+      title: 'Before the loudspeaker',
+      hint: 'Take the list to the counter and ask Uncle Tư to pin it up.',
+    },
     'bike-and-sandals': {
       title: 'Bicycle and honeycomb sandals',
       hint: 'Try riding the bicycle and throwing a sandal.',
@@ -73,6 +139,14 @@ export const enProgress: UiStrings['progress'] = {
     keepsakes: {
       title: 'Childhood keepsakes',
       hint: 'Pick up the shiny things in yards and gardens.',
+    },
+    'bell-ride': {
+      title: "Uncle Bảy's new bell",
+      hint: 'From the pennants at the market arch: ride the dike road and ring at every mark.',
+    },
+    'snack-delivery': {
+      title: 'A snack for the ferryman',
+      hint: "Take Grandma Sáu's fried cakes from the market to Grandpa Lái at the landing.",
     },
     'escape-vang': { title: 'Nowhere to run', hint: 'Tease Vàng, then get away from it.' },
     'follow-muc': {
@@ -93,6 +167,10 @@ export const enProgress: UiStrings['progress'] = {
     },
     'every-corner': { title: 'Every nook and cranny', hint: 'Discover every place there is.' },
     collector: { title: 'Young collector', hint: 'Find every keepsake.' },
+    'best-friend': {
+      title: "The hamlet's best friend",
+      hint: 'Help everybody, find every keepsake and visit every place.',
+    },
   },
   lessons: {
     walk: {
@@ -132,12 +210,16 @@ export const enProgress: UiStrings['progress'] = {
     lotus: 'Lotus leaf hat',
     harvest: 'Ripe rice',
     moonlight: 'Moonlit night',
+    evening: 'Dinner-time sky',
+    'best-friend': "The hamlet's best friend",
   },
   records: {
     vang: 'Getting away from Vàng',
     muc: 'Keeping up with Mực',
     u: 'Getting away from Ú',
     bong: 'Keeping up with Bông',
+    'shortcut-run': 'Running the shortcuts',
+    'bell-ride': 'Trying out the bell',
   },
   saving: {
     ok: 'Progress is saved in this browser and sent nowhere.',

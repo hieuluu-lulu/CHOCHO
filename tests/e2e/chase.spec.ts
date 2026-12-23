@@ -1,11 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   createFingers,
+  hasWebAudio,
   readTelemetry,
   startWithTelemetry,
+  type Telemetry,
   waitForTelemetry,
   watchProblems,
-  type Telemetry,
 } from './helpers';
 import { button, centerOf, keyboardMover, touchMover, walk, type Mover } from './movers';
 import { ROUND_WITH_MUC, WAY_TO_MUC } from './pursuitPath';
@@ -92,7 +93,7 @@ async function readTheBoard(page: Page, mover: Mover, labels: { read: string; cl
   await mover.interact(labels.read);
   const board = page.getByRole('region', { name: BOARD_TITLE });
   await expect(board).toBeVisible();
-  await expect(board.getByRole('listitem')).toHaveCount(8);
+  await expect(board.getByRole('listitem')).toHaveCount(9);
   await expect(prompt(page)).toHaveText(/Đóng bảng tin$/);
   await expectReadable(board);
   // Reading is not waving.
@@ -108,7 +109,8 @@ async function readTheBoard(page: Page, mover: Mover, labels: { read: string; cl
   await expect(board).toBeHidden();
   // Nothing is said about the board any more; the way back passes the bicycle, which may be.
   expect(['', 'mount']).toContain(away.prompt);
-  await expect(prompt(page)).not.toHaveText(/bảng tin/);
+  // Away from the board there may be another prompt, or none.
+  await expect(prompt(page).filter({ hasText: /bảng tin/ })).toHaveCount(0);
 }
 
 /** Teases Vàng from the lane and runs back out through the gate. */
@@ -139,10 +141,11 @@ async function teaseAndEscape(page: Page, mover: Mover, label: string): Promise<
   await expect(page.getByText('Vàng đuổi kìa! Chạy đi!')).toBeVisible();
   await expect(page.getByText(/^Còn \d+ giây$/)).toBeVisible();
   // It is marked, and the village goes quiet for its barks.
+  const sound = await hasWebAudio(page);
   await waitForTelemetry(
     page,
     'the village ducks under the chase',
-    (t) => t['feel.mark'] === 'chase' && Number(t['audio.ambience']) < 0.7,
+    (t) => t['feel.mark'] === 'chase' && (!sound || Number(t['audio.ambience']) < 0.7),
   );
 
   const safe = await walk(
@@ -166,7 +169,7 @@ async function teaseAndEscape(page: Page, mover: Mover, label: string): Promise<
   await waitForTelemetry(
     page,
     'the village is heard again',
-    (t) => t['feel.mark'] === '' && Number(t['audio.ambience']) > 0.9,
+    (t) => t['feel.mark'] === '' && (!sound || Number(t['audio.ambience']) > 0.9),
   );
   // The dog lets go at the gate.
   await waitForTelemetry(

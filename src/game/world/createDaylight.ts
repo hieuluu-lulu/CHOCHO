@@ -1,4 +1,4 @@
-import { DirectionalLight, Group, HemisphereLight, Vector3 } from 'three';
+import { Color, DirectionalLight, Group, HemisphereLight, MathUtils, Vector3 } from 'three';
 import { QUALITY_PRESETS } from '../../data/settings';
 import { GAME_CONFIG } from '../GameConfig';
 import type { Bounds } from '../physics/CollisionWorld';
@@ -19,16 +19,35 @@ export interface Daylight {
   readonly object: Group;
   /** Sets the side of the sun's shadow map, in texels. 0 draws no shadows at all. */
   setShadowMapSize(size: number): void;
+  /** Turns the light from late morning, 0, to evening, 1. The sun stays where it is. */
+  setDusk(dusk: number): void;
 }
+
+/** What light there is late in the morning, and in the evening: a golden sun and a violet sky. */
+const MORNING = {
+  sky: '#D6EAF8',
+  bounce: '#C9B68C',
+  fill: 2.7,
+  sun: '#FFE3B3',
+  glow: 2.6,
+} as const;
+const EVENING_LIGHT = {
+  sky: '#D3BFDD',
+  bounce: '#C79A72',
+  fill: 2.25,
+  sun: '#FF9E54',
+  glow: 2.9,
+} as const;
 
 /**
  * Late-morning daylight: a sky-and-bounce fill and one sun. The sun's shadow map is fitted around
  * `lit`, so nothing of it is spent on ground that is never looked at.
  */
 export function createDaylight(lit: LitVolume): Daylight {
-  const { object, sun } = createSunlight(lit);
+  const { object, sun, setDusk } = createSunlight(lit);
   return {
     object,
+    setDusk,
     setShadowMapSize(size) {
       resizeShadow(sun, size);
     },
@@ -45,10 +64,14 @@ function resizeShadow(sun: DirectionalLight, size: number): void {
   sun.shadow.map = null;
 }
 
-function createSunlight(lit: LitVolume): { object: Group; sun: DirectionalLight } {
-  const fill = new HemisphereLight('#D6EAF8', '#C9B68C', 2.7);
+function createSunlight(lit: LitVolume): {
+  object: Group;
+  sun: DirectionalLight;
+  setDusk: Daylight['setDusk'];
+} {
+  const fill = new HemisphereLight(MORNING.sky, MORNING.bounce, MORNING.fill);
 
-  const sun = new DirectionalLight('#FFE3B3', 2.6);
+  const sun = new DirectionalLight(MORNING.sun, MORNING.glow);
   sun.castShadow = true;
   // As fine as the best quality draws them, until somebody asks for less.
   sun.shadow.mapSize.setScalar(QUALITY_PRESETS.high.shadowMapSize);
@@ -59,7 +82,20 @@ function createSunlight(lit: LitVolume): { object: Group; sun: DirectionalLight 
   const daylight = new Group();
   daylight.name = 'daylight';
   daylight.add(fill, sun, sun.target);
-  return { object: daylight, sun };
+  const [morning, evening] = [MORNING, EVENING_LIGHT].map(({ sky, bounce, sun: tint }) => ({
+    sky: new Color(sky),
+    bounce: new Color(bounce),
+    sun: new Color(tint),
+  }));
+  const setDusk = (dusk: number): void => {
+    if (!morning || !evening) return;
+    fill.color.lerpColors(morning.sky, evening.sky, dusk);
+    fill.groundColor.lerpColors(morning.bounce, evening.bounce, dusk);
+    fill.intensity = MathUtils.lerp(MORNING.fill, EVENING_LIGHT.fill, dusk);
+    sun.color.lerpColors(morning.sun, evening.sun, dusk);
+    sun.intensity = MathUtils.lerp(MORNING.glow, EVENING_LIGHT.glow, dusk);
+  };
+  return { object: daylight, sun, setDusk };
 }
 
 /** Aims the sun at the middle of `lit` and makes its shadow camera just enclose the volume. */
@@ -114,7 +150,7 @@ export interface FollowingDaylight extends Daylight {
  * so that the edges of shadows do not crawl while it does.
  */
 export function createFollowingDaylight({ radius, height }: LitReach): FollowingDaylight {
-  const { object, sun } = createSunlight({
+  const { object, sun, setDusk } = createSunlight({
     minX: -radius,
     maxX: radius,
     minZ: -radius,
@@ -129,6 +165,7 @@ export function createFollowingDaylight({ radius, height }: LitReach): Following
   const focus = new Vector3();
   return {
     object,
+    setDusk,
     setShadowMapSize(size) {
       resizeShadow(sun, size);
     },

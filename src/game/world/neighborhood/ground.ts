@@ -17,6 +17,7 @@ import {
   EDGE,
   FENCE,
   HEDGE,
+  LAND,
   LANE,
   MAIN,
   MARKET,
@@ -33,8 +34,6 @@ const GARDEN_DENSITY = 0.5;
 /** Old red brick, for the yards; worn sandy slabs for the main lane. */
 const BRICK = PALETTE.wallPink;
 const SLABS = PALETTE.sunlitCream;
-/** How far the dike road is drawn, well into the haze. */
-const FAR = 100;
 
 const HALF = MAIN - VERGE;
 const WEST = EDGE.west + VERGE;
@@ -84,7 +83,7 @@ const MARKET_PAVING: readonly PavedStrip[] = [
 
 /** Lanes of trodden earth, as rectangles that touch but do not overlap. */
 const EARTH: readonly Bounds[] = [
-  area(-FAR, ROAD.north, FAR, ROAD.south),
+  area(LAND.minX, ROAD.north, LAND.maxX, ROAD.south),
   { minX: WEST, maxX: -HALF, ...CROSS_LANE },
   { minX: HALF, maxX: EAST, ...CROSS_LANE },
   area(WEST, NORTH, EAST, BACK_LANE),
@@ -122,6 +121,7 @@ const NEAR: Bounds = {
 };
 
 const plan: GroundPlan = {
+  grass: LAND,
   paved: PAVED,
   earth: EARTH,
   curbs: [],

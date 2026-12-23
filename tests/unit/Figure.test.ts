@@ -58,6 +58,21 @@ describe.each(LOOKS)('the figure of %s', (id) => {
     geometry.dispose();
   });
 
+  it('keeps nothing in memory that is not drawn: seven people stand about in the hamlet', () => {
+    const figure = new Figure('somebody', look(id));
+    const [contour, body] = meshesOf(figure).map((mesh) => mesh.geometry);
+    expect(Object.keys(body?.attributes ?? {}).sort()).toEqual(
+      ['color', 'normal', 'position', 'skinIndex', 'skinWeight'].sort(),
+    );
+    // The line around them shares what binds it to the bones, and is of one colour.
+    expect(Object.keys(contour?.attributes ?? {}).sort()).toEqual(
+      ['position', 'skinIndex', 'skinWeight'].sort(),
+    );
+    expect(contour?.getAttribute('skinIndex')).toBe(body?.getAttribute('skinIndex'));
+    expect(contour?.getAttribute('skinWeight')).toBe(body?.getAttribute('skinWeight'));
+    figure.dispose();
+  });
+
   it('stays within what a person may cost: two draw calls and some ten thousand triangles', () => {
     const figure = new Figure('somebody', look(id));
     const meshes = meshesOf(figure);

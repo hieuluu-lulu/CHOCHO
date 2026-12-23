@@ -10,7 +10,7 @@ import { NeighborhoodScene } from '../scenes/NeighborhoodScene';
 import { PracticeScene } from '../scenes/PracticeScene';
 import { App } from '../ui/App';
 import { ErrorBoundary } from '../ui/components/ErrorBoundary';
-import { createGameStore } from './gameStore';
+import { createGameStore, createHudStore } from './gameStore';
 
 /** Composition root: wires the game, the store and the UI together and starts booting. */
 export function bootstrap(): void {
@@ -19,6 +19,7 @@ export function bootstrap(): void {
   const uiRoot = requireElement('#ui-root', HTMLElement);
 
   const store = createGameStore();
+  const hud = createHudStore();
   const input = new InputManager(canvas);
   const query = new URLSearchParams(window.location.search);
   const debug = query.has('debug');
@@ -37,7 +38,7 @@ export function bootstrap(): void {
     input,
     debugPanel: debug ? new DebugPanel(document.body) : undefined,
     createRenderer,
-    createScene: (assets) => new Scene(assets, { debug }),
+    createScene: (assets) => new Scene(assets, { debug, onHud: hud.setHud }),
     onStatus: store.setStatus,
   });
 
@@ -47,6 +48,7 @@ export function bootstrap(): void {
   const app = createElement(App, {
     status: store,
     controls: input.controls,
+    hud,
     onPause: () => {
       game.pause();
     },

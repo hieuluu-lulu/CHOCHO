@@ -108,6 +108,23 @@ describe('jumping', () => {
     expect(tooEarly.lastIndexOf(true)).toBeLessThan(landing);
   });
 
+  it('forgets a remembered press when told to', () => {
+    const landing = airborneSteps([0]).indexOf(false);
+    const press = landing - Math.floor(PLAYER_CONFIG.jumpBuffer / DT) + 2;
+    const jumpsAfter = (forget: boolean): number => {
+      const { player } = setup();
+      const airborne: boolean[] = [];
+      for (let step = 0; step < 2 / DT; step += 1) {
+        player.step(DT, actionsWith({ jumpPressed: step === 0 || step === press }), 0);
+        if (forget && step === press) player.cancelBufferedJump();
+        airborne.push(!player.grounded);
+      }
+      return countJumps(airborne);
+    };
+    expect(jumpsAfter(false)).toBe(2);
+    expect(jumpsAfter(true)).toBe(1);
+  });
+
   it('forgives a jump just after leaving a ledge, but not a late one', () => {
     const heightAfterLateJump = (delay: number): number => {
       const { player, run } = setup([box(0, 0, 2, 2)], { ...SPAWN, y: 2 });

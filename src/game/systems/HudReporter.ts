@@ -1,0 +1,101 @@
+import type {
+  ActiveEncounter,
+  DogWarning,
+  EncounterResult,
+  GameplayHud,
+  InteractionAction,
+} from '../GameplayHud';
+import type { EncounterKind, EncounterSystem } from './EncounterSystem';
+import type { InteractionSystem } from './InteractionSystem';
+
+/**
+ * Tells the HUD about the play: it looks at the systems after every step and publishes a new
+ * snapshot only when something the HUD shows has changed. Comparing costs nothing; a snapshot is
+ * built a few times per second at most, since times are whole seconds.
+ */
+export class HudReporter {
+  readonly #encounters: EncounterSystem;
+  readonly #interactions: InteractionSystem;
+  readonly #publish: (hud: GameplayHud) => void;
+  #started = false;
+  #score = 0;
+  #action: InteractionAction | null = null;
+  #target: string | null = null;
+  #warning: string | null = null;
+  #warningTeased = false;
+  #kind: EncounterKind = 'none';
+  #dog: string | null = null;
+  #secondsLeft = 0;
+  #collected = 0;
+  #result: EncounterResult | null = null;
+  #notice: string | null = null;
+
+  constructor(
+    encounters: EncounterSystem,
+    interactions: InteractionSystem,
+    publish: (hud: GameplayHud) => void,
+  ) {
+    this.#encounters = encounters;
+    this.#interactions = interactions;
+    this.#publish = publish;
+  }
+
+  /** Publishes the state of play if it differs from what was published last. */
+  report(): void {
+    const encounters = this.#encounters;
+    const interactions = this.#interactions;
+    const { score, kind, collected, result } = encounters;
+    const action = interactions.action;
+    const target = interactions.target;
+    const warning = encounters.warningDog?.profile.displayName ?? null;
+    const warningTeased = encounters.warningIsPromise;
+    const dog = encounters.dog?.profile.displayName ?? null;
+    const secondsLeft = kind === 'none' ? 0 : encounters.secondsLeft;
+    const notice = interactions.openNotice;
+
+    const same =
+      this.#started &&
+      score === this.#score &&
+      action === this.#action &&
+      target === this.#target &&
+      warning === this.#warning &&
+      warningTeased === this.#warningTeased &&
+      kind === this.#kind &&
+      dog === this.#dog &&
+      secondsLeft === this.#secondsLeft &&
+      collected === this.#collected &&
+      result === this.#result &&
+      notice === this.#notice;
+    if (same) return;
+
+    this.#started = true;
+    this.#score = score;
+    this.#action = action;
+    this.#target = target;
+    this.#warning = warning;
+    this.#warningTeased = warningTeased;
+    this.#kind = kind;
+    this.#dog = dog;
+    this.#secondsLeft = secondsLeft;
+    this.#collected = collected;
+    this.#result = result;
+    this.#notice = notice;
+
+    let encounter: ActiveEncounter | null = null;
+    if (kind === 'escape' && dog !== null) {
+      encounter = { kind, dog, secondsLeft };
+    } else if (kind === 'pursuit' && dog !== null) {
+      encounter = { kind, dog, secondsLeft, collected, total: encounters.markers.length };
+    }
+    const alert: DogWarning | null =
+      warning === null ? null : { dog: warning, teased: warningTeased };
+    this.#publish({
+      score,
+      prompt: action !== null && target !== null ? { action, target } : null,
+      warning: alert,
+      encounter,
+      result,
+      notice,
+    });
+  }
+}

@@ -40,11 +40,24 @@ export interface Telemetry {
   readonly speed: number;
   readonly grounded: boolean;
   readonly waving: boolean;
+  /** Flailing on the spot after being caught. */
+  readonly startled: boolean;
+  readonly score: number;
+  /** `none`, `escape` or `pursuit`. */
+  readonly encounter: string;
+  /** What interacting would do: `tease`, `read`, `close`, or empty for a wave. */
+  readonly prompt: string;
+  /** Id of the notice being read; empty if none. */
+  readonly notice: string;
   readonly cameraYaw: number;
   readonly cameraPitch: number;
   readonly cameraDistance: number;
   readonly drawCalls: number;
-  /** Per dog, keyed like `vang.state`: state, reason, x, z, speed, sees, distance and travel. */
+  /**
+   * Per dog, keyed like `vang.state`: state, reason, x, z, speed, sees, distance and travel. Of the
+   * chase games: `encounter.dog`, `.left`, `.result` and `.warning`, `markers.collected`, `.total`,
+   * `.nextX` and `.nextZ`, and `prompt.target`.
+   */
   readonly [key: `${string}.${string}`]: number | string | boolean;
 }
 

@@ -1,0 +1,296 @@
+import { ENCOUNTER_CONFIG, type EncounterConfig } from '../../data/encounters';
+import type { Dog } from '../entities/Dog/Dog';
+import type { TransitionReason } from '../entities/Dog/DogBrain';
+import type { DogState } from '../entities/Dog/DogState';
+import { isSuccess, type EncounterOutcome, type EncounterResult } from '../GameplayHud';
+import type { Spot } from '../navigation/Spot';
+import type { Bounds, Point3 } from '../physics/CollisionWorld';
+
+/** Where a dog runs when the player is to follow it, and how long the player has for it. */
+export interface PursuitRoute {
+  /** Passed in this order, by the dog and then by the player. The last one is the finish. */
+  readonly markers: readonly Spot[];
+  readonly timeLimit: number;
+}
+
+/** What an area adds to the rules of the chase games. */
+export interface EncounterRules {
+  /** Where no dog follows: reaching one ends a chase in the player's favour. */
+  readonly safeZones: readonly Bounds[];
+  /** Routes of the dogs that have one, by dog id. */
+  readonly pursuits: Readonly<Record<string, PursuitRoute>>;
+}
+
+export const NO_ENCOUNTER_RULES: EncounterRules = { safeZones: [], pursuits: {} };
+
+/** `escape`: a dog is after the player. `pursuit`: the player follows a dog along its route. */
+export type EncounterKind = 'none' | 'escape' | 'pursuit';
+
+const NO_MARKERS: readonly Spot[] = [];
+
+/**
+ * The two chase games, played on top of what the dogs do by themselves. It listens to the dogs'
+ * changes of state and watches the player; it decides when a game starts, how it ends and what
+ * that is worth. One game runs at a time. Simulation only: the HUD and the markers read it.
+ *
+ * Getting away (`escape`) starts when a dog gives chase after its warning and ends with the dog:
+ * tired, shaken off, left behind, or the player caught. A safe zone ends it at once, and nothing
+ * starts for a player who stands in one. Following (`pursuit`) starts
+ * when a dog with a route bolts: it runs from marker to marker, waiting for the player now and
+ * then, and the player has to pass every marker in order before the time is up.
+ *
+ * A dog gives points once per `rewardCooldown`, so setting it off over and over earns nothing.
+ */
+export class EncounterSystem {
+  readonly #rules: EncounterRules;
+  readonly #config: EncounterConfig;
+  readonly #onResult: ((result: EncounterResult) => void) | undefined;
+  #time = 0;
+  #score = 0;
+  #kind: EncounterKind = 'none';
+  #dog: Dog | null = null;
+  #elapsed = 0;
+  #limit = 0;
+  /** Set while the system itself ends a chase because the player reached a safe zone. */
+  #reachedSafety = false;
+  /** Whether the player stood in a safe zone when last looked at. */
+  #playerSafe = false;
+  #markers: readonly Spot[] = NO_MARKERS;
+  #collected = 0;
+  #warning: Dog | null = null;
+  #result: EncounterResult | null = null;
+  #resultTimer = 0;
+  /** Per dog id: the time from which it gives points again, and can be teased again. */
+  readonly #rewardReadyAt = new Map<string, number>();
+  readonly #teaseReadyAt = new Map<string, number>();
+
+  constructor(
+    rules: EncounterRules = NO_ENCOUNTER_RULES,
+    onResult?: (result: EncounterResult) => void,
+    config: EncounterConfig = ENCOUNTER_CONFIG,
+  ) {
+    this.#rules = rules;
+    this.#onResult = onResult;
+    this.#config = config;
+  }
+
+  get score(): number {
+    return this.#score;
+  }
+
+  get kind(): EncounterKind {
+    return this.#kind;
+  }
+
+  /** The dog of the running game. */
+  get dog(): Dog | null {
+    return this.#dog;
+  }
+
+  /** A dog that is barking its warning at the player, while no game runs. */
+  get warningDog(): Dog | null {
+    return this.#kind === 'none' ? this.#warning : null;
+  }
+
+  /**
+   * Whether that warning is a promise: the player teased the dog, so it comes whatever they do
+   * now. A dog that warns by itself still lets a player go who backs off.
+   */
+  get warningIsPromise(): boolean {
+    return this.warningDog?.teased ?? false;
+  }
+
+  /** Whole seconds until the running game ends by itself: it counts down to 1, never to 0. */
+  get secondsLeft(): number {
+    return Math.max(Math.ceil(this.#limit - this.#elapsed), 1);
+  }
+
+  /** Markers of the route being followed; empty while nobody is followed. */
+  get markers(): readonly Spot[] {
+    return this.#markers;
+  }
+
+  /** How many of the markers the player has passed. */
+  get collected(): number {
+    return this.#collected;
+  }
+
+  get result(): EncounterResult | null {
+    return this.#result;
+  }
+
+  /** Pass this to the `DogAISystem`: it is how the games follow what the dogs do. */
+  readonly onDogTransition = (
+    dog: Dog,
+    from: DogState,
+    to: DogState,
+    reason: TransitionReason,
+  ): void => {
+    if (from === 'BARK_REACT' && this.#warning === dog) this.#warning = null;
+    // Remembered also while a game runs: that game may be over before the bark is.
+    if (to === 'BARK_REACT' && dog.profile.reaction === 'chase') this.#warning = dog;
+
+    if (this.#kind === 'none') {
+      // Nothing starts for a player who is safe already: there would be nothing to get away from.
+      if (this.#playerSafe) return;
+      // A chase is a game from its warning on. One that was under way when another game ended,
+      // and finds the player again after a search, stays the dog's own business.
+      if (to === 'CHASE_PLAYER' && from === 'BARK_REACT') this.#startEscape(dog);
+      else if (to === 'FLEE_PLAYER') this.#startPursuit(dog);
+      return;
+    }
+    if (dog !== this.#dog) return;
+    if (this.#kind === 'escape') {
+      // Searching is still part of the chase: the dog may find the player again.
+      if (to === 'SEARCH' || to === 'CHASE_PLAYER') return;
+      this.#finish(escapeOutcome(reason, this.#reachedSafety));
+    } else if (reason === 'player-safe') {
+      this.#finish('forfeit');
+    }
+    // A dog that has run its route waits at the finish; the player may still get there in time.
+  };
+
+  /** One step: timers, safe zones, markers. Call it after the dogs have been stepped. */
+  update(dt: number, player: Point3): void {
+    this.#time += dt;
+    if (this.#result) {
+      this.#resultTimer -= dt;
+      if (this.#resultTimer <= 0) this.#result = null;
+    }
+    const safe = this.#isSafe(player);
+    this.#playerSafe = safe;
+    if (this.#kind === 'none') return;
+
+    this.#elapsed += dt;
+    if (this.#kind === 'escape') {
+      if (!safe) return;
+      // The dog lets go, and its change of state ends the game.
+      this.#reachedSafety = true;
+      this.#dog?.releasePlayer();
+      this.#reachedSafety = false;
+      // A dog that had already stopped has nothing to let go of; otherwise the game is over by
+      // now and this does nothing.
+      this.#finish('escaped-safe');
+      return;
+    }
+
+    const next = this.#markers[this.#collected];
+    const { markerRadius } = this.#config;
+    if (next && Math.hypot(player.x - next.x, player.z - next.z) <= markerRadius) {
+      this.#collected += 1;
+      if (this.#collected === this.#markers.length) {
+        this.#finish('pursuit-complete');
+        return;
+      }
+    }
+    if (safe) this.#finish('pursuit-left');
+    else if (this.#elapsed >= this.#limit) this.#finish('pursuit-timeout');
+  }
+
+  /** The player was put back at the spawn: a running game is given up. Call before the dogs let go. */
+  forfeit(): void {
+    if (this.#kind !== 'none') this.#finish('forfeit');
+  }
+
+  /** Whether the player may set this dog off now. Not from a safe zone: that would be no game. */
+  canTease(dog: Dog): boolean {
+    return (
+      this.#kind === 'none' &&
+      !this.#playerSafe &&
+      this.#time >= (this.#teaseReadyAt.get(dog.profile.id) ?? 0) &&
+      dog.canBeTeased
+    );
+  }
+
+  /** Sets a dog off from where the player stands. Returns whether the dog took the bait. */
+  tease(dog: Dog, player: Point3): boolean {
+    // Asked again for where the player is now: they may have been put there since the last step.
+    return !this.#isSafe(player) && this.canTease(dog) && dog.tease(player.x, player.z);
+  }
+
+  /** Values for the debug panel. */
+  describe(info: Record<string, number | string | boolean>): void {
+    const next = this.#markers[this.#collected];
+    info.score = this.#score;
+    info.encounter = this.#kind;
+    info['encounter.dog'] = this.#dog?.profile.id ?? '';
+    info['encounter.left'] = this.#kind === 'none' ? 0 : this.secondsLeft;
+    info['encounter.result'] = this.#result?.outcome ?? '';
+    info['encounter.warning'] = this.warningDog?.profile.id ?? '';
+    info['markers.collected'] = this.#collected;
+    info['markers.total'] = this.#markers.length;
+    info['markers.nextX'] = next?.x ?? 0;
+    info['markers.nextZ'] = next?.z ?? 0;
+  }
+
+  #startEscape(dog: Dog): void {
+    this.#begin('escape', dog, dog.profile.chaseDuration);
+  }
+
+  #startPursuit(dog: Dog): void {
+    const { id } = dog.profile;
+    const route = this.#rules.pursuits[id];
+    if (!route || this.#time < (this.#rewardReadyAt.get(id) ?? 0)) return;
+    this.#begin('pursuit', dog, route.timeLimit);
+    this.#markers = route.markers;
+    dog.leadAlong(route.markers);
+  }
+
+  #begin(kind: EncounterKind, dog: Dog, limit: number): void {
+    this.#kind = kind;
+    this.#dog = dog;
+    this.#elapsed = 0;
+    this.#limit = limit;
+    this.#collected = 0;
+    // A new game takes the last one's outcome off the screen.
+    this.#result = null;
+  }
+
+  #finish(outcome: EncounterOutcome): void {
+    const dog = this.#dog;
+    if (!dog) return;
+    const { id } = dog.profile;
+    const kind = this.#kind;
+    this.#kind = 'none';
+    this.#dog = null;
+    this.#markers = NO_MARKERS;
+    this.#collected = 0;
+    // Whatever the dog was still up to for the game ends with it.
+    if (kind === 'pursuit') dog.callOff();
+
+    const config = this.#config;
+    const rewardReadyAt = this.#rewardReadyAt.get(id) ?? 0;
+    let points = 0;
+    let waitSeconds = 0;
+    if (isSuccess(outcome)) {
+      if (this.#time >= rewardReadyAt) {
+        points = kind === 'pursuit' ? config.pursuitScore : config.escapeScore;
+        this.#rewardReadyAt.set(id, this.#time + config.rewardCooldown);
+      } else {
+        waitSeconds = Math.ceil(rewardReadyAt - this.#time);
+      }
+    }
+    this.#score += points;
+    this.#teaseReadyAt.set(id, this.#time + config.teaseCooldown);
+    this.#result = { outcome, dog: dog.profile.displayName, points, waitSeconds };
+    this.#resultTimer = config.resultDuration;
+    this.#onResult?.(this.#result);
+  }
+
+  #isSafe({ x, z }: Point3): boolean {
+    for (const zone of this.#rules.safeZones) {
+      if (x >= zone.minX && x <= zone.maxX && z >= zone.minZ && z <= zone.maxZ) return true;
+    }
+    return false;
+  }
+}
+
+/** How getting away ended, from why the dog stopped. */
+function escapeOutcome(reason: TransitionReason, reachedSafety: boolean): EncounterOutcome {
+  if (reason === 'caught') return 'caught';
+  if (reason === 'tired') return 'escaped-tired';
+  if (reason === 'left-territory') return 'escaped-outran';
+  if (reason === 'player-safe') return reachedSafety ? 'escaped-safe' : 'forfeit';
+  // It gave up looking, or stopped for any other reason of its own.
+  return 'escaped-lost';
+}

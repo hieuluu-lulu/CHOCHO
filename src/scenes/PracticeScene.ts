@@ -2,6 +2,7 @@ import { Group } from 'three';
 import type { LoadedAssets } from '../game/assets/assetTypes';
 import type { BOOT_ASSETS } from '../game/assets/manifest';
 import { CollisionWorld } from '../game/physics/CollisionWorld';
+import { NO_ENCOUNTER_RULES } from '../game/systems/EncounterSystem';
 import type { Area } from '../game/world/Area';
 import {
   buildPracticeYard,
@@ -64,6 +65,9 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
     spawn: PRACTICE_YARD_SPAWN,
     navigation: createPracticeYardNavigation(world),
     dogs: PRACTICE_YARD_DOGS,
+    // A dog that chases can be got away from here too; there is no safe zone, route or notice.
+    encounters: NO_ENCOUNTER_RULES,
+    notices: [],
     pose(time) {
       gate.pose(time);
       sky.pose(time);

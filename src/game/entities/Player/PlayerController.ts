@@ -130,6 +130,11 @@ export class PlayerController {
     }
   }
 
+  /** Forgets a jump that was asked for and has not happened yet. */
+  cancelBufferedJump(): void {
+    this.#jumpBufferTimer = 0;
+  }
+
   #updateJump(dt: number, jumpPressed: boolean): void {
     const config = this.#config;
     this.#coyoteTimer = this.#grounded ? config.coyoteTime : this.#coyoteTimer - dt;

@@ -38,9 +38,12 @@ npm run test:e2e
 | Look | Click to capture the mouse, or drag | Drag anywhere else |
 | Sprint | Shift (hold) | Chạy (toggle) |
 | Jump | Space | Nhảy |
-| Interact | E | Chào |
+| Interact | E: teases a dog in reach, reads the notice board, otherwise waves | The button says which: Chọc, Đọc, Đóng or Chào |
 | Back to safe spawn | R, or the pause menu | Pause menu |
 | Pause | Esc, or the pause button | Pause button |
+
+## How to play
+The notice board beside the village gate says it in five lines. Walk up to a dog and press interact to tease it. Vàng growls and then chases: get out through the gate, onto something high, or out of its sight before it reaches you, for 100 points. Mực runs away instead: follow it past all eight golden paw prints in 40 seconds for 150 points. Being caught only startles you. A dog gives points once a minute.
 
 The game opens in the hamlet, on the dike road in front of the village gate. `?scene=practice` opens the small walled yard that the tests of the dogs' behaviour and of walking into walls use.
 

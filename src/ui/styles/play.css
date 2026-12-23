@@ -1,0 +1,298 @@
+/* What the HUD says about the play: points, warnings, chases, outcomes, prompts, notices. */
+
+.score-badge {
+  position: absolute;
+  top: max(var(--edge), env(safe-area-inset-top));
+  right: calc(max(var(--edge), env(safe-area-inset-right)) + 48px + 0.6rem);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 4.2rem;
+  height: 48px;
+  margin: 0;
+  padding: 0.2rem 0.9rem 0;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 1rem;
+  background: rgb(245 233 210 / 94%);
+  box-shadow: 0 4px 0 rgb(var(--shade) / 40%);
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-badge .icon {
+  width: 22px;
+  height: 22px;
+  margin-top: -0.2rem;
+  color: var(--terracotta);
+}
+
+/* Banner and outcome share the top of the screen, below the buttons' row on narrow screens. */
+.play-status,
+.play-result {
+  position: absolute;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  /* Above a notice that is being read: these come and go, the notice stays. */
+  z-index: 1;
+  width: min(34rem, calc(100% - 2rem));
+  transform: translateX(-50%);
+}
+
+.play-status {
+  top: max(var(--edge), env(safe-area-inset-top));
+}
+
+.play-result {
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + 5.6rem);
+}
+
+.banner,
+.toast {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0.5rem 1.1rem 0.4rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 1rem;
+  background: rgb(253 246 231 / 96%);
+  box-shadow: 0 4px 0 rgb(var(--shade) / 35%);
+  color: var(--ink);
+  font-size: 0.95rem;
+  line-height: 1.25;
+  text-align: center;
+  animation: play-pop 180ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+
+.banner strong,
+.toast strong {
+  font-size: 1.2rem;
+  line-height: 1.15;
+}
+
+.banner--warning {
+  border-color: var(--orange-dark);
+}
+
+.banner--warning strong {
+  color: var(--orange-ink);
+}
+
+.banner--escape {
+  border-color: var(--terracotta-dark);
+  background: rgb(255 240 228 / 97%);
+}
+
+.banner--escape strong {
+  color: var(--brick);
+}
+
+.banner--pursuit {
+  border-color: var(--turquoise-dark);
+}
+
+.banner--pursuit strong {
+  color: var(--turquoise-dark);
+}
+
+.banner__meter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.1rem 1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.toast--won {
+  border-color: var(--turquoise-dark);
+}
+
+.toast--won strong {
+  color: var(--turquoise-dark);
+}
+
+.toast--lost strong {
+  color: var(--brick);
+}
+
+.toast__points {
+  color: var(--terracotta);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.prompt {
+  position: absolute;
+  bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 3.4rem);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  padding: 0.45rem 1.1rem 0.35rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: rgb(253 246 231 / 97%);
+  box-shadow: 0 4px 0 rgb(var(--shade) / 40%);
+  color: var(--ink);
+  font-size: 1.1rem;
+  font-weight: 800;
+  transform: translateX(-50%);
+}
+
+.prompt kbd {
+  margin-top: -0.15rem;
+}
+
+/* On touch the interact button itself says what it does; this names whom or what. */
+.prompt--touch {
+  bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 11.5rem);
+  right: max(var(--edge), env(safe-area-inset-right));
+  left: auto;
+  font-size: 0.95rem;
+  transform: none;
+}
+
+/*
+ * The one panel that takes pointers: when its text does not fit it scrolls, by wheel or by
+ * finger. It ends above the prompt, and as far below the top, so that it stays centred.
+ */
+.notice-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(26rem, calc(100% - 2rem));
+  max-height: calc(100% - 14rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  touch-action: pan-y;
+  padding: 0.9rem 1.2rem 0.8rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 0.4rem;
+  background: var(--paper-light);
+  box-shadow:
+    0 5px 0 rgb(var(--shade) / 30%),
+    0 12px 22px rgb(var(--shade) / 25%);
+  color: var(--ink);
+  transform: translate(-50%, -50%) rotate(-1deg);
+  animation: play-pop 180ms ease-out both;
+}
+
+.notice-card h2 {
+  margin: 0 0 0.4rem;
+  color: var(--terracotta);
+  font-size: 1.3rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.notice-card ol {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding-left: 1.3rem;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+/*
+ * With the on-screen controls: hung below the buttons' row and ending above the pill that names
+ * what the interact button does, so that joystick and buttons never lie over the text.
+ */
+.notice-card--touch {
+  --top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 0.8rem);
+  --bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 14.6rem);
+
+  top: var(--top);
+  max-height: calc(100% - var(--top) - var(--bottom));
+  transform: translateX(-50%) rotate(-1deg);
+}
+
+@keyframes play-pop {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+
+/* Without room beside the buttons in the corner, the banner moves below their row. */
+@media (width < 60rem) {
+  .play-status {
+    top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 0.6rem);
+  }
+
+  .play-result {
+    top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 6.2rem);
+  }
+
+  .banner,
+  .toast {
+    font-size: 0.85rem;
+  }
+
+  .banner strong,
+  .toast strong {
+    font-size: 1.05rem;
+  }
+}
+
+/*
+ * A phone held sideways: the card stays between the joystick and the buttons, and banner and
+ * outcome go back to the top edge, narrow enough to stand beside the buttons in the corner.
+ */
+@media (height < 30rem) {
+  .notice-card--touch {
+    top: 50%;
+    width: min(24rem, calc(100% - 23rem));
+    max-height: calc(100% - 2rem);
+    padding: 0.6rem 0.8rem 0.5rem;
+    transform: translate(-50%, -50%) rotate(-1deg);
+  }
+
+  .notice-card--touch h2 {
+    margin-bottom: 0.25rem;
+    font-size: 1.05rem;
+  }
+
+  .notice-card--touch ol {
+    gap: 0.2rem;
+    padding-left: 1.1rem;
+    font-size: 0.85rem;
+    line-height: 1.3;
+  }
+
+  /* Closer to its button, so that on the shortest screens it stays below the pause button. */
+  .prompt--touch {
+    bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 10.4rem);
+  }
+
+  .play-status,
+  .play-result {
+    width: min(24rem, max(12rem, calc(100% - 25rem)));
+  }
+
+  .play-status {
+    top: max(var(--edge), env(safe-area-inset-top));
+  }
+
+  .play-result {
+    top: calc(max(var(--edge), env(safe-area-inset-top)) + 4.2rem);
+  }
+
+  /* Nothing above it, as a rule: then the outcome takes the banner's place, clear of the player. */
+  .play-status:empty + .play-result {
+    top: max(var(--edge), env(safe-area-inset-top));
+  }
+
+  /* A game's banner keeps its title and its meter; a warning keeps what to do about it. */
+  .banner--escape > span:not(.banner__meter),
+  .banner--pursuit > span:not(.banner__meter) {
+    display: none;
+  }
+}

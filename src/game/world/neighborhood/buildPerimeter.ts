@@ -2,6 +2,7 @@ import { PALETTE } from '../../../data/palette';
 import { addBambooHedge } from '../kit/bamboo';
 import { addBicycle } from '../kit/bicycle';
 import { addBambooFence } from '../kit/hedges';
+import { addNoticeBoard } from '../kit/noticeBoard';
 import { addTree } from '../kit/plants';
 import { addPoleBarrier } from '../kit/poleBarrier';
 import { addStoneBench } from '../kit/props';
@@ -19,6 +20,7 @@ import {
   ROAD,
   run,
 } from './layout';
+import { NOTICE_BOARD } from './neighborhoodPlay';
 
 /** Higher than anybody ever gets. */
 const CEILING = 14;
@@ -107,4 +109,5 @@ export function buildFront(world: WorldBuilder): void {
   addBicycle(world, { x: -4.7, z: 2.5, yaw: 0.4, color: PALETTE.accentTurquoise });
   addTree(world, { x: 9, z: 1.5, scale: 1.7, solid: true });
   addStoneBench(world, { x: 6.7, z: 2.6, yaw: FACING.south });
+  addNoticeBoard(world, { ...NOTICE_BOARD, yaw: FACING.south });
 }

@@ -66,3 +66,57 @@ function fitShadow(sun: DirectionalLight, { minX, maxX, minZ, maxZ, height }: Li
   camera.near = NEAR;
   camera.far = distance + farthest;
 }
+
+/** How far around a moving focus shadows are cast, and how tall the things that cast them are. */
+export interface LitReach {
+  readonly radius: number;
+  readonly height: number;
+}
+
+/** Daylight whose shadows go where the player goes. */
+export interface FollowingDaylight {
+  readonly object: Group;
+  /** Moves the shadows to around a spot on the ground. Call once per frame. */
+  follow(x: number, z: number): void;
+}
+
+/**
+ * The same daylight for a world too large for one shadow map: the sun's shadow camera covers a
+ * square of ground around a focus and moves with it. It moves in whole texels of the shadow map,
+ * so that the edges of shadows do not crawl while it does.
+ */
+export function createFollowingDaylight({ radius, height }: LitReach): FollowingDaylight {
+  const daylight = createDaylight({
+    minX: -radius,
+    maxX: radius,
+    minZ: -radius,
+    maxZ: radius,
+    height,
+  });
+  const sun = daylight.children.find(
+    (child): child is DirectionalLight => child instanceof DirectionalLight,
+  );
+  if (!sun) throw new Error('Daylight without a sun');
+  // Where the sun stands relative to what it looks at; that stays as it is.
+  const offset = sun.position.clone().sub(sun.target.position);
+  const right = new Vector3().crossVectors(UP, TOWARDS_SUN).normalize();
+  const up = new Vector3().crossVectors(TOWARDS_SUN, right);
+  const { camera, mapSize } = sun.shadow;
+  const texelX = (camera.right - camera.left) / mapSize.x;
+  const texelY = (camera.top - camera.bottom) / mapSize.y;
+  const focus = new Vector3();
+  return {
+    object: daylight,
+    follow(x, z) {
+      focus.set(x, 0, z);
+      // Snap to the grid of the shadow map, along the camera's own axes.
+      const alongRight = focus.dot(right);
+      const alongUp = focus.dot(up);
+      focus
+        .addScaledVector(right, Math.round(alongRight / texelX) * texelX - alongRight)
+        .addScaledVector(up, Math.round(alongUp / texelY) * texelY - alongUp);
+      sun.target.position.copy(focus);
+      sun.position.copy(focus).add(offset);
+    },
+  };
+}

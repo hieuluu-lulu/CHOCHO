@@ -1,0 +1,85 @@
+import type { ChallengeId, KeepsakeId, PlaceId } from '../data/collectibles';
+import type { LessonId } from '../data/missions';
+import type { OutfitId } from '../data/outfits';
+
+/**
+ * What the player has achieved, as the journal shows it: the third contract between the game and
+ * the UI. A new object is published whenever any of it changes, which is a few times a minute.
+ */
+export interface ProgressView {
+  readonly score: number;
+  readonly missions: readonly MissionView[];
+  /** The mission the HUD points to: the first that can be worked on. Null when all are done. */
+  readonly objective: Objective | null;
+  readonly keepsakes: readonly FindView<KeepsakeId>[];
+  readonly places: readonly FindView<PlaceId>[];
+  readonly records: readonly { readonly challenge: ChallengeId; readonly score: number }[];
+  readonly outfits: readonly OutfitView[];
+  /** The story's chapters, in order. */
+  readonly story: readonly ChapterView[];
+  readonly saving: SaveHealth;
+}
+
+/**
+ * `planned`: named by the story, not playable yet. `locked`: opens when the chapter before it is
+ * done.
+ */
+export interface ChapterView {
+  readonly id: string;
+  readonly state: 'planned' | 'locked' | 'active' | 'completed';
+  /** How many of its missions are done. */
+  readonly done: number;
+  readonly total: number;
+}
+
+export type MissionState = 'locked' | 'active' | 'completed';
+
+export interface MissionView {
+  readonly id: string;
+  readonly state: MissionState;
+  readonly done: number;
+  readonly total: number;
+  readonly reward: number;
+}
+
+export interface Objective {
+  readonly mission: string;
+  readonly done: number;
+  readonly total: number;
+  /** In the first mission: what to try next. */
+  readonly lesson: LessonId | null;
+}
+
+export interface FindView<Id> {
+  readonly id: Id;
+  readonly found: boolean;
+}
+
+export interface OutfitView {
+  readonly id: OutfitId;
+  readonly unlocked: boolean;
+  readonly worn: boolean;
+  /** The mission that unlocks it. */
+  readonly mission: string | null;
+}
+
+/**
+ * How saving is going. `recovered`: the save was damaged and only what could be read was kept.
+ * `unavailable`: the browser does not store anything. `newer`: the save comes from a later version
+ * of the game and is left alone.
+ */
+export type SaveHealth = 'ok' | 'recovered' | 'unavailable' | 'newer';
+
+/** Something to tell the player about their progress, shown for a moment. */
+export type ProgressNews =
+  | {
+      readonly kind: 'keepsake';
+      readonly id: KeepsakeId;
+      readonly points: number;
+      readonly found: number;
+      readonly total: number;
+    }
+  | { readonly kind: 'place'; readonly id: PlaceId; readonly points: number }
+  | { readonly kind: 'mission'; readonly id: string; readonly points: number }
+  | { readonly kind: 'outfit'; readonly id: OutfitId }
+  | { readonly kind: 'save'; readonly health: Exclude<SaveHealth, 'ok'> };

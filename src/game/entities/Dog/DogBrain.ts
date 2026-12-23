@@ -16,6 +16,8 @@ export interface DogSenses {
   visible: boolean;
   /** Whether the player stands low enough for a dog on the ground to get at. */
   reachable: boolean;
+  /** Whether the player is on a bicycle: no dog can resist one, and each runs its fastest. */
+  riding: boolean;
 }
 
 /** What a dog wants to do with its legs in one step. */
@@ -57,15 +59,16 @@ export interface DogTerrain {
 
 /** Every way from one state to another. Anything not listed here cannot happen. */
 export const DOG_TRANSITIONS = {
-  IDLE: ['WANDER', 'NOTICE_PLAYER', 'BARK_REACT'],
-  WANDER: ['IDLE', 'NOTICE_PLAYER', 'BARK_REACT'],
-  NOTICE_PLAYER: ['BARK_REACT', 'IDLE', 'RETURN_HOME'],
-  BARK_REACT: ['CHASE_PLAYER', 'FLEE_PLAYER', 'COOLDOWN', 'RETURN_HOME'],
-  CHASE_PLAYER: ['SEARCH', 'COOLDOWN', 'RETURN_HOME'],
+  IDLE: ['WANDER', 'NOTICE_PLAYER', 'BARK_REACT', 'INSPECT_SANDAL'],
+  WANDER: ['IDLE', 'NOTICE_PLAYER', 'BARK_REACT', 'INSPECT_SANDAL'],
+  NOTICE_PLAYER: ['BARK_REACT', 'IDLE', 'RETURN_HOME', 'INSPECT_SANDAL'],
+  BARK_REACT: ['CHASE_PLAYER', 'FLEE_PLAYER', 'COOLDOWN', 'RETURN_HOME', 'INSPECT_SANDAL'],
+  CHASE_PLAYER: ['SEARCH', 'COOLDOWN', 'RETURN_HOME', 'INSPECT_SANDAL'],
   FLEE_PLAYER: ['COOLDOWN', 'RETURN_HOME'],
-  SEARCH: ['CHASE_PLAYER', 'RETURN_HOME'],
-  RETURN_HOME: ['IDLE', 'FLEE_PLAYER', 'BARK_REACT'],
-  COOLDOWN: ['RETURN_HOME', 'FLEE_PLAYER', 'BARK_REACT'],
+  SEARCH: ['CHASE_PLAYER', 'RETURN_HOME', 'INSPECT_SANDAL'],
+  INSPECT_SANDAL: ['COOLDOWN', 'FLEE_PLAYER', 'RETURN_HOME'],
+  RETURN_HOME: ['IDLE', 'FLEE_PLAYER', 'BARK_REACT', 'INSPECT_SANDAL'],
+  COOLDOWN: ['RETURN_HOME', 'FLEE_PLAYER', 'BARK_REACT', 'INSPECT_SANDAL'],
 } as const satisfies Record<DogState, readonly DogState[]>;
 
 /** Why a dog changed its state. */
@@ -89,7 +92,11 @@ export type TransitionReason =
   | 'shaken-off'
   | 'calmed'
   | 'called-off'
-  | 'player-safe';
+  | 'player-safe'
+  | 'distracted'
+  | 'curious'
+  | 'lost-interest-in-sandal'
+  | 'snatched';
 
 export type TransitionListener = (from: DogState, to: DogState, reason: TransitionReason) => void;
 
@@ -107,6 +114,8 @@ const RETREAT_REACH = 0.6;
 const RETREAT_RETHINK = 0.5;
 /** A dog that leads the player along a route has passed a marker when it is this close to it. */
 const MARKER_REACH = 0.6;
+/** A dog stops this far from a sandal it has come to look at: nose over it, paws beside it. */
+const SANDAL_REACH = 0.55;
 
 /**
  * Decides what a dog does: a finite-state machine over `DogState`. Each step it takes what the dog
@@ -125,7 +134,9 @@ const MARKER_REACH = 0.6;
  * Two things come from outside, for the chase games. `tease` sets off a dog that has not run
  * yet, wherever the player stands: after its bark it reacts as if they had come too close.
  * `leadAlong` gives a dog that runs a route to run instead of picking its own retreats: it waits
- * for a player who falls behind, and at the end, until `callOff`.
+ * for a player who falls behind, and at the end, until `callOff`. `inspect` shows it a sandal that
+ * has landed near it: a dog that chases lets the player go for it, sniffs at it and has had its
+ * run; a dog that runs fetches it and bolts.
  */
 export class DogBrain {
   readonly intent: DogIntent = {
@@ -177,6 +188,9 @@ export class DogBrain {
   /** The route to lead the player along while it flees, and the marker it runs to next. */
   #route: readonly Spot[] | null = null;
   #routeIndex = 0;
+  /** The sandal it is going to look at, and for how long it has had its nose on it. */
+  readonly #sandal: Spot = { x: 0, z: 0 };
+  #sniffTime = 0;
 
   constructor(
     profile: DogProfile,
@@ -257,6 +271,7 @@ export class DogBrain {
       case 'CHASE_PLAYER':
       case 'FLEE_PLAYER':
       case 'SEARCH':
+      case 'INSPECT_SANDAL':
         return false;
     }
   }
@@ -278,6 +293,29 @@ export class DogBrain {
     if (this.#state !== 'BARK_REACT') this.#enter('BARK_REACT', 'teased');
     this.#teased = true;
     this.#watch(this.#lastSeen);
+    return true;
+  }
+
+  /**
+   * Whether a sandal that lands near the dog takes it off what it is doing: a dog that chases
+   * while it is after the player, a dog that runs while it can still be teased.
+   */
+  get mindsSandals(): boolean {
+    if (this.#profile.reaction === 'flee') return this.canBeTeased;
+    return this.#state === 'CHASE_PLAYER' || this.#state === 'SEARCH';
+  }
+
+  /**
+   * A sandal has landed at the given spot, beside the dog. Returns false if the dog does not
+   * care for it now.
+   */
+  inspect(sandalX: number, sandalZ: number): boolean {
+    if (!this.mindsSandals) return false;
+    this.#sandal.x = sandalX;
+    this.#sandal.z = sandalZ;
+    this.#sniffTime = 0;
+    this.#enter('INSPECT_SANDAL', this.#profile.reaction === 'flee' ? 'curious' : 'distracted');
+    if (this.#profile.reaction === 'chase') this.#spent = true;
     return true;
   }
 
@@ -306,6 +344,7 @@ export class DogBrain {
       case 'CHASE_PLAYER':
       case 'FLEE_PLAYER':
       case 'SEARCH':
+      case 'INSPECT_SANDAL':
         this.#enter('RETURN_HOME', 'player-safe');
         break;
       case 'IDLE':
@@ -394,6 +433,23 @@ export class DogBrain {
           this.#enter('RETURN_HOME', 'gave-up');
         break;
 
+      case 'INSPECT_SANDAL': {
+        // Once its nose is on it, it stays there, whatever its legs report.
+        const there = travel === 'arrived' || this.#sniffTime > 0;
+        if (there) this.#sniffTime += dt;
+        const stuck = !there && (travel === 'blocked' || time >= DOG_AI_CONFIG.sniffTimeout);
+        if (profile.reaction === 'flee') {
+          // Got it, or cannot get at it: either way it is off.
+          if (there || stuck) {
+            this.#pursuitTime = 0;
+            this.#enter('FLEE_PLAYER', there ? 'snatched' : 'provoked');
+          }
+        } else if (this.#sniffTime >= profile.sniffDuration || stuck) {
+          this.#enter('COOLDOWN', 'lost-interest-in-sandal');
+        }
+        break;
+      }
+
       case 'RETURN_HOME':
         if (this.#isStartled(senses)) this.#enter('FLEE_PLAYER', 'provoked');
         else this.#finishJourney(travel);
@@ -430,7 +486,7 @@ export class DogBrain {
         // Runs for where the player was last seen, which is where the player is while in sight.
         this.#go(
           this.#lastSeen,
-          profile.runSpeed,
+          this.#runSpeed(senses),
           this.#catchDistance,
           this.#catchDistance - CATCH_OVERLAP,
         );
@@ -449,10 +505,21 @@ export class DogBrain {
         else this.#go(this.#lastSeen, profile.walkSpeed * TROT, arriveDistance, 0);
         break;
 
+      case 'INSPECT_SANDAL':
+        // Once there it stays, nose down; what the journey says next is of no interest.
+        if (this.#sniffTime > 0) this.intent.action = 'rest';
+        else this.#go(this.#sandal, profile.runSpeed, SANDAL_REACH, SANDAL_REACH);
+        break;
+
       case 'RETURN_HOME':
         this.#go(this.#home, profile.walkSpeed * TROT, arriveDistance, 0);
         break;
     }
+  }
+
+  /** How fast it runs after, or away from, this player. */
+  #runSpeed(senses: DogSenses): number {
+    return senses.riding ? this.#profile.bicycleRunSpeed : this.#profile.runSpeed;
   }
 
   /** Runs from waypoint to waypoint away from the player, and stops to look back when far enough. */
@@ -486,7 +553,7 @@ export class DogBrain {
       );
       this.#retreatTimer = RETREAT_RETHINK;
     }
-    if (this.#hasRetreat) this.#go(retreat, this.#profile.runSpeed, RETREAT_REACH, -1);
+    if (this.#hasRetreat) this.#go(retreat, this.#runSpeed(senses), RETREAT_REACH, -1);
     else this.#watch(this.#lastSeen);
   }
 
@@ -518,7 +585,7 @@ export class DogBrain {
       return;
     }
     const last = this.#routeIndex === route.length - 1;
-    this.#go(marker, this.#profile.runSpeed, MARKER_REACH, last ? 0 : -1);
+    this.#go(marker, this.#runSpeed(senses), MARKER_REACH, last ? 0 : -1);
   }
 
   /**
@@ -569,7 +636,7 @@ export class DogBrain {
     this.#teased = false;
     this.#route = null;
     this.#routeIndex = 0;
-    if (state === 'CHASE_PLAYER' || state === 'FLEE_PLAYER') {
+    if (state === 'CHASE_PLAYER' || state === 'FLEE_PLAYER' || state === 'INSPECT_SANDAL') {
       this.#usedToPlayer = true;
       this.#hasRun = true;
     }

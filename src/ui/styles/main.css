@@ -1,5 +1,8 @@
+/* Every stylesheet of the UI, in the order of the cascade. */
 @import './base.css';
 @import './screens.css';
 @import './widgets.css';
 @import './hud.css';
 @import './play.css';
+@import './journal.css';
+@import './story.css';

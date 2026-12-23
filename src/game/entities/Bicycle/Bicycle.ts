@@ -1,0 +1,267 @@
+import { MathUtils, Vector3 } from 'three';
+import { BICYCLE_CONFIG as CONFIG } from '../../../data/bicycle';
+import { PLAYER_CONFIG } from '../../../data/playerConfig';
+import { moveTowardsAngle } from '../../../utils/moveTowardsAngle';
+import type { PlayerActions } from '../../input/PlayerActions';
+import type { CollisionWorld } from '../../physics/CollisionWorld';
+
+/** Where a bicycle stands until somebody takes it. */
+export interface BicyclePlacement {
+  readonly x: number;
+  readonly z: number;
+  /** Facing around Y in radians; 0 looks along negative Z. */
+  readonly yaw: number;
+}
+
+const { radius: RADIUS, height: HEIGHT, stepHeight: STEP_HEIGHT } = PLAYER_CONFIG;
+/** As on foot: almost the full width carries, so that it cannot drop into a gap. */
+const SUPPORT_RADIUS = RADIUS - 0.01;
+const LEAN_DAMPING = 7;
+
+/**
+ * A bicycle that the player can ride. It is steered like the player walks, towards a direction
+ * relative to the camera, but it has to roll there: it turns wide at speed, cannot jump and
+ * crashes into walls. It blocks nobody while it is parked. Simulation only; `BicycleView` shows it.
+ */
+export class Bicycle {
+  /** On the ground between the wheels. */
+  readonly position = new Vector3();
+  readonly previousPosition = new Vector3();
+  readonly velocity = new Vector3();
+  readonly #world: CollisionWorld;
+  readonly #home: BicyclePlacement;
+  readonly #front = new Vector3();
+  #facing = 0;
+  #previousFacing = 0;
+  #speed = 0;
+  #fallSpeed = 0;
+  /** -1 to 1, positive to the left. */
+  #steering = 0;
+  #lean = 0;
+  #rolled = 0;
+  #previousRolled = 0;
+  #crank = 0;
+  #ridden = false;
+  #crashed = false;
+
+  constructor(world: CollisionWorld, home: BicyclePlacement) {
+    this.#world = world;
+    this.#home = home;
+    this.reset();
+  }
+
+  get ridden(): boolean {
+    return this.#ridden;
+  }
+
+  get facing(): number {
+    return this.#facing;
+  }
+
+  get speed(): number {
+    return this.#speed;
+  }
+
+  /** How far the handlebar is turned, -1 to 1, positive to the left. */
+  get steering(): number {
+    return this.#steering;
+  }
+
+  /** Roll around its own forward axis, positive onto its left side. */
+  get lean(): number {
+    return this.#lean;
+  }
+
+  /** Angle of the pedals; the right one is up at 0. */
+  get crank(): number {
+    return this.#crank;
+  }
+
+  /** Whether it ran into something in the last step, hard enough to shake the rider. */
+  get crashed(): boolean {
+    return this.#crashed;
+  }
+
+  facingAt(alpha: number): number {
+    return MathUtils.lerp(this.#previousFacing, this.#facing, alpha);
+  }
+
+  /** Meters rolled, for the wheels. */
+  rolledAt(alpha: number): number {
+    return MathUtils.lerp(this.#previousRolled, this.#rolled, alpha);
+  }
+
+  /** Puts it back to where it belongs, without a rider. */
+  reset(): void {
+    const { x, z, yaw } = this.#home;
+    this.position.set(x, 0, z);
+    this.#facing = yaw;
+    this.#ridden = false;
+    this.#stop();
+    this.#settle();
+  }
+
+  mount(): void {
+    this.#ridden = true;
+    this.#stop();
+  }
+
+  /** The rider gets off, and it stays where it is. Writes where they stand then into `out`. */
+  dismount(out: Vector3): void {
+    this.#ridden = false;
+    this.#stop();
+    this.#settle();
+    const { x, y, z } = this.position;
+    out.copy(this.position);
+    // To the left, as everybody does; else to the right; else right there, which is always free.
+    for (const side of [-1, 1]) {
+      const offset = side * CONFIG.dismountOffset;
+      const besideX = x + Math.cos(this.#facing) * offset;
+      const besideZ = z - Math.sin(this.#facing) * offset;
+      const [minY, maxY] = [y + STEP_HEIGHT, y + HEIGHT];
+      if (!this.#world.isCircleFree(besideX, besideZ, RADIUS, minY, maxY)) continue;
+      if (!this.#world.isSegmentClear(x, z, besideX, besideZ, RADIUS, minY, maxY)) continue;
+      out.set(besideX, y, besideZ);
+      return;
+    }
+  }
+
+  /** One step with nobody on it. */
+  rest(): void {
+    this.#settle();
+  }
+
+  /** One step with a rider. Movement input is relative to `cameraYaw`. */
+  step(dt: number, actions: PlayerActions, cameraYaw: number): void {
+    this.#settle();
+    this.#crashed = false;
+    this.#steer(dt, actions, cameraYaw);
+    this.#roll(dt);
+    this.#fall(dt);
+    const lean = this.#steering * CONFIG.lean * Math.min(this.#speed / CONFIG.sprintSpeed, 1);
+    this.#lean = MathUtils.damp(this.#lean, lean, LEAN_DAMPING, dt);
+  }
+
+  /** The rider is stopped dead, e.g. by a dog in the way. */
+  halt(): void {
+    this.#stop();
+  }
+
+  #stop(): void {
+    this.#speed = 0;
+    this.#fallSpeed = 0;
+    this.#steering = 0;
+    this.#lean = 0;
+    this.#crashed = false;
+    this.velocity.set(0, 0, 0);
+  }
+
+  #settle(): void {
+    this.previousPosition.copy(this.position);
+    this.#previousFacing = this.#facing;
+    this.#previousRolled = this.#rolled;
+  }
+
+  #steer(dt: number, { moveX, moveY, sprint }: PlayerActions, cameraYaw: number): void {
+    const sin = Math.sin(cameraYaw);
+    const cos = Math.cos(cameraYaw);
+    const directionX = moveX * cos - moveY * sin;
+    const directionZ = -moveX * sin - moveY * cos;
+    const amount = Math.min(Math.hypot(directionX, directionZ), 1);
+    let wanted = 0;
+    let turned = 0;
+    if (amount > 0) {
+      const before = this.#facing;
+      const heading = Math.atan2(-directionX, -directionZ);
+      const pace = Math.min(this.#speed / CONFIG.sprintSpeed, 1);
+      const turnRate = MathUtils.lerp(CONFIG.slowTurnRate, CONFIG.fastTurnRate, pace);
+      const off = Math.abs(moveTowardsAngle(before, heading, Math.PI) - before);
+      this.#facing = moveTowardsAngle(before, heading, turnRate * dt);
+      turned = (this.#facing - before) / (turnRate * dt);
+      // Nobody takes a hairpin at full speed.
+      const cornering = MathUtils.lerp(1, CONFIG.corneringSpeed, Math.min(off / (Math.PI / 2), 1));
+      wanted = amount * (sprint ? CONFIG.sprintSpeed : CONFIG.cruiseSpeed) * cornering;
+    }
+    this.#steering = MathUtils.damp(this.#steering, turned, 12, dt);
+
+    let rate: number = CONFIG.acceleration;
+    if (wanted < this.#speed) rate = amount > 0 ? CONFIG.braking : CONFIG.coasting;
+    const change = MathUtils.clamp(wanted - this.#speed, -rate * dt, rate * dt);
+    this.#speed += change;
+    if (amount > 0) this.#crank += this.#speed * CONFIG.pedalRatio * dt;
+  }
+
+  #roll(dt: number): void {
+    const { position, velocity } = this;
+    const { x, z } = position;
+    const before = this.#speed;
+    velocity.set(-Math.sin(this.#facing) * before, 0, -Math.cos(this.#facing) * before);
+    position.x += velocity.x * dt;
+    position.z += velocity.z * dt;
+    this.#clearFront();
+    if (!this.#clear(position, RADIUS)) {
+      // Wedged into a gap that is too narrow: staying put is always safe.
+      position.x = x;
+      position.z = z;
+      velocity.set(0, 0, 0);
+    }
+
+    const after = Math.hypot(velocity.x, velocity.z);
+    if (after < before - 1e-3) {
+      if (before >= CONFIG.crashSpeed && after < before / 2) {
+        this.#stop();
+        this.#crashed = true;
+      } else {
+        this.#scrape(dt, after);
+      }
+    }
+    this.#rolled += this.#speed * dt;
+  }
+
+  /** Along a wall it is turned to run along it, instead of grinding into it. */
+  #scrape(dt: number, after: number): void {
+    const { velocity } = this;
+    if (after > 0.3) {
+      const along = Math.atan2(-velocity.x, -velocity.z);
+      this.#facing = moveTowardsAngle(this.#facing, along, CONFIG.scrapeTurnRate * dt);
+    }
+    this.#speed = Math.max(after, this.#speed - CONFIG.scrapeSlowdown * dt);
+    // Square to the wall there is nowhere to go.
+    if (after <= 0.3) this.#speed = after;
+  }
+
+  /** Keeps the front wheel out of walls by pushing the whole bicycle back, if there is room. */
+  #clearFront(): void {
+    const { position } = this;
+    const front = this.#front;
+    const x = position.x - Math.sin(this.#facing) * CONFIG.frontReach;
+    const z = position.z - Math.cos(this.#facing) * CONFIG.frontReach;
+    front.set(x, position.y, z);
+    if (!this.#clear(front, CONFIG.frontRadius)) return;
+    position.x += front.x - x;
+    position.z += front.z - z;
+  }
+
+  #clear(spot: Vector3, radius: number): boolean {
+    const { y } = this.position;
+    return this.#world.resolveCircle(spot, this.velocity, radius, y + STEP_HEIGHT, y + HEIGHT);
+  }
+
+  /** Follows the ground over curbs and steps, and drops off anything higher. */
+  #fall(dt: number): void {
+    const { position } = this;
+    const ground = this.#world.groundHeight(
+      position.x,
+      position.z,
+      SUPPORT_RADIUS,
+      position.y + STEP_HEIGHT,
+    );
+    if (position.y - ground <= STEP_HEIGHT) {
+      position.y = ground;
+      this.#fallSpeed = 0;
+      return;
+    }
+    this.#fallSpeed += PLAYER_CONFIG.gravity * dt;
+    position.y = Math.max(position.y - this.#fallSpeed * dt, ground);
+  }
+}

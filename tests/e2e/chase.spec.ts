@@ -5,10 +5,10 @@ import {
   startWithTelemetry,
   waitForTelemetry,
   watchProblems,
-  type Fingers,
   type Telemetry,
 } from './helpers';
-import { directionTo, ROUND_WITH_MUC, WAY_REACH, WAY_TO_MUC, type Spot } from './pursuitPath';
+import { button, centerOf, keyboardMover, touchMover, walk, type Mover } from './movers';
+import { ROUND_WITH_MUC, WAY_TO_MUC } from './pursuitPath';
 
 // Each of these plays a whole game: up the lane, a chase or a round of the hamlet, and its result.
 test.describe.configure({ timeout: 120_000 });
@@ -19,11 +19,6 @@ const VANG_GATE = -13.8;
 /** South of this line the player is out of the village and safe. */
 const SAFE_LINE = 0.6;
 const BOARD_TITLE = 'Bảng tin Xóm Nhỏ';
-const THUMB = 1;
-const ACTION = 3;
-
-const button = (page: Page, name: string): Locator =>
-  page.getByRole('button', { name, exact: true });
 /** What interacting would do here; on a desktop it starts with the key for it. */
 const prompt = (page: Page): Locator => page.locator('.prompt');
 /** The score badge while it stands at these points: its sentence is for screen readers. */
@@ -90,108 +85,6 @@ async function expectReadable(board: Locator): Promise<void> {
   }
 }
 
-async function centerOf(locator: Locator): Promise<{ x: number; y: number }> {
-  const box = await locator.boundingBox();
-  if (!box) throw new Error('Element is not visible');
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-}
-
-/** Something that moves the player in one of the directions of the map; north is negative z. */
-interface Mover {
-  /** Sets the direction to move in; `{ x: 0, z: 0 }` stands still. */
-  head(direction: Spot): Promise<void>;
-  /** Presses "interact". */
-  interact(label: string): Promise<void>;
-}
-
-/** W, A, S and D with the camera looking north, as it does after the start. Always at a sprint. */
-function keyboardMover(page: Page): Mover {
-  const held = new Set<string>();
-  const set = async (key: string, down: boolean): Promise<void> => {
-    if (down === held.has(key)) return;
-    if (down) {
-      held.add(key);
-      await page.keyboard.down(key);
-    } else {
-      held.delete(key);
-      await page.keyboard.up(key);
-    }
-  };
-  return {
-    async head({ x, z }) {
-      await set('ShiftLeft', x !== 0 || z !== 0);
-      await set('KeyW', z < 0);
-      await set('KeyS', z > 0);
-      await set('KeyA', x < 0);
-      await set('KeyD', x > 0);
-    },
-    async interact() {
-      await page.keyboard.press('KeyE');
-    },
-  };
-}
-
-/** The joystick, with sprint switched on, and the interact button. */
-async function touchMover(page: Page, fingers: Fingers): Promise<Mover> {
-  const stick = await centerOf(page.getByRole('group', { name: 'Cần di chuyển' }));
-  await fingers.down(ACTION, await centerOf(button(page, 'Chạy')));
-  await fingers.up(ACTION);
-  await expect(button(page, 'Chạy')).toHaveAttribute('aria-pressed', 'true');
-  let down = false;
-  let heading = { x: 0, z: 0 };
-  return {
-    async head({ x, z }) {
-      // The thumb stays where it is while the direction does: every move costs a round trip.
-      if (x === heading.x && z === heading.z) return;
-      heading = { x, z };
-      if (x === 0 && z === 0) {
-        if (down) await fingers.up(THUMB);
-        down = false;
-        return;
-      }
-      if (!down) await fingers.down(THUMB, stick);
-      down = true;
-      const length = Math.hypot(x, z);
-      await fingers.move(THUMB, { x: stick.x + (x / length) * 48, y: stick.y + (z / length) * 48 });
-    },
-    async interact(label) {
-      await fingers.down(ACTION, await centerOf(button(page, label)));
-      await fingers.up(ACTION);
-    },
-  };
-}
-
-/**
- * Walks from spot to spot, deciding the direction anew from the live position about ten times a
- * second, until the last spot is reached or `done` says so. Returns the live values at the end.
- */
-async function walk(
-  page: Page,
-  mover: Mover,
-  way: readonly Spot[] | ((telemetry: Telemetry) => Spot),
-  done: (telemetry: Telemetry) => boolean,
-  timeout = 60_000,
-): Promise<Telemetry> {
-  const spots = typeof way === 'function' ? null : [...way];
-  const deadline = Date.now() + timeout;
-  let telemetry = await readTelemetry(page);
-  while (!done(telemetry)) {
-    if (Date.now() > deadline) throw new Error(`Still on the way at ${JSON.stringify(telemetry)}`);
-    while (
-      spots?.[0] &&
-      Math.hypot(spots[0].x - telemetry.x, spots[0].z - telemetry.z) <= WAY_REACH
-    )
-      spots.shift();
-    const next = spots ? spots[0] : (way as (telemetry: Telemetry) => Spot)(telemetry);
-    if (!next) break;
-    await mover.head(directionTo(telemetry, next));
-    await page.waitForTimeout(60);
-    telemetry = await readTelemetry(page);
-  }
-  await mover.head({ x: 0, z: 0 });
-  return telemetry;
-}
-
 /** Reads the board by the gate, puts it away, and walks off with it open. */
 async function readTheBoard(page: Page, mover: Mover, labels: { read: string; close: string }) {
   await walk(page, mover, [{ x: -4.1, z: 1.4 }], (t) => t.prompt === 'read');
@@ -199,7 +92,7 @@ async function readTheBoard(page: Page, mover: Mover, labels: { read: string; cl
   await mover.interact(labels.read);
   const board = page.getByRole('region', { name: BOARD_TITLE });
   await expect(board).toBeVisible();
-  await expect(board.getByRole('listitem')).toHaveCount(5);
+  await expect(board.getByRole('listitem')).toHaveCount(8);
   await expect(prompt(page)).toHaveText(/Đóng bảng tin$/);
   await expectReadable(board);
   // Reading is not waving.
@@ -211,9 +104,11 @@ async function readTheBoard(page: Page, mover: Mover, labels: { read: string; cl
   await expect(board).toBeVisible();
   await waitForTelemetry(page, 'the board is open', (t) => t.notice !== '');
   // Walking away closes it too.
-  await walk(page, mover, [{ x: 0, z: 6.5 }], (t) => t.notice === '');
+  const away = await walk(page, mover, [{ x: 0, z: 6.5 }], (t) => t.notice === '');
   await expect(board).toBeHidden();
-  await expect(prompt(page)).toBeHidden();
+  // Nothing is said about the board any more; the way back passes the bicycle, which may be.
+  expect(['', 'mount']).toContain(away.prompt);
+  await expect(prompt(page)).not.toHaveText(/bảng tin/);
 }
 
 /** Teases Vàng from the lane and runs back out through the gate. */
@@ -255,11 +150,13 @@ async function teaseAndEscape(page: Page, mover: Mover, label: string): Promise<
   );
   expect(safe['encounter.result']).toBe('escaped-safe');
   expect(safe.z).toBeGreaterThan(SAFE_LINE);
-  expect(safe.score).toBe(100);
+  const points = Number(safe['encounter.points']);
+  expect(points).toBeGreaterThanOrEqual(100);
+  expect(safe.score).toBeGreaterThanOrEqual(points);
   await expect(page.getByText('An toàn rồi!')).toBeVisible();
-  await expect(page.getByText('+100 điểm')).toBeVisible();
+  await expect(page.getByText(`+${String(points)} điểm`)).toBeVisible();
   await expect(page.getByText('Vàng đuổi kìa! Chạy đi!')).toBeHidden();
-  await expect(score(page, 100)).toBeVisible();
+  await expect(score(page, safe.score)).toBeVisible();
   // The dog lets go at the gate.
   await waitForTelemetry(
     page,
@@ -269,7 +166,7 @@ async function teaseAndEscape(page: Page, mover: Mover, label: string): Promise<
   );
   // The result leaves the screen by itself; the score stays.
   await expect(page.getByText('An toàn rồi!')).toBeHidden({ timeout: 10_000 });
-  await expect(score(page, 100)).toBeVisible();
+  await expect(score(page, safe.score)).toBeVisible();
 }
 
 /** Makes Mực bolt and follows it along its paw prints, all the way round. */
@@ -288,10 +185,11 @@ async function followMuc(page: Page, mover: Mover): Promise<void> {
 
   const end = await walk(page, mover, ROUND_WITH_MUC, (t) => t['encounter.result'] !== '');
   expect(end['encounter.result']).toBe('pursuit-complete');
-  expect(end.score).toBe(150);
+  const points = Number(end['encounter.points']);
+  expect(points).toBeGreaterThanOrEqual(150);
+  expect(end.score).toBeGreaterThanOrEqual(points);
   await expect(page.getByText('Theo kịp Mực rồi!')).toBeVisible();
-  await expect(page.getByText('+150 điểm')).toBeVisible();
-  await expect(score(page, 150)).toBeVisible();
+  await expect(page.getByText(`+${String(points)} điểm`)).toBeVisible();
   await expect(page.getByText('Đuổi theo Mực!')).toBeHidden();
   // Mực has stopped running.
   expect(['COOLDOWN', 'RETURN_HOME', 'IDLE', 'WANDER']).toContain(
@@ -337,10 +235,10 @@ test.describe('with the keyboard', () => {
       (t) => t['encounter.result'] === 'caught',
       PATIENCE,
     );
-    expect(caught.score).toBe(0);
+    expect(caught['encounter.points']).toBe(0);
     await expect(page.getByText('Bị Vàng tóm rồi!')).toBeVisible();
     await expect(page.getByText('Vàng đuổi kìa! Chạy đi!')).toBeHidden();
-    await expect(score(page, 0)).toBeVisible();
+    await expect(score(page, caught.score)).toBeVisible();
     // Nothing touched: the dog stands off and pants.
     expect(Number(caught['vang.distance'])).toBeGreaterThan(0.6);
 
@@ -370,7 +268,10 @@ test.describe('with touch', () => {
     // Away from everything the button waves; in front of the board it reads.
     await expect(button(page, 'Chào')).toBeVisible();
     await readTheBoard(page, await touchMover(page, fingers), { read: 'Đọc', close: 'Đóng' });
-    await expect(button(page, 'Chào')).toBeVisible();
+    // The button is done with the board. It waves again, or offers the bicycle on the way back.
+    await expect(button(page, 'Đọc')).toBeHidden();
+    await expect(button(page, 'Đóng')).toBeHidden();
+    await expect(button(page, 'Chào').or(button(page, 'Lên xe'))).toBeVisible();
     expect(problems).toEqual([]);
   });
 

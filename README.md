@@ -37,13 +37,27 @@ npm run test:e2e
 | Move | WASD or arrow keys | Left joystick |
 | Look | Click to capture the mouse, or drag | Drag anywhere else |
 | Sprint | Shift (hold) | Chạy (toggle) |
-| Jump | Space | Nhảy |
-| Interact | E: teases a dog in reach, reads the notice board, otherwise waves | The button says which: Chọc, Đọc, Đóng or Chào |
+| Jump | Space; on the bicycle it gets off | Nhảy; on the bicycle it says Xuống xe |
+| Interact | E: talks to somebody in reach, teases a dog, reads the notice board, gets on the bicycle, rings its bell, otherwise waves | The button says which: Nói, Chọc, Đọc, Đóng, Lên xe, Chuông or Chào |
+| In a talk | E for the next line, Q to skip to the end | Tiếp or Xong, and Bỏ qua, in the box |
+| Throw a sandal | F | Ném, with the number left |
 | Back to safe spawn | R, or the pause menu | Pause menu |
 | Pause | Esc, or the pause button | Pause button |
 
 ## How to play
-The notice board beside the village gate says it in five lines. Walk up to a dog and press interact to tease it. Vàng growls and then chases: get out through the gate, onto something high, or out of its sight before it reaches you, for 100 points. Mực runs away instead: follow it past all eight golden paw prints in 40 seconds for 150 points. Being caught only startles you. A dog gives points once a minute.
+It is the first day of the summer holidays. Tí and Na wait at the crossroads by the village shop with a list, "Xóm Mình Có Gì Vui?", to be done before the loudspeaker calls everybody home for dinner. Walk up to them and press interact. A gust of wind takes a page of the list and drops it before the gate of Vàng's yard: fetch it, and if Vàng barks, run for the village gate. Bring the page back, and say hello to bác Tư behind his counter. That is the prologue and Chapter 1 of the story; the journal names the four chapters to come. Every talk can be skipped, and nothing in the story asks you to tease a dog.
+
+Teasing dogs is a game of its own, and the notice board beside the village gate says how. Walk up to a dog and press interact to tease it. Vàng growls and then chases: get out through the gate, onto something high, or out of its sight before it reaches you, for 100 points and 5 more for every second of the chase. Mực runs away instead: follow it past all eight golden paw prints in 40 seconds for 150 points and 5 more for every second left. Being caught only startles you. Playing with the same dog again adds points only when you beat your record.
+
+A child's bicycle stands in front of the gate. It is faster than running and cannot jump a fence; its bell sets off a dog from further away, and dogs run faster after a bicycle. Space gets you off.
+
+You have two sandals to throw. A sandal lands beside a dog, never on it: Vàng takes it as a tease, Mực runs off with it and gives it back to whoever wins its round, and a Vàng that is chasing you turns off to sniff at one, which gets you away. Walk over a sandal to put it back on; one that is left lying comes back by itself.
+
+Ten childhood keepsakes lie in the yards and lanes, and thirteen places are waiting to be discovered. The line at the top of the screen names the current mission. The journal (pause menu, Sổ tay) shows the story's chapters, missions, keepsakes with a hint for each one missing, records and outfits; missions unlock four outfits.
+
+Progress is saved in this browser only, as ids and numbers. "Xóa tiến trình" at the end of the journal erases it.
+
+The dike road runs on past the hamlet: west to a meadow with a football field and the river, where Bông leads a round of the field, and east to the market and the communal house, where little Ú has the biggest bark of all. A signpost at the gate points both ways. The road itself is safe everywhere.
 
 The game opens in the hamlet, on the dike road in front of the village gate. `?scene=practice` opens the small walled yard that the tests of the dogs' behaviour and of walking into walls use.
 
@@ -60,6 +74,8 @@ Add `?debug` to the URL for live values such as FPS, position, draw calls and th
 - `docs/08_ROADMAP.md` — 10 implementation phases and gates.
 - `docs/09_CLAUDE_EXECUTION.md` — operating instructions and prompts.
 - `docs/10_CONVENTIONS.md` — folder, ownership and asset conventions.
+- `docs/11_WORLD_MAP.md` — the parts of the world as level documents.
+- `docs/12_STORY_DESIGN.md` — story premise, cast, chapters, side stories and narrative integration.
 - `CLAUDE.md` — root instructions for Claude Code.
 - `.claude/rules/` — mandatory engineering and design rules.
 - `.claude/phases/` — phase-by-phase execution prompts.

@@ -158,6 +158,51 @@
   transform: none;
 }
 
+/* Where there is a keyboard: the keys for the sandals and for the bicycle, in the corner. */
+.kit {
+  position: absolute;
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 0.7rem);
+  right: max(var(--edge), env(safe-area-inset-right));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3rem 1.1rem;
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  padding: 0.45rem 1.1rem 0.35rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 999px;
+  background: rgb(245 233 210 / 94%);
+  box-shadow: 0 3px 0 rgb(var(--shade) / 35%);
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  list-style: none;
+}
+
+.kit li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.kit kbd {
+  margin-top: -0.15rem;
+}
+
+.kit .icon {
+  width: 20px;
+  height: 20px;
+  margin-top: -0.2rem;
+  color: var(--terracotta);
+}
+
+.kit__spent {
+  opacity: 0.55;
+}
+
 /*
  * The one panel that takes pointers: when its text does not fit it scrolls, by wheel or by
  * finger. It ends above the prompt, and as far below the top, so that it stays centred.
@@ -223,6 +268,12 @@
 
 /* Without room beside the buttons in the corner, the banner moves below their row. */
 @media (width < 60rem) {
+  /* The banner is where the keys were: they go to the bottom corner, above the hint. */
+  .kit {
+    top: auto;
+    bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 6.8rem);
+  }
+
   .play-status {
     top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 0.6rem);
   }
@@ -244,7 +295,7 @@
 
 /*
  * A phone held sideways: the card stays between the joystick and the buttons, and banner and
- * outcome go back to the top edge, narrow enough to stand beside the buttons in the corner.
+ * outcome go to the top left corner, narrow enough to stand beside the score in the other one.
  */
 @media (height < 30rem) {
   .notice-card--touch {
@@ -253,6 +304,11 @@
     max-height: calc(100% - 2rem);
     padding: 0.6rem 0.8rem 0.5rem;
     transform: translate(-50%, -50%) rotate(-1deg);
+  }
+
+  /* The rules need the full height; the score would lie over them and can wait until they are read. */
+  .hud:has(.notice-card--touch) .score-badge {
+    display: none;
   }
 
   .notice-card--touch h2 {
@@ -272,9 +328,12 @@
     bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 10.4rem);
   }
 
+  /* The corner on the left is free, and the score beside the pause button needs its room. */
   .play-status,
   .play-result {
-    width: min(24rem, max(12rem, calc(100% - 25rem)));
+    left: max(var(--edge), env(safe-area-inset-left));
+    width: min(24rem, calc(100% - 17rem - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    transform: none;
   }
 
   .play-status {

@@ -7,6 +7,7 @@ export const DOG_STATES = [
   'CHASE_PLAYER',
   'FLEE_PLAYER',
   'SEARCH',
+  'INSPECT_SANDAL',
   'RETURN_HOME',
   'COOLDOWN',
 ] as const;

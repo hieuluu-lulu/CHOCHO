@@ -20,6 +20,8 @@ export class ActionState implements VirtualControls {
     sprint: false,
     jumpPressed: false,
     interactPressed: false,
+    throwPressed: false,
+    skipPressed: false,
     resetPressed: false,
     pausePressed: false,
   };
@@ -110,6 +112,8 @@ export class ActionState implements VirtualControls {
     actions.lookY = this.#lookY;
     actions.jumpPressed = this.#pressed.has('jump');
     actions.interactPressed = this.#pressed.has('interact');
+    actions.throwPressed = this.#pressed.has('throw');
+    actions.skipPressed = this.#pressed.has('skip');
     actions.resetPressed = this.#pressed.has('reset');
     actions.pausePressed = this.#pressed.has('pause');
 

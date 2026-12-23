@@ -6,11 +6,16 @@ import { buildNeighborhood } from '../../src/game/world/neighborhood/createNeigh
 import { POND } from '../../src/game/world/neighborhood/buildPondBlock';
 import { BANYAN } from '../../src/game/world/neighborhood/buildVillageYard';
 import { isPaved, NEIGHBORHOOD_GROUND } from '../../src/game/world/neighborhood/ground';
+import { NEIGHBORHOOD_STORY } from '../../src/game/world/neighborhood/neighborhoodStory';
 import {
   DITCH,
   EDGE,
+  MARKET,
+  MEADOW,
   NEIGHBORHOOD_BOUNDS,
   NEIGHBORHOOD_SPAWN,
+  ROAD_END,
+  ROADSIDE_FENCE,
 } from '../../src/game/world/neighborhood/layout';
 import {
   NEIGHBORHOOD_DOG_AREA,
@@ -28,8 +33,29 @@ const BLOCKING = 2.4;
 
 /** Places a visitor should be able to walk to: every lane, yard and landmark. */
 const PLACES: Readonly<Record<string, readonly [x: number, z: number]>> = {
-  'the dike road, west end': [-19, 6],
-  'the dike road, east end': [19, 6],
+  'the dike road, west of the hamlet': [-32, 6],
+  'the dike road, east of the hamlet': [32, 6],
+  'the end of the dike road': [88.4, 6],
+  'the verge along the ditch': [50, 9.4],
+  'the market arch': [65, 1.5],
+  'the middle of the market': [65, -10],
+  'behind the stalls': [56, -17.2],
+  'the tea stall of the market': [76, -5],
+  "the repair stall's bicycles": [84.6, -5],
+  'the yard of the communal house': [65, -25],
+  'the steps of the communal house': [65, -28.6],
+  'beside the communal house': [53, -34.6],
+  'the west garden': [46, -30],
+  'the east garden': [84, -25],
+  'behind the yard wall': [65, -39.1],
+  'the way into the meadow': [-61, -3],
+  'the football field': [-61, -21],
+  'inside the north goal': [-61, -31.1],
+  'the path round the field': [-48, -21],
+  "the fisherman's door": [-73.6, -21],
+  "the foot of the fisherman's jetty": [-79.2, -24],
+  'the end of the road by the river': [-79, 5.9],
+  'the corner by the river': [-78.4, -38.4],
   'the tea stall': [-8, 4.2],
   'inside the village gate': [0, -3],
   'the crossroads': [0, -20],
@@ -62,8 +88,17 @@ describe('the hamlet', () => {
   const { solids, world } = createNeighborhoodNav();
   const walking = roam(world, PLAYER_CONFIG.stepHeight);
   const jumping = roam(world, HOP);
+  /** The hamlet, the market, the meadow with its two jetties, and the road that joins them. */
+  const PARTS = [
+    { minX: EDGE.west, maxX: EDGE.east, minZ: EDGE.north, maxZ: DITCH.north },
+    { minX: MARKET.west, maxX: MARKET.east, minZ: MARKET.north, maxZ: DITCH.north },
+    { minX: MEADOW.west, maxX: MEADOW.east, minZ: MEADOW.north, maxZ: DITCH.north },
+    { minX: MEADOW.west - 7, maxX: MEADOW.west + 0.5, minZ: -25.2, maxZ: -22.8 },
+    { minX: MEADOW.west - 7, maxX: MEADOW.west + 0.5, minZ: 4.5, maxZ: 7.3 },
+    { minX: ROAD_END.west, maxX: ROAD_END.east, minZ: ROADSIDE_FENCE, maxZ: DITCH.north },
+  ];
   const inside = ({ x, z }: { x: number; z: number }): boolean =>
-    x > EDGE.west && x < EDGE.east && z > EDGE.north && z < DITCH.north;
+    PARTS.some((part) => x > part.minX && x < part.maxX && z > part.minZ && z < part.maxZ);
 
   it('is built from pieces that are low enough to stand on or too tall to climb', () => {
     const odd = solids.filter(({ maxY }) => maxY > HOP && maxY < BLOCKING);
@@ -80,8 +115,9 @@ describe('the hamlet', () => {
       meshes += 1;
       triangles += (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
     });
-    expect(meshes).toBeLessThanOrEqual(25);
-    expect(triangles).toBeLessThan(110_000);
+    // Eight districts of at most five surfaces each; three of them are never seen together.
+    expect(meshes).toBeLessThanOrEqual(40);
+    expect(triangles).toBeLessThan(200_000);
   });
 
   it('can be walked from the spawn to every lane, yard and landmark', () => {
@@ -92,8 +128,22 @@ describe('the hamlet', () => {
     expect(missed.map(([name]) => name)).toEqual([]);
   });
 
+  it('lets a walking player onto the platform of the communal house and out on both jetties', () => {
+    const stoodOn = (x: number, z: number, y: number): boolean =>
+      walking.spots.some(
+        (spot) => Math.hypot(spot.x - x, spot.z - z) < 0.5 && Math.abs(spot.y - y) < 0.05,
+      );
+    expect(stoodOn(65, -30.4, 0.28)).toBe(true);
+    expect(stoodOn(-83.6, -24, 0.24)).toBe(true);
+    expect(stoodOn(-85.2, 5.9, 0.24)).toBe(true);
+    // Nobody gets off the end of a jetty, or onto the river beside it.
+    expect(jumping.spots.some(({ x }) => x < MEADOW.west - 6.2)).toBe(false);
+    expect(jumping.reaches(-82, -20)).toBe(false);
+    expect(jumping.reaches(-82, 9)).toBe(false);
+  });
+
   it('keeps a walking player on the ground and inside', () => {
-    expect(walking.spots.length).toBeGreaterThan(5000);
+    expect(walking.spots.length).toBeGreaterThan(20_000);
     expect(walking.spots.filter((spot) => !inside(spot))).toEqual([]);
     expect(Math.max(...walking.spots.map(({ y }) => y))).toBeLessThanOrEqual(0.5);
   });
@@ -120,11 +170,18 @@ describe('the hamlet', () => {
     const { earth } = NEIGHBORHOOD_GROUND.plan;
     const blocked: string[] = [];
     for (const { minX, maxX, minZ, maxZ } of earth) {
-      // The dike road runs on behind the poles that close it.
-      const [fromX, toX] = [Math.max(minX, EDGE.west + 1.6), Math.min(maxX, EDGE.east - 1.6)];
+      // The dike road runs on into the river, and behind the poles that close it.
+      const [fromX, toX] = [
+        Math.max(minX, ROAD_END.west + 0.6),
+        Math.min(maxX, ROAD_END.east - 1.6),
+      ];
       for (let x = fromX; x <= toX; x += 0.5) {
         for (let z = minZ + 0.4; z <= maxZ - 0.4; z += 0.5) {
-          if (!walking.reaches(x, z)) blocked.push(`${x.toFixed(1)},${z.toFixed(1)}`);
+          // People stand in a lane on purpose, and leave room to pass: see the story's tests.
+          const person = NEIGHBORHOOD_STORY.villagers.some(
+            (villager) => Math.hypot(x - villager.x, z - villager.z) < 1,
+          );
+          if (!person && !walking.reaches(x, z)) blocked.push(`${x.toFixed(1)},${z.toFixed(1)}`);
         }
       }
     }
@@ -247,13 +304,91 @@ describe('hamlet waypoints', () => {
   });
 });
 
+describe('waypoints of market and meadow', () => {
+  const { nav } = createNeighborhoodNav();
+  const { graph } = nav;
+  const outlying = graph.waypoints
+    .map((waypoint, at) => ({ ...waypoint, at }))
+    .filter(({ id }) => !NEIGHBORHOOD_WAYPOINTS.some((waypoint) => waypoint.id === id));
+  const of = (part: string) => outlying.filter(({ x }) => (part === 'market' ? x > 0 : x < 0));
+
+  it('stand on free ground, a grid of them wherever the ground is open', () => {
+    expect(of('market').length).toBeGreaterThan(60);
+    expect(of('meadow').length).toBeGreaterThan(50);
+    expect(outlying.filter(({ x, z }) => !nav.isFree(x, z)).map(({ id }) => id)).toEqual([]);
+  });
+
+  it.each(['market', 'meadow'])('are all linked to one another in the %s', (part) => {
+    const here = of(part);
+    const [first] = here;
+    const distances = new Float64Array(graph.size).fill(Infinity);
+    distances[first?.at ?? 0] = 0;
+    graph.spread(distances, new Int16Array(graph.size), -1);
+    expect(here.filter(({ at }) => distances[at] === Infinity).map(({ id }) => id)).toEqual([]);
+    // And to nothing else: no dog walks from one part of the world to another.
+    const elsewhere = graph.waypoints.filter(
+      (_, at) => !here.some((waypoint) => waypoint.at === at),
+    );
+    const reached = elsewhere.filter((waypoint) => {
+      const at = graph.waypoints.indexOf(waypoint);
+      return distances[at] !== Infinity;
+    });
+    expect(reached.map(({ id }) => id)).toEqual([]);
+  });
+
+  it.each([
+    ['market', 61.2, -17],
+    ['meadow', -73.4, -21.2],
+  ] as const)(
+    'can be walked to in a straight line from wherever a dog gets in the %s',
+    (_part, homeX, homeZ) => {
+      const step = 0.4;
+      const key = (i: number, j: number): string => `${String(i)}|${String(j)}`;
+      const queue = [[Math.round(homeX / step), Math.round(homeZ / step)] as const];
+      const seen = new Set([key(...(queue[0] ?? [0, 0]))]);
+      const stranded: string[] = [];
+      // The queue grows as it is read: the loop ends when nothing new turns up.
+      for (const [i, j] of queue) {
+        const [x, z] = [i * step, j * step];
+        const near = graph.waypoints.some(
+          (waypoint) =>
+            Math.hypot(waypoint.x - x, waypoint.z - z) < 9 &&
+            nav.canWalk(x, z, waypoint.x, waypoint.z),
+        );
+        if (!near) stranded.push(`${x.toFixed(1)},${z.toFixed(1)}`);
+        for (const [di, dj] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ] as const) {
+          const next = [i + di, j + dj] as const;
+          if (seen.has(key(...next))) continue;
+          if (!nav.canWalk(x, z, next[0] * step, next[1] * step)) continue;
+          seen.add(key(...next));
+          queue.push(next);
+        }
+      }
+      expect(seen.size).toBeGreaterThan(4000);
+      expect(stranded).toEqual([]);
+      // No dog gets out to the paddies, the road or the river.
+      const [xs, zs] = [
+        [...seen].map((spot) => Number(spot.split('|')[0]) * step),
+        [...seen].map((spot) => Number(spot.split('|')[1]) * step),
+      ];
+      expect(Math.max(...zs)).toBeLessThanOrEqual(NEIGHBORHOOD_DOG_AREA.maxZ + 1e-6);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(47);
+    },
+  );
+});
+
 describe('hamlet dogs', () => {
   const { nav } = createNeighborhoodNav();
 
   it('live on free ground near a waypoint, well away from the spawn', () => {
     for (const { profile, x, z } of NEIGHBORHOOD_DOGS) {
       expect(nav.isFree(x, z), profile.id).toBe(true);
-      const home = NEIGHBORHOOD_WAYPOINTS.some((waypoint) =>
+      const home = nav.graph.waypoints.some((waypoint) =>
         nav.canWalk(x, z, waypoint.x, waypoint.z),
       );
       expect(home, profile.id).toBe(true);
@@ -345,8 +480,10 @@ describe('NeighborhoodScene', () => {
         run(DT, { ...actions, lookX: turn, jumpPressed: random() < 0.04 });
         highest = Math.max(highest, read('y'));
         const [x, z] = [read('x'), read('z')];
-        expect(x > EDGE.west && x < EDGE.east, `x = ${String(x)}`).toBe(true);
+        // Wherever the whim leads: along the road too, to the river or to the market.
+        expect(x > MEADOW.west - 7 && x < ROAD_END.east + 0.5, `x = ${String(x)}`).toBe(true);
         expect(z > EDGE.north && z < DITCH.north, `z = ${String(z)}`).toBe(true);
+        expect(scene.debugInfo().riding).toBe(false);
       }
     }
     // A jump from the tallest thing to stand on, and no higher.

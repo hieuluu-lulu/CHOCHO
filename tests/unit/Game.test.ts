@@ -37,6 +37,7 @@ function setup(overrides: Partial<GameDependencies> = {}) {
     interpolate: vi.fn(),
     resize: vi.fn(),
     respawnPlayer: vi.fn(),
+    restart: vi.fn(),
     debugInfo: () => ({ x: 1 }),
     dispose: vi.fn(),
   } satisfies GameScene;
@@ -531,5 +532,16 @@ describe('Game', () => {
     expect(scene.dispose).toHaveBeenCalledOnce();
     for (let frame = 0; frame < 20; frame += 1) scheduler.frame(250);
     expect(statuses).toHaveLength(count);
+  });
+
+  it('starts over at the spawn and continues when the progress was erased', async () => {
+    const context = setup();
+    const { game, scene, statuses } = context;
+    await game.start();
+    fillLoadingBar(context);
+    game.pause();
+    game.restart();
+    expect(scene.restart).toHaveBeenCalledOnce();
+    expect(statuses.at(-1)).toEqual({ phase: 'running' });
   });
 });

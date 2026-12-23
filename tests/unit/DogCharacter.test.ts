@@ -81,7 +81,8 @@ describe.each(LOOKS)('DogCharacter (%s)', (_name, look) => {
     const { body, contour } = setup(look);
     const count = attribute(body.geometry, 'position').count;
     expect(count).toBeGreaterThan(3000);
-    expect(count).toBeLessThan(6000);
+    // The most there is: floppy ears and a curled tail on one dog.
+    expect(count).toBeLessThan(6200);
     expect(attribute(body.geometry, 'color').count).toBe(count);
 
     for (const { geometry } of [body, contour]) {

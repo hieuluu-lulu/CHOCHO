@@ -44,6 +44,10 @@ describe('ActionState', () => {
     state.addLook(0.1, 0);
     expect(state.consume()).toMatchObject({ jumpPressed: true, lookX: 0.2, lookY: 0.2 });
     expect(state.consume()).toMatchObject({ jumpPressed: false, lookX: 0, lookY: 0 });
+    // A throw is a press like any other, from a key or from the button on the screen.
+    state.press('throw');
+    expect(state.consume()).toMatchObject({ throwPressed: true, interactPressed: false });
+    expect(state.consume().throwPressed).toBe(false);
   });
 
   it('ignores input while disabled and comes back neutral', () => {
@@ -119,6 +123,8 @@ describe('InputManager', () => {
     expect(input.consume()).toMatchObject({ moveY: 1, sprint: true, jumpPressed: true });
     key('keyup', 'KeyW');
     expect(input.consume()).toMatchObject({ moveY: 0, sprint: true });
+    key('keydown', 'KeyF');
+    expect(input.consume()).toMatchObject({ throwPressed: true, interactPressed: false });
   });
 
   it('does not repeat a jump while the key is held', () => {

@@ -5,10 +5,16 @@ import type { EncounterResult } from '../../src/game/GameplayHud';
 import type { Waypoint } from '../../src/game/navigation/NavGraph';
 import { CollisionWorld } from '../../src/game/physics/CollisionWorld';
 import type { Solid } from '../../src/game/physics/Solid';
+import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import { DogAISystem } from '../../src/game/systems/DogAISystem';
 import { EncounterSystem, type EncounterRules } from '../../src/game/systems/EncounterSystem';
-import { InteractionSystem, type AreaNotice } from '../../src/game/systems/InteractionSystem';
+import {
+  InteractionSystem,
+  type AreaNotice,
+  type Ride,
+} from '../../src/game/systems/InteractionSystem';
 import { NavigationSystem } from '../../src/game/systems/NavigationSystem';
+import { SandalSystem, type SandalEvent } from '../../src/game/systems/SandalSystem';
 
 export const DT = 1 / 60;
 export const { vang: VANG, muc: MUC } = DOG_PROFILES;
@@ -64,13 +70,24 @@ export function setupField({ solids = [], rules = RULES, notices = [] }: FieldOp
   });
   const results: EncounterResult[] = [];
   const log: string[] = [];
-  const encounters = new EncounterSystem(rules, (result) => results.push(result));
-  const dogs = new DogAISystem(world, nav, PLACEMENTS, 3, (dog, from, to, reason) => {
+  // No missions: the points are those of the chase games alone.
+  const progress = new ProgressSystem({ missions: [] });
+  const encounters = new EncounterSystem(rules, progress, (result) => results.push(result));
+  const events: SandalEvent[] = [];
+  const dogs: DogAISystem = new DogAISystem(world, nav, PLACEMENTS, 3, (dog, from, to, reason) => {
     log.push(`${dog.profile.id} ${from}>${to}:${reason}`);
     encounters.onDogTransition(dog, from, to, reason);
+    sandals.onDogTransition(dog, from, to, reason);
   });
-  const interactions = new InteractionSystem(dogs.dogs, notices, encounters);
-  const player = { position: { ...NOWHERE }, horizontalSpeed: 0 };
+  const sandals = new SandalSystem(world, dogs.dogs, encounters, (event) => events.push(event));
+  /** No bicycle, until a test puts the player on one. */
+  const ride: { -readonly [Key in keyof Ride]: Ride[Key] } = {
+    riding: false,
+    bicycle: null,
+    canMount: () => false,
+  };
+  const interactions = new InteractionSystem(dogs.dogs, notices, encounters, ride);
+  const player = { position: { ...NOWHERE }, horizontalSpeed: 0, riding: false };
   const dog = (id: string): Dog => {
     const found = dogs.dogs.find(({ profile }) => profile.id === id);
     if (!found) throw new Error(`No dog ${id}`);
@@ -78,9 +95,11 @@ export function setupField({ solids = [], rules = RULES, notices = [] }: FieldOp
   };
 
   const step = (): void => {
+    player.riding = ride.riding;
     interactions.update(DT, player.position);
     dogs.update(DT, player);
     encounters.update(DT, player.position);
+    sandals.update(DT, player.position);
   };
   const run = (seconds: number): void => {
     for (let i = 0; i < Math.round(seconds / DT); i += 1) step();
@@ -123,7 +142,11 @@ export function setupField({ solids = [], rules = RULES, notices = [] }: FieldOp
     world,
     dogs,
     encounters,
+    progress,
     interactions,
+    sandals,
+    events,
+    ride,
     player,
     results,
     log,

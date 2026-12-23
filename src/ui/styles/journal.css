@@ -1,0 +1,392 @@
+/* Progress: the objective and the news in the HUD, and the journal in the pause menu. */
+
+.score-badge .icon + span + .visually-hidden + .icon {
+  margin-left: 0.35rem;
+  color: var(--orange-ink);
+}
+
+/* Has the banner's place while no dog claims it. */
+.objective {
+  position: absolute;
+  top: max(var(--edge), env(safe-area-inset-top));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: max-content;
+  max-width: min(26rem, calc(100% - 2rem));
+  min-height: 48px;
+  padding: 0.35rem 1rem 0.25rem 0.8rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 1rem;
+  background: rgb(253 246 231 / 92%);
+  box-shadow: 0 3px 0 rgb(var(--shade) / 30%);
+  color: var(--ink);
+  font-size: 0.92rem;
+  line-height: 1.2;
+  transform: translateX(-50%);
+}
+
+.objective .icon {
+  width: 22px;
+  height: 22px;
+  color: var(--brick);
+}
+
+.objective p {
+  display: grid;
+  margin: 0;
+}
+
+.objective__count {
+  padding: 0.2rem 0.55rem 0.05rem;
+  border-radius: 999px;
+  background: var(--turquoise-dark);
+  color: #fff;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* News takes the objective's place, unless a dog's banner is there. */
+.play-status:empty + .play-result--news {
+  top: max(var(--edge), env(safe-area-inset-top));
+}
+
+.toast--news {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  border-color: var(--orange-dark);
+  text-align: left;
+}
+
+.toast--news p {
+  display: grid;
+  margin: 0;
+}
+
+.toast--news strong {
+  color: var(--orange-ink);
+}
+
+.toast--news .toast__points {
+  white-space: nowrap;
+}
+
+.keepsake-icon {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+}
+
+/* Only its outline: what it is stays a surprise. */
+.keepsake-icon--unknown {
+  filter: brightness(0) opacity(0.22);
+}
+
+.panel--wide {
+  width: min(52rem, 100%);
+}
+
+.journal__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.journal__top .button {
+  flex: none;
+  min-height: 46px;
+  font-size: 1.05rem;
+}
+
+.panel .journal__score {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.journal__score .icon {
+  color: var(--terracotta);
+}
+
+.journal {
+  display: grid;
+  gap: 1.1rem;
+  margin-bottom: 1rem;
+  text-align: left;
+}
+
+.journal__section h2 {
+  margin: 0 0 0.45rem;
+  color: var(--terracotta);
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.journal ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mission-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr));
+  gap: 0.5rem;
+}
+
+.mission {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.8rem 0.4rem;
+  border: 1.5px solid var(--paper-edge);
+  border-radius: 0.9rem;
+  background: rgb(255 255 255 / 50%);
+  font-size: 0.92rem;
+  line-height: 1.25;
+}
+
+.mission p {
+  display: grid;
+  flex: 1 1 auto;
+  margin: 0;
+}
+
+.mission strong {
+  font-size: 1.02rem;
+}
+
+.mission .icon {
+  color: var(--brick);
+}
+
+.mission .mission__state {
+  flex: none;
+  color: var(--ink-soft);
+  font-weight: 700;
+  text-align: right;
+}
+
+.mission--completed {
+  border-color: var(--turquoise-dark);
+  background: rgb(77 154 145 / 14%);
+}
+
+.mission--completed .icon,
+.mission--completed .mission__state {
+  color: var(--turquoise-dark);
+}
+
+.mission--locked,
+.mission--locked .icon {
+  color: var(--ink-soft);
+}
+
+.keepsake-grid,
+.outfit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr));
+  gap: 0.5rem;
+}
+
+.keepsake {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.2rem;
+  padding: 0.6rem 0.5rem 0.45rem;
+  border: 1.5px solid var(--paper-edge);
+  border-radius: 0.9rem;
+  background: rgb(255 255 255 / 60%);
+  font-size: 0.85rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.keepsake--unknown {
+  border-style: dashed;
+  background: none;
+  color: var(--ink-soft);
+}
+
+.place-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.place {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.85rem 0.22rem 0.65rem;
+  border: 1.5px solid var(--turquoise-dark);
+  border-radius: 999px;
+  background: rgb(77 154 145 / 14%);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.place .icon {
+  margin-top: -0.15rem;
+  color: var(--turquoise-dark);
+}
+
+.place--unknown {
+  border: 1.5px dashed var(--paper-edge-dark);
+  background: none;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.place--unknown .icon {
+  color: inherit;
+}
+
+.record-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.record-list > div {
+  display: flex;
+  flex: 1 1 14rem;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.45rem 0.9rem 0.3rem;
+  border: 1.5px solid var(--paper-edge);
+  border-radius: 0.9rem;
+  background: rgb(255 255 255 / 50%);
+}
+
+.record-list dd {
+  margin: 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.outfit-grid li {
+  display: grid;
+}
+
+.outfit {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.15rem;
+  min-height: 44px;
+  padding: 0.55rem 0.5rem 0.45rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 0.9rem;
+  background: var(--paper-light);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.85rem;
+  line-height: 1.25;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.outfit__picture {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+
+/* Worn: a thick frame and a different ground, not colour alone. */
+.outfit[aria-pressed='true'] {
+  border-color: var(--turquoise-dark);
+  background: rgb(77 154 145 / 18%);
+  box-shadow: inset 0 0 0 2px var(--turquoise-dark);
+}
+
+.outfit:disabled {
+  border-style: dashed;
+  background: none;
+  color: var(--ink-soft);
+  cursor: not-allowed;
+}
+
+.outfit:disabled .outfit__picture {
+  filter: grayscale(1) opacity(0.45);
+}
+
+.outfit:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.panel .journal__saving {
+  margin-bottom: 0.7rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.panel .journal__saving.is-trouble {
+  color: var(--brick);
+  font-weight: 700;
+}
+
+.button--quiet {
+  min-height: 46px;
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--brick);
+  color: var(--brick);
+  font-size: 1rem;
+}
+
+.button--quiet:active {
+  box-shadow: inset 0 0 0 2px var(--brick);
+}
+
+/* Without room beside the buttons in the corner, below their row like the banner. */
+@media (width < 60rem) {
+  .objective,
+  .play-status:empty + .play-result--news {
+    top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 0.6rem);
+  }
+
+  .objective {
+    font-size: 0.85rem;
+  }
+}
+
+/* A phone held sideways: in the top left corner, clear of the score and of the player. */
+@media (height < 30rem) {
+  .objective,
+  .play-status:empty + .play-result--news {
+    top: max(var(--edge), env(safe-area-inset-top));
+  }
+
+  .objective {
+    left: max(var(--edge), env(safe-area-inset-left));
+    max-width: min(
+      24rem,
+      calc(100% - 17rem - env(safe-area-inset-left) - env(safe-area-inset-right))
+    );
+    min-height: 40px;
+    transform: none;
+  }
+
+  /* What to do says more than what it is called. */
+  .objective strong {
+    display: none;
+  }
+
+  .toast--news .keepsake-icon {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+}

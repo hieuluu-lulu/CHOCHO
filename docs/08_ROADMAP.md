@@ -80,3 +80,7 @@
 
 ## Rule
 Do not implement all ten phases in one unreviewed code dump. Finish and verify one phase at a time. Claude may identify dependencies and propose changes, but must not silently skip gates.
+
+- Implement story chapter/mission progression, short dialogue data and story save fields from `docs/12_STORY_DESIGN.md`.
+
+- Integrate the five story chapters, supporting cast and optional side stories.

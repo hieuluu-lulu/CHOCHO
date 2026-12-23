@@ -1,10 +1,26 @@
 import { MathUtils } from 'three';
 import { PLAYER_CONFIG } from '../../../data/playerConfig';
+import { BICYCLE_SHAPE } from '../Bicycle/bicycleShape';
+import {
+  FOOT_FORWARD,
+  HAND_DROP,
+  HIP_HEIGHT,
+  SEAT_DEPTH,
+  SHIN_LENGTH,
+  SHOULDER_HEIGHT,
+  SHOULDER_X,
+  THIGH_LENGTH,
+  UPPER_ARM_LENGTH,
+} from './playerRig';
 
-/** What the animation is derived from; a `PlayerController` provides it. */
+/** What the animation is derived from; a `PlayerController` provides the first two. */
 export interface PlayerMotion {
   readonly horizontalSpeed: number;
   readonly grounded: boolean;
+  /** On a bicycle: the angle of its cranks and how far its handlebar is turned, -1 to 1. */
+  readonly riding?: boolean;
+  readonly crank?: number;
+  readonly steering?: number;
 }
 
 /** Joint angles in radians and offsets in meters. Limbs swing forward for positive angles. */
@@ -26,7 +42,11 @@ export interface PlayerPose {
   lean: number;
   /** Turn of the shoulders against the hips; positive brings the right shoulder forward. */
   twist: number;
+  /** Turn of the head against the shoulders, to the left for positive. */
+  headYaw: number;
   bob: number;
+  /** How far the body sits behind where the player is: on a saddle. */
+  offsetZ: number;
   /** Vertical squash after landing, 0 to 1. */
   squash: number;
 }
@@ -38,9 +58,43 @@ const WAVE_DURATION = 0.9;
 const FLAIL_RATE = 26;
 const BLEND_DAMPING = 14;
 const LANDING_DAMPING = 11;
+const THROW_DURATION = 0.36;
+/** Getting on and off is quick: nobody hovers between the ground and the saddle. */
+const RIDE_DAMPING = 20;
+/** How far the rider leans over the handlebar, at rest and at full speed. */
+const RIDE_LEAN = [0.16, 0.3] as const;
+/** The hips sit this high above where the player is, on the saddle. */
+const SEATED_HIPS = BICYCLE_SHAPE.saddle.y + SEAT_DEPTH;
+
+/** Result of `solveLimb`: reused, so that posing does not allocate. */
+const limb = { root: 0, bend: 0 };
 
 /**
- * Procedural idle, walk, run, jump, land, wave and startle, derived from the controller's motion.
+ * Bends a limb of two segments so that its end is `down` below and `forward` in front of its
+ * root. `root` is the swing of the first segment, forward for positive, and `bend` how far the
+ * joint between them is bent. A knee points forwards, an elbow backwards.
+ */
+function solveLimb(
+  down: number,
+  forward: number,
+  upper: number,
+  lower: number,
+  knee: boolean,
+): void {
+  const reach = MathUtils.clamp(
+    Math.hypot(down, forward),
+    Math.abs(upper - lower) + 1e-3,
+    upper + lower - 1e-3,
+  );
+  const aim = Math.atan2(forward, down);
+  const inner = Math.acos((upper ** 2 + reach ** 2 - lower ** 2) / (2 * upper * reach));
+  limb.root = knee ? aim + inner : aim - inner;
+  limb.bend = Math.PI - Math.acos((upper ** 2 + lower ** 2 - reach ** 2) / (2 * upper * lower));
+}
+
+/**
+ * Procedural idle, walk, run, jump, land, wave, throw, startle and riding a bicycle, derived from
+ * the controller's motion.
  */
 export class PlayerAnimator {
   readonly pose: PlayerPose = {
@@ -56,7 +110,9 @@ export class PlayerAnimator {
     rightArmSpread: 0,
     lean: 0,
     twist: 0,
+    headYaw: 0,
     bob: 0,
+    offsetZ: 0,
     squash: 0,
   };
   #time = 0;
@@ -70,6 +126,12 @@ export class PlayerAnimator {
   #wave = 0;
   #startleTimer = 0;
   #startle = 0;
+  #throwTimer = 0;
+  #throw = 0;
+  /** 0 on foot, 1 in the saddle. */
+  #ride = 0;
+  #crank = 0;
+  #steering = 0;
   #wasGrounded = true;
 
   get waving(): boolean {
@@ -83,6 +145,12 @@ export class PlayerAnimator {
   /** Friendly wave: the visible reaction to "interact" when nothing is in reach. */
   startWave(): void {
     this.#waveTimer = WAVE_DURATION;
+  }
+
+  /** Throws overarm with the right hand. */
+  startThrow(): void {
+    this.#throwTimer = THROW_DURATION;
+    this.#waveTimer = 0;
   }
 
   /** Caught by a dog: leans back with both arms flailing in the air for the given time. */
@@ -102,6 +170,12 @@ export class PlayerAnimator {
     this.#stride += speed * STRIDE_RADIANS_PER_METER * dt;
     this.#waveTimer = Math.max(this.#waveTimer - dt, 0);
     this.#startleTimer = Math.max(this.#startleTimer - dt, 0);
+    this.#throwTimer = Math.max(this.#throwTimer - dt, 0);
+    const riding = player.riding === true;
+    this.#ride = MathUtils.damp(this.#ride, riding ? 1 : 0, RIDE_DAMPING, dt);
+    this.#crank = player.crank ?? 0;
+    this.#steering = player.steering ?? 0;
+    this.#throw = MathUtils.damp(this.#throw, this.#throwTimer > 0 ? 1 : 0, 26, dt);
     if (player.grounded && !this.#wasGrounded) this.#squash = 0.16;
     this.#wasGrounded = player.grounded;
 
@@ -146,13 +220,23 @@ export class PlayerAnimator {
     pose.lean = effort * 0.22 * grounded;
     pose.twist = Math.sin(this.#stride) * 0.14 * amount * grounded;
     pose.bob = Math.abs(Math.cos(this.#stride)) * 0.05 * effort * grounded + breathing * 0.008;
+    pose.offsetZ = 0;
     pose.squash = this.#squash;
+    if (this.#ride > 1e-3) this.#sit(effort);
 
     // Waves out to the side, where the hat does not hide the hand from the camera behind.
     const waveSpread = 2 + Math.sin(this.#time * 16) * 0.3;
     pose.rightArm = lerp(pose.rightArm, 0, this.#wave);
     pose.rightElbow = lerp(pose.rightElbow, 0.25, this.#wave);
     pose.rightArmSpread = lerp(pose.rightArmSpread, waveSpread, this.#wave);
+
+    // Throws overarm: the hand comes from behind the head and follows through.
+    const fling = MathUtils.smoothstep(1 - this.#throwTimer / THROW_DURATION, 0.1, 0.7);
+    pose.rightArm = lerp(pose.rightArm, lerp(3.5, 0.9, fling), this.#throw);
+    pose.rightElbow = lerp(pose.rightElbow, lerp(1.1, 0.1, fling), this.#throw);
+    pose.rightArmSpread = lerp(pose.rightArmSpread, 0.3, this.#throw);
+    pose.lean += 0.16 * fling * this.#throw;
+    pose.twist += lerp(-0.25, 0.3, fling) * this.#throw;
 
     // Startled: rocks back on bent knees, both hands up and flapping.
     const startle = this.#startle;
@@ -166,5 +250,60 @@ export class PlayerAnimator {
     pose.rightElbow = lerp(pose.rightElbow, 0.4, startle);
     pose.leftArmSpread = lerp(pose.leftArmSpread, 2.1 + flail, startle);
     pose.rightArmSpread = lerp(pose.rightArmSpread, 2.1 - flail, startle);
+  }
+
+  /**
+   * In the saddle: hips on it, feet on the pedals wherever those are, hands on the grips as the
+   * handlebar turns. Blended in over whatever the legs and arms were doing.
+   */
+  #sit(effort: number): void {
+    const { pose } = this;
+    const { lerp } = MathUtils;
+    const ride = this.#ride;
+    const { crank, saddle, grip, steeringLock } = BICYCLE_SHAPE;
+    const lean = lerp(...RIDE_LEAN, effort);
+    pose.bob = lerp(pose.bob, SEATED_HIPS - HIP_HEIGHT, ride);
+    pose.offsetZ = saddle.z * ride;
+    pose.lean = lerp(pose.lean, lean, ride);
+    pose.twist = lerp(pose.twist, this.#steering * 0.12, ride);
+
+    for (const side of [1, -1]) {
+      // The right pedal is up when the cranks are at 0, and comes forward from there.
+      const turn = this.#crank + (side === 1 ? 0 : Math.PI);
+      const pedalY = crank.y + Math.cos(turn) * crank.length;
+      const pedalZ = crank.z - Math.sin(turn) * crank.length;
+      solveLimb(
+        SEATED_HIPS - (pedalY + 0.012),
+        saddle.z - (pedalZ + FOOT_FORWARD),
+        THIGH_LENGTH,
+        SHIN_LENGTH,
+        true,
+      );
+      if (side === 1) {
+        pose.rightLeg = lerp(pose.rightLeg, limb.root, ride);
+        pose.rightKnee = lerp(pose.rightKnee, limb.bend, ride);
+      } else {
+        pose.leftLeg = lerp(pose.leftLeg, limb.root, ride);
+        pose.leftKnee = lerp(pose.leftKnee, limb.bend, ride);
+      }
+
+      // Turning the bar to the left brings the left grip back and the right one forward.
+      const gripZ = grip.z - Math.sin(this.#steering * steeringLock) * grip.x * side;
+      const shoulderY = SEATED_HIPS + Math.cos(lean) * SHOULDER_HEIGHT;
+      const shoulderZ = saddle.z - Math.sin(lean) * SHOULDER_HEIGHT;
+      solveLimb(shoulderY - grip.y, shoulderZ - gripZ, UPPER_ARM_LENGTH, HAND_DROP, false);
+      // The arm hangs from a body that leans forward, which takes that much off its swing.
+      const arm = limb.root + lean;
+      const spread = Math.asin((grip.x - SHOULDER_X) / (UPPER_ARM_LENGTH + HAND_DROP));
+      if (side === 1) {
+        pose.rightArm = lerp(pose.rightArm, arm, ride);
+        pose.rightElbow = lerp(pose.rightElbow, limb.bend, ride);
+        pose.rightArmSpread = lerp(pose.rightArmSpread, spread, ride);
+      } else {
+        pose.leftArm = lerp(pose.leftArm, arm, ride);
+        pose.leftElbow = lerp(pose.leftElbow, limb.bend, ride);
+        pose.leftArmSpread = lerp(pose.leftArmSpread, spread, ride);
+      }
+    }
   }
 }

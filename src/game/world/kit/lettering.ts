@@ -20,23 +20,55 @@ const LETTER_O: readonly Stroke[] = [
 /** Dot below (dấu nặng) and acute accent (dấu sắc). */
 const DOT_BELOW: Stroke = [W / 2, -0.32, W / 2, -0.32];
 const ACUTE: Stroke = [W * 0.42, 1.26, W * 0.82, 1.48];
+/** The horn of Ơ, and the hat of Ô in its two strokes. */
+const HORN: Stroke = [W, 1, W * 1.3, 1.22];
+const HAT: readonly Stroke[] = [
+  [W * 0.12, 1.24, W / 2, 1.5],
+  [W / 2, 1.5, W * 0.88, 1.24],
+];
 
 /** Block capitals, enough for the signs of the neighbourhood. Add letters as signs need them. */
 const GLYPHS: Readonly<Record<string, readonly Stroke[] | undefined>> = {
   A: LETTER_A,
   Ạ: [...LETTER_A, DOT_BELOW],
+  C: [
+    [0, 0, 0, 1],
+    [0, 1, W, 1],
+    [0, 0, W, 0],
+  ],
+  G: [
+    [0, 0, 0, 1],
+    [0, 1, W, 1],
+    [0, 0, W, 0],
+    [W, 0, W, 0.5],
+    [W * 0.45, 0.5, W, 0.5],
+  ],
   H: [
     [0, 0, 0, 1],
     [W, 0, W, 1],
     [0, 0.5, W, 0.5],
   ],
+  N: [
+    [0, 0, 0, 1],
+    [W, 0, W, 1],
+    [0, 1, W, 0],
+  ],
   O: LETTER_O,
   Ó: [...LETTER_O, ACUTE],
+  Ô: [...LETTER_O, ...HAT],
+  Ợ: [...LETTER_O, HORN, DOT_BELOW],
   P: [
     [0, 0, 0, 1],
     [0, 1, W, 1],
     [W, 0.5, W, 1],
     [0, 0.5, W, 0.5],
+  ],
+  S: [
+    [0, 1, W, 1],
+    [0, 0.5, 0, 1],
+    [0, 0.5, W, 0.5],
+    [W, 0, W, 0.5],
+    [0, 0, W, 0],
   ],
   T: [
     [0, 1, W, 1],

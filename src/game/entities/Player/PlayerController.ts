@@ -84,6 +84,41 @@ export class PlayerController {
     this.#jumpBufferTimer = 0;
   }
 
+  /**
+   * Taken along by something else, e.g. a bicycle: for this step the player is simply where that
+   * is, on its ground, moving as it does.
+   */
+  carry(position: Vector3, velocity: Vector3, facing: number): void {
+    this.previousPosition.copy(this.position);
+    this.#previousFacing = this.#facing;
+    this.position.copy(position);
+    this.velocity.copy(velocity);
+    this.#facing = facing;
+    this.#grounded = true;
+    this.#coyoteTimer = 0;
+    this.#jumpBufferTimer = 0;
+  }
+
+  /** Counts the reset cooldown down while something else moves the player. */
+  wait(dt: number): void {
+    this.#resetTimer = Math.max(this.#resetTimer - dt, 0);
+  }
+
+  /** Put somewhere at rest, e.g. beside a bicycle they got off. */
+  placeAt(position: Vector3, facing: number): void {
+    this.position.copy(position);
+    this.previousPosition.copy(position);
+    this.velocity.set(0, 0, 0);
+    this.#facing = facing;
+    this.#previousFacing = facing;
+    this.#grounded = true;
+  }
+
+  /** Turns to face a direction at once, e.g. to throw that way. */
+  face(facing: number): void {
+    this.#facing = facing;
+  }
+
   /** Player-requested respawn with a cooldown. Returns whether it happened. */
   tryReset(): boolean {
     if (this.#resetTimer > 0) return false;

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ENCOUNTER_CONFIG } from '../../src/data/encounters';
-import type { GameplayHud } from '../../src/game/GameplayHud';
+import { EMPTY_HUD, type GameplayHud } from '../../src/game/GameplayHud';
 import { HudReporter } from '../../src/game/systems/HudReporter';
+import { NewsFeed } from '../../src/game/systems/NewsFeed';
 import type { AreaNotice } from '../../src/game/systems/InteractionSystem';
 import {
   DT,
@@ -237,11 +238,15 @@ describe('what the HUD is told', () => {
   function reporting() {
     const field = setup();
     const published: GameplayHud[] = [];
-    const reporter = new HudReporter(field.encounters, field.interactions, (hud) =>
-      published.push(hud),
+    const { encounters, interactions, progress, sandals, ride } = field;
+    const news = new NewsFeed(progress);
+    const reporter = new HudReporter(
+      { encounters, interactions, progress, news, sandals, ride, story: { dialogue: null } },
+      (hud) => published.push(hud),
     );
     const step = (): void => {
       field.step();
+      news.update(DT, encounters.result !== null);
       reporter.report();
     };
     const run = (seconds: number): void => {
@@ -265,9 +270,7 @@ describe('what the HUD is told', () => {
   it('starts with an empty snapshot and then keeps quiet while nothing changes', () => {
     const { published, reporter, run } = reporting();
     reporter.report();
-    expect(published).toEqual([
-      { score: 0, prompt: null, warning: null, encounter: null, result: null, notice: null },
-    ]);
+    expect(published).toEqual([{ ...EMPTY_HUD, keepsakes: { found: 0, total: 10 }, sandals: 2 }]);
     run(5);
     expect(published).toHaveLength(1);
   });
@@ -327,13 +330,39 @@ describe('what the HUD is told', () => {
     field.step();
     // One snapshot per second counted down, and one for the result: not one per step.
     expect(published.length - before).toBeLessThanOrEqual(VANG.chaseDuration + 2);
+    const { escapeScore, escapeBonus } = ENCOUNTER_CONFIG;
+    const score = escapeScore + VANG.chaseDuration * escapeBonus;
     expect(last()).toMatchObject({
-      score: ENCOUNTER_CONFIG.escapeScore,
+      score,
       encounter: null,
-      result: { outcome: 'escaped-tired', dog: 'Vàng', points: ENCOUNTER_CONFIG.escapeScore },
+      result: { outcome: 'escaped-tired', dog: 'Vàng', score, points: score, best: score },
     });
     run(ENCOUNTER_CONFIG.resultDuration + 0.2);
-    expect(last()).toMatchObject({ score: ENCOUNTER_CONFIG.escapeScore, result: null });
+    expect(last()).toMatchObject({ score, result: null });
+  });
+
+  it('tells the news after the outcome of a game, not over it', () => {
+    const { until, stand, encounters, last, run, progress, step, published } = reporting();
+    until('the warning', () => {
+      stand(VANG_HOME.x + 3, VANG_HOME.z);
+      return encounters.kind === 'escape';
+    });
+    stand(SAFE_ZONE.maxX - 1, 0);
+    step();
+    progress.collect('kite');
+    step();
+    expect(last()).toMatchObject({
+      result: { outcome: 'escaped-safe' },
+      news: null,
+      keepsakes: { found: 1, total: 10 },
+    });
+    run(ENCOUNTER_CONFIG.resultDuration);
+    expect(last()).toMatchObject({ result: null, news: { kind: 'keepsake', id: 'kite' } });
+    run(3);
+    expect(last().news).toBeNull();
+    const quiet = published.length;
+    run(3);
+    expect(published).toHaveLength(quiet);
   });
 
   it('follows the markers of a route', () => {

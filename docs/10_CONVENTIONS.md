@@ -9,9 +9,9 @@ Folders are created when a phase needs them; the full target tree is in `docs/02
 | `src/app/` | Composition root and the status store shared with the UI | everything |
 | `src/game/` | Lifecycle, loop, input, physics, navigation, entities, systems, camera, rendering, assets, world, debug | `data`, `utils`, the `GameScene` types |
 | `src/scenes/` | Scenes implementing `GameScene`, assembled from `game/world` | `game`, `data`, `utils` |
-| `src/data/` | Tunable data (palette, controls, player, camera, dogs, encounters; later missions, collectibles) | nothing |
+| `src/data/` | Tunable data (palette, controls, player, camera, dogs, encounters, bicycle, sandals, collectibles, missions, outfits) | nothing |
 | `src/utils/` | Small helpers without game knowledge | nothing |
-| `src/ui/` | React DOM overlay, strings and styles | `data`, `utils`, and the types in `game/GameStatus`, `game/GameplayHud`, `game/input/VirtualControls` and `app/gameStore` |
+| `src/ui/` | React DOM overlay, strings and styles | `data`, `utils`, and the types in `game/GameStatus`, `game/GameplayHud`, `game/ProgressView`, `game/input/VirtualControls` and `app/gameStore` |
 | `tests/unit/` | Vitest | |
 | `tests/e2e/` | Playwright, against the production build | |
 | `scripts/` | Asset generation | |
@@ -31,6 +31,7 @@ ESLint enforces the two important boundaries: the game never imports React, `ui`
 - `CollisionWorld` holds static upright boxes and cylinders above a ground plane at y = 0.
 - Build areas with `WorldBuilder`. `place(origin, prop => …)` builds one prop in its own coordinates, shapes and colliders together, then turns and moves both into place. `build()` bakes each surface into one mesh.
 - Reusable pieces live in `src/game/world/kit/`: walls, hedges and fences, gates, country houses, sheds, plants, bamboo, palms, farmyard and field props, pond, well, shrine, utilities. Add to the kit instead of placing loose boxes.
+- The world's three parts and the road between them are described in `docs/11_WORLD_MAP.md`; `buildMarket.ts` and `buildRiverside.ts` build the two outlying ones, `barriers.ts` has the unseen walls and the fences that can be looked over.
 - An area is an `Area` (`src/game/world/Area.ts`) built by one function, and `AreaScene` runs it. The hamlet is in `src/game/world/neighborhood/`: `layout.ts` holds the map and its lines, `compoundPlan.ts` the house compounds as data, one `build…` file per district, `ground.ts` the ground plan, `neighborhoodDogs.ts` the dogs' waypoints and homes. Put a number that two files need into `layout.ts`.
 - A solid ends at 1.16 m or lower (a jump gets on top) or at 2.4 m or higher (it keeps the player out), never in between. Fences, hedges and low walls are 1 m.
 - Use `prop.barrierBox` for what must stop a body without being seen: water, and the air above a low fence at the edge of the map. The camera and lines of sight ignore it.
@@ -43,6 +44,7 @@ ESLint enforces the two important boundaries: the game never imports React, `ui`
 - Key bindings, look speed and joystick values are in `src/data/controlsConfig.ts`; movement and camera values in `playerConfig.ts` and `cameraConfig.ts`.
 - Wall lips may protrude at most the player radius minus the camera clearance (0.12 m), or the camera moves in when walking along the wall.
 - Use seeded randomness (`createRandom`) for anything scattered, so the world is the same on every visit.
+- `Area.pose(time, around)` is told where the player is: the hamlet keeps its shadows there and hides districts beyond the haze (D-081). Nothing may rely on a district far from the player being visible.
 - Character colours are in `src/data/playerColors.ts`. Characters are cel-shaded and get a contour around the silhouette: contours draw after the scenery without writing depth, bodies draw last, so no line crosses a joint.
 
 ## Dogs
@@ -56,16 +58,40 @@ ESLint enforces the two important boundaries: the game never imports React, `ui`
 - `?debug` draws the graph, the radii, the routes and the states into the world.
 
 ## Chase games and interaction
-- `EncounterSystem` in `src/game/systems/` owns the two games, the score and the cooldowns. It never moves a dog: it listens to `DogAISystem`'s transitions and asks a dog for one of four things, `tease`, `leadAlong`, `callOff` and, when the player reaches a safe zone, `releasePlayer`. A chase is a game only from its warning bark on, and nothing starts for a player who stands in a safe zone. A new way for a game to end is a new `EncounterOutcome` in `src/game/GameplayHud.ts`, with its text in `vi.ts`; TypeScript then points at every place that has to know it.
+- `EncounterSystem` in `src/game/systems/` owns the two games and the cooldowns. It judges how well a run went and asks a `ChallengeLedger` what that pays; the score belongs to `ProgressSystem`. It never moves a dog: it listens to `DogAISystem`'s transitions and asks a dog for one of four things, `tease`, `leadAlong`, `callOff` and, when the player reaches a safe zone, `releasePlayer`. A fifth, `inspect`, is asked by the `SandalSystem`. A chase is a game only from its warning bark on, and nothing starts for a player who stands in a safe zone. A new way for a game to end is a new `EncounterOutcome` in `src/game/GameplayHud.ts`, with its text in `vi.ts`; TypeScript then points at every place that has to know it.
 - `InteractionSystem` decides what interact means where the player stands. A new kind of target goes there, with its action in `InteractionAction`. It measures reach from where things are now, and after `reset()` it offers no dog until the dogs have looked again: what a dog sensed is one step old, and older than a respawn.
 - What an area adds is data on its `Area`: `encounters` (safe zones, and a route of markers per dog id) and `notices`. The hamlet's are in `neighborhoodPlay.ts`; `tests/unit/neighborhoodPlay.test.ts` checks that every marker can be stood on and that a dog can run from each to the next.
 - Points, ranges and times are in `src/data/encounters.ts`.
-- Order within a step: player, interactions, dogs, encounters, HUD report. Put the player back at the spawn through `AreaScene`'s one way of doing it, which gives up the game before the dogs let go.
+- Order within a step: the talk (which takes interact and skip while somebody speaks), player (on foot or on the bicycle), lessons, interactions, interact and throw, dogs, encounters, sandals, exploration, story, news, HUD report. Put the player back at the spawn through `AreaScene`'s one way of doing it, which gives up the game before the dogs let go.
 - `HudReporter` publishes a new `GameplayHud` only when a value in it changed. Do not put anything into it that changes every step.
-- Nothing in a game touches the dog and nothing is thrown, hit or caught: games end at places and by distance (D-059, D-062).
+- Nothing in a game touches the dog, and nothing is thrown at one: games end at places and by distance (D-059, D-062). A sandal is thrown to land beside a dog (D-076).
+
+## Bicycle and sandals
+- `RideSystem` owns the area's bicycle and who is on it. While riding, `Bicycle` moves and `PlayerController.carry` takes the player along, so that everything else still asks the player where they are. An area names where its bicycle stands (`Area.bicycle`), or has none.
+- The bicycle's measures that its rider needs (saddle, grips, pedals) are in `bicycleShape.ts`; the model and the rider's pose both read them. `PlayerAnimator` puts feet on pedals and hands on grips by solving each limb; the cranks are not interpolated, so that feet and pedals agree.
+- `SandalSystem` owns the sandals. The rule that matters is in `#fly`: a sandal in the air is kept `clearance` away from every dog. `tests/unit/Sandals.test.ts` throws a few hundred at running dogs and fails if one comes closer. Do not add anything that is thrown without that guarantee.
+- What a dog does about a sandal is a state of its brain (`INSPECT_SANDAL`), entered through `Dog.inspect`. A sandal's effect is decided where it lands, not where it was aimed.
+- A new thing to do with the bicycle or the sandals that the player should discover is a lesson id in `src/data/missions.ts` and a line per device in `viProgress.ts`.
+
+## Story and people
+- The story is data in `src/data/story.ts`: who speaks, lines (`DialogueLine`, with the id of the next), talks (`DIALOGUES`: where they begin, which flags they settle, what happens in the world when they end) and chapters (`STORY_CHAPTERS`: lists of missions). The words are in `src/ui/strings/viStory.ts`, found by a line's `textKey`. `tests/unit/Story.test.ts` fails on a line without words, words without a line, a line over 120 characters and a talk that never ends.
+- What has happened is a flag in `src/data/storyFlags.ts`, kept by `ProgressSystem`. A new beat of the story is a flag, a talk that grants it and a mission that waits for it. Never rename a flag, a line or a chapter: flags are in saves, and all three are keys of the strings.
+- No mission of the story may ask for teasing, startling or chasing off a dog (D-086). `tests/unit/ProgressSystem.test.ts` holds every mission in `STORY_CHAPTERS` to that: no challenge, and none of the lessons `ring`, `lure` and `throw`.
+- `StorySystem` tells the story: which talk somebody has by how far it has got, the line being said, the page to be found. It decides nothing about dogs. `StoryStage` in `src/scenes/` puts it into a scene together with `VillagersView` and `StoryView`; `AreaScene` asks it who listens, and breaks a talk off when a dog gives chase or the player is put back at the spawn.
+- Where people stand and where the page lies is on the `Area` as `story`; the hamlet's is in `neighborhoodStory.ts`. Somebody in the open is `solid` and gets a collision cylinder; somebody behind a counter is not.
+- A person is a `Figure` built from a `FigureLook` in `src/data/figureLooks.ts`: one skinned mesh and its contour (D-087). A new person is a look and a speaker id; a new piece of clothing or hair is an option of the look, built in `figureModel.ts` and skinned to one bone. Skinned meshes are not culled by the renderer: whoever shows them culls them (`ViewCuller`).
+- A speaker needs a face in `SpeakerPortrait.tsx` only if their look has something the others have not; mood is brows and mouth for all.
+
+## Progress and saving
+- `ProgressSystem` (`src/game/systems/`) is created once in `bootstrap` and outlives the scene. It stores facts; the score, the state of missions and unlocked outfits follow from them. Never add points directly: add a fact that counts once, or a challenge with a best score (D-067).
+- What there is to find and do is data: `collectibles.ts`, `missions.ts` and `outfits.ts` in `src/data/`. Where it lies is on the `Area` as `finds`; the hamlet's is in `neighborhoodFinds.ts`. `tests/unit/exploration.test.ts` checks that every keepsake and place is there once and can be reached.
+- Ids of keepsakes, places, missions, lessons, challenges and outfits are written into saves. Never rename or reuse one. An id the game does not know is ignored on loading.
+- To change the save format: append a step to `SAVE_MIGRATIONS` in `src/game/save/saveSchema.ts`, which raises the version by itself, and add a test with a real save of the version before, as `tests/unit/save.test.ts` has for version 1. Never change a step that was released. The format is at version 2 (D-088).
+- Only `SaveStore` touches LocalStorage, and it lets no storage error out. Save ids and numbers, nothing about the person who plays.
+- `restart()` on `Game` and `GameScene` starts the running scene over after the progress was erased. A system that remembers anything about the visit has to be reset there.
 
 ## UI
-- Styles are split by concern in `src/ui/styles/`: `base.css` (font, colour tokens, reset), `screens.css`, `widgets.css`, `hud.css`, `play.css` (score, banners, outcome, prompt, notice). `main.css` only imports them.
+- Styles are split by concern in `src/ui/styles/`: `base.css` (font, colour tokens, reset), `screens.css`, `widgets.css`, `hud.css`, `play.css` (score, objective, banners, news, outcome, prompt, key hints, notice), `journal.css`, `story.css` (the dialogue box, chapters in the journal). `main.css` only imports them; add the file before the import, or a running dev server keeps the error until it is restarted.
 - The root font size stays at the browser default; touch controls are sized in px and rem and are covered by layout tests at three screen sizes.
 - Icons come from `Icon.tsx` and are decorative: the button carries the accessible name. Text for screen readers only goes into a `.visually-hidden` span; `aria-label` does not name a paragraph.
 - The HUD lets pointers through to the canvas except on its controls. The notice card is the one panel that takes them too, because it scrolls when a screen is too small for its text. On touch it gets `notice-card--touch` and keeps clear of the joystick, the buttons and the prompt; `tests/e2e/chase.spec.ts` checks that at 568×320 and 320×560.

@@ -5,15 +5,14 @@ export const ENCOUNTER_CONFIG = {
    * distance at which it reacts by itself: teasing from afar buys a head start.
    */
   teaseRange: 6,
-  /** Points for getting away from a dog that chases. */
+  /** Score for getting away from a dog that chases, and for each second of the chase before it. */
   escapeScore: 100,
-  /** Points for following a dog that runs along all of its route markers. */
+  escapeBonus: 5,
+  /** Score for passing all of a dog's route markers, and for each second left on the clock. */
   pursuitScore: 150,
-  /**
-   * After a dog has given points it gives none for this long, however often it is set off again.
-   * A dog with a route does not start its game at all in that time.
-   */
-  rewardCooldown: 60,
+  pursuitBonus: 5,
+  /** A dog whose route was won runs as it likes for this long before it offers the route again. */
+  routeRest: 60,
   /** After any encounter a dog cannot be teased for this long. */
   teaseCooldown: 10,
   /** How long the outcome of an encounter stays on screen. */

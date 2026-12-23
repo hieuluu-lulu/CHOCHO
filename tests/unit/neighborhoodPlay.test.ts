@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { DOG_AI_CONFIG, DOG_PROFILES } from '../../src/data/dogs';
+import { BICYCLE_CONFIG } from '../../src/data/bicycle';
 import { ENCOUNTER_CONFIG } from '../../src/data/encounters';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
-import type { GameplayHud } from '../../src/game/GameplayHud';
+import { EMPTY_HUD } from '../../src/game/GameplayHud';
 import type { PlayerActions } from '../../src/game/input/PlayerActions';
 import { Route } from '../../src/game/navigation/Route';
 import { NEIGHBORHOOD_SPAWN } from '../../src/game/world/neighborhood/layout';
@@ -11,19 +12,17 @@ import {
   NEIGHBORHOOD_DOGS,
 } from '../../src/game/world/neighborhood/neighborhoodDogs';
 import {
+  NEIGHBORHOOD_BICYCLE,
   NEIGHBORHOOD_ENCOUNTERS,
   NEIGHBORHOOD_NOTICES,
   NEIGHBORHOOD_SAFE_ZONE,
   NOTICE_BOARD,
 } from '../../src/game/world/neighborhood/neighborhoodPlay';
-import { NeighborhoodScene } from '../../src/scenes/NeighborhoodScene';
 import { directionTo, ROUND_WITH_MUC, WAY_REACH, WAY_TO_MUC } from '../e2e/pursuitPath';
 import { strings } from '../../src/ui/strings';
-import { actionsWith } from './actionsWith';
-import { createFakeAssets } from './fakeAssets';
+import { DT, playHamlet } from './hamletPlay';
 import { createNeighborhoodNav } from './neighborhoodMap';
 
-const DT = 1 / 60;
 const { nav, world } = createNeighborhoodNav();
 const MUC_ROUTE = NEIGHBORHOOD_ENCOUNTERS.pursuits.muc ?? { markers: [], timeLimit: 0 };
 
@@ -84,13 +83,16 @@ describe('the village notice board', () => {
   });
 });
 
-describe("Mực's route", () => {
-  const { markers, timeLimit } = MUC_ROUTE;
-  const home = NEIGHBORHOOD_DOGS.find(({ profile }) => profile.id === 'muc') ?? { x: 0, z: 0 };
+describe.each(['muc', 'bong'] as const)("%s's route", (id) => {
+  const { markers, timeLimit } = NEIGHBORHOOD_ENCOUNTERS.pursuits[id] ?? {
+    markers: [],
+    timeLimit: 0,
+  };
+  const home = NEIGHBORHOOD_DOGS.find(({ profile }) => profile.id === id) ?? { x: 0, z: 0 };
 
-  it('belongs to a dog that lives in the hamlet and runs away', () => {
-    expect(Object.keys(NEIGHBORHOOD_ENCOUNTERS.pursuits)).toEqual(['muc']);
-    expect(DOG_PROFILES.muc.reaction).toBe('flee');
+  it('belongs to a dog that lives here and runs away', () => {
+    expect(Object.keys(NEIGHBORHOOD_ENCOUNTERS.pursuits)).toEqual(['muc', 'bong']);
+    expect(DOG_PROFILES[id].reaction).toBe('flee');
     expect(markers.length).toBeGreaterThanOrEqual(5);
     expect(markers.length).toBeLessThanOrEqual(12);
   });
@@ -124,81 +126,12 @@ describe("Mực's route", () => {
     expect(total / (PLAYER_CONFIG.walkSpeed * 0.6)).toBeGreaterThan(timeLimit);
   });
 
-  it('ends inside the hamlet, away from the safe zone', () => {
-    for (const { z } of markers) expect(z).toBeLessThan(NEIGHBORHOOD_SAFE_ZONE.minZ - 10);
+  it('keeps away from the safe zone, where it would be given up', () => {
+    for (const { z } of markers) expect(z).toBeLessThan(NEIGHBORHOOD_SAFE_ZONE.minZ - 8);
   });
 });
 
-/** The scene as the game runs it, with a player steered by a script. */
-function play() {
-  const published: GameplayHud[] = [];
-  const scene = new NeighborhoodScene(createFakeAssets(), { onHud: (hud) => published.push(hud) });
-  const route = new Route();
-  let seconds = 0;
-  const info = () => scene.debugInfo();
-  const read = (name: string): number => Number(info()[name]);
-  const hud = (): GameplayHud => {
-    const last = published.at(-1);
-    if (!last) throw new Error('Nothing published');
-    return last;
-  };
-  const step = (actions: Partial<PlayerActions> = {}): void => {
-    scene.update(DT, actionsWith(actions));
-    seconds += DT;
-  };
-  const run = (duration: number, actions: Partial<PlayerActions> = {}): void => {
-    for (let i = 0; i < Math.round(duration / DT); i += 1) step(actions);
-  };
-  /** Input that moves the player towards a spot, whichever way the camera looks. */
-  const towards = (x: number, z: number, sprint: boolean): Partial<PlayerActions> => {
-    const [dx, dz] = [x - read('x'), z - read('z')];
-    const length = Math.max(Math.hypot(dx, dz), 1e-6);
-    const yaw = read('cameraYaw');
-    return {
-      moveX: (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / length,
-      moveY: (-dx * Math.sin(yaw) - dz * Math.cos(yaw)) / length,
-      sprint,
-    };
-  };
-  /**
-   * One step towards a spot, round whatever is in the way: along the dogs' waypoints inside the
-   * hamlet, straight ahead outside it.
-   */
-  const stepTo = (x: number, z: number, sprint = true): void => {
-    const [fromX, fromZ] = [read('x'), read('z')];
-    const inside = fromZ < NEIGHBORHOOD_DOG_AREA.maxZ && z < NEIGHBORHOOD_DOG_AREA.maxZ;
-    if (inside) nav.plan(route, fromX, fromZ, x, z);
-    // A waypoint the player stands on already is behind them.
-    while (inside && route.remaining > 1 && Math.hypot(route.x - fromX, route.z - fromZ) < 0.5)
-      route.advance();
-    const useRoute = inside && route.remaining > 0;
-    step(towards(useRoute ? route.x : x, useRoute ? route.z : z, sprint));
-  };
-  /** Walks to within reach of a spot. Fails if that takes too long. */
-  const goTo = (x: number, z: number, sprint = true, reach = 0.5, limit = 40): void => {
-    for (let i = 0; i < limit / DT; i += 1) {
-      if (Math.hypot(x - read('x'), z - read('z')) <= reach) return;
-      stepTo(x, z, sprint);
-    }
-    throw new Error(
-      `Did not get to ${String(x)}, ${String(z)}: at ${String(read('x'))}, ${String(read('z'))}`,
-    );
-  };
-  /** Steps until the condition holds. Fails if it does not within the time. */
-  const until = (
-    what: string,
-    condition: () => boolean,
-    limit = 20,
-    actions: Partial<PlayerActions> = {},
-  ): void => {
-    for (let i = 0; i < limit / DT; i += 1) {
-      if (condition()) return;
-      step(actions);
-    }
-    throw new Error(`Never happened: ${what}`);
-  };
-  return { scene, published, info, read, hud, step, run, stepTo, goTo, until, time: () => seconds };
-}
+const play = () => playHamlet(nav);
 
 /** In through the gate and up the main lane to the opening of Vàng's yard. */
 function goToVangsGate({ goTo }: ReturnType<typeof play>): void {
@@ -210,12 +143,10 @@ describe('playing in the hamlet', () => {
   it('starts with nothing to do at the spawn but wave', () => {
     const { scene, info, hud, step } = play();
     expect(hud()).toEqual({
-      score: 0,
-      prompt: null,
-      warning: null,
-      encounter: null,
-      result: null,
-      notice: null,
+      ...EMPTY_HUD,
+      keepsakes: { found: 0, total: 10 },
+      objective: { mission: 'first-steps', done: 0, total: 5, lesson: 'walk' },
+      sandals: 2,
     });
     step({ interactPressed: true });
     expect(info()).toMatchObject({ waving: true, prompt: '', encounter: 'none', score: 0 });
@@ -261,16 +192,12 @@ describe('playing in the hamlet', () => {
     // The bark is the head start.
     for (let i = 0; i < 20 / DT && hud().result === null; i += 1) stepTo(0, 2);
     expect(info()['encounter.result']).toBe('escaped-safe');
+    const score = hud().result?.score ?? 0;
+    expect(score).toBeGreaterThan(ENCOUNTER_CONFIG.escapeScore);
     expect(hud()).toMatchObject({
-      score: ENCOUNTER_CONFIG.escapeScore,
       encounter: null,
       warning: null,
-      result: {
-        outcome: 'escaped-safe',
-        dog: 'Vàng',
-        points: ENCOUNTER_CONFIG.escapeScore,
-        waitSeconds: 0,
-      },
+      result: { outcome: 'escaped-safe', dog: 'Vàng', points: score, best: score },
     });
     expect(info()['vang.state']).toBe('RETURN_HOME');
     expect(game.read('z')).toBeGreaterThan(NEIGHBORHOOD_SAFE_ZONE.minZ);
@@ -279,29 +206,34 @@ describe('playing in the hamlet', () => {
 
     // The result leaves the screen by itself; the score stays.
     goTo(NEIGHBORHOOD_SPAWN.x, NEIGHBORHOOD_SPAWN.z, false, 0.6);
+    const total = hud().score;
+    expect(total).toBeGreaterThanOrEqual(score);
     game.run(ENCOUNTER_CONFIG.resultDuration);
-    expect(hud()).toMatchObject({ score: ENCOUNTER_CONFIG.escapeScore, result: null });
+    expect(hud()).toMatchObject({ score: total, result: null });
     scene.dispose();
   });
 
-  it('pays once for Vàng, however often it is set off within the minute', () => {
+  it('pays for Vàng only what beats the record, however often it is set off', () => {
     const game = play();
-    const { scene, info, hud, step, until, stepTo } = game;
-    const outcomes: (readonly [string, number, boolean])[] = [];
-    for (let round = 0; round < 2; round += 1) {
+    const { scene, hud, step, until, stepTo } = game;
+    let paid = 0;
+    let best = 0;
+    for (let round = 0; round < 3; round += 1) {
       goToVangsGate(game);
       until('the prompt', () => hud().prompt?.action === 'tease', 30);
+      const before = hud().score;
       step({ interactPressed: true });
       for (let i = 0; i < 20 / DT && hud().result === null; i += 1) stepTo(0, 2);
       const result = hud().result;
-      outcomes.push([result?.outcome ?? '', result?.points ?? -1, (result?.waitSeconds ?? 0) > 0]);
+      expect(result?.outcome).toBe('escaped-safe');
+      best = Math.max(best, result?.score ?? 0);
+      paid += result?.points ?? 0;
+      expect(result?.best).toBe(best);
+      // What the first win completes besides (a mission) comes only once, too.
+      if (round > 0) expect(hud().score - before).toBe(result?.points);
       until('the result gone', () => hud().result === null, 10);
     }
-    expect(outcomes).toEqual([
-      ['escaped-safe', ENCOUNTER_CONFIG.escapeScore, false],
-      ['escaped-safe', 0, true],
-    ]);
-    expect(info().score).toBe(ENCOUNTER_CONFIG.escapeScore);
+    expect(paid).toBe(best);
     scene.dispose();
   });
 
@@ -312,8 +244,7 @@ describe('playing in the hamlet', () => {
     goTo(-4.2, -13.8, false, 0.6);
     until('the end', () => hud().result !== null, 15);
     expect(hud()).toMatchObject({
-      score: 0,
-      result: { outcome: 'caught', dog: 'Vàng', points: 0 },
+      result: { outcome: 'caught', dog: 'Vàng', score: 0, points: 0 },
     });
     expect(info()).toMatchObject({ startled: true, 'vang.state': 'COOLDOWN' });
 
@@ -351,6 +282,7 @@ describe('playing in the hamlet', () => {
     const game = play();
     const { scene, info, hud, until, step, run, published } = game;
     goToVangsGate(game);
+    const { score } = hud();
     until('the prompt', () => hud().prompt?.action === 'tease', 15);
     // The pause menu's way back, which happens between two steps.
     scene.respawnPlayer();
@@ -360,7 +292,7 @@ describe('playing in the hamlet', () => {
     expect(info()).toMatchObject({ encounter: 'none', prompt: '', waving: true });
     expect(info()['vang.reason']).not.toBe('teased');
     run(4);
-    expect(hud()).toMatchObject({ score: 0, encounter: null, warning: null });
+    expect(hud()).toMatchObject({ score, encounter: null, warning: null });
     expect(published.some(({ result, encounter }) => result !== null || encounter !== null)).toBe(
       false,
     );
@@ -374,7 +306,7 @@ describe('playing in the hamlet', () => {
     goTo(-4.2, -13.8, false, 0.6);
     until('the chase', () => info().encounter === 'escape', 10);
     step({ resetPressed: true });
-    expect(hud()).toMatchObject({ score: 0, encounter: null, result: { outcome: 'forfeit' } });
+    expect(hud()).toMatchObject({ encounter: null, result: { outcome: 'forfeit', points: 0 } });
     expect([game.read('x'), game.read('z')]).toEqual([NEIGHBORHOOD_SPAWN.x, NEIGHBORHOOD_SPAWN.z]);
     run(0.5);
     // Vàng had hardly left its spot: it is on its way back there, or there already.
@@ -411,10 +343,12 @@ describe('playing in the hamlet', () => {
       collected = now;
     }
     const took = game.time() - started;
+    const { pursuitScore, pursuitBonus } = ENCOUNTER_CONFIG;
+    const left = Math.floor(MUC_ROUTE.timeLimit - took);
+    const score = pursuitScore + left * pursuitBonus;
     expect(hud()).toMatchObject({
-      score: ENCOUNTER_CONFIG.pursuitScore,
       encounter: null,
-      result: { outcome: 'pursuit-complete', dog: 'Mực', points: ENCOUNTER_CONFIG.pursuitScore },
+      result: { outcome: 'pursuit-complete', dog: 'Mực', score, points: score },
     });
     expect(collectedInOrder).toBe(true);
     // A sprint leaves a comfortable margin, and the dog never ran out of sight for good.
@@ -455,10 +389,8 @@ describe('playing in the hamlet', () => {
     expect(info().encounter).toBe('pursuit');
 
     walk(ROUND_WITH_MUC, () => hud().result !== null);
-    expect(hud()).toMatchObject({
-      score: ENCOUNTER_CONFIG.pursuitScore,
-      result: { outcome: 'pursuit-complete', points: ENCOUNTER_CONFIG.pursuitScore },
-    });
+    expect(hud().result?.outcome).toBe('pursuit-complete');
+    expect(hud().result?.points).toBeGreaterThan(ENCOUNTER_CONFIG.pursuitScore);
     scene.dispose();
   });
 
@@ -471,9 +403,324 @@ describe('playing in the hamlet', () => {
       stepTo(read('muc.x'), read('muc.z'), false);
     expect(info().encounter).toBe('pursuit');
     until('the end', () => hud().result !== null, MUC_ROUTE.timeLimit + 1);
-    expect(hud()).toMatchObject({ score: 0, result: { outcome: 'pursuit-timeout', points: 0 } });
+    expect(hud().result).toMatchObject({ outcome: 'pursuit-timeout', points: 0 });
     // The dog waited for the player rather than finishing the round by itself.
     expect(info()).toMatchObject({ 'muc.state': 'COOLDOWN', 'muc.reason': 'called-off' });
     scene.dispose();
+  });
+});
+
+describe('the bicycle and the sandals in the hamlet', () => {
+  const BIKE = NEIGHBORHOOD_BICYCLE;
+
+  /** Walks up to the bicycle and gets on. */
+  function getOn(game: ReturnType<typeof play>): void {
+    const { hud, goTo, step } = game;
+    goTo(BIKE.x + 0.9, BIKE.z + 0.6, false, 0.4);
+    expect(hud().prompt).toEqual({ action: 'mount', target: 'bicycle' });
+    step({ interactPressed: true });
+    expect(hud()).toMatchObject({ riding: true, prompt: null });
+  }
+
+  it('stands where nothing is in its way, in reach of nothing else, a few steps from the spawn', () => {
+    const { radius, height, stepHeight } = PLAYER_CONFIG;
+    expect(world.isCircleFree(BIKE.x, BIKE.z, radius + 0.3, stepHeight, height)).toBe(true);
+    expect(world.groundHeight(BIKE.x, BIKE.z, radius, 1)).toBe(0);
+    const fromSpawn = Math.hypot(BIKE.x - NEIGHBORHOOD_SPAWN.x, BIKE.z - NEIGHBORHOOD_SPAWN.z);
+    expect(fromSpawn).toBeGreaterThan(BICYCLE_CONFIG.mountRange);
+    expect(fromSpawn).toBeLessThan(5);
+    for (const notice of NEIGHBORHOOD_NOTICES) {
+      const apart = Math.hypot(BIKE.x - notice.x, BIKE.z - notice.z);
+      expect(apart).toBeGreaterThan(BICYCLE_CONFIG.mountRange + 0.5);
+    }
+    // Outside the gate: getting on is always safe.
+    expect(BIKE.z).toBeGreaterThan(NEIGHBORHOOD_SAFE_ZONE.minZ);
+  });
+
+  it('is ridden up the lane faster than anybody runs, and left where the rider gets off', () => {
+    const game = play();
+    const { scene, info, hud, read, goTo, step, run } = game;
+    getOn(game);
+    expect(info()).toMatchObject({ riding: true, x: BIKE.x, z: BIKE.z, waving: false });
+    goTo(0, -3, true, 1.2);
+    const start = { z: read('z'), time: game.time() };
+    goTo(0, -17, true, 1.2);
+    const pace = (start.z - read('z')) / (game.time() - start.time);
+    expect(pace).toBeGreaterThan(PLAYER_CONFIG.sprintSpeed * 1.15);
+    expect(read('speed')).toBeGreaterThan(PLAYER_CONFIG.sprintSpeed);
+    // A ride is the first half of its mission.
+    expect(scene.debugInfo()['progress.lesson']).not.toBe('ride');
+
+    // Getting off stops it there. Pressed together with interact, it is still getting off: the
+    // rider does not climb straight back on.
+    step({ jumpPressed: true, interactPressed: true });
+    expect(hud()).toMatchObject({ riding: false, prompt: { action: 'mount' } });
+    expect(info()).toMatchObject({ grounded: true, 'bicycle.speed': 0 });
+    const parked = { x: read('bicycle.x'), z: read('bicycle.z') };
+    expect(Math.hypot(read('x') - parked.x, read('z') - parked.z)).toBeCloseTo(
+      BICYCLE_CONFIG.dismountOffset,
+      1,
+    );
+    run(1, { moveY: -1 });
+    expect([read('bicycle.x'), read('bicycle.z')]).toEqual([parked.x, parked.z]);
+    // Back at the spawn, the bicycle is back at its place too.
+    scene.respawnPlayer();
+    expect(info()).toMatchObject({ riding: false, 'bicycle.x': BIKE.x, 'bicycle.z': BIKE.z });
+    scene.dispose();
+  });
+
+  it('never leaves the hamlet or gets into anything solid, however wildly it is ridden', () => {
+    const game = play();
+    const { scene, read, step } = game;
+    getOn(game);
+    const { radius, height, stepHeight } = PLAYER_CONFIG;
+    let seed = 7;
+    const random = (): number => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed / 2147483648;
+    };
+    let actions: Partial<PlayerActions> = { moveY: 1 };
+    let furthest = 0;
+    for (let i = 0; i < 60 * 150; i += 1) {
+      if (i % 30 === 0) {
+        actions = {
+          moveX: random() * 2 - 1,
+          moveY: random() * 1.6 - 0.4,
+          sprint: random() < 0.8,
+          lookX: random() < 0.2 ? random() - 0.5 : 0,
+        };
+      }
+      step(actions);
+      if (scene.debugInfo().riding !== true) break;
+      const [x, y, z] = [read('x'), read('y'), read('z')];
+      expect(world.isOutOfBounds({ x, y, z })).toBe(false);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThan(1.2);
+      expect(
+        world.isCircleFree(x, z, radius, y + stepHeight, y + height),
+        `${String(x)}, ${String(z)}`,
+      ).toBe(true);
+      furthest = Math.max(furthest, Math.hypot(x - NEIGHBORHOOD_SPAWN.x, z - NEIGHBORHOOD_SPAWN.z));
+    }
+    // Nothing threw the rider off, and they got well away: up the lane, or along the road.
+    expect(scene.debugInfo().riding).toBe(true);
+    expect(furthest).toBeGreaterThan(10);
+    scene.dispose();
+  });
+
+  it('rings Vàng into a chase from the saddle, and gets away through the gate', () => {
+    const game = play();
+    const { scene, info, hud, step, until, stepTo } = game;
+    getOn(game);
+    goToVangsGate(game);
+    until('the prompt', () => hud().prompt?.action === 'ring', 20);
+    expect(hud().prompt).toEqual({ action: 'ring', target: 'Vàng' });
+    step({ interactPressed: true });
+    expect(info()).toMatchObject({ 'vang.state': 'BARK_REACT', 'vang.reason': 'teased' });
+    // Ringing is not waving.
+    expect(info().waving).toBe(false);
+    let fastest = 0;
+    for (let i = 0; i < 25 / DT && hud().result === null; i += 1) {
+      stepTo(0, 2);
+      if (info()['vang.state'] === 'CHASE_PLAYER')
+        fastest = Math.max(fastest, game.read('vang.speed'));
+    }
+    expect(hud().result?.outcome).toBe('escaped-safe');
+    // No dog can resist a bicycle: it ran faster than it ever does after somebody on foot.
+    expect(fastest).toBeGreaterThan(DOG_PROFILES.vang.runSpeed + 0.5);
+    expect(fastest).toBeLessThanOrEqual(DOG_PROFILES.vang.bicycleRunSpeed + 1e-6);
+    expect(hud().riding).toBe(true);
+    scene.dispose();
+  });
+
+  it('is stopped dead when Vàng catches the rider, who is only startled', () => {
+    const game = play();
+    const { scene, info, hud, stepTo, read, run } = game;
+    getOn(game);
+    goToVangsGate(game);
+    // Dawdling about in the middle of its yard.
+    for (let i = 0; i < 20 / DT && hud().result === null; i += 1) stepTo(-4.4, -14.2, false);
+    expect(hud().result).toMatchObject({ outcome: 'caught', points: 0 });
+    expect(info()).toMatchObject({ startled: true, riding: true, 'bicycle.speed': 0 });
+    const [x, z] = [read('x'), read('z')];
+    run(ENCOUNTER_CONFIG.stumbleDuration - 0.1, { moveY: 1, sprint: true });
+    expect(Math.hypot(read('x') - x, read('z') - z)).toBeLessThan(0.05);
+    scene.dispose();
+  });
+
+  it('sets Vàng off with a sandal from further than a wave reaches, and shakes it off with the other', () => {
+    const game = play();
+    const { scene, info, hud, step, until, run, goTo, read } = game;
+    goToVangsGate(game);
+    until('Vàng sees the visitor', () => info()['vang.sees'] === true, 15);
+    expect(hud().sandals).toBe(2);
+    step({ throwPressed: true });
+    expect(hud().sandals).toBe(1);
+    until('the sandal lands', () => String(info()['sandals.states']).startsWith('lying'), 2);
+    // Whether it had begun to growl by itself or not: now it comes.
+    expect(info()['vang.state']).toBe('BARK_REACT');
+    expect(hud().warning).toEqual({ dog: 'Vàng', teased: true });
+    until('the chase', () => hud().encounter?.kind === 'escape', 3, { moveY: -1, sprint: true });
+
+    // Thrown over the shoulder while running away.
+    run(0.6, { moveY: -1, sprint: true });
+    step({ throwPressed: true, moveY: -1, sprint: true });
+    expect(hud().sandals).toBe(0);
+    until('it lands', () => !String(info()['sandals.states']).includes('flying'), 2, {
+      moveY: -1,
+      sprint: true,
+    });
+    expect(info()).toMatchObject({ 'vang.state': 'INSPECT_SANDAL', encounter: 'none' });
+    expect(hud().result).toMatchObject({ outcome: 'escaped-distracted', dog: 'Vàng' });
+    expect(hud().result?.points).toBeGreaterThanOrEqual(ENCOUNTER_CONFIG.escapeScore);
+    expect(scene.debugInfo()['progress.missions']).toBeGreaterThanOrEqual(1);
+
+    // Both are out: there is nothing to throw, until one is picked up again.
+    run(0.5);
+    step({ throwPressed: true });
+    expect(hud().sandals).toBe(0);
+    until('Vàng has had enough', () => info()['vang.state'] !== 'INSPECT_SANDAL', 6);
+    goTo(read('sandals.x'), read('sandals.z'), false, 0.5, 20);
+    until('one is back on', () => hud().sandals >= 1, 1);
+    scene.dispose();
+  });
+
+  it('has Mực make off with a sandal, and gives it back to whoever runs its round', () => {
+    const game = play();
+    const { scene, info, hud, step, until, read, run } = game;
+    for (const spot of WAY_TO_MUC) game.goTo(spot.x, spot.z, true, WAY_REACH, 60);
+    until(
+      'Mực sees the visitor',
+      () => info()['muc.sees'] === true && read('muc.distance') > 4.6,
+      10,
+    );
+    step({ throwPressed: true });
+    until('Mực has it', () => String(info()['sandals.states']).startsWith('carried'), 4);
+    expect(hud()).toMatchObject({ sandals: 1, encounter: { kind: 'pursuit', dog: 'Mực' } });
+    expect(info()['muc.reason']).toBe('snatched');
+
+    for (let i = 0; i < 45 / DT && hud().result === null; i += 1)
+      game.stepTo(read('markers.nextX'), read('markers.nextZ'));
+    expect(hud().result?.outcome).toBe('pursuit-complete');
+    // Dropped at the finish, where the winner stands.
+    expect(String(info()['sandals.states'])).toMatch(/^(lying|worn)/);
+    run(1);
+    until('it is back on', () => hud().sandals === 2, 25);
+    scene.dispose();
+  });
+});
+
+describe('beyond the hamlet', () => {
+  const BIKE = NEIGHBORHOOD_BICYCLE;
+  const route = (id: 'muc' | 'bong') =>
+    NEIGHBORHOOD_ENCOUNTERS.pursuits[id] ?? { markers: [], timeLimit: 0 };
+
+  /** Gets on the bicycle and rides along the dike road to a spot on it. */
+  function rideTo(game: ReturnType<typeof play>, x: number): void {
+    const { hud, goTo, step } = game;
+    goTo(BIKE.x + 0.9, BIKE.z + 0.6, false, 0.4);
+    step({ interactPressed: true });
+    expect(hud().riding).toBe(true);
+    goTo(x, 6, true, 1.5, 60);
+    step({ jumpPressed: true });
+    expect(hud().riding).toBe(false);
+  }
+
+  it('lets the dike road be ridden to the market, where the yard of the communal house is found', () => {
+    const game = play();
+    const { scene, info, read, goTo, published } = game;
+    rideTo(game, 65);
+    // The road is safe all the way, and nobody was after the rider.
+    expect(info()).toMatchObject({ encounter: 'none', 'encounter.result': '' });
+    goTo(65, -6, false, 0.8);
+    goTo(65, -18.6, false, 0.8);
+    goTo(65, -24, false, 0.8, 20);
+    expect(read('z')).toBeLessThan(-22);
+    const found = new Set(
+      published.flatMap(({ news }) => (news?.kind === 'place' ? [news.id] : [])),
+    );
+    expect([...found]).toEqual(expect.arrayContaining(['market', 'communal-house']));
+    // Round the incense burner, and up the steps onto the platform of the hall.
+    goTo(65, -28.3, false, 0.6);
+    for (let i = 0; i < 90; i += 1) game.step(game.towards(65, -31, false));
+    expect(read('y')).toBeCloseTo(0.28);
+    expect(read('z')).toBeLessThan(-29.8);
+    scene.dispose();
+  });
+
+  it('has Ú bark for a long time and then come after a visitor, who gets away onto the road', () => {
+    const game = play();
+    const { scene, info, hud, goTo, stepTo, published } = game;
+    rideTo(game, 65);
+    goTo(65, -6, false, 0.8);
+    // Up to it, wherever it has strolled to, until it growls; then stand and take the warning.
+    let warned = Infinity;
+    for (let i = 0; i < 40 / DT && hud().encounter?.kind !== 'escape'; i += 1) {
+      if (hud().warning?.dog === 'Ú') {
+        warned = Math.min(warned, game.time());
+        game.step();
+      } else {
+        game.stepTo(game.read('u.x'), game.read('u.z'), false);
+      }
+    }
+    expect(hud().encounter?.kind).toBe('escape');
+    // The longest warning of any dog: nobody is taken by surprise.
+    expect(game.time() - warned).toBeGreaterThan(1.2);
+    expect(hud().encounter).toMatchObject({ dog: 'Ú' });
+    for (let i = 0; i < 20 / DT && hud().result === null; i += 1) stepTo(65, 3);
+    expect(hud().result).toMatchObject({ outcome: 'escaped-safe', dog: 'Ú' });
+    expect(hud().result?.points).toBeGreaterThanOrEqual(ENCOUNTER_CONFIG.escapeScore);
+    expect(info()['u.state']).toBe('RETURN_HOME');
+    // It is a record of its own, beside Vàng's and Mực's.
+    expect(published.at(-1)?.score).toBeGreaterThanOrEqual(ENCOUNTER_CONFIG.escapeScore);
+    scene.dispose();
+  });
+
+  it('has Bông lead a visitor once round the football field and wait at the end', () => {
+    const game = play();
+    const { scene, info, hud, read, goTo, stepTo } = game;
+    rideTo(game, -61);
+    goTo(-61, -6, false, 0.8);
+    for (let i = 0; i < 30 / DT && info().encounter !== 'pursuit'; i += 1)
+      stepTo(read('bong.x'), read('bong.z'), false);
+    expect(hud().encounter).toMatchObject({
+      kind: 'pursuit',
+      dog: 'Bông',
+      total: route('bong').markers.length,
+    });
+    const started = game.time();
+    let furthest = 0;
+    while (hud().result === null && game.time() - started < route('bong').timeLimit + 5) {
+      stepTo(read('markers.nextX'), read('markers.nextZ'));
+      if (info()['bong.state'] === 'FLEE_PLAYER')
+        furthest = Math.max(furthest, read('bong.distance'));
+    }
+    expect(hud().result).toMatchObject({ outcome: 'pursuit-complete', dog: 'Bông' });
+    expect(hud().result?.points).toBeGreaterThan(ENCOUNTER_CONFIG.pursuitScore);
+    // It waited whenever it got too far ahead.
+    expect(furthest).toBeLessThan(DOG_AI_CONFIG.fleeComfortDistance + 1.5);
+    expect(read('z')).toBeLessThan(NEIGHBORHOOD_SAFE_ZONE.minZ - 8);
+    scene.dispose();
+  });
+
+  it('ends at the river, on the landing, and at the poles beyond the market', () => {
+    const west = play();
+    west.goTo(-70, 6, true, 1, 60);
+    west.run(6, { moveX: -1, sprint: true });
+    // Out on the planks, and no further.
+    expect(west.read('x')).toBeLessThan(-84);
+    expect(west.read('x')).toBeGreaterThan(-86.5);
+    expect(west.read('y')).toBeCloseTo(0.24);
+    expect(
+      west.published.some(({ news }) => news?.kind === 'place' && news.id === 'river-landing'),
+    ).toBe(true);
+    west.scene.dispose();
+
+    const east = play();
+    east.goTo(80, 6, true, 1, 60);
+    east.run(6, { moveX: 1, sprint: true, jumpPressed: false });
+    expect(east.read('x')).toBeLessThan(90);
+    expect(east.read('x')).toBeGreaterThan(87.5);
+    east.scene.dispose();
   });
 });

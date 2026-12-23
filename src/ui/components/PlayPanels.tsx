@@ -4,19 +4,29 @@ import type {
   EncounterResult,
   InteractionPrompt as Prompt,
 } from '../../game/GameplayHud';
-import { fill, strings } from '../strings';
+import type { ProgressNews } from '../../game/ProgressView';
+import { fill, lookUp, strings } from '../strings';
 import { Icon } from './Icon';
 import { Keys } from './Keys';
+import { NewsToast } from './ProgressPanels';
 
 const text = strings.play;
 
-/** The player's points, beside the pause button. Read out as "Điểm: 100", shown as a number. */
-export function ScoreBadge({ score }: { readonly score: number }) {
+interface ScoreBadgeProps {
+  readonly score: number;
+  readonly keepsakes: { readonly found: number; readonly total: number };
+}
+
+/** The player's points and keepsakes, beside the pause button. Read out as sentences. */
+export function ScoreBadge({ score, keepsakes }: ScoreBadgeProps) {
   return (
     <p className="score-badge">
       <Icon name="paw" />
       <span aria-hidden="true">{score}</span>
       <span className="visually-hidden">{fill(text.scoreLabel, { score })}</span>
+      <Icon name="star" />
+      <span aria-hidden="true">{`${String(keepsakes.found)}/${String(keepsakes.total)}`}</span>
+      <span className="visually-hidden">{fill(strings.progress.keepsakeCount, keepsakes)}</span>
     </p>
   );
 }
@@ -68,27 +78,49 @@ export function EncounterBanner({ warning, encounter }: EncounterBannerProps) {
   );
 }
 
-/** How an encounter ended and what it was worth. Stays for a few seconds. */
-export function ResultToast({ result }: { readonly result: EncounterResult | null }) {
-  if (!result) return <div className="play-result" role="status" />;
-  const copy = text.results[result.outcome];
-  const values = { name: result.dog, points: result.points, seconds: result.waitSeconds };
-  const won = result.points > 0 || result.waitSeconds > 0;
+interface OutcomePanelProps {
+  readonly result: EncounterResult | null;
+  readonly news: ProgressNews | null;
+}
+
+/** How an encounter ended, or else the latest news about the player's progress. */
+export function OutcomePanel({ result, news }: OutcomePanelProps) {
+  if (result) {
+    return (
+      <div className="play-result" role="status">
+        <ResultToast result={result} />
+      </div>
+    );
+  }
   return (
-    <div className="play-result" role="status">
-      <p className={won ? 'toast toast--won' : 'toast toast--lost'}>
-        <strong>{fill(copy.title, values)}</strong>
-        <span>{fill(copy.detail, values)}</span>
-        {result.points > 0 && <span className="toast__points">{fill(text.points, values)}</span>}
-        {result.waitSeconds > 0 && <span>{fill(text.noPoints, values)}</span>}
-      </p>
+    <div className="play-result play-result--news" role="status">
+      {news && <NewsToast news={news} />}
     </div>
   );
 }
 
-/** What a prompt says, e.g. "Chọc Vàng". */
+/** How an encounter ended and what it was worth. */
+function ResultToast({ result }: { readonly result: EncounterResult }) {
+  const copy = text.results[result.outcome];
+  const { score, points, best } = result;
+  const values = { name: result.dog, score, points, best };
+  const won = score > 0;
+  return (
+    <p className={won ? 'toast toast--won' : 'toast toast--lost'}>
+      <strong>{fill(copy.title, values)}</strong>
+      <span>{fill(copy.detail, values)}</span>
+      {points > 0 && <span className="toast__points">{fill(text.points, values)}</span>}
+      {/* The first win is a record too, but says so by its points alone. */}
+      {points > 0 && points < score && <span>{fill(text.newRecord, values)}</span>}
+      {won && points === 0 && <span>{fill(text.noRecord, values)}</span>}
+    </p>
+  );
+}
+
+/** What a prompt says, e.g. "Chọc Vàng". Somebody to talk to is named by the story's strings. */
 export function promptLabel({ action, target }: Prompt): string {
-  return fill(text.prompt[action], { name: target });
+  const name = action === 'talk' ? (lookUp(strings.story.speakers, target) ?? target) : target;
+  return fill(text.prompt[action], { name });
 }
 
 /** What "interact" would do here, with the key for it where there is a keyboard. */
@@ -105,6 +137,42 @@ export function InteractionPrompt({
       {!touch && <Keys keys={[strings.hud.interactKey]} />}
       {promptLabel(prompt)}
     </p>
+  );
+}
+
+interface KitHintProps {
+  readonly sandals: number;
+  readonly riding: boolean;
+}
+
+/**
+ * Where there is a keyboard: which key throws a sandal and how many are left, and from the saddle
+ * the keys for the bell and for getting off. On touch the buttons say all of that themselves.
+ */
+export function KitHint({ sandals, riding }: KitHintProps) {
+  const { kit } = strings.hud;
+  return (
+    <ul className="kit">
+      {riding && (
+        <>
+          <li>
+            <Keys keys={[strings.hud.dismountKey]} />
+            {kit.dismount}
+          </li>
+          <li>
+            <Keys keys={[strings.hud.interactKey]} />
+            {kit.bell}
+          </li>
+        </>
+      )}
+      <li className={sandals > 0 ? undefined : 'kit__spent'}>
+        <Keys keys={[strings.hud.throwKey]} />
+        <span aria-hidden="true">{kit.throw}</span>
+        <Icon name="sandal" />
+        <span aria-hidden="true">{fill(kit.sandals, { count: sandals })}</span>
+        <span className="visually-hidden">{fill(strings.hud.throwCount, { count: sandals })}</span>
+      </li>
+    </ul>
   );
 }
 

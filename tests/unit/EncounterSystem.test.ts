@@ -40,17 +40,17 @@ describe('getting away from a dog', () => {
   });
 
   it('is lost when the dog gets to the player, and gives no points', () => {
-    const { encounters, teaseVang, until, results } = setup();
+    const { encounters, progress, teaseVang, until, results } = setup();
     teaseVang();
     until('caught', () => results.length > 0);
-    expect(results).toEqual([{ outcome: 'caught', dog: 'Vàng', points: 0, waitSeconds: 0 }]);
+    expect(results).toEqual([{ outcome: 'caught', dog: 'Vàng', score: 0, points: 0, best: 0 }]);
     expect(encounters.kind).toBe('none');
     expect(encounters.result).toBe(results[0]);
-    expect(encounters.score).toBe(0);
+    expect(progress.score).toBe(0);
   });
 
   it('is won by reaching a safe zone: the dog lets go at once', () => {
-    const { encounters, teaseVang, until, stand, step, results, dog } = setup();
+    const { encounters, progress, teaseVang, until, stand, step, results, dog } = setup();
     teaseVang();
     until('the chase', () => encounters.kind === 'escape');
     stand(SAFE_ZONE.maxX - 1, 0);
@@ -59,13 +59,15 @@ describe('getting away from a dog', () => {
       {
         outcome: 'escaped-safe',
         dog: 'Vàng',
+        // At once: not a second of the chase had passed.
+        score: ENCOUNTER_CONFIG.escapeScore,
         points: ENCOUNTER_CONFIG.escapeScore,
-        waitSeconds: 0,
+        best: ENCOUNTER_CONFIG.escapeScore,
       },
     ]);
     expect(dog('vang').brain.state).toBe('RETURN_HOME');
     expect(dog('vang').brain.reason).toBe('player-safe');
-    expect(encounters.score).toBe(ENCOUNTER_CONFIG.escapeScore);
+    expect(progress.score).toBe(ENCOUNTER_CONFIG.escapeScore);
   });
 
   it('is won by staying out of reach until the dog is out of breath', () => {
@@ -80,7 +82,9 @@ describe('getting away from a dog', () => {
       return results.length > 0;
     });
     expect(results[0]?.outcome).toBe('escaped-tired');
-    expect(results[0]?.points).toBe(ENCOUNTER_CONFIG.escapeScore);
+    // Held out to the end: every second of it counts.
+    const { escapeScore, escapeBonus } = ENCOUNTER_CONFIG;
+    expect(results[0]?.points).toBe(escapeScore + VANG.chaseDuration * escapeBonus);
     expect(dog('vang').brain.state).toBe('COOLDOWN');
     // The countdown ran down second by second.
     expect([...seen].sort((a, b) => b - a)).toEqual(
@@ -94,7 +98,7 @@ describe('getting away from a dog', () => {
     until('the chase', () => encounters.kind === 'escape');
     for (let i = 0; i < 20 / DT && results.length === 0; i += 1) walkTowards(60, 30, 6);
     expect(results[0]?.outcome).toBe('escaped-outran');
-    expect(results[0]?.points).toBe(ENCOUNTER_CONFIG.escapeScore);
+    expect(results[0]?.points).toBeGreaterThanOrEqual(ENCOUNTER_CONFIG.escapeScore);
   });
 
   it('is won by getting out of sight until the dog gives up looking', () => {
@@ -116,11 +120,11 @@ describe('getting away from a dog', () => {
     until('the end', () => results.length > 0);
     expect(log.some((entry) => entry.includes('CHASE_PLAYER>SEARCH:lost-sight'))).toBe(true);
     expect(results[0]?.outcome).toBe('escaped-lost');
-    expect(results[0]?.points).toBe(ENCOUNTER_CONFIG.escapeScore);
+    expect(results[0]?.points).toBeGreaterThanOrEqual(ENCOUNTER_CONFIG.escapeScore);
   });
 
   it('is given up, without points, when the player goes back to the spawn', () => {
-    const { encounters, dogs, teaseVang, until, stand, step, results, dog } = setup();
+    const { encounters, progress, dogs, teaseVang, until, stand, step, results, dog } = setup();
     teaseVang();
     until('the chase', () => encounters.kind === 'escape');
     // What a scene does on a respawn: the spawn is a safe place, but getting there this way is not a win.
@@ -128,9 +132,9 @@ describe('getting away from a dog', () => {
     dogs.releasePlayer();
     stand(SAFE_ZONE.maxX - 5, 0);
     step();
-    expect(results).toEqual([{ outcome: 'forfeit', dog: 'Vàng', points: 0, waitSeconds: 0 }]);
+    expect(results).toEqual([{ outcome: 'forfeit', dog: 'Vàng', score: 0, points: 0, best: 0 }]);
     expect(dog('vang').brain.state).toBe('RETURN_HOME');
-    expect(encounters.score).toBe(0);
+    expect(progress.score).toBe(0);
   });
 
   it('takes its outcome off the screen after a while', () => {
@@ -166,33 +170,59 @@ describe('score farming', () => {
     return result;
   }
 
-  it('pays for a dog once per cooldown, however often it is set off', () => {
+  it('pays a dog only for beating the record, however often it is set off', () => {
     const context = setup();
-    const { encounters, run } = context;
-    const { escapeScore, rewardCooldown } = ENCOUNTER_CONFIG;
+    const { progress, run } = context;
+    const { escapeScore } = ENCOUNTER_CONFIG;
 
-    expect(escapeOnce(context).points).toBe(escapeScore);
-    const second = escapeOnce(context);
-    expect(second.outcome).toBe('escaped-safe');
-    expect(second.points).toBe(0);
-    expect(second.waitSeconds).toBeGreaterThan(0);
-    expect(second.waitSeconds).toBeLessThanOrEqual(rewardCooldown);
-    const third = escapeOnce(context);
-    expect(third.points).toBe(0);
-    expect(third.waitSeconds).toBeLessThan(second.waitSeconds);
-    expect(encounters.score).toBe(escapeScore);
+    expect(escapeOnce(context)).toMatchObject({ score: escapeScore, points: escapeScore });
+    for (let round = 0; round < 3; round += 1) {
+      // Waiting for longer than any cooldown does not make it pay again.
+      run(70);
+      expect(escapeOnce(context)).toMatchObject({
+        outcome: 'escaped-safe',
+        score: escapeScore,
+        points: 0,
+        best: escapeScore,
+      });
+    }
+    expect(progress.score).toBe(escapeScore);
+  });
 
-    run(rewardCooldown);
-    const later = escapeOnce(context);
-    expect(later.points).toBe(escapeScore);
-    expect(later.waitSeconds).toBe(0);
-    expect(encounters.score).toBe(escapeScore * 2);
+  it('pays the difference when a longer chase beats the record', () => {
+    const context = setup();
+    const { encounters, progress, stand, until, dog, results } = context;
+    const { escapeScore, escapeBonus } = ENCOUNTER_CONFIG;
+    escapeOnce(context);
+    until('Vàng at peace', () => ['IDLE', 'WANDER'].includes(dog('vang').brain.state), 40);
+    until(
+      'the chase',
+      () => {
+        const { x, z } = dog('vang').body.position;
+        stand(x + 3, z);
+        return encounters.kind === 'escape';
+      },
+      20,
+    );
+    // Up where the dog does not get, until it tires.
+    const { x, z } = dog('vang').body.position;
+    stand(x + 3, z, 1);
+    until('the end', () => results.length === 2);
+    const bonus = VANG.chaseDuration * escapeBonus;
+    expect(results[1]).toMatchObject({
+      outcome: 'escaped-tired',
+      score: escapeScore + bonus,
+      points: bonus,
+      best: escapeScore + bonus,
+    });
+    expect(progress.score).toBe(escapeScore + bonus);
   });
 
   it('starts nothing for a player who stands where it is safe', () => {
     const everywhere = { minX: -40, maxX: 60, minZ: -40, maxZ: 40 };
     const context = setup({ rules: { safeZones: [everywhere], pursuits: { muc: ROUTE } } });
-    const { encounters, interactions, player, stand, step, until, run, dog, results } = context;
+    const { encounters, progress, interactions, player, stand, step, until, run, dog, results } =
+      context;
     step();
     // A dog at peace, in reach: from a safe place it cannot be set off.
     const vang = dog('vang');
@@ -226,7 +256,7 @@ describe('score farming', () => {
     expect(encounters.markers).toHaveLength(0);
     run(VANG.chaseDuration + 3);
     expect(results).toEqual([]);
-    expect(encounters.score).toBe(0);
+    expect(progress.score).toBe(0);
   });
 
   it('does not let a dog be teased again right after an encounter', () => {
@@ -314,18 +344,25 @@ describe('following a dog along its route', () => {
 
   it('is won by passing every marker in order, and the dog ends at the finish', () => {
     const context = setup();
-    const { encounters, results, dog, run } = context;
+    const { encounters, progress, results, dog, run } = context;
     startle(context);
-    const furthest = follow(context);
-    expect(results).toEqual([
-      {
-        outcome: 'pursuit-complete',
-        dog: 'Mực',
-        points: ENCOUNTER_CONFIG.pursuitScore,
-        waitSeconds: 0,
+    let left = 0;
+    const counting = {
+      ...context,
+      walkTowards: (x: number, z: number, speed: number) => {
+        left = encounters.secondsLeft;
+        context.walkTowards(x, z, speed);
       },
+    };
+    const furthest = follow(counting);
+    // Every full second that was left on the clock counts.
+    const { pursuitScore, pursuitBonus } = ENCOUNTER_CONFIG;
+    const score = pursuitScore + (left - 1) * pursuitBonus;
+    expect(left).toBeGreaterThan(15);
+    expect(results).toEqual([
+      { outcome: 'pursuit-complete', dog: 'Mực', score, points: score, best: score },
     ]);
-    expect(encounters.score).toBe(ENCOUNTER_CONFIG.pursuitScore);
+    expect(progress.score).toBe(score);
     expect(encounters.markers).toHaveLength(0);
     // The dog stayed in view all the way, and it is done running.
     expect(furthest).toBeLessThan(DOG_AI_CONFIG.fleeComfortDistance + 5);
@@ -358,7 +395,7 @@ describe('following a dog along its route', () => {
     startle(context);
     until('the end', () => results.length > 0, ROUTE.timeLimit + 1);
     expect(results).toEqual([
-      { outcome: 'pursuit-timeout', dog: 'Mực', points: 0, waitSeconds: 0 },
+      { outcome: 'pursuit-timeout', dog: 'Mực', score: 0, points: 0, best: 0 },
     ]);
     expect(log.at(-1)).toBe('muc FLEE_PLAYER>COOLDOWN:called-off');
     expect(dog('muc').brain.state).toBe('COOLDOWN');
@@ -393,14 +430,14 @@ describe('following a dog along its route', () => {
     expect(encounters.kind).toBe('pursuit');
     encounters.forfeit();
     dogs.releasePlayer();
-    expect(results).toEqual([{ outcome: 'forfeit', dog: 'Mực', points: 0, waitSeconds: 0 }]);
+    expect(results).toEqual([{ outcome: 'forfeit', dog: 'Mực', score: 0, points: 0, best: 0 }]);
     expect(encounters.kind).toBe('none');
     expect(dog('muc').brain.state).not.toBe('FLEE_PLAYER');
     run(1);
     expect(results).toHaveLength(1);
   });
 
-  it('is not offered again while the dog owes no points: it just runs away', () => {
+  it('is not offered again for a while after it was won: the dog just runs away', () => {
     const context = setup();
     const { encounters, until, stand, dog, run, results } = context;
     startle(context);
@@ -440,6 +477,42 @@ describe('following a dog along its route', () => {
   });
 });
 
+describe('starting over', () => {
+  it('gives up the running game and forgets every rest', () => {
+    const context = setup();
+    const { encounters, stand, until, dog, run, results } = context;
+    const bolt = (): void => {
+      until(
+        'Mực bolts',
+        () => {
+          const { x, z } = dog('muc').body.position;
+          stand(x - 3, z);
+          return dog('muc').brain.state === 'FLEE_PLAYER';
+        },
+        10,
+      );
+    };
+    bolt();
+    for (let i = 0; i < 60 / DT && encounters.kind === 'pursuit'; i += 1) {
+      const next = encounters.markers[encounters.collected];
+      context.walkTowards(next?.x ?? 0, next?.z ?? 0, 6);
+    }
+    expect(results.map(({ outcome }) => outcome)).toEqual(['pursuit-complete']);
+    encounters.restart();
+    expect([encounters.kind, encounters.result]).toEqual(['none', null]);
+
+    // Without the restart its route would rest for a minute.
+    stand(NOWHERE.x, NOWHERE.z);
+    until('Mực at peace', () => ['IDLE', 'WANDER'].includes(dog('muc').brain.state), 40);
+    bolt();
+    expect(encounters.kind).toBe('pursuit');
+    encounters.restart();
+    expect(encounters.kind).toBe('none');
+    run(0.1);
+    expect(encounters.result).toBeNull();
+  });
+});
+
 describe('one game at a time', () => {
   it('does not let a second dog take over the game that runs', () => {
     const context = setup();
@@ -465,7 +538,7 @@ describe('one game at a time', () => {
 
   it('leaves a chase alone that was under way when another game ended', () => {
     const context = setup();
-    const { encounters, until, stand, step, run, dog, results, log } = context;
+    const { encounters, progress, until, stand, step, run, dog, results, log } = context;
     // Mực's game runs; meanwhile the player walks up to Vàng, which gives chase for nothing.
     until(
       'Mực bolts',
@@ -510,7 +583,7 @@ describe('one game at a time', () => {
     run(VANG.chaseDuration);
     expect(dog('vang').brain.state).not.toBe('CHASE_PLAYER');
     expect(results).toHaveLength(1);
-    expect(encounters.score).toBe(0);
+    expect(progress.score).toBe(0);
   });
 
   it("shows a dog's warning when the game that hid it ends before the bark does", () => {
@@ -571,11 +644,11 @@ describe('one game at a time', () => {
     encounters.describe(info);
     interactions.describe(info);
     expect(info).toMatchObject({
-      score: 0,
       encounter: 'escape',
       'encounter.dog': 'vang',
       'encounter.left': VANG.chaseDuration,
       'encounter.result': '',
+      'encounter.points': 0,
       prompt: '',
     });
   });

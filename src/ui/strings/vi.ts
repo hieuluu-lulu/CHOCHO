@@ -1,3 +1,6 @@
+import { viProgress } from './viProgress';
+import { viStory } from './viStory';
+
 /** A notice in the world, e.g. the hamlet's board: found by the id the game reports. */
 export interface NoticeText {
   readonly title: string;
@@ -12,7 +15,10 @@ const NOTICES: Readonly<Record<string, NoticeText | undefined>> = {
       'Lại gần chó rồi bấm nút tương tác để chọc nó.',
       'Bị đuổi thì chạy ra khỏi cổng làng, trèo lên chỗ cao hoặc cắt đuôi nó.',
       'Thấy Mực bỏ chạy thì đuổi theo các dấu chân vàng trước khi hết giờ.',
-      'Mỗi chú chó chỉ cho điểm một lần mỗi phút, đừng chọc mãi nhé!',
+      'Ném dép xuống đất cạnh chó để chọc nó. Dép chỉ rơi bên cạnh, không bao giờ trúng chó.',
+      'Đang bị đuổi mà ném dép thì Vàng bỏ đuổi để ngửi dép. Mực thì tha luôn dép chạy mất!',
+      'Xe đạp để ở cổng làng: lên xe rồi bấm chuông chọc chó. Chó đuổi xe hăng lắm đấy!',
+      'Chơi lại với cùng một chú chó chỉ được thêm điểm khi phá kỷ lục.',
     ],
   },
 };
@@ -28,6 +34,10 @@ const RESULTS = {
   'escaped-lost': { title: 'Cắt đuôi thành công!', detail: '{name} tìm mãi không thấy bạn đâu.' },
   'escaped-outran': { title: 'Chạy nhanh quá!', detail: '{name} không dám đuổi xa nhà hơn nữa.' },
   'escaped-safe': { title: 'An toàn rồi!', detail: '{name} không đuổi ra khỏi cổng làng.' },
+  'escaped-distracted': {
+    title: 'Dép bay cứu nguy!',
+    detail: '{name} mải ngửi chiếc dép, quên cả đuổi.',
+  },
   caught: { title: 'Bị {name} tóm rồi!', detail: 'Nó chỉ dọa thôi. Lần sau chạy nhanh hơn nhé!' },
   'pursuit-complete': { title: 'Theo kịp {name} rồi!', detail: 'Bạn đã chạy hết đường dấu chân.' },
   'pursuit-timeout': {
@@ -65,10 +75,27 @@ export const vi = {
     jump: 'Nhảy',
     sprint: 'Chạy',
     interact: 'Chào',
-    /** The key that interacts, as the prompt shows it. */
+    /** What the same buttons do from the saddle of the bicycle. */
+    bell: 'Chuông',
+    dismount: 'Xuống xe',
+    throw: 'Ném',
+    /** Read out with the throw button: how many sandals are left to throw. */
+    throwCount: 'Ném dép, còn {count} chiếc',
+    /** The keys that interact, throw and get off the bicycle, as the HUD shows them. */
     interactKey: 'E',
+    throwKey: 'F',
+    dismountKey: 'Space',
     /** What the interact button says while there is something to interact with. */
-    interactShort: { tease: 'Chọc', read: 'Đọc', close: 'Đóng' },
+    interactShort: {
+      tease: 'Chọc',
+      read: 'Đọc',
+      close: 'Đóng',
+      mount: 'Lên xe',
+      ring: 'Chuông',
+      talk: 'Nói',
+    },
+    /** What the keys do, for the corner of the screen. */
+    kit: { throw: 'Ném dép', sandals: '×{count}', dismount: 'Xuống xe', bell: 'Chuông' },
     desktopHint: [
       [['Bấm chuột'], 'xoay camera'],
       [['W', 'A', 'S', 'D'], 'di chuyển'],
@@ -80,8 +107,10 @@ export const vi = {
       [['W', 'A', 'S', 'D'], 'Di chuyển'],
       [['Chuột'], 'Xoay camera'],
       [['Shift'], 'Chạy nhanh'],
-      [['Space'], 'Nhảy'],
-      [['E'], 'Chọc chó, đọc bảng tin, vẫy tay chào'],
+      [['Space'], 'Nhảy; trên xe đạp là xuống xe'],
+      [['E'], 'Nói chuyện, chọc chó, đọc bảng tin, lên xe đạp, bấm chuông, vẫy tay chào'],
+      [['F'], 'Ném dép'],
+      [['Q'], 'Bỏ qua lời thoại'],
       [['R'], 'Về điểm an toàn'],
       [['Esc'], 'Tạm dừng'],
     ],
@@ -89,12 +118,21 @@ export const vi = {
       [['Cần trái'], 'Di chuyển'],
       [['Kéo màn hình'], 'Xoay camera'],
       [['Chạy'], 'Bật hoặc tắt chạy nhanh'],
-      [['Chào'], 'Chọc chó, đọc bảng tin, vẫy tay chào'],
+      [['Nhảy'], 'Nhảy; trên xe đạp là xuống xe'],
+      [['Chào'], 'Nói chuyện, chọc chó, đọc bảng tin, lên xe đạp, bấm chuông, vẫy tay chào'],
+      [['Ném'], 'Ném dép'],
     ],
   },
   play: {
     scoreLabel: 'Điểm: {score}',
-    prompt: { tease: 'Chọc {name}', read: 'Đọc bảng tin', close: 'Đóng bảng tin' },
+    prompt: {
+      tease: 'Chọc {name}',
+      read: 'Đọc bảng tin',
+      close: 'Đóng bảng tin',
+      mount: 'Lên xe đạp',
+      ring: 'Bấm chuông chọc {name}',
+      talk: 'Nói chuyện với {name}',
+    },
     warning: {
       title: '{name} đang gầm gừ…',
       hint: 'Lùi ra xa kẻo bị đuổi!',
@@ -113,9 +151,12 @@ export const vi = {
     secondsLeft: 'Còn {seconds} giây',
     results: RESULTS,
     points: '+{points} điểm',
-    noPoints: 'Chưa tính điểm: {name} vừa chơi với bạn xong, chờ {seconds} giây nữa nhé.',
+    newRecord: 'Kỷ lục mới: {score} điểm!',
+    noRecord: 'Được {score} điểm. Kỷ lục của bạn vẫn là {best}.',
     notices: NOTICES,
   },
+  progress: viProgress,
+  story: viStory,
   recovering: {
     title: 'Đang khôi phục đồ họa…',
     body: 'Trình duyệt vừa ngắt kết nối với card đồ họa. Nếu chờ quá lâu, hãy tải lại trang.',

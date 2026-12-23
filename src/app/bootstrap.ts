@@ -5,6 +5,8 @@ import { createAssetLoaders } from '../game/assets/createAssetLoaders';
 import { DebugPanel } from '../game/debug/DebugPanel';
 import { Game } from '../game/Game';
 import { InputManager } from '../game/input/InputManager';
+import { SaveStore, type KeyValueStorage } from '../game/save/SaveStore';
+import { ProgressSystem } from '../game/systems/ProgressSystem';
 import { createRenderer } from '../game/rendering/createRenderer';
 import { NeighborhoodScene } from '../scenes/NeighborhoodScene';
 import { PracticeScene } from '../scenes/PracticeScene';
@@ -24,7 +26,12 @@ export function bootstrap(): void {
   const query = new URLSearchParams(window.location.search);
   const debug = query.has('debug');
   // The practice yard is the test arena for movement and dogs; the game plays in the neighbourhood.
-  const Scene = query.get('scene') === 'practice' ? PracticeScene : NeighborhoodScene;
+  const practice = query.get('scene') === 'practice';
+  const Scene = practice ? PracticeScene : NeighborhoodScene;
+  // What happens in the practice yard stays there.
+  const progress = practice
+    ? new ProgressSystem({ missions: [] })
+    : new ProgressSystem({ store: new SaveStore(openStorage()) });
   const game = new Game({
     canvas,
     container,
@@ -38,7 +45,7 @@ export function bootstrap(): void {
     input,
     debugPanel: debug ? new DebugPanel(document.body) : undefined,
     createRenderer,
-    createScene: (assets) => new Scene(assets, { debug, onHud: hud.setHud }),
+    createScene: (assets) => new Scene(assets, { debug, onHud: hud.setHud, progress }),
     onStatus: store.setStatus,
   });
 
@@ -49,11 +56,19 @@ export function bootstrap(): void {
     status: store,
     controls: input.controls,
     hud,
+    progress,
     onPause: () => {
       game.pause();
     },
     onRespawn: () => {
       game.respawnPlayer();
+    },
+    onWear: (id) => {
+      progress.wear(id);
+    },
+    onErase: () => {
+      progress.reset();
+      game.restart();
     },
     onResume: () => {
       game.resume();
@@ -66,6 +81,15 @@ export function bootstrap(): void {
   );
 
   void game.start();
+}
+
+/** The browser's storage; null where the page may not use it, e.g. with all site data blocked. */
+function openStorage(): KeyValueStorage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
 }
 
 function requireElement<T extends Element>(selector: string, type: new () => T): T {

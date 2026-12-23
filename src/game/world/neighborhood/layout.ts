@@ -66,13 +66,40 @@ export const FACING = {
   west: Math.PI / 2,
 } as const;
 
+/**
+ * Beyond the hamlet the dike road runs on between the paddies, 170 m from end to end:
+ *
+ *    x = -80          -42      -22   22        42                  88  90
+ *        ~  +----------+        +-----+         +---+----------+---+
+ *        r  | football |        |     |         | g | communal | g |
+ *        i  |  field   | paddy  | the | paddy   | a |  house   | a |
+ *        v  |  & loop  |        | ham |         | r +---gate---+ r |
+ *        e  |  path    |        | let |         | market square    |
+ *        r  +--hedge---+        +gate-+         +---+--arch----+---+
+ *    jetty ==================== dike road ========================== | barrier
+ *        ~~~~~~~~~~~~~~~~~~~~~~~~~ ditch ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ *
+ * The road is the safe place of every part: no dog follows onto it.
+ */
+
+/** How far the dike road can be followed: to the river in the west, to a barrier in the east. */
+export const ROAD_END = { west: -80, east: 90 } as const;
+/** The market and the communal house behind it, east of the hamlet across the paddies. */
+export const MARKET = { west: 42, east: 88, north: -40, south: -0.3 } as const;
+/** The walled precinct of the communal house, at the back of the market. */
+export const PRECINCT = { west: 50, east: 80, north: -38.4, south: -20 } as const;
+/** The meadow by the river, west of the hamlet: the football field and the landing. */
+export const MEADOW = { west: -80, east: -42, north: -40, south: -0.3 } as const;
+/** Along the dike road outside the hamlet a fence stands on this line, north of the road. */
+export const ROADSIDE_FENCE = ROAD.north - 0.35;
+
 /** On the dike road in front of the village gate, looking in. */
 export const NEIGHBORHOOD_SPAWN: SpawnPoint = { x: 0, y: 0, z: 5.5, yaw: 0 };
 
 /**
  * Everything is fenced in, so nobody should get here. Whoever does is brought back to the spawn.
  */
-export const NEIGHBORHOOD_BOUNDS: Bounds = { minX: -23.5, maxX: 23.5, minZ: -47.5, maxZ: 13.5 };
+export const NEIGHBORHOOD_BOUNDS: Bounds = { minX: -88.5, maxX: 92, minZ: -47.5, maxZ: 13.5 };
 
 /** A fence given by the two ends of its centre line, which runs along X or along Z. */
 export function run(

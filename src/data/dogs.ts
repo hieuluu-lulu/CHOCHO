@@ -19,6 +19,8 @@ export interface DogProfile {
   readonly eyeHeight: number;
   readonly walkSpeed: number;
   readonly runSpeed: number;
+  /** A bicycle brings out the best in every dog: how fast it runs after, or away from, a rider. */
+  readonly bicycleRunSpeed: number;
   /** Braking is as strong as speeding up. */
   readonly acceleration: number;
   readonly turnRate: number;
@@ -36,6 +38,8 @@ export interface DogProfile {
   /** Longest pursuit, searching included. */
   readonly chaseDuration: number;
   readonly fleeDuration: number;
+  /** Time spent sniffing at a sandal that landed beside its way. */
+  readonly sniffDuration: number;
   /** Time spent looking for a player who slipped out of sight. */
   readonly searchDuration: number;
   /** Catching its breath, during which the dog ignores everything. */
@@ -66,6 +70,8 @@ export const DOG_AI_CONFIG = {
   fleeResumeDistance: 4.5,
   /** How close counts as having arrived at a spot. */
   arriveDistance: 0.3,
+  /** A dog that cannot get to a sandal forgets about it after this long. */
+  sniffTimeout: 4,
   /** A stroll or a way home that takes longer than this is abandoned. */
   travelTimeout: 20,
 } as const;
@@ -81,6 +87,7 @@ const VANG: DogProfile = {
   eyeHeight: 0.58,
   walkSpeed: 1.4,
   runSpeed: 5.3,
+  bicycleRunSpeed: 7.6,
   acceleration: 9,
   turnRate: 5.5,
   detectionRadius: 7,
@@ -91,6 +98,7 @@ const VANG: DogProfile = {
   reaction: 'chase',
   chaseDuration: 9,
   fleeDuration: 6,
+  sniffDuration: 1.8,
   searchDuration: 4,
   cooldownDuration: 3.5,
   homeRadius: 3,
@@ -109,6 +117,7 @@ const MUC: DogProfile = {
   eyeHeight: 0.42,
   walkSpeed: 1.7,
   runSpeed: 7,
+  bicycleRunSpeed: 8.6,
   acceleration: 18,
   turnRate: 9,
   detectionRadius: 6.5,
@@ -119,6 +128,7 @@ const MUC: DogProfile = {
   reaction: 'flee',
   chaseDuration: 5,
   fleeDuration: 12,
+  sniffDuration: 1.2,
   searchDuration: 2.5,
   cooldownDuration: 3,
   homeRadius: 3,
@@ -126,4 +136,71 @@ const MUC: DogProfile = {
   restTime: [1.2, 3.5],
 };
 
-export const DOG_PROFILES = { vang: VANG, muc: MUC } as const;
+/**
+ * Ú: the little round dog of the market, with the biggest bark in the village. It warns for a
+ * long time and then comes at a trot on short legs: easy to get away from, hard to ignore.
+ */
+const U: DogProfile = {
+  id: 'u',
+  displayName: 'Ú',
+  personality: 'sleepy',
+  look: 'chubby',
+  radius: 0.3,
+  height: 0.6,
+  eyeHeight: 0.44,
+  walkSpeed: 1.2,
+  runSpeed: 4.7,
+  bicycleRunSpeed: 6.6,
+  acceleration: 11,
+  turnRate: 7,
+  detectionRadius: 6.5,
+  triggerRadius: 3.8,
+  loseSightRadius: 11,
+  reactionDelay: 0.9,
+  barkDuration: 1.6,
+  reaction: 'chase',
+  chaseDuration: 11,
+  fleeDuration: 6,
+  sniffDuration: 2.4,
+  searchDuration: 4.5,
+  cooldownDuration: 4,
+  homeRadius: 3,
+  leashRadius: 20,
+  restTime: [3.5, 8],
+};
+
+/**
+ * Bông: the fisherman's white dog, who likes nothing better than a run round the football field
+ * with somebody behind it. Off the moment anybody comes close, in no hurry and looking back all
+ * the way.
+ */
+const BONG: DogProfile = {
+  id: 'bong',
+  displayName: 'Bông',
+  personality: 'curious',
+  look: 'cotton',
+  radius: 0.31,
+  height: 0.66,
+  eyeHeight: 0.5,
+  walkSpeed: 1.6,
+  runSpeed: 6.6,
+  bicycleRunSpeed: 8.4,
+  acceleration: 15,
+  turnRate: 8,
+  detectionRadius: 7,
+  triggerRadius: 4.5,
+  loseSightRadius: 12,
+  reactionDelay: 0.5,
+  barkDuration: 0.8,
+  reaction: 'flee',
+  chaseDuration: 5,
+  fleeDuration: 12,
+  sniffDuration: 1.2,
+  searchDuration: 2.5,
+  cooldownDuration: 3,
+  homeRadius: 3.5,
+  leashRadius: 24,
+  restTime: [1.5, 4],
+};
+
+export const DOG_PROFILES = { vang: VANG, muc: MUC, u: U, bong: BONG } as const;

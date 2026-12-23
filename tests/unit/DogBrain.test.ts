@@ -74,6 +74,7 @@ function setup(overrides: Partial<DogProfile> = {}, { random = () => 0.5 }: Opti
     distance: 50,
     visible: false,
     reachable: true,
+    riding: false,
   };
   const self = { x: 0, z: 0, travel: 'idle' as TravelStatus };
   const step = (): void => {
@@ -802,6 +803,148 @@ describe('being teased', () => {
   });
 });
 
+describe('a sandal that lands beside it', () => {
+  it('takes a dog that chases off the player: it runs to the sandal, sniffs, and has had its run', () => {
+    for (const from of ['CHASE_PLAYER', 'SEARCH'] as const) {
+      const dog = chasing();
+      const { brain, self, log, hide, until, run, step } = dog;
+      if (from === 'SEARCH') {
+        hide();
+        until('SEARCH');
+      }
+      expect(brain.mindsSandals).toBe(true);
+      expect(brain.inspect(2, 3)).toBe(true);
+      expect(log.at(-1)).toBe(`${from}>INSPECT_SANDAL:distracted`);
+      step();
+      // Up to it, not onto it.
+      expect(brain.intent).toMatchObject({ action: 'go', x: 2, z: 3, speed: VANG.runSpeed });
+      expect(brain.intent.standOff).toBeGreaterThan(0.3);
+      expect([brain.canBeTeased, brain.mindsSandals, brain.inspect(5, 5)]).toEqual([
+        false,
+        false,
+        false,
+      ]);
+
+      self.travel = 'moving';
+      run(0.5);
+      expect(brain.state).toBe('INSPECT_SANDAL');
+      self.travel = 'arrived';
+      step();
+      // Nose down, legs still: whatever they report now, it stays for its sniff.
+      self.travel = 'idle';
+      expect(until('COOLDOWN')).toBeCloseTo(VANG.sniffDuration, 1);
+      expect(brain.intent.action).toBe('rest');
+      expect(log.at(-1)).toBe('INSPECT_SANDAL>COOLDOWN:lost-interest-in-sandal');
+
+      // The player under its nose is of no interest any more, until it has been home.
+      dog.show(1);
+      until('RETURN_HOME');
+      self.travel = 'moving';
+      run(1);
+      expect(brain.state).toBe('RETURN_HOME');
+      expect(log.filter((entry) => entry.includes('>CHASE_PLAYER'))).toHaveLength(1);
+    }
+  });
+
+  it('is given up when the dog cannot get to it', () => {
+    const blocked = chasing();
+    blocked.brain.inspect(2, 3);
+    blocked.self.travel = 'blocked';
+    blocked.step();
+    expect(blocked.log.at(-1)).toBe('INSPECT_SANDAL>COOLDOWN:lost-interest-in-sandal');
+
+    const slow = chasing();
+    slow.brain.inspect(2, 3);
+    slow.self.travel = 'moving';
+    expect(slow.until('COOLDOWN')).toBeCloseTo(DOG_AI_CONFIG.sniffTimeout, 1);
+  });
+
+  it('means nothing to a dog that chases while it is at peace: that takes teasing', () => {
+    for (const state of ['IDLE', 'WANDER', 'BARK_REACT', 'COOLDOWN'] as const) {
+      const dog = setup();
+      if (state === 'BARK_REACT' || state === 'COOLDOWN') dog.show(VANG.triggerRadius + 1);
+      dog.until(state);
+      const transitions = dog.log.length;
+      expect([dog.brain.mindsSandals, dog.brain.inspect(1, 1)]).toEqual([false, false]);
+      expect(dog.log).toHaveLength(transitions);
+    }
+  });
+
+  it('is fetched by a dog that runs, from whatever it was doing in peace, and then it bolts', () => {
+    for (const from of [
+      'IDLE',
+      'WANDER',
+      'NOTICE_PLAYER',
+      'BARK_REACT',
+      'COOLDOWN',
+      'RETURN_HOME',
+    ] as const) {
+      // Slow to bark, so that there is a bark to be caught in.
+      const dog = setup({ reaction: 'flee', barkDuration: 5 });
+      const { brain, self, log, show, until, step } = dog;
+      if (from !== 'IDLE' && from !== 'WANDER') show(VANG.triggerRadius + 1.5);
+      until(from, 90);
+      expect(brain.inspect(2, 3), from).toBe(true);
+      expect(log.at(-1)).toBe(`${from}>INSPECT_SANDAL:curious`);
+      // The thrower stands in plain view; that changes nothing until it has the sandal.
+      show(5);
+      self.travel = 'moving';
+      step();
+      expect(brain.intent).toMatchObject({ action: 'go', x: 2, z: 3, speed: VANG.runSpeed });
+      self.travel = 'arrived';
+      step();
+      expect(log.at(-1)).toBe('INSPECT_SANDAL>FLEE_PLAYER:snatched');
+      // With the sandal it runs as it does from anybody.
+      self.travel = 'idle';
+      step();
+      expect(brain.intent.action).toBe('go');
+    }
+  });
+
+  it('is left where it is by a dog that runs and cannot get to it: it bolts all the same', () => {
+    const dog = setup({ reaction: 'flee' });
+    dog.brain.inspect(2, 3);
+    dog.self.travel = 'blocked';
+    dog.step();
+    expect(dog.log.at(-1)).toBe('INSPECT_SANDAL>FLEE_PLAYER:provoked');
+  });
+
+  it('is of no interest to a dog that runs once it has run, or while it runs', () => {
+    const fled = fleeing();
+    expect([fled.brain.mindsSandals, fled.brain.inspect(1, 1)]).toEqual([false, false]);
+    fled.hide();
+    fled.until('COOLDOWN');
+    expect(fled.brain.inspect(1, 1)).toBe(false);
+  });
+
+  it('is forgotten when the player is put back at the spawn', () => {
+    const dog = chasing();
+    dog.brain.inspect(2, 3);
+    dog.brain.releasePlayer();
+    expect(dog.log.at(-1)).toBe('INSPECT_SANDAL>RETURN_HOME:player-safe');
+  });
+});
+
+describe('a player on a bicycle', () => {
+  it('is chased, and run from, faster than one on foot', () => {
+    const chaser = chasing();
+    chaser.step();
+    expect(chaser.brain.intent.speed).toBe(VANG.runSpeed);
+    chaser.senses.riding = true;
+    chaser.step();
+    expect(chaser.brain.intent.speed).toBe(VANG.bicycleRunSpeed);
+    expect(VANG.bicycleRunSpeed).toBeGreaterThan(VANG.runSpeed);
+
+    const runner = fleeing();
+    runner.senses.riding = true;
+    runner.step();
+    expect(runner.brain.intent).toMatchObject({ action: 'go', speed: VANG.bicycleRunSpeed });
+    runner.brain.leadAlong([{ x: 9, z: 0 }]);
+    runner.step();
+    expect(runner.brain.intent).toMatchObject({ x: 9, speed: VANG.bicycleRunSpeed });
+  });
+});
+
 describe('leading the player along a route', () => {
   const ROUTE = [
     { x: 8, z: 0 },
@@ -943,6 +1086,7 @@ describe('the state machine as a whole', () => {
       if (random() < 0.004) brain.tease(senses.playerX, 0);
       if (random() < 0.01) brain.leadAlong(FUZZ_ROUTE);
       if (random() < 0.004) brain.callOff();
+      if (random() < 0.012) brain.inspect(self.x + 2, 1);
       // Anywhere on its home ground, and beyond its leash once in a while.
       self.x = random() < 0.002 ? 17 : (random() - 0.5) * 20;
       senses.playerX = self.x + senses.distance;
@@ -958,7 +1102,7 @@ describe('the state machine as a whole', () => {
 
   it('only ever takes the listed transitions, and takes every one of them', () => {
     const taken = new Set<string>();
-    for (const seed of [1, 2, 3, 4, 5, 6]) {
+    for (let seed = 1; seed <= 24; seed += 1) {
       for (const reaction of ['chase', 'flee'] as const) {
         for (const entry of fuzz(seed, reaction).log) taken.add(entry.split(':')[0] ?? '');
       }

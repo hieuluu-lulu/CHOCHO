@@ -72,6 +72,15 @@ export class ThirdPersonCamera {
     this.#pitch = MathUtils.clamp(this.#pitch + deltaY, minPitch, maxPitch);
   }
 
+  /**
+   * Swings round towards a heading, by `rate` radians at most: fastest when the heading is square
+   * to the view, and not at all when it comes straight at the camera, so that somebody who turns
+   * back is not spun round for ever. Call after `look`.
+   */
+  swingTowards(heading: number, rate: number): void {
+    this.#yaw += Math.sin(heading - this.#yaw) * rate;
+  }
+
   /** Follows the target for one step. */
   follow(dt: number, target: Vector3): void {
     const { pivotHeight, horizontalDamping, verticalDamping, recoverDamping } = this.#config;

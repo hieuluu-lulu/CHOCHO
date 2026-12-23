@@ -17,11 +17,22 @@ Every phase must pass:
 - [x] Dogs transition through intended states and do not pass through major buildings. (Phase 04: walls, terrace and props of the practice yard; Phase 03: Vàng and Mực live in the hamlet, every spot a dog can reach sees a waypoint)
 - [x] A triggered chase starts, remains fair and ends correctly. (Phase 04: the dog's side — warning, chase, catching by proximity, tiring, losing sight. Phase 05: teasing, alert, countdown, the safe zone outside the gate and an outcome for every ending; played end to end with keyboard and touch in emulation. Fairness is tested as rules, not yet judged by a person playing)
 - [x] A player-pursuit challenge can be completed without physical harm. (Phase 05: following Mực along eight paw-print markers; the dog is never caught, the finish is a place)
-- [ ] Mission state and collectibles persist after reload.
+- [x] Mission state and collectibles persist after reload. (Phase 06: keepsakes, missions, best scores and the worn outfit; reloaded in Chromium and in the Pixel 7 and iPhone 15 emulations. The story's flags since save version 2, reloaded in the same three)
 - [ ] Pause/resume and tab-hidden pause work.
 - [ ] Settings persist and affect runtime.
 - [ ] Audio sliders work.
 - [ ] No dead buttons or placeholder actions.
+
+## Story acceptance (`docs/12_STORY_DESIGN.md` §14)
+Checked for the prologue and Chapter 1, which are what is built (2026-12-23).
+- [x] The opening introduces the main character, Tí, Na, the list and the hour to be home. (The first talk, six lines; the main character is spoken to as "cậu" and has no lines)
+- [ ] All five chapters have a clear goal and a reward. (Two of six: the prologue and Chapter 1, four missions worth 220 points. Chapters 2 to 5 are named in the data and the journal, without missions)
+- [x] The story can be completed without repeatedly teasing dogs. (As far as it goes: no mission of it asks for teasing at all, and a test holds every story mission to that)
+- [x] At least four NPC or dog characters have dialogue or behaviour of their own. (Tí, Na and bác Tư speak; Vàng, Mực, Ú and Bông each behave by a profile of their own)
+- [x] Dialogue is short, can be skipped and uses localization keys. (At most six lines of at most 120 characters; Q or "Bỏ qua" ends a talk and loses nothing; words are found by key in `viStory.ts`)
+- [x] Story progress is saved after a reload. (Unit test with a fake storage; end-to-end with real reloads on the three profiles)
+- [x] The free world stays open. (Nothing is locked by the story; it has no ending yet)
+- [ ] Warm, humorous, animal-respecting tone. (Written to be; not read by the owner or anybody else yet)
 
 ## Device/browser matrix
 - Desktop Chrome and Edge (current stable).

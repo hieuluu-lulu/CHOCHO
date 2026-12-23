@@ -1,0 +1,103 @@
+import type { GameplayHud } from '../../src/game/GameplayHud';
+import type { PlayerActions } from '../../src/game/input/PlayerActions';
+import { Route } from '../../src/game/navigation/Route';
+import type { NavigationSystem } from '../../src/game/systems/NavigationSystem';
+import type { ProgressSystem } from '../../src/game/systems/ProgressSystem';
+import { NEIGHBORHOOD_DOG_AREA } from '../../src/game/world/neighborhood/neighborhoodDogs';
+import { NeighborhoodScene } from '../../src/scenes/NeighborhoodScene';
+import { actionsWith } from './actionsWith';
+import { createFakeAssets } from './fakeAssets';
+
+export const DT = 1 / 60;
+
+/**
+ * The hamlet as the game runs it, with a player steered by a script. `nav` finds the ways round
+ * what is solid; `progress` is what the player has achieved before, e.g. on an earlier visit.
+ */
+export function playHamlet(nav: NavigationSystem, progress?: ProgressSystem) {
+  const published: GameplayHud[] = [];
+  const scene = new NeighborhoodScene(createFakeAssets(), {
+    onHud: (hud) => published.push(hud),
+    ...(progress ? { progress } : {}),
+  });
+  const route = new Route();
+  let seconds = 0;
+  const info = () => scene.debugInfo();
+  const read = (name: string): number => Number(info()[name]);
+  const hud = (): GameplayHud => {
+    const last = published.at(-1);
+    if (!last) throw new Error('Nothing published');
+    return last;
+  };
+  const step = (actions: Partial<PlayerActions> = {}): void => {
+    scene.update(DT, actionsWith(actions));
+    seconds += DT;
+  };
+  const run = (duration: number, actions: Partial<PlayerActions> = {}): void => {
+    for (let i = 0; i < Math.round(duration / DT); i += 1) step(actions);
+  };
+  /** Input that moves the player towards a spot, whichever way the camera looks. */
+  const towards = (x: number, z: number, sprint: boolean): Partial<PlayerActions> => {
+    const [dx, dz] = [x - read('x'), z - read('z')];
+    const length = Math.max(Math.hypot(dx, dz), 1e-6);
+    const yaw = read('cameraYaw');
+    return {
+      moveX: (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / length,
+      moveY: (-dx * Math.sin(yaw) - dz * Math.cos(yaw)) / length,
+      sprint,
+    };
+  };
+  /**
+   * One step towards a spot, round whatever is in the way: along the dogs' waypoints inside the
+   * hamlet, straight ahead outside it.
+   */
+  const stepTo = (x: number, z: number, sprint = true): void => {
+    const [fromX, fromZ] = [read('x'), read('z')];
+    const inside = fromZ < NEIGHBORHOOD_DOG_AREA.maxZ && z < NEIGHBORHOOD_DOG_AREA.maxZ;
+    if (inside) nav.plan(route, fromX, fromZ, x, z);
+    // A waypoint the player stands on already is behind them.
+    while (inside && route.remaining > 1 && Math.hypot(route.x - fromX, route.z - fromZ) < 0.5)
+      route.advance();
+    const useRoute = inside && route.remaining > 0;
+    step(towards(useRoute ? route.x : x, useRoute ? route.z : z, sprint));
+  };
+  /** Walks to within reach of a spot. Fails if that takes too long. */
+  const goTo = (x: number, z: number, sprint = true, reach = 0.5, limit = 40): void => {
+    for (let i = 0; i < limit / DT; i += 1) {
+      if (Math.hypot(x - read('x'), z - read('z')) <= reach) return;
+      stepTo(x, z, sprint);
+    }
+    throw new Error(
+      `Did not get to ${String(x)}, ${String(z)}: at ${String(read('x'))}, ${String(read('z'))}`,
+    );
+  };
+  /** Steps until the condition holds. Fails if it does not within the time. */
+  const until = (
+    what: string,
+    condition: () => boolean,
+    limit = 20,
+    actions: Partial<PlayerActions> = {},
+  ): void => {
+    for (let i = 0; i < limit / DT; i += 1) {
+      if (condition()) return;
+      step(actions);
+    }
+    throw new Error(`Never happened: ${what}`);
+  };
+  return {
+    scene,
+    published,
+    info,
+    read,
+    hud,
+    step,
+    run,
+    towards,
+    stepTo,
+    goTo,
+    until,
+    time: () => seconds,
+  };
+}
+
+export type HamletPlay = ReturnType<typeof playHamlet>;

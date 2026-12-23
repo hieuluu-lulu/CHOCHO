@@ -1,4 +1,6 @@
+import { BICYCLE_CONFIG } from '../../data/bicycle';
 import { ENCOUNTER_CONFIG, type EncounterConfig } from '../../data/encounters';
+import { STORY_CONFIG } from '../../data/story';
 import type { Dog } from '../entities/Dog/Dog';
 import type { InteractionAction } from '../GameplayHud';
 import type { Point3 } from '../physics/CollisionWorld';
@@ -13,17 +15,45 @@ export interface AreaNotice {
   readonly radius: number;
 }
 
+/** What the interactions need to know of the bicycle; a `RideSystem` is one. */
+export interface Ride {
+  readonly riding: boolean;
+  readonly bicycle: { readonly position: Point3 } | null;
+  canMount(player: Point3): boolean;
+}
+
+/** Whom there is to talk to, and whether a talk is going on; a `StorySystem` is one. */
+export interface People {
+  readonly villagers: readonly { readonly placement: { id: string; x: number; z: number } }[];
+  readonly active: boolean;
+  /** Whether a talk can begin now. */
+  readonly ready: boolean;
+}
+
+const NO_PEOPLE: People = { villagers: [], active: false, ready: false };
+const NO_NOTICES: readonly AreaNotice[] = [];
+const NO_RIDE: Ride = { riding: false, bicycle: null, canMount: () => false };
+/** What a prompt calls the bicycle; the UI has the words for it. */
+export const BICYCLE_TARGET = 'bicycle';
+
 /**
  * Works out what "interact" means where the player stands: the nearest thing in reach decides.
- * A dog that sees the player can be teased; a notice can be read and put away again. With nothing
- * in reach there is no target, and the scene falls back to a friendly wave.
+ * A dog that sees the player can be teased; a notice can be read and put away again; the bicycle
+ * can be got onto; somebody of the village can be talked to. From the saddle only dogs count,
+ * from further away: the bell carries. With nothing in reach there is no target, and the scene
+ * falls back to a wave, or to the bell. Getting onto the bicycle and talking are left to the
+ * caller, who knows what else they take.
  */
 export class InteractionSystem {
   readonly #dogs: readonly Dog[];
   readonly #notices: readonly AreaNotice[];
   readonly #encounters: EncounterSystem;
   readonly #config: EncounterConfig;
+  readonly #ride: Ride;
+  readonly #people: People;
+  #person: string | null = null;
   #dog: Dog | null = null;
+  #bicycle = false;
   #notice: AreaNotice | null = null;
   #open: AreaNotice | null = null;
   #openTimer = 0;
@@ -34,29 +64,46 @@ export class InteractionSystem {
     dogs: readonly Dog[],
     notices: readonly AreaNotice[],
     encounters: EncounterSystem,
+    ride: Ride = NO_RIDE,
+    people: People = NO_PEOPLE,
     config: EncounterConfig = ENCOUNTER_CONFIG,
   ) {
     this.#dogs = dogs;
     this.#notices = notices;
     this.#encounters = encounters;
+    this.#ride = ride;
+    this.#people = people;
     this.#config = config;
   }
 
   /** What interacting would do now; null with nothing in reach. */
   get action(): InteractionAction | null {
-    if (this.#teasable) return 'tease';
+    // Whoever listens to somebody does nothing else.
+    if (this.#people.active) return null;
+    if (this.#teasable) return this.#ride.riding ? 'ring' : 'tease';
+    if (this.#talkable !== null) return 'talk';
+    if (this.#bicycle && !this.#ride.riding) return 'mount';
     if (this.#notice) return this.#notice === this.#open ? 'close' : 'read';
     return null;
   }
 
   /** Whom or what the action is about: a dog's name or a notice's id. */
   get target(): string | null {
-    return this.#teasable?.profile.displayName ?? this.#notice?.id ?? null;
+    const dog = this.#teasable;
+    if (dog) return dog.profile.displayName;
+    if (this.#talkable !== null) return this.#talkable;
+    if (this.#bicycle && !this.#ride.riding) return BICYCLE_TARGET;
+    return this.#notice?.id ?? null;
   }
 
   /** The dog found in reach, unless it has been set off since: by the player or by itself. */
   get #teasable(): Dog | null {
     return this.#dog && this.#encounters.canTease(this.#dog) ? this.#dog : null;
+  }
+
+  /** Whoever is in reach and can be spoken to now: not in the middle of a game with a dog. */
+  get #talkable(): string | null {
+    return this.#people.ready && this.#encounters.kind === 'none' ? this.#person : null;
   }
 
   /** Id of the notice being read. */
@@ -76,12 +123,35 @@ export class InteractionSystem {
     let nearest = Infinity;
     this.#dog = null;
     this.#notice = null;
-    for (const notice of this.#notices) {
+    this.#bicycle = false;
+    this.#person = null;
+    const { riding, bicycle } = this.#ride;
+    // Nobody reads a board from the saddle.
+    for (const notice of riding ? NO_NOTICES : this.#notices) {
       const distance = Math.hypot(player.x - notice.x, player.z - notice.z);
       if (distance > notice.radius || distance >= nearest) continue;
       nearest = distance;
       this.#notice = notice;
     }
+    if (bicycle && this.#ride.canMount(player)) {
+      const { x, z } = bicycle.position;
+      const distance = Math.hypot(player.x - x, player.z - z);
+      if (distance < nearest) {
+        nearest = distance;
+        this.#bicycle = true;
+        this.#notice = null;
+      }
+    }
+    // Nobody holds a conversation from the saddle either.
+    for (const { placement } of riding ? NO_PEOPLE.villagers : this.#people.villagers) {
+      const distance = Math.hypot(player.x - placement.x, player.z - placement.z);
+      if (distance > STORY_CONFIG.talkRange || distance >= nearest) continue;
+      nearest = distance;
+      this.#person = placement.id;
+      this.#notice = null;
+      this.#bicycle = false;
+    }
+    const reach = riding ? BICYCLE_CONFIG.bellRange : this.#config.teaseRange;
     // After a respawn the dogs have not looked yet: none of them is a target for this step.
     const settling = this.#settling;
     this.#settling = false;
@@ -90,19 +160,24 @@ export class InteractionSystem {
       // From where the two are now, not from what the dog sensed a step ago.
       const { position } = dog.body;
       const distance = Math.hypot(player.x - position.x, player.z - position.z);
-      if (distance > this.#config.teaseRange || distance >= nearest) continue;
+      if (distance > reach || distance >= nearest) continue;
       if (!dog.brain.seesPlayer || !this.#encounters.canTease(dog)) continue;
       nearest = distance;
       this.#dog = dog;
       this.#notice = null;
+      this.#bicycle = false;
+      this.#person = null;
     }
   }
 
-  /** Carries out the action. Returns what was done; null if there was nothing to do. */
+  /**
+   * Carries out the action. Returns what was done; null if there was nothing to do. Getting onto
+   * the bicycle is left to the caller, who knows what else that takes.
+   */
   trigger(player: Point3): InteractionAction | null {
     const { action } = this;
     const dog = this.#teasable;
-    if (dog) return this.#encounters.tease(dog, player) ? 'tease' : null;
+    if (dog) return this.#encounters.tease(dog, player) ? action : null;
     if (action === 'read') {
       this.#open = this.#notice;
       this.#openTimer = this.#config.noticeDuration;
@@ -120,6 +195,8 @@ export class InteractionSystem {
     this.#open = null;
     this.#dog = null;
     this.#notice = null;
+    this.#bicycle = false;
+    this.#person = null;
     this.#settling = true;
   }
 

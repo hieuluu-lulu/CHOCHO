@@ -40,13 +40,22 @@ export interface Telemetry {
   readonly speed: number;
   readonly grounded: boolean;
   readonly waving: boolean;
-  /** Flailing on the spot after being caught. */
+  /** Flailing on the spot after being caught, or after a crash on the bicycle. */
   readonly startled: boolean;
+  /** On the bicycle. */
+  readonly riding: boolean;
+  /** Sandals on the feet, ready to throw. */
+  readonly sandals: number;
   readonly score: number;
   /** `none`, `escape` or `pursuit`. */
   readonly encounter: string;
-  /** What interacting would do: `tease`, `read`, `close`, or empty for a wave. */
+  /**
+   * What interacting would do: `tease`, `read`, `close`, `mount`, `ring`, `talk`, or empty for
+   * a wave.
+   */
   readonly prompt: string;
+  /** Id of the line somebody is saying to the player; empty while nobody talks. */
+  readonly dialogue: string;
   /** Id of the notice being read; empty if none. */
   readonly notice: string;
   readonly cameraYaw: number;
@@ -56,7 +65,10 @@ export interface Telemetry {
   /**
    * Per dog, keyed like `vang.state`: state, reason, x, z, speed, sees, distance and travel. Of the
    * chase games: `encounter.dog`, `.left`, `.result` and `.warning`, `markers.collected`, `.total`,
-   * `.nextX` and `.nextZ`, and `prompt.target`.
+   * `.nextX` and `.nextZ`, and `prompt.target`. Of the bicycle and the sandals: `bicycle.x`, `.z` and
+   * `.speed`, `sandals.states`, `.x` and `.z`. Of the progress: `encounter.points` and
+   * `progress.keepsakes`, `.places`, `.missions`, `.objective`, `.lesson`, `.outfit`, `.saving` and
+   * `.story` (the story's flags). Of the story: `story.page` and `story.news`.
    */
   readonly [key: `${string}.${string}`]: number | string | boolean;
 }

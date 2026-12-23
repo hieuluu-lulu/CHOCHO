@@ -4,6 +4,7 @@ import { Route } from '../../src/game/navigation/Route';
 import type { NavigationSystem } from '../../src/game/systems/NavigationSystem';
 import type { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import { NEIGHBORHOOD_DOG_AREA } from '../../src/game/world/neighborhood/neighborhoodDogs';
+import type { AreaSceneOptions } from '../../src/scenes/AreaScene';
 import { NeighborhoodScene } from '../../src/scenes/NeighborhoodScene';
 import { actionsWith } from './actionsWith';
 import { createFakeAssets } from './fakeAssets';
@@ -12,13 +13,19 @@ export const DT = 1 / 60;
 
 /**
  * The hamlet as the game runs it, with a player steered by a script. `nav` finds the ways round
- * what is solid; `progress` is what the player has achieved before, e.g. on an earlier visit.
+ * what is solid; `progress` is what the player has achieved before, e.g. on an earlier visit;
+ * `extra` is whatever else the scene is to be told, e.g. who listens to its sounds.
  */
-export function playHamlet(nav: NavigationSystem, progress?: ProgressSystem) {
+export function playHamlet(
+  nav: NavigationSystem,
+  progress?: ProgressSystem,
+  extra: Partial<AreaSceneOptions> = {},
+) {
   const published: GameplayHud[] = [];
   const scene = new NeighborhoodScene(createFakeAssets(), {
     onHud: (hud) => published.push(hud),
     ...(progress ? { progress } : {}),
+    ...extra,
   });
   const route = new Route();
   let seconds = 0;

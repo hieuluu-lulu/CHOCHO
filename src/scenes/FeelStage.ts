@@ -1,0 +1,375 @@
+import { MathUtils, type PerspectiveCamera } from 'three';
+import { PLAYER_CONFIG } from '../data/playerConfig';
+import type { SpeakerId } from '../data/story';
+import type { ThirdPersonCamera } from '../game/camera/ThirdPersonCamera';
+import type { Dog } from '../game/entities/Dog/Dog';
+import type { DogState } from '../game/entities/Dog/DogState';
+import { DustPuffs } from '../game/entities/Effects/DustPuffs';
+import type { PlayerAnimator } from '../game/entities/Player/PlayerAnimator';
+import type { PlayerController } from '../game/entities/Player/PlayerController';
+import type { SandalState } from '../game/entities/Sandals/Sandal';
+import type { Spot } from '../game/navigation/Spot';
+import type { EncounterSystem } from '../game/systems/EncounterSystem';
+import type { RideSystem } from '../game/systems/RideSystem';
+import type { SandalSystem } from '../game/systems/SandalSystem';
+import { SoundDirector, type SoundRequest } from '../game/systems/SoundDirector';
+import type { StorySystem } from '../game/systems/StorySystem';
+import type { Surface } from '../game/world/createGround';
+import { createRandom } from '../utils/createRandom';
+
+/** What of a scene the feel of it is made from. */
+export interface FeelSources {
+  readonly surfaceAt: (x: number, z: number) => Surface;
+  readonly player: PlayerController;
+  readonly animator: PlayerAnimator;
+  readonly rig: ThirdPersonCamera;
+  readonly lens: PerspectiveCamera;
+  readonly dogs: readonly Dog[];
+  readonly ride: RideSystem;
+  readonly sandals: SandalSystem;
+  readonly story: StorySystem;
+  readonly encounters: EncounterSystem;
+}
+
+export interface FeelOptions {
+  /** Told every sound of the play; without it the play is silent. */
+  readonly onSound?: ((sound: SoundRequest) => void) | undefined;
+  /** No jolts and no widening view, for whoever asked their device for less motion. */
+  readonly calm?: boolean | undefined;
+}
+
+/** Fixes the chance in what is heard and in how dust scatters. */
+const FEEL_SEED = 8;
+/** Times in seconds, distances in meters. */
+const FEEL = {
+  /** A step is heard above this speed; below it somebody is only shuffling into place. */
+  stepSpeed: 0.8,
+  /** Steps heard in a second: so many standing start, and so many more per meter a second. */
+  stepRate: [2.2, 0.55],
+  /** A rolling bicycle clicks: so often standing start, and so much more per meter a second. */
+  clickRate: [3, 0.8],
+  /** Standing higher than this is standing on something built: planks, a platform. */
+  builtHeight: 0.15,
+  /** Shorter hops than this land without a thud. */
+  airTime: 0.22,
+  /** Running feet and paws raise dust on bare earth from this share of a sprint on. */
+  dustEffort: 0.85,
+  /** How far away a dog's paws and breath are still heard. */
+  pawsReach: 14,
+  /** Barks while a dog warns, and while it chases: the wait between two, and its chance. */
+  warnBark: [0.5, 0.25],
+  chaseBark: [0.7, 0.4],
+  /** A dog that has run pants for this long. */
+  pantTime: 5,
+  /** How much wider the view gets at a full sprint or on the bicycle, in degrees. */
+  rushFov: 4,
+} as const;
+/** How each of them sounds when they begin a line. */
+const VOICES: Readonly<Record<SpeakerId, number>> = { ti: 1.25, na: 1.5, 'bac-tu': 0.8 };
+const STEPS = {
+  stone: 'step-stone',
+  earth: 'step-earth',
+  grass: 'step-grass',
+  wood: 'step-wood',
+} as const;
+
+/**
+ * The feel of the play: what is heard of it, the dust it raises, the small jolt of the camera
+ * when something goes wrong, the view that widens with speed, and the player's head turning to
+ * whatever matters. It reads the simulation after each step and changes nothing in it.
+ */
+export class FeelStage {
+  readonly #sources: FeelSources;
+  readonly #sounds: SoundDirector;
+  readonly #dust: DustPuffs;
+  readonly #calm: boolean;
+  /** Per dog: seconds in its state, and until it barks again. */
+  readonly #since = new Map<string, number>();
+  readonly #untilBark = new Map<string, number>();
+  readonly #random = createRandom(FEEL_SEED);
+  /** Steps taken, as the ear counts them; the whole part is the last one heard. */
+  #pace = 0;
+  #steps = 0;
+  /** The same for the notches of the bicycle's freewheel. */
+  #spin = 0;
+  #clicks = 0;
+  #wasGrounded = true;
+  #airTime = 0;
+  #lastY = 0;
+  #sandalStates: SandalState[] = [];
+  #line: object | null = null;
+  #rush = 0;
+  #baseFov = 50;
+
+  constructor(sources: FeelSources, options: FeelOptions = {}) {
+    this.#sources = sources;
+    this.#calm = options.calm ?? false;
+    const sink = options.onSound;
+    this.#sounds = new SoundDirector((sound) => sink?.(sound), this.#random);
+    this.#dust = new DustPuffs(this.#random);
+    this.#lastY = sources.player.position.y;
+  }
+
+  /** The dust, to be put into the scene. */
+  get object(): DustPuffs['object'] {
+    return this.#dust.object;
+  }
+
+  /** The view as it is when nobody hurries; the scene sets it for the shape of the screen. */
+  setBaseFov(fov: number): void {
+    this.#baseFov = fov;
+  }
+
+  /** One simulation step, after everything has moved. */
+  step(dt: number): void {
+    const { rig, player } = this.#sources;
+    // Sides are told from where the camera is: behind the player, by the length of its arm,
+    // worked out from the simulation, so that what is heard does not depend on what was last
+    // drawn. Distances are told from the player: what is at their heels is as loud as it gets.
+    const arm = rig.distance * Math.cos(rig.pitch);
+    this.#sounds.listen(
+      player.position.x + Math.sin(rig.yaw) * arm,
+      player.position.z + Math.cos(rig.yaw) * arm,
+      rig.yaw,
+      player.position.x,
+      player.position.z,
+    );
+    this.#sounds.step(dt);
+    this.#dust.step(dt);
+    this.#hearPlayer(dt);
+    this.#hearDogs(dt);
+    this.#hearSandals();
+    this.#hearTalk();
+    this.#turnHead();
+    this.#widenView(dt);
+  }
+
+  /** A dog has changed its mind: most changes have a sound of their own. */
+  dogChanged(dog: Dog, _from: DogState, to: DogState): void {
+    const { id } = dog.profile;
+    const spot = dog.body.position;
+    this.#since.set(id, 0);
+    switch (to) {
+      case 'NOTICE_PLAYER':
+        if (dog.profile.reaction === 'chase')
+          this.#sounds.at('growl', spot, {
+            key: `growl:${id}`,
+            every: 3,
+            rate: dog.profile.voice.pitch,
+          });
+        break;
+      case 'BARK_REACT':
+      case 'CHASE_PLAYER':
+        this.#sounds.bark(dog.profile, spot);
+        this.#untilBark.set(id, this.#wait(to === 'BARK_REACT' ? FEEL.warnBark : FEEL.chaseBark));
+        break;
+      case 'FLEE_PLAYER':
+        this.#sounds.at('yip', spot, {
+          gain: dog.profile.voice.loudness,
+          rate: dog.profile.voice.pitch,
+        });
+        break;
+      case 'SEARCH':
+        this.#sounds.at('sniff', spot, { key: `sniff:${id}`, every: 0.8 });
+        break;
+      case 'IDLE':
+      case 'WANDER':
+      case 'COOLDOWN':
+      case 'INSPECT_SANDAL':
+      case 'RETURN_HOME':
+        // What these sound like, if anything, is heard while they last.
+        break;
+    }
+  }
+
+  /** The bicycle's bell was rung. */
+  rang(): void {
+    this.#sounds.near('bell');
+  }
+
+  /** The bicycle met something solid. */
+  crashed(): void {
+    const { x, y, z } = this.#sources.player.position;
+    this.#sounds.near('crash');
+    this.#dust.burst(x, y, z, 6, 0.3);
+    if (!this.#calm) this.#sources.rig.jolt(1);
+  }
+
+  /** A dog caught the player: a start, not a blow. */
+  caught(): void {
+    if (!this.#calm) this.#sources.rig.jolt(0.6);
+  }
+
+  /** Poses the dust and sets the view, for the frame that is about to be drawn. */
+  update(): void {
+    this.#dust.update();
+    const { lens } = this.#sources;
+    const fov = this.#baseFov + this.#rush * FEEL.rushFov;
+    if (Math.abs(lens.fov - fov) < 0.02) return;
+    lens.fov = fov;
+    lens.updateProjectionMatrix();
+  }
+
+  /** The player was put somewhere else: nothing of before hangs in the air. */
+  reset(): void {
+    const { animator, player, sandals } = this.#sources;
+    this.#dust.clear();
+    this.#wasGrounded = true;
+    this.#airTime = 0;
+    this.#lastY = player.position.y;
+    this.#sandalStates = sandals.sandals.map(({ state }) => state);
+    this.#rush = 0;
+    animator.lookAt(0);
+  }
+
+  /** For the debug panel. */
+  describe(info: Record<string, number | string | boolean>): void {
+    info['feel.dust'] = this.#dust.active;
+    info['feel.rush'] = this.#rush;
+  }
+
+  /** Steps, a jump and a landing, each on what is underfoot. */
+  #hearPlayer(dt: number): void {
+    const { player, ride, sandals, surfaceAt } = this.#sources;
+    const { x, y, z } = player.position;
+    const effort = Math.min(player.horizontalSpeed / PLAYER_CONFIG.sprintSpeed, 1);
+    const surface: Surface = y > FEEL.builtHeight ? 'wood' : surfaceAt(x, z);
+    // Bare feet are quieter than sandals.
+    const shod = sandals.worn > 0 ? 1 : 0.55;
+
+    // Feet are heard at a pace of their own: at a walk it is the pace the legs swing at, at a
+    // sprint the legs swing faster than steps can be told apart, and the ear gets fewer.
+    const walking = player.grounded && !ride.riding && player.horizontalSpeed > FEEL.stepSpeed;
+    if (walking) this.#pace += (FEEL.stepRate[0] + FEEL.stepRate[1] * player.horizontalSpeed) * dt;
+    const steps = Math.floor(this.#pace);
+    const stepped = steps !== this.#steps;
+    this.#steps = steps;
+    if (stepped && walking) {
+      this.#sounds.near(STEPS[surface], {
+        gain: (0.45 + 0.55 * effort) * shod,
+        rate: this.#sounds.vary(0.14),
+      });
+      if (effort >= FEEL.dustEffort && surface === 'earth') this.#dust.burst(x, y, z, 1, 0.16);
+    }
+
+    // A bicycle has no steps: it is heard by its freewheel, quicker the faster it rolls.
+    const rolling = ride.riding && player.horizontalSpeed > FEEL.stepSpeed;
+    if (rolling)
+      this.#spin += (FEEL.clickRate[0] + FEEL.clickRate[1] * player.horizontalSpeed) * dt;
+    const clicks = Math.floor(this.#spin);
+    const clicked = clicks !== this.#clicks;
+    this.#clicks = clicks;
+    if (clicked && rolling) this.#sounds.near('freewheel', { rate: this.#sounds.vary(0.06) });
+    if (this.#wasGrounded && !player.grounded && y > this.#lastY && !ride.riding) {
+      this.#sounds.near('jump', { key: 'jump', every: 0.2 });
+    }
+    if (!player.grounded) this.#airTime += dt;
+    if (!this.#wasGrounded && player.grounded) {
+      if (this.#airTime >= FEEL.airTime) {
+        this.#sounds.near('land', { gain: Math.min(0.5 + this.#airTime, 1) * shod });
+        this.#dust.burst(x, y, z, 4, 0.2);
+      }
+      this.#airTime = 0;
+    }
+    this.#wasGrounded = player.grounded;
+    this.#lastY = y;
+  }
+
+  /** Barks while a dog warns or chases, paws and dust while it runs, breath after it has run. */
+  #hearDogs(dt: number): void {
+    const { dogs, surfaceAt } = this.#sources;
+    for (const dog of dogs) {
+      const { id } = dog.profile;
+      const { state } = dog.brain;
+      const spot = dog.body.position;
+      const since = (this.#since.get(id) ?? 0) + dt;
+      this.#since.set(id, since);
+      const near = dog.playerDistance <= FEEL.pawsReach;
+
+      if (state === 'BARK_REACT' || state === 'CHASE_PLAYER') {
+        const left = (this.#untilBark.get(id) ?? 0) - dt;
+        const due =
+          left <= 0 && this.#sounds.bark(dog.profile, spot, state === 'CHASE_PLAYER' ? 0.9 : 1);
+        const gap = state === 'BARK_REACT' ? FEEL.warnBark : FEEL.chaseBark;
+        this.#untilBark.set(id, due ? this.#wait(gap) : left);
+      }
+      const running = state === 'CHASE_PLAYER' || state === 'FLEE_PLAYER';
+      if (running && near && dog.body.speed > 2) {
+        this.#sounds.at('paws', spot, {
+          key: `paws:${id}`,
+          every: 0.13,
+          rate: this.#sounds.vary(0.2),
+        });
+        const dusty = surfaceAt(spot.x, spot.z) === 'earth';
+        if (dusty && this.#sounds.due(`dust:${id}`, 0.22))
+          this.#dust.burst(spot.x, 0, spot.z, 1, 0.14);
+      }
+      if (state === 'COOLDOWN' && near && since <= FEEL.pantTime) {
+        this.#sounds.at('pant', spot, {
+          key: `pant:${id}`,
+          // The recording is a second and a bit of breathing: it is taken up where it ends.
+          every: 1.15,
+          rate: dog.profile.voice.pitch,
+        });
+      }
+      if (state === 'INSPECT_SANDAL' && near) {
+        this.#sounds.at('sniff', spot, { key: `sniff:${id}`, every: 0.95 });
+      }
+    }
+  }
+
+  /** A sandal leaves the hand with a whoosh and comes down with a slap. */
+  #hearSandals(): void {
+    const { sandals } = this.#sources.sandals;
+    sandals.forEach((sandal, index) => {
+      const before = this.#sandalStates[index] ?? 'worn';
+      this.#sandalStates[index] = sandal.state;
+      if (sandal.state === before) return;
+      if (sandal.state === 'flying') this.#sounds.near('whoosh');
+      if (before === 'flying' && sandal.state === 'lying') {
+        const { x, y, z } = sandal.position;
+        this.#sounds.at('slap', sandal.position);
+        this.#dust.burst(x, y, z, 2, 0.12);
+      }
+    });
+  }
+
+  /** Whoever begins a line of a talk does so in their own voice. */
+  #hearTalk(): void {
+    const { dialogue } = this.#sources.story;
+    if (dialogue === this.#line) return;
+    this.#line = dialogue;
+    if (dialogue) this.#sounds.near('blip', { rate: VOICES[dialogue.speaker] });
+  }
+
+  /** The head turns to whoever speaks, or to the dog that warns or is in a game with the player. */
+  #turnHead(): void {
+    const { animator, player, story, encounters } = this.#sources;
+    const speaker = story.dialogue?.speaker;
+    const who: Spot | undefined =
+      story.villagers.find(({ placement }) => placement.id === speaker)?.placement ??
+      (encounters.warningDog ?? encounters.dog)?.body.position;
+    if (!who) {
+      animator.lookAt(0);
+      return;
+    }
+    const { x, z } = player.position;
+    const towards = Math.atan2(-(who.x - x), -(who.z - z));
+    animator.lookAt(
+      MathUtils.euclideanModulo(towards - player.facing + Math.PI, Math.PI * 2) - Math.PI,
+    );
+  }
+
+  /** The faster somebody goes, the wider the view: speed that can be seen. */
+  #widenView(dt: number): void {
+    const { player } = this.#sources;
+    const { walkSpeed, sprintSpeed } = PLAYER_CONFIG;
+    const hurry = MathUtils.smoothstep(player.horizontalSpeed, walkSpeed + 0.5, sprintSpeed + 1.5);
+    this.#rush = MathUtils.damp(this.#rush, this.#calm ? 0 : hurry, 4, dt);
+  }
+
+  /** A wait with chance in it: `[shortest, spread]`. */
+  #wait([shortest, spread]: readonly [number, number]): number {
+    return shortest + this.#random() * spread;
+  }
+}

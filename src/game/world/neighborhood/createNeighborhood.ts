@@ -6,7 +6,7 @@ import type { Solid } from '../../physics/Solid';
 import { createRandom } from '../../../utils/createRandom';
 import type { Area } from '../Area';
 import { createFollowingDaylight } from '../createDaylight';
-import { createGround } from '../createGround';
+import { createGround, surfaceOf } from '../createGround';
 import { createPaddies } from '../createPaddies';
 import { createVegetation } from '../createVegetation';
 import { Sky } from '../Sky';
@@ -141,6 +141,7 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     bicycle: NEIGHBORHOOD_BICYCLE,
     story: NEIGHBORHOOD_STORY,
     title: NEIGHBORHOOD_TITLE,
+    surfaceAt: surfaceOf(NEIGHBORHOOD_GROUND.plan),
     shade(shadowMapSize) {
       daylight.setShadowMapSize(shadowMapSize);
     },

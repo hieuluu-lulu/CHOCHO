@@ -94,7 +94,9 @@ export interface Telemetry {
    * `.speed`, `sandals.states`, `.x` and `.z`. Of the progress: `encounter.points` and
    * `progress.keepsakes`, `.places`, `.missions`, `.objective`, `.lesson`, `.outfit`, `.saving` and
    * `.story` (the story's flags). Of the story: `story.page` and `story.news`. Of the sound:
-   * `audio.state`, `.master`, `.music` and `.sfx` (the gains), `.played` and `.level`.
+   * `audio.state`, `.master`, `.music`, `.sfx` and `.ambience` (the gains; the last goes down
+   * during a chase), `.played`, `.dropped`, `.voices` and `.level`. Of the feel of the play:
+   * `feel.dust`, `.rush` and `.mark` (over a dog: `warn`, `chase` or `search`).
    */
   readonly [key: `${string}.${string}`]: number | string | boolean;
 }

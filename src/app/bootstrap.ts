@@ -2,6 +2,7 @@ import { createElement, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AssetManager } from '../game/assets/AssetManager';
 import { AudioSystem } from '../game/audio/AudioSystem';
+import { loadRecordings } from '../game/audio/recordings';
 import { createAssetLoaders } from '../game/assets/createAssetLoaders';
 import { DebugPanel } from '../game/debug/DebugPanel';
 import { Game } from '../game/Game';
@@ -16,9 +17,15 @@ import { PracticeScene } from '../scenes/PracticeScene';
 import { App } from '../ui/App';
 import { language, strings } from '../ui/strings';
 import { ErrorBoundary } from '../ui/components/ErrorBoundary';
+import { createRandom } from '../utils/createRandom';
 import { createCompassStore, createGameStore, createHudStore } from './gameStore';
 import { wirePreferences } from './wirePreferences';
 import { wireSounds } from './wireSounds';
+
+/** Fixes when and where the birds of the village sing. */
+const AMBIENCE_SEED = 19;
+/** Where `public/assets/` is served. */
+const ASSETS_URL = `${import.meta.env.BASE_URL}assets/`;
 
 /** Composition root: wires the game, the store and the UI together and starts booting. */
 export function bootstrap(): void {
@@ -45,9 +52,21 @@ export function bootstrap(): void {
     ? new ProgressSystem({ missions: [] })
     : new ProgressSystem({ store: new SaveStore(storage) });
   const settings = new SettingsStore(storage);
-  const audio = new AudioSystem(() =>
-    typeof AudioContext === 'undefined' ? null : new AudioContext(),
+  // The birds of the village sing by a seed, so that every visit sounds alike.
+  const audio = new AudioSystem(
+    () => (typeof AudioContext === 'undefined' ? null : new AudioContext()),
+    createRandom(AMBIENCE_SEED),
   );
+  // The dogs' voices come while the game loads, and nobody waits for them.
+  void loadRecordings(ASSETS_URL, async (url) => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${url}: ${String(response.status)}`);
+    return response.arrayBuffer();
+  }).then((files) => {
+    audio.addRecordings(files);
+  });
+  // Whoever asked their device for less motion gets no camera jolts and no widening view.
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // `auto` starts lower on a phone or a tablet than at a desk.
   const handheld = window.matchMedia('(pointer: coarse)').matches;
   const quality = new QualityDirector(
@@ -60,7 +79,7 @@ export function bootstrap(): void {
   const game = new Game({
     canvas,
     container,
-    assets: new AssetManager(createAssetLoaders(), `${import.meta.env.BASE_URL}assets/`),
+    assets: new AssetManager(createAssetLoaders(), ASSETS_URL),
     scheduler: {
       request: (callback) => window.requestAnimationFrame(callback),
       cancel: (handle) => {
@@ -82,7 +101,16 @@ export function bootstrap(): void {
       : undefined,
     createRenderer,
     createScene: (assets) =>
-      new Scene(assets, { debug, onHud: hud.setHud, onCompass: compass.setCompass, progress }),
+      new Scene(assets, {
+        debug,
+        calm,
+        onHud: hud.setHud,
+        onCompass: compass.setCompass,
+        onSound: (sound) => {
+          audio.play(sound.cue, sound);
+        },
+        progress,
+      }),
     onStatus: store.setStatus,
     onFrame: (seconds) => {
       quality.frame(seconds);

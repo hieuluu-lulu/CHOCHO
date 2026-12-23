@@ -1,6 +1,6 @@
 # Implementation Status
 
-- Current phase: Phase 07 complete (main menu, settings, pause, sound levels, quality levels, compass, English)
+- Current phase: Phase 08 complete (the sounds of the play and the village, dust, camera feedback, look-at and blending)
 - Current build status: Passing
 - Last updated: 2026-12-23
 
@@ -12,9 +12,24 @@
 - [x] Phase 05 — Chase gameplay
 - [x] Phase 06 — Missions/progression
 - [x] Phase 07 — UI/UX
-- [ ] Phase 08 — Audio/polish
+- [x] Phase 08 — Audio/polish
 - [ ] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
+
+## Phase 08 tasks (2026-12-23)
+- [x] Sounds for the play, made in code (D-105): footsteps on stone, earth, grass and wood, jump and landing, the sandal's whoosh and slap, the bicycle's bell and its crash, a blip in each speaker's voice at every line of a talk
+- [x] The dogs are heard: a growl when a guard dog notices, barks that never repeat at each dog's own pitch, a yelp from one that runs away, paws while it runs, panting after a run, sniffing on a trail and at a sandal (D-108). The voices are CC0 recordings of real dogs (D-116), after the owner found the synthesised ones odd
+- [x] Sounds have a place: louder near, from the side they are on (D-107)
+- [x] The village: wind and birds; both and the tune go quieter while a dog warns or a game runs (D-110)
+- [x] Loudness in check: quiet cues are not started, at most 32 voices, a limiter before the output (D-111)
+- [x] Footsteps at a pace of their own, by what is underfoot (D-109)
+- [x] Dust from one pooled, instanced mesh: sprinting feet and running paws on bare earth, landings, a sandal's landing, a crash (D-112)
+- [x] Camera feedback: a small jolt at a crash and when caught, a view that widens with speed; neither for whoever asked for less motion (D-113)
+- [x] The player's head turns to the speaker and to the dog that matters; a question mark over a dog that has lost the player (D-114)
+- [x] The bicycle clicks as it rolls, quicker the faster; it used to be silent
+- [x] Every sound rendered on its own and the levels set by what that measured (D-115)
+- [x] Blending: every pair of the player's movements is held to the limit the dogs' already had, which found a snap at the bicycle's saddle; getting on and off is eased now (D-114)
+- [x] Tests: the sound director, the dust, the surfaces, the camera's jolt, the head, the mark over a dog, the feel of five minutes in the hamlet without a cue too often, the audio system with noise, panning, ducking and the voice limit, and in the browser on the three profiles
 
 ## Phase 07 tasks (2026-12-23)
 - [x] Main menu over the village idling behind it (D-095): "Chơi ngay" or "Tiếp tục" with one press, "Chơi mới" after a question, the collection, the settings, the credits; a camera that sways over the gate and a dog that strolls through the picture
@@ -22,7 +37,7 @@
 - [x] Settings (D-096): three volumes, camera sensitivity, inverted up and down, key hints on or off, joystick size on touch, quality (auto, low, medium, high), language (Vietnamese; English named as planned), erasing the progress. Each holds at once and is there after a reload
 - [x] Quality levels with real effect (D-097): pixels drawn and shadows; "auto" lowers itself when frames come slowly
 - [x] Sound (D-098): master, music and effects buses; sounds for buttons, pause, news and outcomes; a tune; all synthesised
-- [x] Credits with the font's licence and the reminder about real dogs; loading tips that rotate
+- [x] Credits with the font's licence and the reminder about real dogs (since Phase 08 the beginning of the story instead of the licence, D-117); loading tips that rotate
 - [x] Layouts for 1280×720, 915×412, 568×320, 360×640 and 320×560; touch targets of 44 px; safe areas
 - [x] The hamlet is called Xóm Quẹo (D-094)
 - [x] Tests: settings and their storage, the quality director, the audio system against a recording stand-in, the wiring of both, the title camera and the strolling dog, the idling world, every new screen, and end to end through title, settings, reload and back
@@ -147,16 +162,18 @@ Requested by the owner; not a roadmap phase. Layout, collisions and controls of 
 - [x] Toolchain, responsive canvas, boot/loading/error screens, pause on hidden tab, WebGL recovery, fixed-step loop, asset manager
 
 ## Latest verification
-Run on 2026-12-23 after Phase 07: macOS 26.5, Apple M4, Node 26.12.1, npm 11.20.0. Phase 05 and its reviews were verified on another machine (Windows 11, Core i5-12500H, Iris Xe).
+Run on 2026-12-23 after Phase 08: macOS 26.5, Apple M4, Node 26.12.1, npm 11.20.0. Phase 05 and its reviews were verified on another machine (Windows 11, Core i5-12500H, Iris Xe).
 
 | Command | Result | Notes |
 |---|---|---|
 | `npm run typecheck` | Pass | 0 errors, strict mode |
 | `npm run lint` | Pass | 0 errors, 0 warnings |
 | `npm run format:check` | Pass | |
-| `npm run test` | Pass | 1143 tests in 40 files; 1065 in 35 files before Phase 07 |
-| `npm run build` | Pass | The game's own script is 329 kB (116 kB gzipped; 285 kB before, 19 kB of the difference are the English words); Three.js 678 kB (170 kB), React 218 kB (68 kB), CSS 35 kB |
-| `npm run test:e2e` | Pass | 107 passed, 55 skipped because desktop tests do not apply to mobile profiles and vice versa. 3.8 minutes |
+| `npm run test` | Pass | 1213 tests in 42 files; 1143 in 40 files before Phase 08 |
+| `npm run build` | Pass | The game's own script is 345 kB (122 kB gzipped; 329 kB before); Three.js 678 kB (170 kB), React 218 kB (68 kB), CSS 35 kB. The dogs' 14 recordings are 253 kB |
+| The end-to-end suite, against the build above | Pass | 113 passed, 55 skipped because desktop tests do not apply to mobile profiles and vice versa. 3.9 minutes, run as two halves of two workers side by side. With six workers following Mực by touch once ran out of time; it passed 8 times out of 8 with four |
+
+Found while Phase 08 was built, and fixed. By a screenshot: "Giới thiệu" opened at its end on a phone held sideways, because the button there has the focus; it opens at its top now, and `menu.spec.ts` checks that. By rendering every sound on its own: a bark was quieter than a button's tick, and a jump, a thrown sandal and a dog's breath were a quarter as loud as a footstep, because noise through a filter keeps a part of its level only; the levels were set again by what the render measured (D-115). By a new test of the player's blending: getting on and off the bicycle moved every joint a quarter of the way in its first step. By the first measurement in the browser: the legs' swing gave eight footsteps a second at a sprint, a rattle; steps have a pace of their own now (D-109). By the owner, who listened: there was no bark to be heard, and once there was, it sounded odd. Recording the game's own output showed why for the first: a bark left at 0.10 to 0.14 of full scale under steps and a tune at 0.23, pressed down by a compressor that began too early and measured from the camera instead of the player. For the second the synthesised voices were replaced by recordings of real dogs (D-116). By looking: a question mark that spins is a question mark a third of the time, so it faces the camera and sways. By asking what was still silent: the bicycle, which now clicks as it rolls. By a test: dust that was timed by the frames drawn stood still in a test that draws none, and has a clock of its own.
 
 Found while Phase 07 was built, and fixed. By the layout tests: on a 320 px wide phone two of the four quality choices were narrower than a thumb, and on the iPhone profile the language select was 34 px high; the choices now wrap and the select is drawn at 44 px. The joystick, made resizable, had grown into the buttons on the smallest upright screen. By looking: the title's menu covered the village on a phone held sideways; the settings opened scrolled to their end because the focus was on the last button; the tune's notes died away so fast that the meter read silence between them. By the end-to-end tests about themselves: a test measured buttons while their sheet was still growing in; a test of the mouse read the camera before the captured mouse had finished moving.
 
@@ -175,6 +192,58 @@ After Phase 06: The first full end-to-end run failed twice, in one test on both 
 The end-to-end suite covers Chromium desktop, Chromium with Pixel 7 emulation and WebKit with iPhone 15 emulation, with four workers (D-044). The tests of the controls run in the hamlet, except the one that walks into the yard's walls; the tests of the dogs' behaviour stay in the practice yard (D-046); `tests/e2e/village.spec.ts` walks the hamlet and `tests/e2e/chase.spec.ts` plays both chase games in it; `tests/e2e/progress.spec.ts` finds, reloads, dresses and erases. No console errors or warnings in any run. Firefox and desktop WebKit were not run in this phase.
 
 The WebKit smoke test "pauses when hidden … resumes on request", which had timed out once in four runs after Phase 04, failed in the first full run of Phase 03 and in 3 of 6 repeats. The cause was in the UI, not in the test (D-053). After the fix it passed 8 times out of 8, and it passed in every run of Phase 05.
+
+### Phase 08 acceptance
+| Acceptance | Result | Evidence |
+|---|---|---|
+| Sound levels work | Met | The three sliders set three gains that everything passes (Phase 07, measured at the output in `menu.spec.ts`); the play's sounds go through the effects bus, the village's too, the tune through the music bus. `tests/unit/audio.test.ts` plays a cue at each setting against a recording stand-in |
+| Animations blend | Met | Every pair of the dogs' ten states and every pair of the player's five movements is played through its change with no joint moving more than a set angle in a step (`DogAnimator.test.ts`, `world.test.ts`); the second of these is new and found the snap at the saddle. Not watched in motion by a person |
+| No repeated audio spam | Met | `SoundDirector` gives every repeating cue a clock; a seeded five minutes of running, jumping, teasing and throwing in the hamlet never has more than 24 sounds in a second, and barks keep their distance (`feel.test.ts`). In the browser: 11 sounds in 2.5 s of walking, 18 in 2.5 s of Vàng barking and giving chase, at most 7 voices at once of the 32 allowed, none dropped |
+| Performance within the measured target | Met on desktop | Table below: 60 FPS, and the draw calls are those of Phase 07 plus one for dust. Not measured on a phone |
+| Ambience, footsteps, barks, panting, UI feedback, light music | Met | 23 synthesised cues and the wind (D-105), and 14 recordings of dogs (D-116), which all three browser profiles decode (`feel.spec.ts`). The owner first heard no bark and then found the synthesised one odd; the recordings have not been judged yet |
+| Bark variation with a cooldown | Met | Six barks of a big dog and five of a small one, never the same twice running, each dog at its own pitch; 0.3 s between any two barks of a dog (D-108) |
+| Ambience and music duck during a chase | Met | In `chase.spec.ts` on the three profiles the village's gain is under 0.7 while Vàng chases and over 0.9 again after the outcome; measured 0.45 |
+| Dog sounds can be placed | Met | Loudness by the distance to the player, side by where the camera sees it (D-107), tested by their numbers |
+| No excessive shake, no loud audio | Met | The camera moves 7 cm at the most and not at all for whoever asked for less motion (`feel.spec.ts` runs with that preference set); the loudest moment recorded at the output is a bark at 0.51 of full scale at the starting volumes and 0.74 with every slider at its top, and a limiter stands before the output (D-111) |
+| Modest particles, comic reaction cues, look-at | Met | One draw call of dust (D-112); "!" and "?" over a dog and the player's head turning (D-114) |
+
+Looked at in screenshots: dust behind a sprint on the dike road and at a landing, the player caught by Vàng, and the three marks over a dog side by side, the question mark from three angles. Not looked at: anything in motion, the head turning, the view widening, the jolt. Heard by the owner: a synthesised bark. Not heard by anybody yet: the recordings in the game.
+
+### How loud each sound is (Phase 08, each cue rendered alone, full gain, before the volumes)
+| Sounds | Peak, of full scale |
+|---|---|
+| Barks of the big dog, of the small dog | 0.54, 0.50 |
+| Growl | 0.38 |
+| Crash, yelp, bell, landing | 0.25, 0.25, 0.21, 0.20 |
+| The UI's sounds (Phase 07) | 0.20 to 0.24 |
+| Whoosh, panting, slap | 0.14, 0.14, 0.13 |
+| Steps on stone, earth, wood, grass | 0.12, 0.12, 0.11, 0.09 |
+| Jump, the blip of a talk | 0.10, 0.10 |
+| Sniffing, paws, birds, the freewheel | 0.07, 0.06, 0.05, 0.05 |
+
+Recorded at the output of the built game in Chromium, with the tune playing, while the player walks up to Vàng, teases it and is caught (peaks, of full scale):
+
+| | Steps and tune | Growl | Barks | Panting |
+|---|---|---|---|---|
+| Starting volumes (80, 60, 80), first version of this phase | 0.23 | 0.17 | 0.10 to 0.14 | not measured |
+| Starting volumes, now | 0.32 | 0.32 | 0.46 to 0.51 | 0.14 to 0.21 |
+| Every slider at 100 | 0.71 | 0.69 | 0.73 to 0.74 | 0.31 to 0.53 |
+
+### Performance (Phase 08, production build, full Chromium, 1280×720)
+Apple M4 with a 60 Hz cap. Draw calls counted at the WebGL context, without the debug overlay.
+
+| Where | Quality | Average FPS | Worst frame | Draw calls, most | Draw calls, usual |
+|---|---|---|---|---|---|
+| Title, five seconds | high | 60.0 | 16.8 ms | 137 | 135 |
+| Spawn | high | 60.0 | 16.8 ms | 125 | 125 |
+| Up the lane at a sprint | high | 60.0 | 16.8 ms | 126 | 117 |
+| Vàng chases and catches, in the lane | high | 60.0 | 16.8 ms | 105 | 102 |
+| Title, five seconds | low | 60.0 | 16.8 ms | 90 | 88 |
+| Spawn | low | 60.0 | 16.8 ms | 80 | 80 |
+| Up the lane at a sprint | low | 60.0 | 16.8 ms | 81 | 71 |
+| Vàng chases and catches, in the lane | low | 60.0 | 16.8 ms | 70 | 59 |
+
+Measured with the recordings in. The same as after Phase 07 but for one call more wherever dust is in the air. JavaScript heap was 69 to 71 MB (65 MB before). With the debug overlay on, which draws what the dogs know, the spawn is 139 calls; that is the overlay. What a phone's audio thread makes of a dozen oscillators at once was not measured: nothing was run on a real phone.
 
 ### Phase 07 acceptance
 | Acceptance | Result | Evidence |
@@ -441,7 +510,15 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - The compass points to one spot at a time and knows nothing of walls: the way there is the player's to find. It does not point at keepsakes, on purpose (D-101), and there is no minimap.
 - The English was written by the developer and read by nobody else. Signs in the world (TẠP HÓA, CHỢ, SÔNG) stay Vietnamese, as do all names.
 - Changing the language reloads the page (D-102). A game with a dog that is running at that moment is lost; everything else is saved.
-- Nobody has listened to the sounds or the tune. They are a few sine and triangle notes each; whether they please, annoy or are too quiet at the defaults is for somebody with ears to say. Phase 08 is where sound is designed.
+- The sounds were made and mixed by measurement, not by ear. The owner has judged a synthesised bark (D-116); nobody has said anything yet about the recordings, the steps, the bell, the wind, the birds or the tune.
+- There are two dogs' voices for four dogs: Vàng, Mực and Bông share one at three pitches, Ú has the other. The growl is a phone recording of 0.6 s and the roughest of the files.
+- A sound has a side and a distance, not a front and a back: a dog behind the camera sounds like one in front of it (D-107).
+- There is one tune of four bars, ten seconds long. It goes quieter in a chase; it does not change.
+- Only the player, the dogs, the bicycle and the sandals are heard. People make no sound but the blip at the start of a line, and nothing in the village does: no hens, no radio, no loudspeaker.
+- Sounds have no captions (D-100). What a dog is about to do is always shown as well, by the mark over it and the banner; steps, the bell and the village are heard only.
+- Dust rises from bare earth, at a landing, a crash and a sandal's landing only, and is the same at every quality level. Paving and grass raise none.
+- The question mark is shown over the dog of the running game only; a second dog that searches has none.
+- The camera's jolt, the widening view and the head turning were tuned by numbers and tests, not watched by a person. They are off, the head apart, under `prefers-reduced-motion`; there is no switch for them in the settings.
 - Sound starts at the first press, as browsers demand, so the title is silent until something is pressed.
 - "Auto" quality tries a higher level again after a while (D-103). On a machine that cannot do better, that is a few seconds of slow frames once every five minutes at the worst. It was only ever watched with made-up frame times.
 - The quality levels do not change how far the world is drawn, how much grass there is or the people's triangles. A slow phone may need more than they give.
@@ -461,7 +538,7 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - People stand where they stand. They do not walk, sit, or react to a chase passing them, and the faces of the figures in the world do not change; mood is in the portrait.
 - The speech bubble over somebody's head is small from more than about 15 m, and nothing on the screen points to the friends but the mission's line "Vào xóm gặp Tí và Na cạnh tạp hóa".
 - The words were written by the developer. No Vietnamese reader other than the developer has read them, and the owner has not; tone is the owner's to judge.
-- Talks have no sound and no voice. Lines appear at once, without a typewriter effect.
+- Talks have no voice: a line begins with a blip at the speaker's pitch and appears at once, without a typewriter effect.
 - A person costs about 10,000 triangles and two draw calls, the player included. With all three in view by the shop that is 30,000 triangles more than before; it was measured on desktop only.
 - The spawn view uses 133 of the 150 draw calls in the budget, and the world draws up to 350,000 triangles a frame, some 90,000 more with the three people in view. A mid-range phone will need the Low preset of Phase 09; nothing was measured on one.
 - The market square is large and bare between its stalls: nobody sells or buys there yet. The only people in the world are Tí, Na and bác Tư.
@@ -474,7 +551,6 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - Houses cannot be entered, and gates do not open or close: every gate stands open.
 - The roofs and the bamboo hedge hide the player from the camera in a few corners between a house and a fence; the camera moves in there as it does along any wall.
 - One shadow map covers the whole hamlet, so shadow edges are coarser than they were in the small yard.
-- A chase has no sound yet: the warning, the chase and the outcome are shown, not heard. Sound is Phase 08.
 - One game runs at a time. A second dog that reacts during a game behaves as in Phase 04 and counts for nothing.
 - Only Mực has a route, and it is always the same round. Vàng's game is always getting away.
 - A dog can be teased only while it sees the player; behind a wall there is no prompt, and nothing says why.
@@ -485,11 +561,10 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - The bicycle cannot jump, so it cannot follow Mực's round where that needs no jump either way; it was not checked whether the whole round can be ridden.
 - A sandal that lands near Mực while Mực cannot see the thrower is fetched, and dropped again at once if Mực has no round to run.
 - How the bicycle steers, how fast dogs run after it and how far a sandal flies were tuned by scripts and screenshots, not by a person playing; nothing was tried on a real phone.
-- The bell and the sandal make no sound yet (Phase 08).
 - Nothing is bought with the score; outfits come from missions.
 - Two tabs open at once do not know of each other: the one that saves last wins.
 - Progress lives in one browser. It cannot be exported, and clearing the site's data deletes it.
-- Outfits change colours only. Settings are not saved yet (D-072).
+- Outfits change colours only.
 - Score values, mission order and where the keepsakes lie have not been playtested by a person.
 - The practice yard has no safe zone, no route and no notice. Dogs can be teased there and Vàng's chase is scored; Mực just runs.
 - The camera does not turn with the player. Along the back lane a player who does not turn it sees the fence and not the next paw print; the banner still counts the markers.
@@ -514,14 +589,14 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - The hamlet draws about 200,000 triangles per frame including the shadow pass. That has only been measured on desktop hardware and in emulation; a real phone may need the Low preset planned for Phase 09.
 - Cel shading and the contour are used on the character only, not on the scenery.
 - The character's look is a matter of taste and has been reworked once on the owner's feedback; it has not been confirmed yet.
-- Look sensitivity and bindings are configurable in code only; the settings screen is Phase 07.
+- Keys cannot be remapped (D-100).
 
 ## Blockers
 - None.
 
 ## Next phase readiness
-Phases 01 to 07 pass their gates. Nothing of the game has been played by a person other than through scripts and screenshots, and nothing has been heard. What comes next:
+Phases 01 to 08 pass their gates. Nothing of the game has been played by a person other than through scripts and screenshots, and of its sounds the owner has judged the synthesised barks only, which are gone: before Phase 09 is the moment for the owner to play ten minutes with the sound on, because how it sounds is the one thing no test here can say. What comes next:
 
-- **Phase 08 (audio, animation and polish)**, which is next in the roadmap. The buses, the volumes and the way a sound is made are there (`AudioSystem`, `soundCues.ts`); the dogs' barks, footsteps, the bell, ambience and ducking are to be added to them.
+- **Phase 09 (content and optimization)**, which is next in the roadmap. The wider world of D-080 is its content in part already. The quality levels change pixels and shadows only (D-097); a phone will want less grass, fewer triangles in the people and a shorter view, and nothing has been measured on one.
 - **More of the story.** Chapter 2 (Na's shortcuts, Mực leading to a hidden yard) needs nothing new but its talks, two shortcuts to mark and a mission; Chapter 3 is Bông's round, which exists. The world has the places for the rest: the yard of the communal house, Chú Bảy's stall, the ball on the field.
-- A tuning panel with a slider per value, after the reference repository's example, would let the owner set how the bicycle, the dogs and the sandals feel.
+- If a sound does not please: a synthesised one is a few lines in `src/game/audio/soundCues.ts`, and a recorded one a file in `public/assets/audio/` with its loudness in `recordings.ts`. A new file needs a licence and a line in `ASSET_CREDITS.md` (rule 03).

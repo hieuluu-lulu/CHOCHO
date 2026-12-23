@@ -1,6 +1,6 @@
 import { Box3, BoxGeometry, InstancedMesh, Matrix4, Mesh, Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { PlayerAnimator } from '../../src/game/entities/Player/PlayerAnimator';
+import { PlayerAnimator, type PlayerPose } from '../../src/game/entities/Player/PlayerAnimator';
 import { PRACTICE_YARD_BOUNDS } from '../../src/game/world/buildPracticeYard';
 import { buildSurroundings } from '../../src/game/world/buildSurroundings';
 import { createVegetation } from '../../src/game/world/createVegetation';
@@ -220,6 +220,49 @@ describe('PlayerAnimator', () => {
     expect(poses.at(-1)?.lean).toBeCloseTo(0, 1);
     const landing = animate(3, true, DT, animator);
     expect(landing.poses[0]?.squash).toBeGreaterThan(0.1);
+  });
+
+  describe('blending', () => {
+    // The bicycle keeps its cranks and its handlebar where they were left, ridden or not.
+    const bicycle = { crank: 2, steering: 0.6 };
+    const MOTIONS = {
+      standing: { horizontalSpeed: 0, grounded: true, ...bicycle },
+      walking: { horizontalSpeed: 3, grounded: true, ...bicycle },
+      sprinting: { horizontalSpeed: 6, grounded: true, ...bicycle },
+      'in the air': { horizontalSpeed: 4, grounded: false, ...bicycle },
+      riding: { horizontalSpeed: 8, grounded: true, riding: true, ...bicycle },
+    } as const;
+    type Motion = keyof typeof MOTIONS;
+    const names = Object.keys(MOTIONS) as Motion[];
+    const pairs = names.flatMap((from) =>
+      names.filter((to) => to !== from).map((to) => [from, to] as const),
+    );
+
+    it.each(pairs)('eases from %s into %s without a snap', (from, to) => {
+      const animator = new PlayerAnimator();
+      const poses: PlayerPose[] = [];
+      const play = (motion: Motion, seconds: number): void => {
+        for (let i = 0; i < Math.round(seconds / DT); i += 1) {
+          animator.step(DT, MOTIONS[motion]);
+          poses.push({ ...animator.pose });
+        }
+      };
+      play(from, 1);
+      const settled = poses.length - 1;
+      // The worst case: what the head looks at changes sides in the same step.
+      animator.lookAt(-1);
+      play(to, 1);
+      for (let i = settled + 1; i < poses.length; i += 1) {
+        const [previous, current] = [poses[i - 1], poses[i]];
+        if (!previous || !current) throw new Error('Missing pose');
+        for (const key of Object.keys(current) as (keyof PlayerPose)[]) {
+          // Meters for where the body is; radians otherwise, of which a sprint's legs take 0.4
+          // a step by themselves.
+          const limit = key === 'bob' || key === 'offsetZ' ? 0.05 : 0.6;
+          expect(Math.abs(current[key] - previous[key]), key).toBeLessThan(limit);
+        }
+      }
+    });
   });
 
   it('raises the right arm to wave and lowers it again', () => {

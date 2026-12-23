@@ -59,9 +59,9 @@ export const enMenu: UiStrings['menu'] = {
     back: 'Back',
     lines: [
       'CHỌC CHÓ: THE GREAT CHASE is a summer day in Xóm Quẹo: stroll round the hamlet, get to know the dogs, run fast and find childhood keepsakes again.',
-      'Every model, texture, icon, sound and the tune were made in code for this game. No picture or recording by anybody else is used.',
-      'The Baloo 2 typeface by Ek Type, under the SIL Open Font License 1.1.',
-      'Built with Three.js, React, Vite and TypeScript.',
+      'On the first day of the summer holidays, Tí and Na show off their list, “What Is Fun in Our Hamlet?”: nothing but good fun, and all of it to be done before the loudspeaker calls everybody home for dinner.',
+      'Before anybody can start, a gust of wind carries the list away. One page lands right in front of the gate of Vàng, the guard dog that wakes the whole hamlet with its barking whenever it is startled.',
+      'Will you fetch that page for Tí and Na? Tread softly, and should Vàng come after you, run straight for the village gate!',
     ],
     reminder: 'Only in the game — in real life, leave the dogs in peace!',
   },

@@ -20,7 +20,9 @@ Every phase must pass:
 - [x] Mission state and collectibles persist after reload. (Phase 06: keepsakes, missions, best scores and the worn outfit; reloaded in Chromium and in the Pixel 7 and iPhone 15 emulations. The story's flags since save version 2, reloaded in the same three)
 - [x] Pause/resume and tab-hidden pause work. (Since Phase 01; Phase 07 adds the way back to the title, and the title itself only stops drawing while hidden)
 - [x] Settings persist and affect runtime. (Phase 07: each setting's effect measured in the browser, and again after a reload)
-- [x] Audio sliders work. (Phase 07: measured as the level at the output; no person has listened)
+- [x] Audio sliders work. (Phase 07: measured as the level at the output. Phase 08: the play's sounds and the village go through the effects slider, the tune through the music slider. The owner has listened to the game, not to the sliders)
+- [x] No repeated audio spam, and nothing loud. (Phase 08: every repeating sound has a clock, tested over five simulated minutes; the loudest moment at the output is a bark, 0.51 of full scale at the starting volumes, and a limiter stands before it)
+- [x] Animations blend. (Phase 08: every pair of the dogs' states and of the player's movements is held to a limit per step in tests; not watched in motion by a person)
 - [x] No dead buttons or placeholder actions. (Phase 07: every control of the menus is pressed in a test with its effect asserted. "Tiếp tục" without a save is disabled and says why)
 
 ## Story acceptance (`docs/12_STORY_DESIGN.md` §14)

@@ -48,6 +48,8 @@ On macOS the suite keeps the display awake while it runs: Playwright's WebKit ta
 ## How to play
 The game opens on its title, over the village: "Chơi ngay" starts, and once there is something saved "Tiếp tục" goes on with it and "Chơi mới" starts over after asking. "Cài đặt", there and in the pause menu, has the volumes, the camera's sensitivity and direction, the key hints, the picture's quality, the language (Vietnamese or English) and the way to erase the progress; settings are kept in this browser, apart from the progress.
 
+The game has sound from the first press on: steps that differ on brick, earth and grass, the bicycle's click and bell, the dogs growling, barking, panting and sniffing from where they are, wind and birds over the village and a small tune, all of which go quieter while a dog is after you. The three volumes are in the settings. Whoever has asked their device for less motion gets no camera jolt and no widening view.
+
 The compass in the top left corner turns with the camera. Its golden pointer shows the way to where the current mission leads, with the distance below; it does not point at keepsakes, which are for finding.
 
 It is the first day of the summer holidays. Tí and Na wait at the crossroads by the village shop with a list, "Xóm Mình Có Gì Vui?", to be done before the loudspeaker calls everybody home for dinner. Walk up to them and press interact. A gust of wind takes a page of the list and drops it before the gate of Vàng's yard: fetch it, and if Vàng barks, run for the village gate. Bring the page back, and say hello to bác Tư behind his counter. That is the prologue and Chapter 1 of the story; the journal names the four chapters to come. Every talk can be skipped, and nothing in the story asks you to tease a dog.
@@ -73,7 +75,7 @@ Add `?debug` to the URL for live values such as FPS, position, draw calls and th
 - `docs/02_TDD.md` — architecture, systems, data contracts, performance.
 - `docs/03_ART_BIBLE.md` — art direction and asset rules.
 - `docs/04_UI_UX.md` — screen and input specifications.
-- `docs/05_AUDIO_DESIGN.md` — audio direction and event map.
+- `docs/05_AUDIO_DESIGN.md` — audio direction and event map. Sounds are synthesised in `src/game/audio/soundCues.ts`; the dogs' voices are CC0 recordings in `public/assets/audio/`, credited in `public/assets/ASSET_CREDITS.md`.
 - `docs/06_QA_ACCEPTANCE.md` — test strategy and acceptance criteria.
 - `docs/07_DEPLOYMENT.md` — web deployment and release checklist.
 - `docs/08_ROADMAP.md` — 10 implementation phases and gates.

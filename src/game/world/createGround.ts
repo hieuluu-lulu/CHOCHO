@@ -32,6 +32,9 @@ export interface PavedStrip extends Bounds {
   readonly tint?: string;
 }
 
+/** What is underfoot, as far as it can be heard and seen: each sounds different to walk on. */
+export type Surface = 'stone' | 'earth' | 'grass' | 'wood';
+
 /** What covers the ground of an area. Everything else is grass. */
 export interface GroundPlan {
   /** Paved rectangles. They may touch but must not overlap, or they flicker. */
@@ -174,4 +177,15 @@ function createPatchwork(random: () => number): BufferGeometry {
   }
   field.setAttribute('color', new Float32BufferAttribute(colors, 3));
   return field;
+}
+
+/** Tells what the ground of a plan is made of at a spot: paving, a trodden lane, or grass. */
+export function surfaceOf(plan: GroundPlan): (x: number, z: number) => Surface {
+  const within = ({ minX, maxX, minZ, maxZ }: Bounds, x: number, z: number): boolean =>
+    x >= minX && x <= maxX && z >= minZ && z <= maxZ;
+  return (x, z) => {
+    if (plan.paved.some((strip) => within(strip, x, z))) return 'stone';
+    if (plan.earth.some((lane) => within(lane, x, z))) return 'earth';
+    return 'grass';
+  };
 }

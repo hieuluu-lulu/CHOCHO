@@ -138,6 +138,12 @@ async function teaseAndEscape(page: Page, mover: Mover, label: string): Promise<
   // The HUD says so, with the time the dog will keep it up.
   await expect(page.getByText('Vàng đuổi kìa! Chạy đi!')).toBeVisible();
   await expect(page.getByText(/^Còn \d+ giây$/)).toBeVisible();
+  // It is marked, and the village goes quiet for its barks.
+  await waitForTelemetry(
+    page,
+    'the village ducks under the chase',
+    (t) => t['feel.mark'] === 'chase' && Number(t['audio.ambience']) < 0.7,
+  );
 
   const safe = await walk(
     page,
@@ -157,6 +163,11 @@ async function teaseAndEscape(page: Page, mover: Mover, label: string): Promise<
   await expect(page.getByText(`+${String(points)} điểm`)).toBeVisible();
   await expect(page.getByText('Vàng đuổi kìa! Chạy đi!')).toBeHidden();
   await expect(score(page, safe.score)).toBeVisible();
+  await waitForTelemetry(
+    page,
+    'the village is heard again',
+    (t) => t['feel.mark'] === '' && Number(t['audio.ambience']) > 0.9,
+  );
   // The dog lets go at the gate.
   await waitForTelemetry(
     page,

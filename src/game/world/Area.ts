@@ -4,6 +4,7 @@ import type { BicyclePlacement } from '../entities/Bicycle/Bicycle';
 import type { DogPlacement } from '../entities/Dog/Dog';
 import type { SpawnPoint } from '../entities/Player/PlayerController';
 import type { CollisionWorld, Point3 } from '../physics/CollisionWorld';
+import type { Surface } from './createGround';
 import type { Solid } from '../physics/Solid';
 import type { EncounterRules } from '../systems/EncounterSystem';
 import type { AreaFinds } from '../systems/ExplorationSystem';
@@ -41,6 +42,8 @@ export interface Area {
   readonly story: AreaStory;
   /** How the area is shown behind the title: where the camera circles, and where a dog strolls. */
   readonly title: TitleShot;
+  /** What the ground is made of at a spot, for the sound of a step on it. */
+  surfaceAt(x: number, z: number): Surface;
   /** Sets how finely the sun's shadows are drawn: the side of their map in texels, 0 for none. */
   shade(shadowMapSize: number): void;
   /**

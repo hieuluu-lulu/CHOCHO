@@ -736,7 +736,7 @@ describe('the title', () => {
     press('Xong');
     press('Giới thiệu');
     const credits = screen.getByRole('dialog', { name: 'Giới thiệu' });
-    expect(credits.textContent).toContain('Baloo 2');
+    expect(credits.textContent).toContain('Xóm Mình Có Gì Vui?');
     expect(credits.textContent).toContain('ngoài đời hãy để các bạn chó yên bình');
     fireEvent.keyDown(credits, { key: 'Escape' });
     expect(screen.getByRole('navigation', { name: 'Màn hình chính' })).toBeTruthy();

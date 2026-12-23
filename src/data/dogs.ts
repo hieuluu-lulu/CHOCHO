@@ -48,6 +48,15 @@ export interface DogProfile {
   readonly homeRadius: number;
   /** A chase is given up this far from home, and a fleeing dog stays inside. */
   readonly leashRadius: number;
+  /**
+   * How the dog sounds: whether it has a big or a small dog's bark, how high its voice is
+   * against the recorded dog's, 1 being the same, and how loud it is, from 0 to 1.
+   */
+  readonly voice: {
+    readonly bark: 'big' | 'small';
+    readonly pitch: number;
+    readonly loudness: number;
+  };
   /** Shortest and longest rest between two strolls. */
   readonly restTime: readonly [min: number, max: number];
 }
@@ -103,6 +112,7 @@ const VANG: DogProfile = {
   cooldownDuration: 3.5,
   homeRadius: 3,
   leashRadius: 16,
+  voice: { bark: 'big', pitch: 1, loudness: 0.9 },
   restTime: [2.5, 6],
 };
 
@@ -133,6 +143,7 @@ const MUC: DogProfile = {
   cooldownDuration: 3,
   homeRadius: 3,
   leashRadius: 18,
+  voice: { bark: 'big', pitch: 1.12, loudness: 0.75 },
   restTime: [1.2, 3.5],
 };
 
@@ -166,6 +177,8 @@ const U: DogProfile = {
   cooldownDuration: 4,
   homeRadius: 3,
   leashRadius: 20,
+  // Small, with the biggest bark of all.
+  voice: { bark: 'small', pitch: 1, loudness: 1 },
   restTime: [3.5, 8],
 };
 
@@ -200,6 +213,7 @@ const BONG: DogProfile = {
   cooldownDuration: 3,
   homeRadius: 3.5,
   leashRadius: 24,
+  voice: { bark: 'big', pitch: 0.9, loudness: 0.7 },
   restTime: [1.5, 4],
 };
 

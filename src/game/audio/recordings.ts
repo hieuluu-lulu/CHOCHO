@@ -1,0 +1,64 @@
+/**
+ * What dogs sound like is recorded, not synthesised: nothing drawn in tones passes for a dog.
+ * Each is a file `public/assets/audio/<name>.wav`, cut from a CC0 recording that
+ * `ASSET_CREDITS.md` names, with its peak at 0.9 of full scale. The number is how loud it is
+ * played, before the volume of its bus: a bark is the loudest thing in the game.
+ */
+export const RECORDINGS = {
+  'bark-big-1': 0.6,
+  'bark-big-2': 0.6,
+  'bark-big-3': 0.6,
+  'bark-big-4': 0.55,
+  'bark-big-5': 0.6,
+  'bark-big-6': 0.6,
+  'bark-small-1': 0.55,
+  'bark-small-2': 0.55,
+  'bark-small-3': 0.55,
+  'bark-small-4': 0.55,
+  'bark-small-5': 0.55,
+  growl: 0.42,
+  yip: 0.28,
+  pant: 0.16,
+} as const satisfies Record<string, number>;
+
+export type RecordedCue = keyof typeof RECORDINGS;
+
+/** The barks of a big and of a small dog: takes of one dog each, so that a dog stays itself. */
+export const BARKS = {
+  big: ['bark-big-1', 'bark-big-2', 'bark-big-3', 'bark-big-4', 'bark-big-5', 'bark-big-6'],
+  small: ['bark-small-1', 'bark-small-2', 'bark-small-3', 'bark-small-4', 'bark-small-5'],
+} as const satisfies Record<string, readonly RecordedCue[]>;
+
+export type BarkKind = keyof typeof BARKS;
+
+export function isRecorded(cue: string): cue is RecordedCue {
+  return Object.hasOwn(RECORDINGS, cue);
+}
+
+/** A file fails at most this often before the game goes on without it. */
+const ATTEMPTS = 2;
+
+/**
+ * Fetches the recordings. A file that cannot be had is left out: the game is played without
+ * that sound rather than not at all. `read` gets a file's bytes, and throws if it cannot.
+ */
+export async function loadRecordings(
+  baseUrl: string,
+  read: (url: string) => Promise<ArrayBuffer>,
+): Promise<ReadonlyMap<RecordedCue, ArrayBuffer>> {
+  const files = new Map<RecordedCue, ArrayBuffer>();
+  await Promise.all(
+    Object.keys(RECORDINGS)
+      .filter(isRecorded)
+      .map(async (cue) => {
+        for (let attempt = 0; attempt < ATTEMPTS && !files.has(cue); attempt += 1) {
+          try {
+            files.set(cue, await read(`${baseUrl}audio/${cue}.wav`));
+          } catch {
+            // Tried again, then done without.
+          }
+        }
+      }),
+  );
+  return files;
+}

@@ -9,6 +9,7 @@ interface SoundSources {
     unlock(): void;
     update(): void;
     setAwake(awake: boolean): void;
+    setTension(tension: number): void;
     play(cue: SoundCue): void;
   };
   /** The element the UI is rendered into: its buttons and inputs are heard. */
@@ -90,6 +91,8 @@ export function wireSounds({ audio, uiRoot, hud, status }: SoundSources): () => 
     } else if (now.news && now.news !== last.news && !now.result) {
       audio.play('chime');
     }
+    // While a dog warns or a game with one runs, the tune and the village stand back.
+    audio.setTension(now.warning || now.encounter ? 1 : 0);
     last = now;
   });
   let phase: GameStatus['phase'] = status.getSnapshot().phase;

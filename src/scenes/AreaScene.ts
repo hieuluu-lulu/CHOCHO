@@ -2,8 +2,10 @@ import { Fog, MathUtils, PerspectiveCamera, Scene } from 'three';
 import { BICYCLE_CONFIG } from '../data/bicycle';
 import { ENCOUNTER_CONFIG } from '../data/encounters';
 import { PALETTE } from '../data/palette';
+import type { QualityPreset } from '../data/settings';
 import { fitVerticalFov } from '../game/camera/fitVerticalFov';
 import { ThirdPersonCamera } from '../game/camera/ThirdPersonCamera';
+import type { CompassView } from '../game/CompassView';
 import { DogDebugOverlay } from '../game/debug/DogDebugOverlay';
 import { BicycleView } from '../game/entities/Bicycle/BicycleView';
 import type { PlayerPresence } from '../game/entities/Dog/Dog';
@@ -19,6 +21,7 @@ import type { PlayerActions } from '../game/input/PlayerActions';
 import { DogAISystem } from '../game/systems/DogAISystem';
 import { EncounterSystem } from '../game/systems/EncounterSystem';
 import { ExplorationSystem } from '../game/systems/ExplorationSystem';
+import { GuideSystem } from '../game/systems/GuideSystem';
 import { HudReporter } from '../game/systems/HudReporter';
 import { InteractionSystem } from '../game/systems/InteractionSystem';
 import { LessonSystem } from '../game/systems/LessonSystem';
@@ -28,8 +31,9 @@ import { RideSystem } from '../game/systems/RideSystem';
 import { SandalSystem } from '../game/systems/SandalSystem';
 import type { Area } from '../game/world/Area';
 import { disposeObject3D } from '../utils/disposeObject3D';
-import type { DebugInfo, GameScene } from './GameScene';
+import type { DebugInfo, GameScene, SceneView } from './GameScene';
 import { StoryStage } from './StoryStage';
+import { TitleStage } from './TitleStage';
 
 const BASE_FOV = 50;
 const MIN_HORIZONTAL_FOV = 48;
@@ -38,6 +42,10 @@ const MIN_HORIZONTAL_FOV = 48;
  * shoulder, `offset` to the side, so that the listener is not in front of the speaker.
  */
 const TALK_CAMERA = { delay: 0.4, rate: 2.4, offset: 0.55 } as const;
+/** The compass is told every so many steps: fifteen times a second is as fast as it is read. */
+const COMPASS_EVERY = 4;
+/** Behind the title the player waves at whoever looks, this often, in seconds. */
+const TITLE_WAVE_EVERY = 7;
 /** Fixes everything the dogs do at random. */
 const DOG_SEED = 4;
 /** What a player who has just been caught does: nothing, for a moment. */
@@ -60,6 +68,8 @@ export interface AreaSceneOptions {
   readonly debug?: boolean;
   /** Told what the HUD shows of the play, whenever that changes. */
   readonly onHud?: (hud: GameplayHud) => void;
+  /** Told what the compass shows: the way the camera looks, and where the mission leads. */
+  readonly onCompass?: (compass: CompassView) => void;
   /** What the player has achieved. It outlives the scene; without one a visit starts from nothing. */
   readonly progress?: ProgressSystem;
 }
@@ -73,6 +83,9 @@ export interface AreaSceneOptions {
  * sandals fly and land, what the player found is noted, the story goes on, and the HUD is told
  * what changed. Whoever listens to somebody stands still and does nothing else, until a dog has
  * something to say about it.
+ *
+ * Behind the title the same world idles: the dogs and the people go about their day, the player
+ * stands at the spawn and waves, and nothing is found, learned or scored.
  */
 export class AreaScene implements GameScene {
   readonly scene = new Scene();
@@ -98,6 +111,14 @@ export class AreaScene implements GameScene {
   readonly #bicycleView: BicycleView | null;
   readonly #sandalView: SandalView;
   readonly #story: StoryStage;
+  readonly #title: TitleStage;
+  readonly #guide: GuideSystem;
+  readonly #onCompass: ((compass: CompassView) => void) | undefined;
+  #compass: CompassView | null = null;
+  #sinceCompass = 0;
+  #view: SceneView = 'play';
+  /** Seconds until the player waves again behind the title. */
+  #untilWave = 1.5;
   /** The player as the dogs and as the animation see them, on foot or in the saddle. */
   readonly #presence: PlayerPresence & PlayerMotion;
   readonly #hud: HudReporter | null;
@@ -175,6 +196,16 @@ export class AreaScene implements GameScene {
         )
       : null;
     this.#dogViews = new DogPackView(this.#dogs.dogs);
+    this.#title = new TitleStage(this.camera, area.title);
+    this.#guide = new GuideSystem({
+      progress,
+      story: this.#story.system,
+      dogs: area.dogs,
+      places: area.finds.places,
+      ride,
+      encounters: this.#encounters,
+    });
+    this.#onCompass = options.onCompass;
     this.#dogOverlay = options.debug
       ? new DogDebugOverlay(navigation.graph, this.#dogs.dogs)
       : null;
@@ -188,6 +219,7 @@ export class AreaScene implements GameScene {
       this.#keepsakes.object,
       this.#sandalView.object,
       this.#story.object,
+      this.#title.object,
     );
     if (this.#bicycleView) this.scene.add(this.#bicycleView.object);
     if (this.#dogOverlay) this.scene.add(this.#dogOverlay.object);
@@ -199,6 +231,10 @@ export class AreaScene implements GameScene {
   update(dt: number, actions: PlayerActions): void {
     this.#previousTime = this.#time;
     this.#time += dt;
+    if (this.#view === 'title') {
+      this.#idle(dt);
+      return;
+    }
 
     this.#cameraRig.look(actions.lookX, actions.lookY);
     this.#sinceLook = actions.lookX !== 0 || actions.lookY !== 0 ? 0 : this.#sinceLook + dt;
@@ -240,17 +276,20 @@ export class AreaScene implements GameScene {
     this.#news.update(dt, this.#encounters.result !== null);
     this.#dogViews.step(dt);
     this.#hud?.report();
+    this.#sinceCompass += 1;
+    if (this.#sinceCompass >= COMPASS_EVERY) this.#reportCompass();
   }
 
   interpolate(alpha: number): void {
     const { object } = this.#character;
     const time = MathUtils.lerp(this.#previousTime, this.#time, alpha);
+    const title = this.#view === 'title';
     object.position.lerpVectors(this.#player.previousPosition, this.#player.position, alpha);
     this.#area.pose(time, object.position);
     const { bicycle } = this.#ride;
     // In the saddle the rider leans into a turn with the bicycle.
     object.rotation.set(0, this.#player.facingAt(alpha), bicycle?.ridden ? bicycle.lean : 0);
-    object.visible = this.#cameraRig.hasRoomForTarget;
+    object.visible = title || this.#cameraRig.hasRoomForTarget;
     this.#character.wear(this.#progress.outfit);
     this.#character.setSandals(this.#sandals.worn);
     this.#character.applyPose(this.#animator.pose);
@@ -259,9 +298,10 @@ export class AreaScene implements GameScene {
     this.#dogViews.interpolate(alpha);
     this.#markers.update(time, alpha);
     this.#keepsakes.update(time);
-    this.#story.interpolate(alpha, time, this.#cameraRig.yaw);
+    this.#story.interpolate(alpha, time, title ? this.#title.yawAt(time) : this.#cameraRig.yaw);
     this.#dogOverlay?.update(alpha);
-    this.#cameraRig.apply(alpha);
+    if (title) this.#title.interpolate(alpha, time);
+    else this.#cameraRig.apply(alpha);
     this.#dogViews.cull(this.camera);
     this.#story.cull(this.camera);
   }
@@ -277,6 +317,21 @@ export class AreaScene implements GameScene {
     this.#leavePlay();
     this.#snapCamera();
     this.#hud?.report();
+    this.#reportCompass();
+  }
+
+  present(view: SceneView): void {
+    if (view === this.#view) return;
+    this.#view = view;
+    this.respawnPlayer();
+    this.#title.show(view === 'title');
+    // Behind the title the player looks at whoever looks at the game.
+    if (view === 'title') this.#player.face(this.#area.title.yaw + Math.PI);
+    this.#untilWave = 1.5;
+  }
+
+  setQuality(quality: QualityPreset): void {
+    this.#area.shade(quality.shadowMapSize);
   }
 
   restart(): void {
@@ -291,6 +346,7 @@ export class AreaScene implements GameScene {
   debugInfo(): DebugInfo {
     const { position, horizontalSpeed, grounded, facing } = this.#player;
     const info: Record<string, number | string | boolean> = {
+      view: this.#view,
       x: position.x,
       y: position.y,
       z: position.z,
@@ -321,9 +377,38 @@ export class AreaScene implements GameScene {
     this.#bicycleView?.dispose();
     this.#sandalView.dispose();
     this.#story.dispose();
+    this.#title.dispose();
     this.#dogOverlay?.dispose();
     disposeObject3D(this.scene);
     this.scene.clear();
+  }
+
+  /** Tells the compass where the camera looks and where the mission leads, if that changed. */
+  #reportCompass(): void {
+    this.#sinceCompass = 0;
+    if (!this.#onCompass) return;
+    const compass = this.#guide.view(this.#cameraRig.yaw, this.#player.position);
+    if (compass === this.#compass) return;
+    this.#compass = compass;
+    this.#onCompass(compass);
+  }
+
+  /**
+   * One step behind the title: the dogs and the people go about their day and the player stands
+   * and waves. Nothing is found, learned, scored or told to the HUD.
+   */
+  #idle(dt: number): void {
+    this.#player.step(dt, NO_INPUT, 0);
+    this.#untilWave -= dt;
+    if (this.#untilWave <= 0) {
+      this.#untilWave = TITLE_WAVE_EVERY;
+      this.#animator.startWave();
+    }
+    this.#animator.step(dt, this.#presence);
+    this.#dogs.update(dt, this.#presence);
+    this.#dogViews.step(dt);
+    this.#story.step(dt, this.#player.position);
+    this.#title.step(dt);
   }
 
   /**

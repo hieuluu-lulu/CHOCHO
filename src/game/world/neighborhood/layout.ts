@@ -2,7 +2,7 @@ import type { SpawnPoint } from '../../entities/Player/PlayerController';
 import type { Bounds } from '../../physics/CollisionWorld';
 
 /**
- * Xóm Nhỏ from above: a hamlet behind its bamboo hedge, among the rice paddies. North is -Z; the
+ * Xóm Quẹo from above: a hamlet behind its bamboo hedge, among the rice paddies. North is -Z; the
  * village gate stands at the origin, on the south side, on the dike road.
  *
  *          x = -22     -18.5          -2.5  2.5           18.5      22

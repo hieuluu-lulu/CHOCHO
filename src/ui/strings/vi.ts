@@ -1,3 +1,4 @@
+import { viMenu } from './viMenu';
 import { viProgress } from './viProgress';
 import { viStory } from './viStory';
 
@@ -9,7 +10,7 @@ export interface NoticeText {
 
 const NOTICES: Readonly<Record<string, NoticeText | undefined>> = {
   'village-board': {
-    title: 'Bảng tin Xóm Nhỏ',
+    title: 'Bảng tin Xóm Quẹo',
     lines: [
       'Chó trong xóm chỉ dọa thôi, không cắn ai bao giờ.',
       'Lại gần chó rồi bấm nút tương tác để chọc nó.',
@@ -52,16 +53,17 @@ const RESULTS = {
 } as const satisfies Record<string, ResultText>;
 
 /**
- * Vietnamese UI copy. A future locale must provide the same shape (`UiStrings`). Words in braces,
+ * Vietnamese UI copy. Every other locale provides the same shape (`UiStrings`); `en.ts` is one. Words in braces,
  * such as `{name}`, are filled in with `fill`.
  */
 export const vi = {
   gameTitle: 'CHỌC CHÓ',
   gameSubtitle: 'THE GREAT CHASE',
+  /** What the canvas is called for whoever cannot see it. */
+  canvasLabel: 'Khung cảnh 3D của trò chơi',
   loading: {
     booting: 'Đang khởi động…',
     assets: 'Đang dọn đường vào xóm…',
-    reminder: 'Trong game thôi nhé — ngoài đời hãy để các bạn chó yên bình!',
   },
   paused: {
     title: 'Tạm dừng',
@@ -96,6 +98,24 @@ export const vi = {
     },
     /** What the keys do, for the corner of the screen. */
     kit: { throw: 'Ném dép', sandals: '×{count}', dismount: 'Xuống xe', bell: 'Chuông' },
+    compass: {
+      /** The letter that marks north on the dial. */
+      north: 'B',
+      meters: '{distance} m',
+      /** Read out, since the dial itself says nothing to a screen reader. */
+      target: 'La bàn: mục tiêu ở {way}, cách {distance} mét',
+      none: 'La bàn',
+      ways: {
+        ahead: 'phía trước',
+        aheadLeft: 'phía trước bên trái',
+        left: 'bên trái',
+        behindLeft: 'phía sau bên trái',
+        behind: 'phía sau',
+        behindRight: 'phía sau bên phải',
+        right: 'bên phải',
+        aheadRight: 'phía trước bên phải',
+      },
+    },
     desktopHint: [
       [['Bấm chuột'], 'xoay camera'],
       [['W', 'A', 'S', 'D'], 'di chuyển'],
@@ -157,6 +177,7 @@ export const vi = {
   },
   progress: viProgress,
   story: viStory,
+  menu: viMenu,
   recovering: {
     title: 'Đang khôi phục đồ họa…',
     body: 'Trình duyệt vừa ngắt kết nối với card đồ họa. Nếu chờ quá lâu, hãy tải lại trang.',

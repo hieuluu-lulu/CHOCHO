@@ -20,7 +20,7 @@ What the world is made of and how it is meant to be moved through. One section p
 - Between the parts lie paddies behind a fence. They are scenery; the 20 m of open road between two parts is the breather between two places with dogs in them.
 - Three dog territories that do not touch. A dog never leaves its part.
 
-## The hamlet (Xóm Nhỏ)
+## The hamlet (Xóm Quẹo)
 Unchanged; see the map in `layout.ts`. Vàng guards the yard at the crossroads, Mực leads its round through the back lanes.
 
 - **People (the story, D-092):** Tí and Na stand in the cross lane at the shop's corner, 9 m from where Vàng lives; bác Tư stands behind the shop's counter and is spoken to from the main lane. The page of Chapter 1 comes down in the main lane before the gate of Vàng's yard. All of it is data in `neighborhoodStory.ts`.

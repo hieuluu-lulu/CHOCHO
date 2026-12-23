@@ -1,4 +1,5 @@
 import { DirectionalLight, Group, HemisphereLight, Vector3 } from 'three';
+import { QUALITY_PRESETS } from '../../data/settings';
 import { GAME_CONFIG } from '../GameConfig';
 import type { Bounds } from '../physics/CollisionWorld';
 
@@ -13,16 +14,44 @@ const UP = new Vector3(0, 1, 0);
 /** Room between the shadow camera and the nearest thing it has to see. */
 const NEAR = 1;
 
+/** The light of an area, and how finely its shadows are drawn. */
+export interface Daylight {
+  readonly object: Group;
+  /** Sets the side of the sun's shadow map, in texels. 0 draws no shadows at all. */
+  setShadowMapSize(size: number): void;
+}
+
 /**
  * Late-morning daylight: a sky-and-bounce fill and one sun. The sun's shadow map is fitted around
  * `lit`, so nothing of it is spent on ground that is never looked at.
  */
-export function createDaylight(lit: LitVolume): Group {
+export function createDaylight(lit: LitVolume): Daylight {
+  const { object, sun } = createSunlight(lit);
+  return {
+    object,
+    setShadowMapSize(size) {
+      resizeShadow(sun, size);
+    },
+  };
+}
+
+/** A sun whose shadow map has the given size; none at all for 0. */
+function resizeShadow(sun: DirectionalLight, size: number): void {
+  sun.castShadow = size > 0;
+  if (size <= 0 || sun.shadow.mapSize.x === size) return;
+  sun.shadow.mapSize.setScalar(size);
+  // The renderer makes a new map of the new size when it finds none.
+  sun.shadow.map?.dispose();
+  sun.shadow.map = null;
+}
+
+function createSunlight(lit: LitVolume): { object: Group; sun: DirectionalLight } {
   const fill = new HemisphereLight('#D6EAF8', '#C9B68C', 2.7);
 
   const sun = new DirectionalLight('#FFE3B3', 2.6);
   sun.castShadow = true;
-  sun.shadow.mapSize.setScalar(GAME_CONFIG.rendering.shadowMapSize);
+  // As fine as the best quality draws them, until somebody asks for less.
+  sun.shadow.mapSize.setScalar(QUALITY_PRESETS.high.shadowMapSize);
   sun.shadow.normalBias = 0.03;
   sun.shadow.radius = GAME_CONFIG.rendering.shadowSoftness;
   fitShadow(sun, lit);
@@ -30,7 +59,7 @@ export function createDaylight(lit: LitVolume): Group {
   const daylight = new Group();
   daylight.name = 'daylight';
   daylight.add(fill, sun, sun.target);
-  return daylight;
+  return { object: daylight, sun };
 }
 
 /** Aims the sun at the middle of `lit` and makes its shadow camera just enclose the volume. */
@@ -74,8 +103,7 @@ export interface LitReach {
 }
 
 /** Daylight whose shadows go where the player goes. */
-export interface FollowingDaylight {
-  readonly object: Group;
+export interface FollowingDaylight extends Daylight {
   /** Moves the shadows to around a spot on the ground. Call once per frame. */
   follow(x: number, z: number): void;
 }
@@ -86,28 +114,28 @@ export interface FollowingDaylight {
  * so that the edges of shadows do not crawl while it does.
  */
 export function createFollowingDaylight({ radius, height }: LitReach): FollowingDaylight {
-  const daylight = createDaylight({
+  const { object, sun } = createSunlight({
     minX: -radius,
     maxX: radius,
     minZ: -radius,
     maxZ: radius,
     height,
   });
-  const sun = daylight.children.find(
-    (child): child is DirectionalLight => child instanceof DirectionalLight,
-  );
-  if (!sun) throw new Error('Daylight without a sun');
   // Where the sun stands relative to what it looks at; that stays as it is.
   const offset = sun.position.clone().sub(sun.target.position);
   const right = new Vector3().crossVectors(UP, TOWARDS_SUN).normalize();
   const up = new Vector3().crossVectors(TOWARDS_SUN, right);
   const { camera, mapSize } = sun.shadow;
-  const texelX = (camera.right - camera.left) / mapSize.x;
-  const texelY = (camera.top - camera.bottom) / mapSize.y;
   const focus = new Vector3();
   return {
-    object: daylight,
+    object,
+    setShadowMapSize(size) {
+      resizeShadow(sun, size);
+    },
     follow(x, z) {
+      // The grid is that of the map as it is now: its size can be changed while playing.
+      const texelX = (camera.right - camera.left) / mapSize.x;
+      const texelY = (camera.top - camera.bottom) / mapSize.y;
       focus.set(x, 0, z);
       // Snap to the grid of the shadow map, along the camera's own axes.
       const alongRight = focus.dot(right);

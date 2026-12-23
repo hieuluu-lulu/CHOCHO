@@ -1,4 +1,5 @@
 import type { Object3D } from 'three';
+import type { TitleShot } from '../camera/TitleCamera';
 import type { BicyclePlacement } from '../entities/Bicycle/Bicycle';
 import type { DogPlacement } from '../entities/Dog/Dog';
 import type { SpawnPoint } from '../entities/Player/PlayerController';
@@ -38,6 +39,10 @@ export interface Area {
   readonly bicycle: BicyclePlacement | null;
   /** Who of the story stands here, and where its lost page lies; `NO_STORY` where it does not reach. */
   readonly story: AreaStory;
+  /** How the area is shown behind the title: where the camera circles, and where a dog strolls. */
+  readonly title: TitleShot;
+  /** Sets how finely the sun's shadows are drawn: the side of their map in texels, 0 for none. */
+  shade(shadowMapSize: number): void;
   /**
    * Poses whatever moves on its own, for a point in simulation time (seconds). `around` is where
    * the player is: a large area keeps its shadows there and leaves out what is too far to see.

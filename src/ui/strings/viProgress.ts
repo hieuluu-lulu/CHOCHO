@@ -138,7 +138,7 @@ export const viProgress = {
   },
   journal: {
     open: 'Sổ tay',
-    title: 'Sổ tay Xóm Nhỏ',
+    title: 'Sổ tay Xóm Quẹo',
     back: 'Quay lại',
     score: 'Tổng điểm: {score}',
     missions: 'Nhiệm vụ',

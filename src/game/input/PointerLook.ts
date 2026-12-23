@@ -15,6 +15,9 @@ export class PointerLook {
   #lastY = 0;
   #locked = false;
   #relock = false;
+  /** How fast the camera turns, against what the game was tuned for; and which way is up. */
+  #sensitivity = 1;
+  #vertical = 1;
 
   constructor(canvas: HTMLCanvasElement, state: ActionState, signal: AbortSignal) {
     this.#canvas = canvas;
@@ -37,6 +40,12 @@ export class PointerLook {
       { signal },
     );
     document.addEventListener('pointerlockchange', this.#syncLock, { signal });
+  }
+
+  /** Sets how fast the camera turns, as a factor, and whether pushing up looks down. */
+  configure(sensitivity: number, invertY: boolean): void {
+    this.#sensitivity = sensitivity;
+    this.#vertical = invertY ? -1 : 1;
   }
 
   /** Lets go of the mouse, remembering whether to take it back in {@link recapture}. */
@@ -69,10 +78,10 @@ export class PointerLook {
   readonly #drag = (event: PointerEvent): void => {
     if (this.#locked || event.pointerId !== this.#dragId) return;
     const { mouse, touch } = CONTROLS_CONFIG.look;
-    const scale = event.pointerType === 'mouse' ? mouse : touch;
+    const scale = (event.pointerType === 'mouse' ? mouse : touch) * this.#sensitivity;
     this.#state.addLook(
       (event.clientX - this.#lastX) * scale,
-      (event.clientY - this.#lastY) * scale,
+      (event.clientY - this.#lastY) * scale * this.#vertical,
     );
     this.#lastX = event.clientX;
     this.#lastY = event.clientY;
@@ -80,8 +89,8 @@ export class PointerLook {
 
   readonly #moveLocked = (event: MouseEvent): void => {
     if (!this.#locked) return;
-    const scale = CONTROLS_CONFIG.look.mouse;
-    this.#state.addLook(event.movementX * scale, event.movementY * scale);
+    const scale = CONTROLS_CONFIG.look.mouse * this.#sensitivity;
+    this.#state.addLook(event.movementX * scale, event.movementY * scale * this.#vertical);
   };
 
   readonly #syncLock = (): void => {

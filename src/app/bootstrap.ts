@@ -1,18 +1,24 @@
 import { createElement, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AssetManager } from '../game/assets/AssetManager';
+import { AudioSystem } from '../game/audio/AudioSystem';
 import { createAssetLoaders } from '../game/assets/createAssetLoaders';
 import { DebugPanel } from '../game/debug/DebugPanel';
 import { Game } from '../game/Game';
 import { InputManager } from '../game/input/InputManager';
 import { SaveStore, type KeyValueStorage } from '../game/save/SaveStore';
+import { SettingsStore } from '../game/settings/SettingsStore';
 import { ProgressSystem } from '../game/systems/ProgressSystem';
 import { createRenderer } from '../game/rendering/createRenderer';
+import { QualityDirector } from '../game/rendering/QualityDirector';
 import { NeighborhoodScene } from '../scenes/NeighborhoodScene';
 import { PracticeScene } from '../scenes/PracticeScene';
 import { App } from '../ui/App';
+import { language, strings } from '../ui/strings';
 import { ErrorBoundary } from '../ui/components/ErrorBoundary';
-import { createGameStore, createHudStore } from './gameStore';
+import { createCompassStore, createGameStore, createHudStore } from './gameStore';
+import { wirePreferences } from './wirePreferences';
+import { wireSounds } from './wireSounds';
 
 /** Composition root: wires the game, the store and the UI together and starts booting. */
 export function bootstrap(): void {
@@ -20,18 +26,37 @@ export function bootstrap(): void {
   const canvas = requireElement('#game-canvas', HTMLCanvasElement);
   const uiRoot = requireElement('#ui-root', HTMLElement);
 
+  // The page is in the language of the visit, which the settings chose before it loaded.
+  document.documentElement.lang = language;
+  canvas.setAttribute('aria-label', strings.canvasLabel);
+
   const store = createGameStore();
   const hud = createHudStore();
+  const compass = createCompassStore();
   const input = new InputManager(canvas);
   const query = new URLSearchParams(window.location.search);
   const debug = query.has('debug');
   // The practice yard is the test arena for movement and dogs; the game plays in the neighbourhood.
   const practice = query.get('scene') === 'practice';
   const Scene = practice ? PracticeScene : NeighborhoodScene;
+  const storage = openStorage();
   // What happens in the practice yard stays there.
   const progress = practice
     ? new ProgressSystem({ missions: [] })
-    : new ProgressSystem({ store: new SaveStore(openStorage()) });
+    : new ProgressSystem({ store: new SaveStore(storage) });
+  const settings = new SettingsStore(storage);
+  const audio = new AudioSystem(() =>
+    typeof AudioContext === 'undefined' ? null : new AudioContext(),
+  );
+  // `auto` starts lower on a phone or a tablet than at a desk.
+  const handheld = window.matchMedia('(pointer: coarse)').matches;
+  const quality = new QualityDirector(
+    (preset) => {
+      game.setQuality(preset);
+    },
+    handheld ? 'medium' : 'high',
+  );
+  const panel = debug ? new DebugPanel(document.body) : null;
   const game = new Game({
     canvas,
     container,
@@ -43,11 +68,28 @@ export function bootstrap(): void {
       },
     },
     input,
-    debugPanel: debug ? new DebugPanel(document.body) : undefined,
+    // The panel also says what is heard and how well the picture is drawn.
+    debugPanel: panel
+      ? {
+          frame(read) {
+            panel.frame(() => {
+              const info = { ...read(), quality: quality.getSnapshot() };
+              audio.describe(info);
+              return info;
+            });
+          },
+        }
+      : undefined,
     createRenderer,
-    createScene: (assets) => new Scene(assets, { debug, onHud: hud.setHud, progress }),
+    createScene: (assets) =>
+      new Scene(assets, { debug, onHud: hud.setHud, onCompass: compass.setCompass, progress }),
     onStatus: store.setStatus,
+    onFrame: (seconds) => {
+      quality.frame(seconds);
+    },
   });
+  wirePreferences({ settings, input, audio, quality });
+  wireSounds({ audio, uiRoot, hud, status: store });
 
   const reload = (): void => {
     window.location.reload();
@@ -56,7 +98,26 @@ export function bootstrap(): void {
     status: store,
     controls: input.controls,
     hud,
+    compass,
     progress,
+    settings,
+    quality,
+    onPlay: () => {
+      game.play();
+    },
+    onNewGame: () => {
+      progress.reset();
+      game.restart();
+      game.play();
+    },
+    onTitle: () => {
+      game.toTitle();
+    },
+    onSettings: (change) => {
+      settings.update(change);
+      // The words are chosen when the page loads: another language is another visit.
+      if (settings.getSnapshot().language !== language) reload();
+    },
     onPause: () => {
       game.pause();
     },

@@ -50,13 +50,15 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
   const isBare = (x: number, z: number): boolean =>
     Math.abs(x) >= lane && world.groundHeight(x, z, 0.25, Infinity) === 0;
 
+  const daylight = createDaylight(PRACTICE_YARD_LIT);
+
   const object = new Group();
   object.name = 'practice-area';
   object.add(
     sky.object,
     createGround(assets.paving, random, materials, PRACTICE_YARD_GROUND.plan),
     createVegetation(random, beds, isBare),
-    createDaylight(PRACTICE_YARD_LIT),
+    daylight.object,
     buildSurroundings(materials),
     gate.object,
     yard.object,
@@ -74,6 +76,21 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
     finds: NO_FINDS,
     bicycle: null,
     story: NO_STORY,
+    // The yard from above its gate; nobody strolls through a test arena.
+    title: {
+      focus: { x: 0, y: 1, z: -6 },
+      distance: 15,
+      height: 7,
+      yaw: 0.3,
+      swing: 0.2,
+      period: 24,
+      aside: 4,
+      below: 3,
+      stroll: null,
+    },
+    shade(shadowMapSize) {
+      daylight.setShadowMapSize(shadowMapSize);
+    },
     pose(time) {
       gate.pose(time);
       sky.pose(time);

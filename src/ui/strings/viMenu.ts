@@ -1,0 +1,98 @@
+import type { GraphicsQuality, JoystickSize, QualityLevel } from '../../data/settings';
+
+/** Vietnamese copy of the main menu, the settings, the credits and the rest of the pause menu. */
+
+const QUALITY = {
+  auto: 'Tự động',
+  low: 'Thấp',
+  medium: 'Vừa',
+  high: 'Cao',
+} as const satisfies Record<GraphicsQuality, string>;
+
+/** What each level looks like, for whoever chooses one. */
+const QUALITY_NOTES = {
+  low: 'Không có bóng đổ, hình thô hơn. Dành cho máy yếu.',
+  medium: 'Bóng đổ vừa phải, hình khá nét.',
+  high: 'Bóng đổ mịn, hình sắc nét nhất.',
+} as const satisfies Record<QualityLevel, string>;
+
+const JOYSTICK = {
+  small: 'Nhỏ',
+  medium: 'Vừa',
+  large: 'Lớn',
+} as const satisfies Record<JoystickSize, string>;
+
+export const viMenu = {
+  title: {
+    /** The first press of a new player, and the first of one who comes back. */
+    play: 'Chơi ngay',
+    continue: 'Tiếp tục',
+    /** Why "continue" cannot be pressed yet. */
+    nothingSaved: 'Chưa có lần chơi nào được lưu.',
+    newGame: 'Chơi mới',
+    collection: 'Bộ sưu tập',
+    settings: 'Cài đặt',
+    credits: 'Giới thiệu',
+    menu: 'Màn hình chính',
+    tagline: 'Một ngày hè ở Xóm Quẹo',
+    newGameTitle: 'Chơi lại từ đầu?',
+    newGameConfirm: 'Xóa và chơi mới',
+  },
+  paused: {
+    settings: 'Cài đặt',
+    toTitle: 'Về màn hình chính',
+    /** Asked when a game with a dog is running and would be given up. */
+    leaveTitle: 'Bỏ cuộc chơi đang dở?',
+    leaveBody: 'Cuộc rượt đuổi đang chạy sẽ dừng lại và lần này không được tính điểm.',
+    leaveConfirm: 'Bỏ cuộc',
+    leaveCancel: 'Chơi tiếp',
+  },
+  settings: {
+    title: 'Cài đặt',
+    done: 'Xong',
+    saved: 'Cài đặt được lưu trên trình duyệt này và có hiệu lực ngay.',
+    percent: '{value}%',
+    audio: 'Âm thanh',
+    masterVolume: 'Âm lượng chung',
+    musicVolume: 'Nhạc',
+    sfxVolume: 'Hiệu ứng',
+    controls: 'Điều khiển',
+    sensitivity: 'Độ nhạy camera',
+    invertY: 'Đảo chiều lên xuống của camera',
+    controlHints: 'Hiện gợi ý phím khi chơi',
+    joystickSize: 'Cỡ cần di chuyển',
+    joystick: JOYSTICK,
+    graphics: 'Đồ họa',
+    quality: 'Chất lượng hình ảnh',
+    qualities: QUALITY,
+    qualityNotes: QUALITY_NOTES,
+    /** With `auto`: the level it has settled on. */
+    autoNow:
+      'Đang dùng mức {level}. Máy chạy chậm thì trò chơi tự hạ xuống, lát sau lại thử nâng lên.',
+    language: 'Ngôn ngữ',
+    languages: { vi: 'Tiếng Việt', en: 'English' },
+    /** Said under the select: the words are chosen when the page loads. */
+    languageNote: 'Đổi ngôn ngữ sẽ tải lại trang.',
+    data: 'Dữ liệu',
+    eraseNote: 'Xóa điểm, nhiệm vụ, kỷ vật, kỷ lục và trang phục. Cài đặt được giữ nguyên.',
+  },
+  credits: {
+    title: 'Giới thiệu',
+    back: 'Quay lại',
+    lines: [
+      'CHỌC CHÓ: THE GREAT CHASE là một ngày hè ở Xóm Quẹo: dạo quanh xóm, làm quen với mấy bạn chó, chạy cho nhanh và tìm lại kỷ vật tuổi thơ.',
+      'Mọi mô hình, hoạ tiết, biểu tượng, âm thanh và nhạc nền đều được tạo bằng mã, riêng cho trò chơi này. Không dùng hình ảnh hay bản ghi âm nào của người khác.',
+      'Phông chữ Baloo 2 của Ek Type, giấy phép SIL Open Font License 1.1.',
+      'Dựng bằng Three.js, React, Vite và TypeScript.',
+    ],
+    reminder: 'Trong game thôi nhé — ngoài đời hãy để các bạn chó yên bình!',
+  },
+  /** Shown one after the other while the game loads. The reminder comes first. */
+  tips: [
+    'Trong game thôi nhé — ngoài đời hãy để các bạn chó yên bình!',
+    'Bị chó đuổi thì chạy ra cổng làng: ngoài đường đê không chú chó nào theo.',
+    'Tí và Na đang đợi cạnh tạp hóa với một danh sách trò vui.',
+    'Chiếc xe đạp ở cổng làng chạy nhanh hơn đôi chân, nhưng không nhảy qua rào được.',
+    'Mở Sổ tay khi tạm dừng để xem nhiệm vụ, kỷ vật và thay đồ.',
+  ],
+} as const;

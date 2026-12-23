@@ -30,6 +30,7 @@ Browser smoke tests build and serve the production bundle themselves:
 npx playwright install chromium webkit   # once per Playwright version
 npm run test:e2e
 ```
+On macOS the suite keeps the display awake while it runs: Playwright's WebKit takes no mouse clicks while the display sleeps.
 
 ## Controls
 | Action | Keyboard and mouse | Touch |
@@ -45,6 +46,10 @@ npm run test:e2e
 | Pause | Esc, or the pause button | Pause button |
 
 ## How to play
+The game opens on its title, over the village: "Chơi ngay" starts, and once there is something saved "Tiếp tục" goes on with it and "Chơi mới" starts over after asking. "Cài đặt", there and in the pause menu, has the volumes, the camera's sensitivity and direction, the key hints, the picture's quality, the language (Vietnamese or English) and the way to erase the progress; settings are kept in this browser, apart from the progress.
+
+The compass in the top left corner turns with the camera. Its golden pointer shows the way to where the current mission leads, with the distance below; it does not point at keepsakes, which are for finding.
+
 It is the first day of the summer holidays. Tí and Na wait at the crossroads by the village shop with a list, "Xóm Mình Có Gì Vui?", to be done before the loudspeaker calls everybody home for dinner. Walk up to them and press interact. A gust of wind takes a page of the list and drops it before the gate of Vàng's yard: fetch it, and if Vàng barks, run for the village gate. Bring the page back, and say hello to bác Tư behind his counter. That is the prologue and Chapter 1 of the story; the journal names the four chapters to come. Every talk can be skipped, and nothing in the story asks you to tease a dog.
 
 Teasing dogs is a game of its own, and the notice board beside the village gate says how. Walk up to a dog and press interact to tease it. Vàng growls and then chases: get out through the gate, onto something high, or out of its sight before it reaches you, for 100 points and 5 more for every second of the chase. Mực runs away instead: follow it past all eight golden paw prints in 40 seconds for 150 points and 5 more for every second left. Being caught only startles you. Playing with the same dog again adds points only when you beat your record.
@@ -53,9 +58,9 @@ A child's bicycle stands in front of the gate. It is faster than running and can
 
 You have two sandals to throw. A sandal lands beside a dog, never on it: Vàng takes it as a tease, Mực runs off with it and gives it back to whoever wins its round, and a Vàng that is chasing you turns off to sniff at one, which gets you away. Walk over a sandal to put it back on; one that is left lying comes back by itself.
 
-Ten childhood keepsakes lie in the yards and lanes, and thirteen places are waiting to be discovered. The line at the top of the screen names the current mission. The journal (pause menu, Sổ tay) shows the story's chapters, missions, keepsakes with a hint for each one missing, records and outfits; missions unlock four outfits.
+Ten childhood keepsakes lie in the yards and lanes, and thirteen places are waiting to be discovered. The line at the top of the screen names the current mission. The journal (pause menu, Sổ tay; "Bộ sưu tập" on the title) shows the story's chapters, missions, keepsakes with a hint for each one missing, records and outfits; missions unlock four outfits.
 
-Progress is saved in this browser only, as ids and numbers. "Xóa tiến trình" at the end of the journal erases it.
+Progress is saved in this browser only, as ids and numbers. "Xóa tiến trình" in the settings erases it.
 
 The dike road runs on past the hamlet: west to a meadow with a football field and the river, where Bông leads a round of the field, and east to the market and the communal house, where little Ú has the biggest bark of all. A signpost at the gate points both ways. The road itself is safe everywhere.
 

@@ -1,5 +1,6 @@
-import type { GameplayHudSource } from '../../app/gameStore';
+import type { CompassSource, GameplayHudSource } from '../../app/gameStore';
 import type { VirtualControls } from '../../game/input/VirtualControls';
+import { Compass } from '../components/Compass';
 import { DialogueBox } from '../components/DialogueBox';
 import { Icon } from '../components/Icon';
 import { Keys } from '../components/Keys';
@@ -18,13 +19,25 @@ import { strings } from '../strings';
 
 interface HudProps {
   readonly touch: boolean;
+  /** Whether the keys are listed while playing, and how large the joystick is: both settings. */
+  readonly hints: boolean;
+  readonly joystickScale: number;
   readonly controls: VirtualControls;
   readonly hud: GameplayHudSource;
+  readonly compass: CompassSource;
   readonly onPause: () => void;
 }
 
 /** Overlay during play. Only its controls take pointer events; the rest reaches the canvas. */
-export function Hud({ touch, controls, hud: source, onPause }: HudProps) {
+export function Hud({
+  touch,
+  hints,
+  joystickScale,
+  controls,
+  hud: source,
+  compass,
+  onPause,
+}: HudProps) {
   const hud = useGameplayHud(source);
   // The objective stands back while anything else has something to say.
   const { objective, dialogue } = hud;
@@ -37,6 +50,7 @@ export function Hud({ touch, controls, hud: source, onPause }: HudProps) {
     dialogue === null;
   return (
     <div className="hud">
+      <Compass source={compass} />
       <ScoreBadge score={hud.score} keepsakes={hud.keepsakes} />
       <button
         type="button"
@@ -59,8 +73,9 @@ export function Hud({ touch, controls, hud: source, onPause }: HudProps) {
           riding={hud.riding}
           sandals={hud.sandals}
           hidden={dialogue !== null}
+          joystickScale={joystickScale}
         />
-      ) : dialogue ? null : (
+      ) : dialogue || !hints ? null : (
         <>
           <ul className="hud-hint">
             {strings.hud.desktopHint.map(([inputs, effect]) => (

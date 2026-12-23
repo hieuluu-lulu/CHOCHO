@@ -153,6 +153,17 @@ export const STORY_CHAPTERS = [
 
 export type ChapterId = (typeof STORY_CHAPTERS)[number]['id'];
 
+/**
+ * Where each thing that happens in the story happens: with somebody, or where the page lies. The
+ * compass points there while a mission waits for it.
+ */
+export const FLAG_PLACES: Readonly<Record<StoryFlag, SpeakerId | 'page'>> = {
+  'met-friends': 'ti',
+  'page-found': 'page',
+  'page-returned': 'ti',
+  'met-bac-tu': 'bac-tu',
+};
+
 export const STORY_CONFIG = {
   /** Somebody can be talked to from this close. */
   talkRange: 2.6,

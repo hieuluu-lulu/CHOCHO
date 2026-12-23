@@ -1,5 +1,14 @@
 import { useSyncExternalStore } from 'react';
-import type { GameplayHudSource, GameStatusSource, ProgressSource } from '../../app/gameStore';
+import type {
+  CompassSource,
+  GameplayHudSource,
+  GameStatusSource,
+  ProgressSource,
+  QualitySource,
+  SettingsSource,
+} from '../../app/gameStore';
+import type { GameSettings, QualityLevel } from '../../data/settings';
+import type { CompassView } from '../../game/CompassView';
 import type { GameplayHud } from '../../game/GameplayHud';
 import type { GameStatus } from '../../game/GameStatus';
 import type { ProgressView } from '../../game/ProgressView';
@@ -13,5 +22,17 @@ export function useGameplayHud(source: GameplayHudSource): GameplayHud {
 }
 
 export function useProgress(source: ProgressSource): ProgressView {
+  return useSyncExternalStore(source.subscribe, source.getSnapshot);
+}
+
+export function useSettings(source: SettingsSource): GameSettings {
+  return useSyncExternalStore(source.subscribe, source.getSnapshot);
+}
+
+export function useQuality(source: QualitySource): QualityLevel {
+  return useSyncExternalStore(source.subscribe, source.getSnapshot);
+}
+
+export function useCompass(source: CompassSource): CompassView {
   return useSyncExternalStore(source.subscribe, source.getSnapshot);
 }

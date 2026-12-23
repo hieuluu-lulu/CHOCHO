@@ -1,4 +1,5 @@
 import type { WebGLRenderer } from 'three';
+import { QUALITY_PRESETS, type QualityPreset } from '../data/settings';
 import type { DebugInfo, GameScene } from '../scenes/GameScene';
 import { AssetLoadError, type LoadedAssets } from './assets/assetTypes';
 import type { AssetManager } from './assets/AssetManager';
@@ -30,11 +31,14 @@ export interface GameDependencies {
   createRenderer(canvas: HTMLCanvasElement): GameRenderer;
   createScene(assets: LoadedAssets<typeof BOOT_ASSETS>): GameScene;
   onStatus(status: GameStatus): void;
+  /** Told how long every drawn frame took, in seconds; whoever tunes the quality listens. */
+  onFrame?: ((seconds: number) => void) | undefined;
 }
 
 /**
- * Owns the runtime lifecycle: boot, load, run, pause, recover, fail and dispose. It reports status
- * outwards and knows nothing about the UI. The game is entered when the loading bar is full.
+ * Owns the runtime lifecycle: boot, load, title, run, pause, recover, fail and dispose. It reports
+ * status outwards and knows nothing about the UI. When the loading bar is full the title is
+ * shown, over the world idling behind it; `play` enters the game and `toTitle` leaves it.
  */
 export class Game {
   readonly #deps: GameDependencies;
@@ -45,8 +49,11 @@ export class Game {
   #scene: GameScene | null = null;
   #viewport: ViewportSize | null = null;
   #starting = false;
+  /** False while the title is shown: the world idles and nobody plays. */
+  #playing = false;
   #paused = false;
   #contextLost = false;
+  #quality: QualityPreset = QUALITY_PRESETS.high;
 
   constructor(deps: GameDependencies) {
     this.#deps = deps;
@@ -54,8 +61,9 @@ export class Game {
       update: (dt) => {
         this.#update(dt);
       },
-      render: (alpha) => {
+      render: (alpha, frameSeconds) => {
         this.#draw(alpha);
+        deps.onFrame?.(frameSeconds);
       },
       onError: (error) => {
         this.#fail(error);
@@ -66,8 +74,6 @@ export class Game {
         deps.onStatus({ phase: 'loading', progress });
       },
       onComplete: () => {
-        // Whoever looked away while it loaded resumes explicitly, as after any hidden tab.
-        if (document.hidden) this.#paused = true;
         this.#syncRunState();
       },
     });
@@ -75,7 +81,7 @@ export class Game {
 
   /**
    * Boots the game, or retries after a failure. Resolves when everything is loaded and the scene is
-   * built; the game is entered once the loading bar has caught up. Never rejects: failures become
+   * built; the title is shown once the loading bar has caught up. Never rejects: failures become
    * a status.
    */
   async start(): Promise<void> {
@@ -84,7 +90,6 @@ export class Game {
     try {
       this.#deps.onStatus({ phase: 'booting' });
       this.#renderer ??= this.#initRenderer();
-      this.#paused = document.hidden;
       this.#loading.begin();
       const assets = await this.#deps.assets.load(BOOT_ASSETS, (loaded, total) => {
         // Building the scene counts as one more asset, so the bar is never full before it exists.
@@ -93,6 +98,8 @@ export class Game {
       if (this.#isDisposed()) return;
 
       this.#scene = this.#deps.createScene(assets);
+      this.#scene.setQuality(this.#quality);
+      this.#scene.present('title');
       this.#applyViewport();
       this.#loading.advance(1);
     } catch (error) {
@@ -102,7 +109,28 @@ export class Game {
     }
   }
 
+  /** Enters the game from the title. Call it from the press that asks for it. */
+  play(): void {
+    if (!this.#scene || this.#playing) return;
+    this.#playing = true;
+    this.#paused = false;
+    this.#scene.present('play');
+    this.#syncRunState();
+  }
+
+  /** Leaves the game for the title. A game with a dog that is running is given up. */
+  toTitle(): void {
+    if (!this.#scene || !this.#playing) return;
+    this.#playing = false;
+    this.#paused = false;
+    this.#scene.respawnPlayer();
+    this.#scene.present('title');
+    this.#syncRunState();
+  }
+
+  /** Pauses the game. Behind the title there is nothing to pause. */
   pause(): void {
+    if (!this.#playing) return;
     this.#paused = true;
     this.#syncRunState();
   }
@@ -124,6 +152,14 @@ export class Game {
   restart(): void {
     this.#scene?.restart();
     this.resume();
+  }
+
+  /** Draws with a level of quality from now on. */
+  setQuality(quality: QualityPreset): void {
+    if (quality === this.#quality) return;
+    this.#quality = quality;
+    this.#scene?.setQuality(quality);
+    this.#applyViewport();
   }
 
   dispose(): void {
@@ -169,7 +205,9 @@ export class Game {
     document.addEventListener(
       'visibilitychange',
       () => {
-        if (document.hidden) this.pause();
+        // A game is paused until the player asks for it again; the title just waits.
+        if (document.hidden && this.#playing) this.pause();
+        else this.#syncRunState();
       },
       { signal },
     );
@@ -188,6 +226,12 @@ export class Game {
     if (this.#contextLost) {
       this.#halt();
       this.#deps.onStatus({ phase: 'recovering' });
+    } else if (!this.#playing) {
+      // Behind the title the world idles: drawn while somebody can see it, played by nobody.
+      this.#deps.input.disable();
+      if (document.hidden) this.#loop.stop();
+      else this.#loop.start();
+      this.#deps.onStatus({ phase: 'title' });
     } else if (this.#paused) {
       this.#halt();
       if (this.#drawSafely()) this.#deps.onStatus({ phase: 'paused' });
@@ -205,14 +249,14 @@ export class Game {
 
   #update(dt: number): void {
     const actions = this.#deps.input.consume();
-    if (actions.pausePressed) this.pause();
+    if (this.#playing && actions.pausePressed) this.pause();
     else this.#scene?.update(dt, actions);
   }
 
   #applyViewport(): void {
     if (!this.#viewport || !this.#renderer) return;
     const { width, height, pixelRatio } = this.#viewport;
-    this.#renderer.setPixelRatio(Math.min(pixelRatio, GAME_CONFIG.rendering.maxPixelRatio));
+    this.#renderer.setPixelRatio(Math.min(pixelRatio, this.#quality.pixelRatio));
     this.#renderer.setSize(width, height, false);
     this.#scene?.resize(width / height);
     // Resizing clears the canvas; redraw at once so it neither flickers nor stays blank on pause.
@@ -253,6 +297,7 @@ export class Game {
   #releaseScene(): void {
     this.#scene?.dispose();
     this.#scene = null;
+    this.#playing = false;
   }
 }
 

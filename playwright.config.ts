@@ -6,6 +6,7 @@ const baseURL = `http://localhost:${String(PORT)}`;
 /** Smoke tests run against the production bundle, not the dev server. */
 export default defineConfig({
   testDir: './tests/e2e',
+  globalSetup: './tests/e2e/keepAwake.ts',
   fullyParallel: true,
   // Every page renders on the GPU. More than four at once starve an integrated one until the
   // simulation falls behind real time and the waits in the tests run out.

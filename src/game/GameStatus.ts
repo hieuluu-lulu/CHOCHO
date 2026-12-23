@@ -8,6 +8,8 @@ export type GameStatus =
   | { readonly phase: 'booting' }
   /** `progress` is what the loading bar shows, from 0 to 1. */
   | { readonly phase: 'loading'; readonly progress: number }
+  /** Everything is loaded; the main menu is shown over the idle world. */
+  | { readonly phase: 'title' }
   | { readonly phase: 'running' }
   /** The tab was hidden; the player has to resume explicitly. */
   | { readonly phase: 'paused' }

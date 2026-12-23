@@ -18,7 +18,7 @@ const PATIENCE = 30_000;
 const VANG_GATE = -13.8;
 /** South of this line the player is out of the village and safe. */
 const SAFE_LINE = 0.6;
-const BOARD_TITLE = 'Bảng tin Xóm Nhỏ';
+const BOARD_TITLE = 'Bảng tin Xóm Quẹo';
 /** What interacting would do here; on a desktop it starts with the key for it. */
 const prompt = (page: Page): Locator => page.locator('.prompt');
 /** The score badge while it stands at these points: its sentence is for screen readers. */
@@ -55,7 +55,7 @@ async function expectReadable(board: Locator): Promise<void> {
     const last = card.querySelector('li:last-child');
     const end = last ? boxOf(last) : null;
     card.scrollTop = 0;
-    const others = '.joystick, .touch-button, .pause-button, .score-badge, .prompt';
+    const others = '.joystick, .touch-button, .pause-button, .score-badge, .compass, .prompt';
     return {
       own,
       end,

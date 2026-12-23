@@ -85,8 +85,8 @@ These are behavior profiles, not breed stereotypes or real-world training claims
 - Challenge ends on success, timeout, or leaving the area.
 
 ## 9. World design
-### Initial zone: Xóm Nhỏ
-> Owner's direction, 2026-12-22 (D-045): Xóm Nhỏ is a countryside hamlet (làng quê) among rice paddies, not a town quarter. Read "alley" below as an earth lane and "neighborhood" as the hamlet; the list itself still applies.
+### Initial zone: Xóm Quẹo
+> Owner's direction, 2026-12-22 (D-045): Xóm Quẹo is a countryside hamlet (làng quê) among rice paddies, not a town quarter. Read "alley" below as an earth lane and "neighborhood" as the hamlet; the list itself still applies.
 
 A compact, interconnected neighborhood with:
 - Main alley and two side alleys.

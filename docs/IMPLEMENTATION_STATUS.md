@@ -1,6 +1,6 @@
 # Implementation Status
 
-- Current phase: Phase 06 complete as handoff v1.1 writes it (missions, collectibles, progression, saving, and the story's prologue and Chapter 1), plus a bicycle, sandals and a wider world at the owner's request
+- Current phase: Phase 07 complete (main menu, settings, pause, sound levels, quality levels, compass, English)
 - Current build status: Passing
 - Last updated: 2026-12-23
 
@@ -11,10 +11,25 @@
 - [x] Phase 04 — Dog AI
 - [x] Phase 05 — Chase gameplay
 - [x] Phase 06 — Missions/progression
-- [ ] Phase 07 — UI/UX
+- [x] Phase 07 — UI/UX
 - [ ] Phase 08 — Audio/polish
 - [ ] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
+
+## Phase 07 tasks (2026-12-23)
+- [x] Main menu over the village idling behind it (D-095): "Chơi ngay" or "Tiếp tục" with one press, "Chơi mới" after a question, the collection, the settings, the credits; a camera that sways over the gate and a dog that strolls through the picture
+- [x] Pause menu: resume, back to the safe spawn, journal, settings, back to the title; the two that give up a running game ask first (D-099)
+- [x] Settings (D-096): three volumes, camera sensitivity, inverted up and down, key hints on or off, joystick size on touch, quality (auto, low, medium, high), language (Vietnamese; English named as planned), erasing the progress. Each holds at once and is there after a reload
+- [x] Quality levels with real effect (D-097): pixels drawn and shadows; "auto" lowers itself when frames come slowly
+- [x] Sound (D-098): master, music and effects buses; sounds for buttons, pause, news and outcomes; a tune; all synthesised
+- [x] Credits with the font's licence and the reminder about real dogs; loading tips that rotate
+- [x] Layouts for 1280×720, 915×412, 568×320, 360×640 and 320×560; touch targets of 44 px; safe areas
+- [x] The hamlet is called Xóm Quẹo (D-094)
+- [x] Tests: settings and their storage, the quality director, the audio system against a recording stand-in, the wiring of both, the title camera and the strolling dog, the idling world, every new screen, and end to end through title, settings, reload and back
+- [x] Compass in the HUD's corner that points to where the mission leads (D-101), after the owner asked for the limitations to be fixed
+- [x] English beside Vietnamese, every string (D-102)
+- [x] "Tự động" raises the quality again after a while without trouble (D-103)
+- [x] The end-to-end suite keeps the display awake itself (D-104)
 
 ## The story: prologue and Chapter 1 (2026-12-23, handoff v1.1, D-086)
 The second half of Phase 06 as handoff v1.1 writes it. The owner's decisions on where the story met the game as built are D-086.
@@ -132,16 +147,22 @@ Requested by the owner; not a roadmap phase. Layout, collisions and controls of 
 - [x] Toolchain, responsive canvas, boot/loading/error screens, pause on hidden tab, WebGL recovery, fixed-step loop, asset manager
 
 ## Latest verification
-Run on 2026-12-23 after the story's prologue and Chapter 1: macOS 26.5, Apple M4, Node 26.12.1, npm 11.20.0. Phase 05 and its reviews were verified on another machine (Windows 11, Core i5-12500H, Iris Xe).
+Run on 2026-12-23 after Phase 07: macOS 26.5, Apple M4, Node 26.12.1, npm 11.20.0. Phase 05 and its reviews were verified on another machine (Windows 11, Core i5-12500H, Iris Xe).
 
 | Command | Result | Notes |
 |---|---|---|
 | `npm run typecheck` | Pass | 0 errors, strict mode |
 | `npm run lint` | Pass | 0 errors, 0 warnings |
 | `npm run format:check` | Pass | |
-| `npm run test` | Pass | 1065 tests in 35 files; 1005 in 33 files before the story |
-| `npm run build` | Pass | The game's own script is 285 kB (102 kB gzipped; 261 kB before); Three.js 678 kB (170 kB), React 218 kB (68 kB), CSS 26 kB |
-| `npm run test:e2e` | Pass | 97 passed, 53 skipped because desktop tests do not apply to mobile profiles and vice versa. 3.4 minutes |
+| `npm run test` | Pass | 1143 tests in 40 files; 1065 in 35 files before Phase 07 |
+| `npm run build` | Pass | The game's own script is 329 kB (116 kB gzipped; 285 kB before, 19 kB of the difference are the English words); Three.js 678 kB (170 kB), React 218 kB (68 kB), CSS 35 kB |
+| `npm run test:e2e` | Pass | 107 passed, 55 skipped because desktop tests do not apply to mobile profiles and vice versa. 3.8 minutes |
+
+Found while Phase 07 was built, and fixed. By the layout tests: on a 320 px wide phone two of the four quality choices were narrower than a thumb, and on the iPhone profile the language select was 34 px high; the choices now wrap and the select is drawn at 44 px. The joystick, made resizable, had grown into the buttons on the smallest upright screen. By looking: the title's menu covered the village on a phone held sideways; the settings opened scrolled to their end because the focus was on the last button; the tune's notes died away so fast that the meter read silence between them. By the end-to-end tests about themselves: a test measured buttons while their sheet was still growing in; a test of the mouse read the camera before the captured mouse had finished moving.
+
+One failure was the machine's, not the game's: Playwright's WebKit refuses mouse clicks while the Mac's display sleeps, on any page, so every WebKit test that clicks timed out once the display had gone off. The suite now keeps the display awake itself (D-104).
+
+Found while the limitations were fixed: the compass's distance hung below the dial, where the mission's panel lies on an upright phone, and now sits on the dial's lower rim; north's letter and the mission's pointer lay over each other whenever the way led north, and the pointer now rides outside the rim. The automatic quality waited two seconds after every three it measured, not only after a change, which made every decision take two thirds longer than written.
 
 Found while the story was built, and fixed: the first run of the new end-to-end tests failed on both phone profiles because the test pressed the talk's buttons with a mouse click, at which the game rightly switched to its keyboard layout. The buttons now answer the touch itself, like the game's other buttons, and the test taps them with a finger. A test of the lanes counted Tí and Na as something left standing in the way; people are now exempt there, and a test of their own checks that dogs get past them. One long test of the whole chapter needed more than five seconds when the browser tests ran beside it, and has a longer limit. The stylesheet's new import was added before its file existed, which a running `npm run dev` remembers as an error until it is restarted.
 
@@ -154,6 +175,34 @@ After Phase 06: The first full end-to-end run failed twice, in one test on both 
 The end-to-end suite covers Chromium desktop, Chromium with Pixel 7 emulation and WebKit with iPhone 15 emulation, with four workers (D-044). The tests of the controls run in the hamlet, except the one that walks into the yard's walls; the tests of the dogs' behaviour stay in the practice yard (D-046); `tests/e2e/village.spec.ts` walks the hamlet and `tests/e2e/chase.spec.ts` plays both chase games in it; `tests/e2e/progress.spec.ts` finds, reloads, dresses and erases. No console errors or warnings in any run. Firefox and desktop WebKit were not run in this phase.
 
 The WebKit smoke test "pauses when hidden … resumes on request", which had timed out once in four runs after Phase 04, failed in the first full run of Phase 03 and in 3 of 6 repeats. The cause was in the UI, not in the test (D-053). After the fix it passed 8 times out of 8, and it passed in every run of Phase 05.
+
+### Phase 07 acceptance
+| Acceptance | Result | Evidence |
+|---|---|---|
+| Full flow from title to gameplay to pause, settings and results and back | Met | `tests/e2e/menu.spec.ts` on the three profiles: title, credits, collection, play, pause, settings, resume, reload, title, new game. Results are the outcome toasts of Phase 05, played in `chase.spec.ts` |
+| No dead controls | Met | Every button and input of the new screens is pressed in `tests/unit/App.test.tsx` with its effect asserted. One thing cannot be pressed on purpose and says why: "Tiếp tục" without a save |
+| All settings have real effects | Met | In the browser: quality `low` draws 45 calls fewer and one device pixel per CSS pixel; music at 0 measures silence at the output and at 100 measures more than at 60; sensitivity at 200% turns the camera twice as far for the same drag and "inverted" the other way up; hints off removes the key lists; joystick "Lớn" makes its base 149 px |
+| Settings persist | Met | Stored under their own key; after a real reload the game draws and sounds as set, and the settings screen shows what was set |
+| Vietnamese copy and control hints | Met | All strings in `vi.ts`, `viMenu.ts`, `viProgress.ts`, `viStory.ts`; hints in the HUD and in the pause menu. English in `en*.ts`: `tests/unit/strings.test.ts` holds it to the same keys and placeholders, and `menu.spec.ts` plays in it |
+| Responsive layouts, touch targets, safe areas | Met | Title, settings, journal and pause measured at 568×320, 667×375 and 320×560 on both phone profiles: nothing off the screen, nothing under 44 px |
+| Reduced motion | Met in CSS | The new animations are switched off under `prefers-reduced-motion`; not looked at with the preference set |
+| HUD as the UI spec lists it | Met | Objective, score, prompt, banner and touch controls since Phase 05 and 06; the compass in the top left corner (D-101), tested as logic (`Guide.test.ts`), as a widget, and in the browser, where it counts 25 m to the friends and falls silent on arrival |
+
+Looked at in screenshots: the title at 1280×720, 568×320, 360×640 and 320×560 with the dog in the picture, the settings on the same four, the credits, the collection from the title, the pause menu, and the compass at 1280×720, 568×320 and 360×640. In English: the HUD at 568×320 and the pause menu at 320×560, where two of its buttons take two lines and fit. Not looked at: the title on 915×412, the confirm dialogs, the other screens in English, anything in motion, anything on a real phone. Not heard by anybody: every sound and the tune. The owner has seen none of it.
+
+### Performance (Phase 07, production build, full Chromium, 1280×720)
+Apple M4 with a 60 Hz cap. Draw calls counted at the WebGL context.
+
+| Where | Quality | Average FPS | Worst frame | Draw calls, most | Draw calls, usual |
+|---|---|---|---|---|---|
+| Title, six seconds | high | 60.0 | 16.8 ms | 137 | 135 |
+| Spawn | high | 60.0 | 16.8 ms | 125 | 125 |
+| Up the lane | high | 60.0 | 16.8 ms | 125 | 113 |
+| Title, six seconds | low | 60.0 | 16.8 ms | 90 | 88 |
+| Spawn | low | 60.0 | 16.8 ms | 80 | 80 |
+| Up the lane | low | 60.0 | 16.8 ms | 80 | 67 |
+
+Medium draws what high draws, at fewer pixels and with a coarser shadow map; on this machine both run at the cap, so what medium saves was not measured. JavaScript heap was 65 MB (63 MB before). "Auto" was never seen to lower the level on this machine; that it does is a unit test with made-up frame times. Nothing was measured on a real phone.
 
 ### The story: what was checked
 | Acceptance (Phase 06 brief, story part) | Result | Evidence |
@@ -389,6 +438,19 @@ The integrated GPU is what limits 2560×1440, with and without dogs. The debug o
 Four seeded runs of random play, five simulated minutes each, never put the player or the camera inside a solid and never got stuck. They ran again on the redecorated yard, and again with the dogs in it. This table was verified on macOS before Phase 04; the browsers it names beyond the three emulated profiles were not run again.
 
 ## Known limitations
+- The compass points to one spot at a time and knows nothing of walls: the way there is the player's to find. It does not point at keepsakes, on purpose (D-101), and there is no minimap.
+- The English was written by the developer and read by nobody else. Signs in the world (TẠP HÓA, CHỢ, SÔNG) stay Vietnamese, as do all names.
+- Changing the language reloads the page (D-102). A game with a dog that is running at that moment is lost; everything else is saved.
+- Nobody has listened to the sounds or the tune. They are a few sine and triangle notes each; whether they please, annoy or are too quiet at the defaults is for somebody with ears to say. Phase 08 is where sound is designed.
+- Sound starts at the first press, as browsers demand, so the title is silent until something is pressed.
+- "Auto" quality tries a higher level again after a while (D-103). On a machine that cannot do better, that is a few seconds of slow frames once every five minutes at the worst. It was only ever watched with made-up frame times.
+- The quality levels do not change how far the world is drawn, how much grass there is or the people's triangles. A slow phone may need more than they give.
+- The joystick's dead zone cannot be set, only its size; keys cannot be remapped.
+- The title's camera takes nothing in its way into account. The hamlet's shot was chosen by eye; a utility pole stands in its right edge.
+- Behind the title the player and the strolling dog vanish and the camera jumps when play is pressed: there is no transition.
+- The dog in the title is Bông's look on a walk along the road. It is scenery: it does not sense the player and is not there once the game is on.
+- Two tabs open at once do not know of each other's settings either: the one that changes last wins.
+- Running the end-to-end suite on a Mac keeps its display on until the run ends (D-104).
 - The story stops after Chapter 1. Chapters 2 to 5, the ending, Cô Hạnh, Chú Bảy as a person and every side story of the document are not built; the journal says "Sắp có" for the chapters.
 - The main character never speaks and cannot be named; the friends say "cậu". The document's nickname and customisation are not built.
 - Nothing measures the hour to be home. The friends speak of the loudspeaker; there is no clock, no loudspeaker and no evening.
@@ -458,8 +520,8 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - None.
 
 ## Next phase readiness
-Phases 01 to 06 pass their gates, Phase 06 as handoff v1.1 writes it, and the bicycle, the sandals and the wider world are in. Nothing of it has been played by a person other than through scripts and screenshots. What comes next is the owner's to choose:
+Phases 01 to 07 pass their gates. Nothing of the game has been played by a person other than through scripts and screenshots, and nothing has been heard. What comes next:
 
-- **Phase 07 (UI/UX)**, which is next in the roadmap: settings saved as save version 3, a main menu with "continue", the journal's sheet reused for settings.
+- **Phase 08 (audio, animation and polish)**, which is next in the roadmap. The buses, the volumes and the way a sound is made are there (`AudioSystem`, `soundCues.ts`); the dogs' barks, footsteps, the bell, ambience and ducking are to be added to them.
 - **More of the story.** Chapter 2 (Na's shortcuts, Mực leading to a hidden yard) needs nothing new but its talks, two shortcuts to mark and a mission; Chapter 3 is Bông's round, which exists. The world has the places for the rest: the yard of the communal house, Chú Bảy's stall, the ball on the field.
 - A tuning panel with a slider per value, after the reference repository's example, would let the owner set how the bicycle, the dogs and the sandals feel.

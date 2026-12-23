@@ -37,6 +37,11 @@ export class InputManager implements GameInput {
     );
   }
 
+  /** Sets how fast the camera turns, as a factor of the default, and whether up looks down. */
+  setLook(sensitivity: number, invertY: boolean): void {
+    this.#pointer.configure(sensitivity, invertY);
+  }
+
   /** For the HUD's joystick and buttons. */
   get controls(): VirtualControls {
     return this.#state;

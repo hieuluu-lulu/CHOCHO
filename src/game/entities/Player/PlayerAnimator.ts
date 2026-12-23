@@ -91,6 +91,11 @@ export class PlayerAnimator {
     this.#waveTimer = 0;
   }
 
+  /** The fright is over before its time, e.g. because the player was put back at the spawn. */
+  cancelStartle(): void {
+    this.#startleTimer = 0;
+  }
+
   step(dt: number, player: PlayerMotion): void {
     const speed = player.horizontalSpeed;
     this.#time += dt;

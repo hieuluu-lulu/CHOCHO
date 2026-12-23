@@ -1,5 +1,6 @@
 import type {
   ActiveEncounter,
+  DogWarning,
   EncounterResult,
   InteractionPrompt as Prompt,
 } from '../../game/GameplayHud';
@@ -9,18 +10,19 @@ import { Keys } from './Keys';
 
 const text = strings.play;
 
-/** The player's points, beside the pause button. */
+/** The player's points, beside the pause button. Read out as "Điểm: 100", shown as a number. */
 export function ScoreBadge({ score }: { readonly score: number }) {
   return (
-    <p className="score-badge" aria-label={fill(text.scoreLabel, { score })}>
+    <p className="score-badge">
       <Icon name="paw" />
       <span aria-hidden="true">{score}</span>
+      <span className="visually-hidden">{fill(text.scoreLabel, { score })}</span>
     </p>
   );
 }
 
 interface EncounterBannerProps {
-  readonly warning: string | null;
+  readonly warning: DogWarning | null;
   readonly encounter: ActiveEncounter | null;
 }
 
@@ -34,8 +36,8 @@ export function EncounterBanner({ warning, encounter }: EncounterBannerProps) {
       <div className="play-status" role="status">
         {warning !== null && (
           <p className="banner banner--warning">
-            <strong>{fill(text.warning.title, { name: warning })}</strong>
-            <span>{text.warning.hint}</span>
+            <strong>{fill(text.warning.title, { name: warning.dog })}</strong>
+            <span>{warning.teased ? text.warning.teasedHint : text.warning.hint}</span>
           </p>
         )}
       </div>
@@ -100,18 +102,27 @@ export function InteractionPrompt({
   if (!prompt) return null;
   return (
     <p className={touch ? 'prompt prompt--touch' : 'prompt'}>
-      {!touch && <Keys keys={['E']} />}
+      {!touch && <Keys keys={[strings.hud.interactKey]} />}
       {promptLabel(prompt)}
     </p>
   );
 }
 
-/** A notice the player is reading, as a sheet of paper. */
-export function NoticeCard({ notice }: { readonly notice: string | null }) {
+interface NoticeCardProps {
+  readonly notice: string | null;
+  /** With the on-screen controls the sheet keeps out of their way. */
+  readonly touch: boolean;
+}
+
+/** A notice the player is reading, as a sheet of paper. It scrolls when the screen is too small. */
+export function NoticeCard({ notice, touch }: NoticeCardProps) {
   const copy = notice === null ? undefined : text.notices[notice];
   if (!copy) return null;
   return (
-    <section className="notice-card" aria-label={copy.title}>
+    <section
+      className={touch ? 'notice-card notice-card--touch' : 'notice-card'}
+      aria-label={copy.title}
+    >
       <h2>{copy.title}</h2>
       <ol>
         {copy.lines.map((line) => (

@@ -66,12 +66,15 @@ describe('notice board', () => {
   });
 
   it('shows its sheets on the side it faces', () => {
-    // Paper is the whitest thing on it, and all of it is in front of the board.
-    const paper = board.vertices.filter(({ y, z }) => y > 0.95 && y < 1.9 && z < -0.03);
-    expect(paper.length).toBeGreaterThan(0);
-    expect(board.vertices.filter(({ y, z }) => y > 0.95 && y < 1.9 && z > 0.05)).toEqual(
-      board.vertices.filter(({ x, y, z }) => y > 0.95 && y < 1.9 && z > 0.05 && Math.abs(x) > 0.6),
-    );
+    // Between the posts and the two rails nothing but sheets and pins stands proud of the
+    // board, whose faces are 0.03 m either side of the middle.
+    const onTheBoard = board.vertices.filter(({ x, y }) => Math.abs(x) < 0.66 && y > 1 && y < 1.85);
+    const front = onTheBoard.filter(({ z }) => z < -0.035);
+    const back = onTheBoard.filter(({ z }) => z > 0.035);
+    // Five sheets, each with at least the four corners of its face.
+    expect(front.length).toBeGreaterThanOrEqual(5 * 4);
+    expect(new Set(front.map(({ x }) => Math.round(x * 100))).size).toBeGreaterThanOrEqual(10);
+    expect(back).toEqual([]);
   });
 });
 

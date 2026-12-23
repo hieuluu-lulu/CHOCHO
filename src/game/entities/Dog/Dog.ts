@@ -120,6 +120,11 @@ export class Dog {
     return this.brain.canBeTeased;
   }
 
+  /** Whether the dog barks because the player teased it. */
+  get teased(): boolean {
+    return this.brain.teased;
+  }
+
   /** The player, at the given spot, sets the dog off. Returns false if the dog is busy. */
   tease(playerX: number, playerZ: number): boolean {
     return this.brain.tease(playerX, playerZ);

@@ -33,8 +33,9 @@ const NO_MARKERS: readonly Spot[] = [];
  * changes of state and watches the player; it decides when a game starts, how it ends and what
  * that is worth. One game runs at a time. Simulation only: the HUD and the markers read it.
  *
- * Getting away (`escape`) starts when a dog gives chase and ends with the dog: tired, shaken off,
- * left behind, or the player caught. A safe zone ends it at once. Following (`pursuit`) starts
+ * Getting away (`escape`) starts when a dog gives chase after its warning and ends with the dog:
+ * tired, shaken off, left behind, or the player caught. A safe zone ends it at once, and nothing
+ * starts for a player who stands in one. Following (`pursuit`) starts
  * when a dog with a route bolts: it runs from marker to marker, waiting for the player now and
  * then, and the player has to pass every marker in order before the time is up.
  *
@@ -52,6 +53,8 @@ export class EncounterSystem {
   #limit = 0;
   /** Set while the system itself ends a chase because the player reached a safe zone. */
   #reachedSafety = false;
+  /** Whether the player stood in a safe zone when last looked at. */
+  #playerSafe = false;
   #markers: readonly Spot[] = NO_MARKERS;
   #collected = 0;
   #warning: Dog | null = null;
@@ -86,7 +89,15 @@ export class EncounterSystem {
 
   /** A dog that is barking its warning at the player, while no game runs. */
   get warningDog(): Dog | null {
-    return this.#warning;
+    return this.#kind === 'none' ? this.#warning : null;
+  }
+
+  /**
+   * Whether that warning is a promise: the player teased the dog, so it comes whatever they do
+   * now. A dog that warns by itself still lets a player go who backs off.
+   */
+  get warningIsPromise(): boolean {
+    return this.warningDog?.teased ?? false;
   }
 
   /** Whole seconds until the running game ends by itself: it counts down to 1, never to 0. */
@@ -116,11 +127,15 @@ export class EncounterSystem {
     reason: TransitionReason,
   ): void => {
     if (from === 'BARK_REACT' && this.#warning === dog) this.#warning = null;
-    if (to === 'BARK_REACT' && dog.profile.reaction === 'chase' && this.#kind === 'none')
-      this.#warning = dog;
+    // Remembered also while a game runs: that game may be over before the bark is.
+    if (to === 'BARK_REACT' && dog.profile.reaction === 'chase') this.#warning = dog;
 
     if (this.#kind === 'none') {
-      if (to === 'CHASE_PLAYER') this.#startEscape(dog);
+      // Nothing starts for a player who is safe already: there would be nothing to get away from.
+      if (this.#playerSafe) return;
+      // A chase is a game from its warning on. One that was under way when another game ended,
+      // and finds the player again after a search, stays the dog's own business.
+      if (to === 'CHASE_PLAYER' && from === 'BARK_REACT') this.#startEscape(dog);
       else if (to === 'FLEE_PLAYER') this.#startPursuit(dog);
       return;
     }
@@ -142,10 +157,11 @@ export class EncounterSystem {
       this.#resultTimer -= dt;
       if (this.#resultTimer <= 0) this.#result = null;
     }
+    const safe = this.#isSafe(player);
+    this.#playerSafe = safe;
     if (this.#kind === 'none') return;
 
     this.#elapsed += dt;
-    const safe = this.#isSafe(player);
     if (this.#kind === 'escape') {
       if (!safe) return;
       // The dog lets go, and its change of state ends the game.
@@ -176,10 +192,11 @@ export class EncounterSystem {
     if (this.#kind !== 'none') this.#finish('forfeit');
   }
 
-  /** Whether the player may set this dog off now. */
+  /** Whether the player may set this dog off now. Not from a safe zone: that would be no game. */
   canTease(dog: Dog): boolean {
     return (
       this.#kind === 'none' &&
+      !this.#playerSafe &&
       this.#time >= (this.#teaseReadyAt.get(dog.profile.id) ?? 0) &&
       dog.canBeTeased
     );
@@ -187,7 +204,8 @@ export class EncounterSystem {
 
   /** Sets a dog off from where the player stands. Returns whether the dog took the bait. */
   tease(dog: Dog, player: Point3): boolean {
-    return this.canTease(dog) && dog.tease(player.x, player.z);
+    // Asked again for where the player is now: they may have been put there since the last step.
+    return !this.#isSafe(player) && this.canTease(dog) && dog.tease(player.x, player.z);
   }
 
   /** Values for the debug panel. */
@@ -198,7 +216,7 @@ export class EncounterSystem {
     info['encounter.dog'] = this.#dog?.profile.id ?? '';
     info['encounter.left'] = this.#kind === 'none' ? 0 : this.secondsLeft;
     info['encounter.result'] = this.#result?.outcome ?? '';
-    info['encounter.warning'] = this.#warning?.profile.id ?? '';
+    info['encounter.warning'] = this.warningDog?.profile.id ?? '';
     info['markers.collected'] = this.#collected;
     info['markers.total'] = this.#markers.length;
     info['markers.nextX'] = next?.x ?? 0;
@@ -224,7 +242,6 @@ export class EncounterSystem {
     this.#elapsed = 0;
     this.#limit = limit;
     this.#collected = 0;
-    this.#warning = null;
     // A new game takes the last one's outcome off the screen.
     this.#result = null;
   }

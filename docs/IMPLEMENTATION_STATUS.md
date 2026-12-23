@@ -87,13 +87,31 @@ Run on 2026-12-23 after Phase 05: Windows 11, Intel Core i5-12500H, Intel Iris X
 | `npm run typecheck` | Pass | 0 errors, strict mode |
 | `npm run lint` | Pass | 0 errors, 0 warnings |
 | `npm run format:check` | Pass | |
-| `npm run test` | Pass | 736 tests in 27 files; 657 in 24 files before the phase |
-| `npm run build` | Pass | The game's own script is 169 kB (64 kB gzipped; 153 kB before the phase); Three.js 678 kB (170 kB), React 218 kB (68 kB), CSS 16 kB |
-| `npm run test:e2e` | Pass | 61 passed; 41 skipped because desktop tests do not apply to mobile profiles and vice versa. 2.8 minutes |
+| `npm run test` | Pass | 749 tests in 27 files after the review fixes (736 before them); 657 in 24 files before the phase |
+| `npm run build` | Pass | The game's own script is 169 kB (64 kB gzipped; 153 kB before the phase); Three.js 678 kB (170 kB), React 218 kB (68 kB), CSS 17 kB |
+| `npm run test:e2e` | Pass | 65 passed after the review fixes (61 before them); 43 skipped because desktop tests do not apply to mobile profiles and vice versa. 3.1 minutes |
 
 The end-to-end suite covers Chromium desktop, Chromium with Pixel 7 emulation and WebKit with iPhone 15 emulation, with four workers (D-044). The tests of the controls run in the hamlet, except the one that walks into the yard's walls; the tests of the dogs' behaviour stay in the practice yard (D-046); `tests/e2e/village.spec.ts` walks the hamlet and `tests/e2e/chase.spec.ts` plays both chase games in it. No console errors or warnings in any run. Firefox and desktop WebKit were not run in this phase.
 
 The WebKit smoke test "pauses when hidden … resumes on request", which had timed out once in four runs after Phase 04, failed in the first full run of Phase 03 and in 3 of 6 repeats. The cause was in the UI, not in the test (D-053). After the fix it passed 8 times out of 8, and it passed in every run of Phase 05.
+
+### Review of PR #2 (Phase 05, 2026-12-23)
+Three review passes read the branch: the simulation; scene wiring, world data and rendering; UI, end-to-end tests and docs. Two of them fuzzed the games (about 90 simulated minutes of random play in the real hamlet and 2 hours in an open field) and one measured the HUD's layout at 30 screen sizes. No dog got stuck in a state, no game ended twice and no dog paid twice within a minute. What they found and what was done, all rerun through the table above:
+
+| Finding | Fix |
+|---|---|
+| After a respawn from the pause menu, interact in the very next step teased Vàng from the spawn, 21 m away, and the chase ended at once as won: 100 points for nothing | Reach is measured from where player and dog are now; a respawn clears the target until the dogs have looked again; nothing starts for a player in a safe zone (D-065) |
+| A chase that began during Mực's game and found the player again after it started a game of its own in mid-chase, with a fresh countdown and full pay | A chase is a game only from its warning on (D-065) |
+| A warning that began during another game was never shown when that game ended first | The warning is remembered whatever runs and shown when nothing does |
+| On a 568×320 phone the notice lost two of its five rules and could not be scrolled; on small portrait phones the controls lay over the last rules | The card scrolls and keeps clear of the controls; smaller type in landscape, where all five rules now fit at 568×320 (D-066) |
+| The warning said "back off" also after a tease, when the chase comes anyway | Its second line then says to run (D-065) |
+| The score was named with `aria-label` on a paragraph, which ARIA does not allow | A visually hidden sentence (D-066) |
+| The startled pose stayed for its 0.9 s when the player reset to the spawn; a jump pressed just before being caught still came during the stumble | Both are cancelled |
+| The warning title had a contrast of 4.2:1 on narrow screens; a five-digit score touched the banner at 568×320; the outcome could lie under the notice; the touch prompt touched the pause button on screens under 300 px high | Darker orange (5.6:1); narrower banner; outcome drawn above; prompt closer to its button |
+| Five tests could not fail for the reason they named, or did not do what their comment said; three outcomes were rendered by no test | Rewritten; all nine outcomes are rendered |
+| The conventions said the games ask a dog for three things; there are four | Corrected |
+
+Not changed: on a mouse-driven window narrower than about 560 px the control hint wraps onto the prompt for its ten seconds; every paw print collected has a screen reader re-read the whole banner; whether iOS VoiceOver keeps quiet about the countdown was not tested on a device.
 
 ### Phase 05 acceptance
 | Criterion | Result | Evidence |
@@ -102,12 +120,12 @@ The WebKit smoke test "pauses when hidden … resumes on request", which had tim
 | Dog trigger interaction | Met | Teasing sets off Vàng (chase) and Mực (flight) from every state in which it is allowed and from none other; `DOG_TRANSITIONS` lists the four new transitions and the fuzz test still takes exactly the listed ones |
 | Chase alert | Met | Warning banner, chase banner with the seconds left, exclamation mark over the dog; unit-tested in the HUD and seen in screenshots on desktop and three phone shapes |
 | Getting away: timeout, safe zone, lost sight | Met | One unit test per outcome in an open field (`EncounterSystem.test.ts`), and in the hamlet: tease Vàng and run out through the gate for 100 points |
-| Following a dog through route markers | Met | In the hamlet's simulation a sprinting player finishes Mực's round in about 13.5 s of the 40 s, steered by the waypoints and again by eight-direction keyboard input; the dog is never more than 6.5 m ahead. Marker order, timeout, leaving and giving up are tested |
+| Following a dog through route markers | Met | In the hamlet's simulation a sprinting player finishes Mực's round in about 13.5 s of the 40 s, steered by the waypoints and again by eight-direction keyboard input; the dog stays within about 6.6 m, which is the 6.5 m at which it stops to wait plus its braking. Marker order, timeout, leaving and giving up are tested |
 | Success, failure and result feedback | Met | Nine outcomes, each with its own text; points or the seconds until the dog pays again |
 | Cooldown | Met | 10 s before a dog can be teased again, 60 s before it pays again |
 | No attack or harmful capture | Met | D-062; the caught pose was looked at in screenshots: the dog stands in front of the player |
 | No score farming by repeated triggers | Met | Unit test: three wins in a row against one dog pay once; in the hamlet a second escape inside the minute pays nothing; Mực does not offer its round again while it owes no points |
-| Both loops can be started and completed reliably | Met | `tests/e2e/chase.spec.ts` plays both from start to finish: with the keyboard on Chromium, and with joystick and buttons on the Pixel 7 and iPhone 15 emulations. Run twice in a row before the last layout changes (20 passed) and once in the full suite after them |
+| Both loops can be started and completed reliably | Met | `tests/e2e/chase.spec.ts` plays both from start to finish: with the keyboard on Chromium, and with joystick and buttons on the Pixel 7 and iPhone 15 emulations. Run twice in a row before the layout changes (20 passed) and in the full suite after them and after the review fixes |
 | All state transitions and UI feedback are verified | Met | Dog transitions: `DogBrain.test.ts`. Game transitions: `EncounterSystem.test.ts`. What the HUD shows for each: `Interaction.test.ts` (reporter) and `App.test.tsx` (panels) |
 | All checks pass | Met | Table above |
 
@@ -222,6 +240,8 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - One game runs at a time. A second dog that reacts during a game behaves as in Phase 04 and counts for nothing.
 - Only Mực has a route, and it is always the same round. Vàng's game is always getting away.
 - A dog can be teased only while it sees the player; behind a wall there is no prompt, and nothing says why.
+- On the smallest portrait phones (320×560) the notice shows three of its five rules at a time and the rest by scrolling; nothing but the cut line says that there is more.
+- Screen readers were not tried. The countdown is marked not to be read out every second and the score has a spoken sentence, but neither was heard on a device.
 - The score is not saved and nothing is bought with it yet; both come with Phase 06.
 - The practice yard has no safe zone, no route and no notice. Dogs can be teased there and Vàng's chase is scored; Mực just runs.
 - The camera does not turn with the player. Along the back lane a player who does not turn it sees the fence and not the next paw print; the banner still counts the markers.

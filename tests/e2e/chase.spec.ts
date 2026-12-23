@@ -26,8 +26,69 @@ const button = (page: Page, name: string): Locator =>
   page.getByRole('button', { name, exact: true });
 /** What interacting would do here; on a desktop it starts with the key for it. */
 const prompt = (page: Page): Locator => page.locator('.prompt');
+/** The score badge while it stands at these points: its sentence is for screen readers. */
 const score = (page: Page, points: number): Locator =>
-  page.getByLabel(`Điểm: ${String(points)}`, { exact: true });
+  page
+    .locator('.score-badge')
+    .filter({ has: page.getByText(`Điểm: ${String(points)}`, { exact: true }) });
+/** A third finger, for dragging the notice. */
+const SCROLL = 5;
+
+interface Box {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+/**
+ * The open notice can be read to its last line, by scrolling if it has to, and neither a control
+ * nor another panel lies over it.
+ */
+async function expectReadable(board: Locator): Promise<void> {
+  const layout = await board.evaluate((card) => {
+    const boxOf = (element: Element): Box => {
+      const { left, top, right, bottom } = element.getBoundingClientRect();
+      return { left, top, right, bottom };
+    };
+    const own = boxOf(card);
+    const middle = document.elementFromPoint(
+      (own.left + own.right) / 2,
+      (own.top + own.bottom) / 2,
+    );
+    card.scrollTop = card.scrollHeight;
+    const last = card.querySelector('li:last-child');
+    const end = last ? boxOf(last) : null;
+    card.scrollTop = 0;
+    const others = '.joystick, .touch-button, .pause-button, .score-badge, .prompt';
+    return {
+      own,
+      end,
+      takesPointers: middle !== null && card.contains(middle),
+      others: [...document.querySelectorAll(others)].map(boxOf),
+      width: window.innerWidth,
+      height: window.innerHeight,
+    };
+  });
+  const { own, end } = layout;
+  expect(layout.takesPointers).toBe(true);
+  expect(Math.min(own.left, own.top)).toBeGreaterThanOrEqual(0);
+  expect(own.right).toBeLessThanOrEqual(layout.width);
+  expect(own.bottom).toBeLessThanOrEqual(layout.height);
+  // Scrolled to its end, the last line is inside the sheet.
+  expect(end).not.toBeNull();
+  expect(end?.top ?? -1).toBeGreaterThanOrEqual(own.top);
+  expect(end?.bottom ?? Infinity).toBeLessThanOrEqual(own.bottom);
+  expect(layout.others.length).toBeGreaterThanOrEqual(3);
+  for (const other of layout.others) {
+    const apart =
+      other.right <= own.left ||
+      own.right <= other.left ||
+      other.bottom <= own.top ||
+      own.bottom <= other.top;
+    expect(apart, `a control at ${JSON.stringify(other)} lies over the notice`).toBe(true);
+  }
+}
 
 async function centerOf(locator: Locator): Promise<{ x: number; y: number }> {
   const box = await locator.boundingBox();
@@ -140,6 +201,7 @@ async function readTheBoard(page: Page, mover: Mover, labels: { read: string; cl
   await expect(board).toBeVisible();
   await expect(board.getByRole('listitem')).toHaveCount(5);
   await expect(prompt(page)).toHaveText(/Đóng bảng tin$/);
+  await expectReadable(board);
   // Reading is not waving.
   expect((await readTelemetry(page)).waving).toBe(false);
 
@@ -311,6 +373,37 @@ test.describe('with touch', () => {
     await expect(button(page, 'Chào')).toBeVisible();
     expect(problems).toEqual([]);
   });
+
+  for (const viewport of [
+    { width: 568, height: 320 },
+    { width: 320, height: 560 },
+  ]) {
+    const size = `${String(viewport.width)}×${String(viewport.height)}`;
+    test(`shows the whole notice on a small phone, ${size}`, async ({ page, browserName }) => {
+      await page.setViewportSize(viewport);
+      await startWithTelemetry(page);
+      const fingers = await createFingers(page, browserName);
+      const mover = await touchMover(page, fingers);
+      await walk(page, mover, [{ x: -4.1, z: 1.4 }], (t) => t.prompt === 'read');
+      await mover.interact('Đọc');
+      const board = page.getByRole('region', { name: BOARD_TITLE });
+      await expect(board).toBeVisible();
+      await expectReadable(board);
+
+      // Where the text is longer than the sheet, a finger scrolls it. Only Chromium is sent real
+      // touches here; the synthetic ones of the other browsers do not scroll anything.
+      const overflows = await board.evaluate((card) => card.scrollHeight > card.clientHeight + 1);
+      if (overflows && browserName === 'chromium') {
+        const middle = await centerOf(board);
+        await fingers.down(SCROLL, middle);
+        await fingers.move(SCROLL, { x: middle.x, y: middle.y - 90 });
+        await fingers.up(SCROLL);
+        await expect.poll(() => board.evaluate((card) => card.scrollTop)).toBeGreaterThan(20);
+      }
+      await mover.interact('Đóng');
+      await expect(board).toBeHidden();
+    });
+  }
 
   test('teases Vàng with the button, runs out through the gate and scores', async ({
     page,

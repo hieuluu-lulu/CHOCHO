@@ -207,11 +207,14 @@ export class AreaScene implements GameScene {
     this.#interactions.reset();
     this.#dogs.releasePlayer();
     this.#stumble = 0;
+    this.#animator.cancelStartle();
   }
 
   readonly #onResult = (result: EncounterResult): void => {
     if (result.outcome !== 'caught') return;
     this.#stumble = ENCOUNTER_CONFIG.stumbleDuration;
+    // Nor does a jump that was pressed a moment before the dog got there still come.
+    this.#player.cancelBufferedJump();
     this.#animator.startStartle(ENCOUNTER_CONFIG.stumbleDuration);
   };
 

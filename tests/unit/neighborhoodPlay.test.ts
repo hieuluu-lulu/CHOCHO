@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOG_PROFILES } from '../../src/data/dogs';
+import { DOG_AI_CONFIG, DOG_PROFILES } from '../../src/data/dogs';
 import { ENCOUNTER_CONFIG } from '../../src/data/encounters';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import type { GameplayHud } from '../../src/game/GameplayHud';
@@ -59,8 +59,11 @@ describe('the village notice board', () => {
   it('stands by the gate, off the way in, and can be walked up to from the road', () => {
     expect(NEIGHBORHOOD_NOTICES).toHaveLength(1);
     const { radius, height } = PLAYER_CONFIG;
-    // Solid where it stands, free in front of it.
-    expect(world.isCircleFree(NOTICE_BOARD.x, NOTICE_BOARD.z, radius, 0.1, height)).toBe(false);
+    // Solid where it stands, free in front of it. The probe is a finger's width in front of the
+    // bamboo, so it is the board that stops it: beside the board the same probe goes through.
+    const probe = { z: NOTICE_BOARD.z + 0.1, radius: 0.04 };
+    expect(world.isCircleFree(NOTICE_BOARD.x, probe.z, probe.radius, 0.1, height)).toBe(false);
+    expect(world.isCircleFree(NOTICE_BOARD.x - 1.1, probe.z, probe.radius, 0.1, height)).toBe(true);
     expect(world.isCircleFree(board?.x ?? 0, board?.z ?? 0, radius, 0.1, height)).toBe(true);
     const { x, z } = NEIGHBORHOOD_SPAWN;
     expect(
@@ -249,7 +252,11 @@ describe('playing in the hamlet', () => {
     step({ interactPressed: true });
     expect(info()).toMatchObject({ 'vang.state': 'BARK_REACT', 'vang.reason': 'teased' });
     expect(info().waving).toBe(true);
-    expect(hud()).toMatchObject({ warning: 'Vàng', prompt: null, encounter: null });
+    expect(hud()).toMatchObject({
+      warning: { dog: 'Vàng', teased: true },
+      prompt: null,
+      encounter: null,
+    });
 
     // The bark is the head start.
     for (let i = 0; i < 20 / DT && hud().result === null; i += 1) stepTo(0, 2);
@@ -324,6 +331,42 @@ describe('playing in the hamlet', () => {
     scene.dispose();
   });
 
+  it('is over the fright at once when the player goes back to the spawn', () => {
+    const game = play();
+    const { scene, info, hud, goTo, until, step, run, read } = game;
+    goToVangsGate(game);
+    goTo(-4.2, -13.8, false, 0.6);
+    until('the end', () => hud().result !== null, 15);
+    expect(info().startled).toBe(true);
+    step({ resetPressed: true });
+    expect(info().startled).toBe(false);
+    expect([read('x'), read('z')]).toEqual([NEIGHBORHOOD_SPAWN.x, NEIGHBORHOOD_SPAWN.z]);
+    // And walks on at once.
+    run(0.4, { moveY: 1, sprint: true });
+    expect(NEIGHBORHOOD_SPAWN.z - read('z')).toBeGreaterThan(0.5);
+    scene.dispose();
+  });
+
+  it('offers nothing to tease from the spawn, however the player got back there', () => {
+    const game = play();
+    const { scene, info, hud, until, step, run, published } = game;
+    goToVangsGate(game);
+    until('the prompt', () => hud().prompt?.action === 'tease', 15);
+    // The pause menu's way back, which happens between two steps.
+    scene.respawnPlayer();
+    expect(hud().prompt).toBeNull();
+    // Interact in the very first step after it, before the dogs have looked again.
+    step({ interactPressed: true });
+    expect(info()).toMatchObject({ encounter: 'none', prompt: '', waving: true });
+    expect(info()['vang.reason']).not.toBe('teased');
+    run(4);
+    expect(hud()).toMatchObject({ score: 0, encounter: null, warning: null });
+    expect(published.some(({ result, encounter }) => result !== null || encounter !== null)).toBe(
+      false,
+    );
+    scene.dispose();
+  });
+
   it('gives up a chase when the player resets to the spawn', () => {
     const game = play();
     const { scene, info, hud, goTo, until, step, run } = game;
@@ -376,7 +419,7 @@ describe('playing in the hamlet', () => {
     expect(collectedInOrder).toBe(true);
     // A sprint leaves a comfortable margin, and the dog never ran out of sight for good.
     expect(took).toBeLessThan(MUC_ROUTE.timeLimit * 0.7);
-    expect(furthest).toBeLessThan(16);
+    expect(furthest).toBeLessThan(DOG_AI_CONFIG.fleeComfortDistance + 1);
     // Every marker was counted on the HUD.
     const counts = new Set(
       published.flatMap(({ encounter }) =>

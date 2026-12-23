@@ -7,13 +7,23 @@ export interface GameplayHud {
   readonly score: number;
   /** What "interact" would do right now; null when nothing is in reach. */
   readonly prompt: InteractionPrompt | null;
-  /** Name of a dog that is barking its warning at the player: back off, or it gives chase. */
-  readonly warning: string | null;
+  /** A dog that is barking its warning at the player. */
+  readonly warning: DogWarning | null;
   readonly encounter: ActiveEncounter | null;
   /** How the last encounter ended, for a few seconds after it did. */
   readonly result: EncounterResult | null;
   /** Id of the notice the player is reading. */
   readonly notice: string | null;
+}
+
+export interface DogWarning {
+  /** The dog's name. */
+  readonly dog: string;
+  /**
+   * Whether the player teased it: then it gives chase whatever they do now. A dog that warns by
+   * itself lets a player go who backs off.
+   */
+  readonly teased: boolean;
 }
 
 /** `tease`: set off a dog. `read`: read a notice; `close`: put it away again. */

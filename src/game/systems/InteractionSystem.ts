@@ -27,6 +27,8 @@ export class InteractionSystem {
   #notice: AreaNotice | null = null;
   #open: AreaNotice | null = null;
   #openTimer = 0;
+  /** Set when the player has just been moved: what the dogs sense is from before that. */
+  #settling = false;
 
   constructor(
     dogs: readonly Dog[],
@@ -80,8 +82,14 @@ export class InteractionSystem {
       nearest = distance;
       this.#notice = notice;
     }
+    // After a respawn the dogs have not looked yet: none of them is a target for this step.
+    const settling = this.#settling;
+    this.#settling = false;
+    if (settling) return;
     for (const dog of this.#dogs) {
-      const distance = dog.playerDistance;
+      // From where the two are now, not from what the dog sensed a step ago.
+      const { position } = dog.body;
+      const distance = Math.hypot(player.x - position.x, player.z - position.z);
       if (distance > this.#config.teaseRange || distance >= nearest) continue;
       if (!dog.brain.seesPlayer || !this.#encounters.canTease(dog)) continue;
       nearest = distance;
@@ -104,9 +112,15 @@ export class InteractionSystem {
     return action;
   }
 
-  /** Puts away whatever is being read, e.g. when the player is moved elsewhere. */
+  /**
+   * The player has been moved elsewhere, e.g. back to the spawn: whatever was being read is put
+   * away and nothing is in reach until the next step has looked again.
+   */
   reset(): void {
     this.#open = null;
+    this.#dog = null;
+    this.#notice = null;
+    this.#settling = true;
   }
 
   describe(info: Record<string, number | string | boolean>): void {

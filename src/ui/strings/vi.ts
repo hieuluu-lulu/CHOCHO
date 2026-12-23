@@ -65,6 +65,8 @@ export const vi = {
     jump: 'Nhảy',
     sprint: 'Chạy',
     interact: 'Chào',
+    /** The key that interacts, as the prompt shows it. */
+    interactKey: 'E',
     /** What the interact button says while there is something to interact with. */
     interactShort: { tease: 'Chọc', read: 'Đọc', close: 'Đóng' },
     desktopHint: [
@@ -96,6 +98,8 @@ export const vi = {
     warning: {
       title: '{name} đang gầm gừ…',
       hint: 'Lùi ra xa kẻo bị đuổi!',
+      /** After a tease, backing off no longer helps. */
+      teasedHint: 'Nó sắp đuổi đấy, chạy ngay đi!',
     },
     escape: {
       title: '{name} đuổi kìa! Chạy đi!',

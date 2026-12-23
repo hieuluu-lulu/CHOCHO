@@ -123,8 +123,9 @@ const MARKER_REACH = 0.6;
  * someone who stays next to it cannot set it off over and over.
  *
  * Two things come from outside, for the chase games. `tease` sets off a dog that has not run
- * yet, wherever the player stands: after its bark it reacts as if they had come too close. `leadAlong` gives a dog that runs a route to run instead of picking
- * its own retreats: it waits for a player who falls behind, and at the end, until `callOff`.
+ * yet, wherever the player stands: after its bark it reacts as if they had come too close.
+ * `leadAlong` gives a dog that runs a route to run instead of picking its own retreats: it waits
+ * for a player who falls behind, and at the end, until `callOff`.
  */
 export class DogBrain {
   readonly intent: DogIntent = {
@@ -258,6 +259,11 @@ export class DogBrain {
       case 'SEARCH':
         return false;
     }
+  }
+
+  /** Whether the bark it is in was asked for by the player: it will react, whatever they do. */
+  get teased(): boolean {
+    return this.#teased;
   }
 
   /**

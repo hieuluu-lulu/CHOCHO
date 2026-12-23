@@ -56,8 +56,8 @@ ESLint enforces the two important boundaries: the game never imports React, `ui`
 - `?debug` draws the graph, the radii, the routes and the states into the world.
 
 ## Chase games and interaction
-- `EncounterSystem` in `src/game/systems/` owns the two games, the score and the cooldowns. It never moves a dog: it listens to `DogAISystem`'s transitions and asks a dog for one of three things, `tease`, `leadAlong` and `callOff`. A new way for a game to end is a new `EncounterOutcome` in `src/game/GameplayHud.ts`, with its text in `vi.ts`; TypeScript then points at every place that has to know it.
-- `InteractionSystem` decides what interact means where the player stands. A new kind of target goes there, with its action in `InteractionAction`.
+- `EncounterSystem` in `src/game/systems/` owns the two games, the score and the cooldowns. It never moves a dog: it listens to `DogAISystem`'s transitions and asks a dog for one of four things, `tease`, `leadAlong`, `callOff` and, when the player reaches a safe zone, `releasePlayer`. A chase is a game only from its warning bark on, and nothing starts for a player who stands in a safe zone. A new way for a game to end is a new `EncounterOutcome` in `src/game/GameplayHud.ts`, with its text in `vi.ts`; TypeScript then points at every place that has to know it.
+- `InteractionSystem` decides what interact means where the player stands. A new kind of target goes there, with its action in `InteractionAction`. It measures reach from where things are now, and after `reset()` it offers no dog until the dogs have looked again: what a dog sensed is one step old, and older than a respawn.
 - What an area adds is data on its `Area`: `encounters` (safe zones, and a route of markers per dog id) and `notices`. The hamlet's are in `neighborhoodPlay.ts`; `tests/unit/neighborhoodPlay.test.ts` checks that every marker can be stood on and that a dog can run from each to the next.
 - Points, ranges and times are in `src/data/encounters.ts`.
 - Order within a step: player, interactions, dogs, encounters, HUD report. Put the player back at the spawn through `AreaScene`'s one way of doing it, which gives up the game before the dogs let go.
@@ -67,7 +67,8 @@ ESLint enforces the two important boundaries: the game never imports React, `ui`
 ## UI
 - Styles are split by concern in `src/ui/styles/`: `base.css` (font, colour tokens, reset), `screens.css`, `widgets.css`, `hud.css`, `play.css` (score, banners, outcome, prompt, notice). `main.css` only imports them.
 - The root font size stays at the browser default; touch controls are sized in px and rem and are covered by layout tests at three screen sizes.
-- Icons come from `Icon.tsx` and are decorative: the button carries the accessible name.
+- Icons come from `Icon.tsx` and are decorative: the button carries the accessible name. Text for screen readers only goes into a `.visually-hidden` span; `aria-label` does not name a paragraph.
+- The HUD lets pointers through to the canvas except on its controls. The notice card is the one panel that takes them too, because it scrolls when a screen is too small for its text. On touch it gets `notice-card--touch` and keeps clear of the joystick, the buttons and the prompt; `tests/e2e/chase.spec.ts` checks that at 568×320 and 320×560.
 - Animations must be safe to switch off; `prefers-reduced-motion` disables them globally.
 
 ## Assets

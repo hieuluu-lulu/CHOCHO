@@ -171,6 +171,55 @@ describe('what interacting does', () => {
     until('the chase', () => encounters.kind === 'escape', 3);
   });
 
+  it('offers no dog the player has just been moved away from', () => {
+    // No sign beside Vàng here: the dog is the only thing in reach.
+    const field = setupField();
+    const { interactions, encounters, player, stand, log } = field;
+    faceVang(field, 3);
+    field.step();
+    expect(interactions.action).toBe('tease');
+
+    // Elsewhere, and looked at before the dogs have looked again: what Vàng sensed a step ago
+    // was three meters, and must not count.
+    stand(NOWHERE.x, NOWHERE.z);
+    interactions.update(DT, player.position);
+    expect(interactions.action).toBeNull();
+    expect(interactions.trigger(player.position)).toBeNull();
+
+    // The same after a respawn, which clears the target at once.
+    faceVang(field, 3);
+    field.step();
+    expect(interactions.action).toBe('tease');
+    stand(NOWHERE.x, NOWHERE.z);
+    interactions.reset();
+    expect([interactions.action, interactions.target]).toEqual([null, null]);
+    interactions.update(DT, player.position);
+    expect(interactions.trigger(player.position)).toBeNull();
+    expect(log.some((line) => line.includes(':teased'))).toBe(false);
+    expect(encounters.kind).toBe('none');
+  });
+
+  it('finds a dog again a step after the player was put next to it', () => {
+    const field = setupField();
+    const { interactions, stand, dog, until } = field;
+    faceVang(field, 5.5);
+    field.step();
+    expect(interactions.action).toBe('tease');
+    interactions.reset();
+    field.step();
+    // The step in which the dogs look again offers nothing yet.
+    expect(interactions.action).toBeNull();
+    until(
+      'the prompt',
+      () => {
+        const { x, z } = dog('vang').body.position;
+        stand(x + 5.5, z);
+        return interactions.action === 'tease';
+      },
+      1,
+    );
+  });
+
   it('describes itself for the debug panel', () => {
     const { interactions, player, stand, step } = setup();
     const info: Record<string, number | string | boolean> = {};
@@ -236,6 +285,24 @@ describe('what the HUD is told', () => {
     expect(last()).toMatchObject({ prompt: null, notice: null });
   });
 
+  it('says whether a warning was asked for: then backing off no longer helps', () => {
+    const field = reporting();
+    const { until, dog, encounters, interactions, player, last, stand } = field;
+    until('the warning', () => {
+      const { x, z } = dog('vang').body.position;
+      stand(x + VANG.triggerRadius + 1, z);
+      return encounters.warningDog !== null;
+    });
+    field.step();
+    expect(last().warning).toEqual({ dog: 'Vàng', teased: false });
+    expect(interactions.trigger(player.position)).toBe('tease');
+    field.step();
+    expect(last().warning).toEqual({ dog: 'Vàng', teased: true });
+    until('the chase', () => encounters.kind === 'escape', 3);
+    field.step();
+    expect(last().warning).toBeNull();
+  });
+
   it('follows a chase from the warning to the result, once per second of the countdown', () => {
     const field = reporting();
     const { published, until, run, stand, dog, encounters, last } = field;
@@ -245,7 +312,7 @@ describe('what the HUD is told', () => {
       return encounters.warningDog !== null;
     });
     field.step();
-    expect(last()).toMatchObject({ warning: 'Vàng', encounter: null });
+    expect(last()).toMatchObject({ warning: { dog: 'Vàng', teased: false }, encounter: null });
 
     until('the chase', () => encounters.kind === 'escape');
     // Up where the dog cannot get: the chase runs its time.

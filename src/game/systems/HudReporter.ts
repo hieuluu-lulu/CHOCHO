@@ -1,5 +1,6 @@
 import type {
   ActiveEncounter,
+  DogWarning,
   EncounterResult,
   GameplayHud,
   InteractionAction,
@@ -21,6 +22,7 @@ export class HudReporter {
   #action: InteractionAction | null = null;
   #target: string | null = null;
   #warning: string | null = null;
+  #warningTeased = false;
   #kind: EncounterKind = 'none';
   #dog: string | null = null;
   #secondsLeft = 0;
@@ -46,6 +48,7 @@ export class HudReporter {
     const action = interactions.action;
     const target = interactions.target;
     const warning = encounters.warningDog?.profile.displayName ?? null;
+    const warningTeased = encounters.warningIsPromise;
     const dog = encounters.dog?.profile.displayName ?? null;
     const secondsLeft = kind === 'none' ? 0 : encounters.secondsLeft;
     const notice = interactions.openNotice;
@@ -56,6 +59,7 @@ export class HudReporter {
       action === this.#action &&
       target === this.#target &&
       warning === this.#warning &&
+      warningTeased === this.#warningTeased &&
       kind === this.#kind &&
       dog === this.#dog &&
       secondsLeft === this.#secondsLeft &&
@@ -69,6 +73,7 @@ export class HudReporter {
     this.#action = action;
     this.#target = target;
     this.#warning = warning;
+    this.#warningTeased = warningTeased;
     this.#kind = kind;
     this.#dog = dog;
     this.#secondsLeft = secondsLeft;
@@ -82,10 +87,12 @@ export class HudReporter {
     } else if (kind === 'pursuit' && dog !== null) {
       encounter = { kind, dog, secondsLeft, collected, total: encounters.markers.length };
     }
+    const alert: DogWarning | null =
+      warning === null ? null : { dog: warning, teased: warningTeased };
     this.#publish({
       score,
       prompt: action !== null && target !== null ? { action, target } : null,
-      warning,
+      warning: alert,
       encounter,
       result,
       notice,

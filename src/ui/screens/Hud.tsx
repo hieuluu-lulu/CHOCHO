@@ -36,7 +36,7 @@ export function Hud({ touch, controls, hud: source, onPause }: HudProps) {
       </button>
       <EncounterBanner warning={hud.warning} encounter={hud.encounter} />
       <ResultToast result={hud.result} />
-      <NoticeCard notice={hud.notice} />
+      <NoticeCard notice={hud.notice} touch={touch} />
       <InteractionPrompt prompt={hud.prompt} touch={touch} />
       {touch ? (
         <TouchControls controls={controls} action={hud.prompt?.action ?? null} />

@@ -77,7 +77,9 @@ describe('App', () => {
     // The loading screen is gone; the HUD's own announcements have nothing to say yet.
     expect(screen.queryByRole('progressbar')).toBeNull();
     expect(screen.queryByText(/ngoài đời/)).toBeNull();
-    for (const region of screen.queryAllByRole('status')) expect(region.textContent).toBe('');
+    const regions = screen.getAllByRole('status');
+    expect(regions).toHaveLength(2);
+    for (const region of regions) expect(region.textContent).toBe('');
   });
 
   it('offers a focused resume button when paused', () => {
@@ -159,10 +161,18 @@ describe('App', () => {
 describe('play HUD', () => {
   it('shows the points and says nothing else while nothing is going on', () => {
     const { play } = renderApp({ phase: 'running' });
-    expect(screen.getByLabelText('Điểm: 0')).toBeTruthy();
-    for (const region of screen.getAllByRole('status')) expect(region.textContent).toBe('');
+    const badge = (): Element | null => document.querySelector('.score-badge');
+    // The sentence is for a screen reader, the bare number for the eye. A paragraph cannot be
+    // given a name with aria-label, so the badge does not try.
+    expect(screen.getByText('Điểm: 0').className).toBe('visually-hidden');
+    expect(badge()?.getAttribute('aria-label')).toBeNull();
+    expect(badge()?.querySelector('span[aria-hidden="true"]')?.textContent).toBe('0');
+    const regions = screen.getAllByRole('status');
+    expect(regions).toHaveLength(2);
+    for (const region of regions) expect(region.textContent).toBe('');
     play({ score: 250 });
-    expect(screen.getByLabelText('Điểm: 250').textContent).toBe('250');
+    expect(screen.getByText('Điểm: 250')).toBeTruthy();
+    expect(badge()?.querySelector('span[aria-hidden="true"]')?.textContent).toBe('250');
   });
 
   it('prompts with the key and what it does to whom', () => {
@@ -193,9 +203,13 @@ describe('play HUD', () => {
 
   it("passes on a dog's warning, then announces the chase with its time", () => {
     const { play } = renderApp({ phase: 'running' });
-    play({ warning: 'Vàng' });
+    play({ warning: { dog: 'Vàng', teased: false } });
     const [status] = screen.getAllByRole('status');
     expect(status?.textContent).toMatch(/Vàng đang gầm gừ.*Lùi ra xa/);
+    // Teased, it comes whatever the player does: the banner no longer says that backing off helps.
+    play({ warning: { dog: 'Vàng', teased: true } });
+    expect(status?.textContent).toMatch(/Vàng đang gầm gừ.*chạy ngay đi/);
+    expect(status?.textContent).not.toContain('Lùi ra xa');
 
     play({ encounter: { kind: 'escape', dog: 'Vàng', secondsLeft: 9 } });
     expect(status?.textContent).toMatch(/Vàng đuổi kìa! Chạy đi!.*cổng làng.*Còn 9 giây/);
@@ -228,6 +242,16 @@ describe('play HUD', () => {
       'toast--won',
     ],
     [
+      { outcome: 'escaped-lost', dog: 'Vàng', points: 100, waitSeconds: 0 },
+      /Cắt đuôi thành công!.*Vàng tìm mãi không thấy.*\+100 điểm/,
+      'toast--won',
+    ],
+    [
+      { outcome: 'escaped-outran', dog: 'Vàng', points: 100, waitSeconds: 0 },
+      /Chạy nhanh quá!.*Vàng không dám đuổi xa nhà.*\+100 điểm/,
+      'toast--won',
+    ],
+    [
       { outcome: 'caught', dog: 'Vàng', points: 0, waitSeconds: 0 },
       /Bị Vàng tóm rồi!.*chỉ dọa thôi/,
       'toast--lost',
@@ -240,6 +264,11 @@ describe('play HUD', () => {
     [
       { outcome: 'pursuit-timeout', dog: 'Mực', points: 0, waitSeconds: 0 },
       /Hết giờ mất rồi!/,
+      'toast--lost',
+    ],
+    [
+      { outcome: 'pursuit-left', dog: 'Mực', points: 0, waitSeconds: 0 },
+      /Bỏ cuộc giữa chừng.*Mực thôi không chơi nữa/,
       'toast--lost',
     ],
     [
@@ -264,8 +293,17 @@ describe('play HUD', () => {
     const card = screen.getByRole('region', { name: 'Bảng tin Xóm Nhỏ' });
     expect(card.querySelectorAll('li')).toHaveLength(5);
     expect(card.textContent).toContain('cổng làng');
+    expect(card.className).toBe('notice-card');
     play({ notice: 'no-such-notice' });
     expect(screen.queryByRole('region')).toBeNull();
+  });
+
+  it('hangs the notice clear of the on-screen controls on a touch screen', () => {
+    coarsePointer = true;
+    const { play } = renderApp({ phase: 'running' });
+    play({ notice: 'village-board' });
+    const card = screen.getByRole('region', { name: 'Bảng tin Xóm Nhỏ' });
+    expect(card.className).toBe('notice-card notice-card--touch');
   });
 
   it('keeps the play out of the pause menu', () => {
@@ -274,13 +312,13 @@ describe('play HUD', () => {
     act(() => {
       store.setStatus({ phase: 'paused' });
     });
-    expect(screen.queryByLabelText('Điểm: 100')).toBeNull();
+    expect(screen.queryByText('Điểm: 100')).toBeNull();
     expect(screen.queryAllByRole('status')).toHaveLength(0);
     // Back in the game, it is all still there.
     act(() => {
       store.setStatus({ phase: 'running' });
     });
-    expect(screen.getByLabelText('Điểm: 100')).toBeTruthy();
+    expect(screen.getByText('Điểm: 100')).toBeTruthy();
     expect(screen.getAllByRole('status')[0]?.textContent).toContain('Vàng đuổi kìa');
   });
 });

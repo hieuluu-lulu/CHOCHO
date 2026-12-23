@@ -38,6 +38,8 @@
   --turquoise-dark: #2f6f68;
   --orange: #e58b36;
   --orange-dark: #b3621b;
+  /* Orange that small text can be read in on paper. */
+  --orange-ink: #96500f;
   /* Ink as channels, for translucent shadows: rgb(var(--shade) / 30%). */
   --shade: 38 50 56;
 
@@ -94,6 +96,16 @@ body {
   flex: none;
   width: 1.25em;
   height: 1.25em;
+}
+
+/* For screen readers only: what sighted players take from an icon or a bare number. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @keyframes fade-in {

@@ -93,7 +93,7 @@ async function readTheBoard(page: Page, mover: Mover, labels: { read: string; cl
   await mover.interact(labels.read);
   const board = page.getByRole('region', { name: BOARD_TITLE });
   await expect(board).toBeVisible();
-  await expect(board.getByRole('listitem')).toHaveCount(9);
+  await expect(board.getByRole('listitem')).toHaveCount(11);
   await expect(prompt(page)).toHaveText(/Đóng bảng tin$/);
   await expectReadable(board);
   // Reading is not waving.

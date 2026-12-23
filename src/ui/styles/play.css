@@ -106,6 +106,27 @@
   font-variant-numeric: tabular-nums;
 }
 
+.gauge {
+  align-self: center;
+  width: 9rem;
+  height: 0.7rem;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: rgb(var(--shade) / 15%);
+}
+
+.gauge > span {
+  display: block;
+  height: 100%;
+  background: var(--turquoise-dark);
+  transition: width 120ms linear;
+}
+
+.gauge--water > span {
+  background: var(--terracotta);
+}
+
 .toast--won {
   border-color: var(--turquoise-dark);
 }
@@ -212,7 +233,8 @@
   top: 50%;
   left: 50%;
   width: min(26rem, calc(100% - 2rem));
-  max-height: calc(100% - 14rem);
+  /* Tilted, it reaches a little farther than its height says, and the prompt is right below. */
+  max-height: calc(100% - 15rem);
   overflow-y: auto;
   overscroll-behavior: contain;
   pointer-events: auto;
@@ -227,6 +249,11 @@
   color: var(--ink);
   transform: translate(-50%, -50%) rotate(-1deg);
   animation: play-pop 180ms ease-out both;
+}
+
+/* The rules of the hamlet have become many: with room for it, most of them fit on one line. */
+.notice-card:not(.notice-card--touch, .notice-card--postcard) {
+  width: min(40rem, calc(100% - 2rem));
 }
 
 .notice-card h2 {

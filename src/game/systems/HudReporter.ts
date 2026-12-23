@@ -6,6 +6,7 @@ import type {
   EncounterResult,
   GameplayHud,
   InteractionAction,
+  PastimeView,
 } from '../GameplayHud';
 import type { ProgressNews, ProgressView } from '../ProgressView';
 import type { EncounterKind, EncounterSystem } from './EncounterSystem';
@@ -21,6 +22,7 @@ export interface HudSources {
   readonly sandals: { readonly worn: number };
   readonly ride: { readonly riding: boolean };
   readonly story: { readonly dialogue: DialogueView | null };
+  readonly pastimes: { readonly view: PastimeView | null };
 }
 
 /**
@@ -48,6 +50,7 @@ export class HudReporter {
   #sandals = 0;
   #riding = false;
   #dialogue: DialogueView | null = null;
+  #pastime: PastimeView | null = null;
 
   constructor(sources: HudSources, publish: (hud: GameplayHud) => void) {
     this.#sources = sources;
@@ -72,6 +75,7 @@ export class HudReporter {
     const sandals = this.#sources.sandals.worn;
     const { riding } = this.#sources.ride;
     const { dialogue } = this.#sources.story;
+    const pastime = this.#sources.pastimes.view;
 
     const same =
       this.#started &&
@@ -90,7 +94,8 @@ export class HudReporter {
       notice === this.#notice &&
       sandals === this.#sandals &&
       riding === this.#riding &&
-      dialogue === this.#dialogue;
+      dialogue === this.#dialogue &&
+      pastime === this.#pastime;
     if (same) return;
 
     this.#started = true;
@@ -110,6 +115,7 @@ export class HudReporter {
     this.#sandals = sandals;
     this.#riding = riding;
     this.#dialogue = dialogue;
+    this.#pastime = pastime;
 
     let encounter: ActiveEncounter | null = null;
     if (kind === 'escape' && dog !== null) {
@@ -138,6 +144,7 @@ export class HudReporter {
       sandals,
       riding,
       dialogue,
+      pastime,
     });
   }
 }

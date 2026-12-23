@@ -36,6 +36,18 @@ The prologue and Chapter 1 were checked with Phase 06, Chapters 2 to 5 and the e
 - [x] The free world stays open. (Nothing is locked by the story; after the ending the player walks on, which `activities.spec.ts` does on the three profiles)
 - [ ] Warm, humorous, animal-respecting tone. (Written to be; not read by the owner or anybody else yet)
 
+## Village life acceptance (2026-12-24, D-133 to D-142)
+On a PC in Chromium only (D-132). "Played" means by a script through the running game, not by a person.
+- [x] The way round the fields can be ridden in both directions without getting off. (Unit test on the real map; the first half of it and the eastern road also in the browser)
+- [x] Nobody gets out of the world or stuck in it. (Unit tests flood the hamlet, the fields, the eastern land and the cồn; whoever is put back at the spawn on the cồn is back in the village)
+- [x] The ferry crosses with player and bicycle, leaks the first time, never sinks, and comes back. (Unit test through the whole scene; one crossing with bailing in the browser)
+- [x] Every pastime can be begun, done and left, with interact alone. (Unit tests of each; ferry in the browser; all six looked at in screenshots)
+- [x] Three wayside dogs chase a bicycle from behind and lose. (Unit tests ride past each of them)
+- [x] No animal can be hit, pushed or caught. (A test throws 90 sandals into a yard of 17 animals; none comes closer than 0.68 m. Hens, ducks and egrets make way at every speed of the player)
+- [x] Nobody shares a face. (A test compares every pair; the portraits and heads were looked at in screenshots)
+- [x] A save from before keeps its points and outfits. (Unit test)
+- [ ] It is fun. (The owner has not played it yet)
+
 ## Device/browser matrix
 What to cover: desktop Chrome, Edge, Firefox and Safari (current stable), Android Chrome on a mid-range device, iOS Safari on a recent iPhone; mouse, trackpad, touch, keyboard and orientation change.
 

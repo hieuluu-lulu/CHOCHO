@@ -58,6 +58,7 @@ export function createVegetation(
   random: () => number,
   beds: readonly PlantingBed[],
   isFree: (x: number, z: number) => boolean,
+  heightAt: (x: number, z: number) => number = () => 0,
 ): Vegetation {
   const plots = new Map<string, Plot>();
   const placer = new Object3D();
@@ -72,7 +73,8 @@ export function createVegetation(
       const flower = random() < FLOWER_RATE ? pick(FLOWER_TONES, random()) : null;
       if (!isFree(x, z)) continue;
 
-      placer.position.set(x, 0, z);
+      const ground = heightAt(x, z);
+      placer.position.set(x, ground, z);
       placer.rotation.y = turn;
       placer.scale.setScalar(size);
       placer.updateMatrix();
@@ -82,7 +84,7 @@ export function createVegetation(
       plot.tufts.push({ matrix: placer.matrix.clone(), color: new Color(tone) });
 
       if (flower === null) continue;
-      placer.position.y = 0.2 * size;
+      placer.position.y = ground + 0.2 * size;
       placer.updateMatrix();
       plot.flowers.push({ matrix: placer.matrix.clone(), color: new Color(flower) });
     }

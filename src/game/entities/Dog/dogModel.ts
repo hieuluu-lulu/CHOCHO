@@ -190,8 +190,15 @@ function lengthwise<T extends BufferGeometry>(geometry: T): T {
   return geometry.rotateX(-Math.PI / 2);
 }
 
+/** Where a spotted dog has its patches, and how wide and long the ball is that makes each. */
+const TORSO_PATCHES = [
+  [0.05, 0.062, 0.1, 0.115, 0.115],
+  [-0.075, 0.03, -0.09, 0.1, 0.095],
+  [0.07, -0.02, -0.16, 0.095, 0.07],
+] as const;
+
 /** Barrel chest tapering to the rump, a short neck with a collar and tag, and a pale bib. */
-function torso({ colors }: DogLook): DogPart[] {
+function torso({ colors, patches }: DogLook): DogPart[] {
   const barrel = lengthwise(
     turned(
       [
@@ -218,7 +225,19 @@ function torso({ colors }: DogLook): DogPart[] {
     8,
   ).rotateX(-NECK_LEAN);
   const collar = new TorusGeometry(0.1, 0.021, 5, 10).rotateX(Math.PI / 2).rotateX(-NECK_LEAN);
+  // Patches are shallow caps that stand a hair out of the barrel.
+  const spots = (patches === undefined ? [] : TORSO_PATCHES).map(
+    ([x, y, z, wide, long]): DogPart => ({
+      bone: 'body',
+      geometry: ball(8, 5).scale(wide, wide, long),
+      color: patches ?? colors.coat,
+      x,
+      y,
+      z,
+    }),
+  );
   return [
+    ...spots,
     { bone: 'body', geometry: barrel, color: colors.coat },
     {
       bone: 'body',
@@ -247,7 +266,7 @@ function skullZ(x: number, y: number): number {
 }
 
 /** Big round skull with a short muzzle, cartoon eyes, and a lower jaw that carries the tongue. */
-function head({ colors, browDots }: DogLook): DogPart[] {
+function head({ colors, browDots, patches }: DogLook): DogPart[] {
   /** Places a feature on the face, turned to face outwards, `proud` meters above the fur. */
   const onFace = (
     geometry: BufferGeometry,
@@ -302,6 +321,9 @@ function head({ colors, browDots }: DogLook): DogPart[] {
       z: -0.105,
     },
   ];
+  // One dark cheek and eye, as if it had looked into a coal bucket.
+  if (patches !== undefined)
+    parts.push(onFace(ball(9, 6).scale(0.068, 0.08, 0.02), patches, 0.08, 0.15, -0.012));
   for (const side of [-1, 1]) {
     const x = side * 0.074;
     parts.push(

@@ -9,6 +9,8 @@ import type { CollisionWorld } from '../physics/CollisionWorld';
 /** How far the camera is thrown by the hardest jolt, in meters, and how long a jolt lasts. */
 const JOLT_REACH = 0.07;
 const JOLT_TIME = 0.28;
+/** At so many places along its arm the camera makes sure that it is above the land. */
+const LAND_CHECKS = 8;
 
 export class ThirdPersonCamera {
   readonly #camera: PerspectiveCamera;
@@ -139,12 +141,26 @@ export class ThirdPersonCamera {
   }
 
   #freeDistance(): number {
-    return this.#world.castSphere(
-      this.#pivot,
-      armDirection(this.#direction, this.#yaw, this.#pitch),
-      this.#config.distance,
-      this.#config.clearance,
-    );
+    const { distance, clearance } = this.#config;
+    const pivot = this.#pivot;
+    const arm = armDirection(this.#direction, this.#yaw, this.#pitch);
+    const free = this.#world.castSphere(pivot, arm, distance, clearance);
+    // A dyke or a mound behind the target stops it as a wall does.
+    const step = distance / LAND_CHECKS;
+    for (let check = 1; check <= LAND_CHECKS && check * step < free + step; check += 1) {
+      const reach = Math.min(check * step, free);
+      const land = this.#world.terrainHeight(pivot.x + arm.x * reach, pivot.z + arm.z * reach);
+      const over = pivot.y + arm.y * reach - land - clearance;
+      if (over >= 0 || land <= 0) continue;
+      const before = (check - 1) * step;
+      const landBefore = this.#world.terrainHeight(
+        pivot.x + arm.x * before,
+        pivot.z + arm.z * before,
+      );
+      const overBefore = Math.max(pivot.y + arm.y * before - landBefore - clearance, 0);
+      return before + ((reach - before) * overBefore) / Math.max(overBefore - over, 1e-6);
+    }
+    return free;
   }
 }
 

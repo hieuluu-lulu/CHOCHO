@@ -25,11 +25,16 @@ import {
 import { NeighborhoodScene } from '../../src/scenes/NeighborhoodScene';
 import { actionsWith } from './actionsWith';
 import { createFakeAssets, createFakeMaterials } from './fakeAssets';
+import { LAKE } from '../../src/game/world/countryside/eastLayout';
 import { createNeighborhoodNav, HOP, roam } from './neighborhoodMap';
 
 const DT = 1 / 60;
 /** A solid is either low enough to stand on or too tall to get onto, even from another one. */
 const BLOCKING = 2.4;
+
+/** On the walk out over the lake heights count from its deck, not from the bottom of the water. */
+const isOverLake = (x: number, z: number): boolean =>
+  x > LAKE.minX && x < LAKE.maxX && z > LAKE.minZ && z < LAKE.maxZ;
 
 /** Places a visitor should be able to walk to: every lane, yard and landmark. */
 const PLACES: Readonly<Record<string, readonly [x: number, z: number]>> = {
@@ -86,22 +91,38 @@ const PLACES: Readonly<Record<string, readonly [x: number, z: number]>> = {
 
 describe('the hamlet', () => {
   const { solids, world } = createNeighborhoodNav();
-  const walking = roam(world, PLAYER_CONFIG.stepHeight);
-  const jumping = roam(world, HOP);
+  // The fields have tests of their own, in `countryside.test.ts`.
+  const HOME = { ...NEIGHBORHOOD_BOUNDS, minZ: EDGE.north, maxX: ROAD_END.east };
+  const walking = roam(world, PLAYER_CONFIG.stepHeight, HOME);
+  const jumping = roam(world, HOP, HOME);
   /** The hamlet, the market, the meadow with its two jetties, and the road that joins them. */
   const PARTS = [
-    { minX: EDGE.west, maxX: EDGE.east, minZ: EDGE.north, maxZ: DITCH.north },
+    { minX: EDGE.west, maxX: EDGE.east, minZ: EDGE.north - 0.1, maxZ: DITCH.north },
     { minX: MARKET.west, maxX: MARKET.east, minZ: MARKET.north, maxZ: DITCH.north },
     { minX: MEADOW.west, maxX: MEADOW.east, minZ: MEADOW.north, maxZ: DITCH.north },
     { minX: MEADOW.west - 7, maxX: MEADOW.west + 0.5, minZ: -25.2, maxZ: -22.8 },
     { minX: MEADOW.west - 7, maxX: MEADOW.west + 0.5, minZ: 4.5, maxZ: 7.3 },
     { minX: ROAD_END.west, maxX: ROAD_END.east, minZ: ROADSIDE_FENCE, maxZ: DITCH.north },
+    // The fields either side of the hamlet and beyond the market, by the gaps along the road.
+    { minX: MEADOW.east, maxX: EDGE.west - 1.4, minZ: EDGE.north - 0.1, maxZ: ROADSIDE_FENCE + 1 },
+    { minX: MARKET.east, maxX: ROAD_END.east, minZ: EDGE.north - 0.1, maxZ: ROADSIDE_FENCE + 1 },
+    // From there round behind the market and into the gap between it and the hamlet.
+    { minX: MARKET.west - 1, maxX: ROAD_END.east, minZ: EDGE.north - 0.1, maxZ: MARKET.north },
+    { minX: EDGE.east, maxX: MARKET.west, minZ: EDGE.north - 0.1, maxZ: ROADSIDE_FENCE },
+    { minX: MEADOW.west, maxX: EDGE.west, minZ: EDGE.north - 0.1, maxZ: MEADOW.north },
   ];
   const inside = ({ x, z }: { x: number; z: number }): boolean =>
     PARTS.some((part) => x > part.minX && x < part.maxX && z > part.minZ && z < part.maxZ);
 
   it('is built from pieces that are low enough to stand on or too tall to climb', () => {
-    const odd = solids.filter(({ maxY }) => maxY > HOP && maxY < BLOCKING);
+    // What stands out in the fields stands higher or lower; `countryside.test.ts` looks at that.
+    const odd = solids.filter(
+      ({ x, z, maxY }) =>
+        z > EDGE.north - 1.5 &&
+        !isOverLake(x, z) &&
+        maxY - world.terrainHeight(x, z) > HOP + 0.05 &&
+        maxY - world.terrainHeight(x, z) < BLOCKING - 0.05,
+    );
     expect(odd).toEqual([]);
   });
 
@@ -115,9 +136,9 @@ describe('the hamlet', () => {
       meshes += 1;
       triangles += (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
     });
-    // Eight districts of at most five surfaces each; three of them are never seen together.
-    expect(meshes).toBeLessThanOrEqual(40);
-    expect(triangles).toBeLessThan(200_000);
+    // Thirty districts of at most five surfaces each; the haze hides all but a third of them.
+    expect(meshes).toBeLessThanOrEqual(85);
+    expect(triangles).toBeLessThan(260_000);
   });
 
   it('can be walked from the spawn to every lane, yard and landmark', () => {
@@ -151,7 +172,10 @@ describe('the hamlet', () => {
   it('keeps a jumping player inside and off everything tall', () => {
     expect(jumping.spots.length).toBeGreaterThan(walking.spots.length);
     expect(jumping.spots.filter((spot) => !inside(spot))).toEqual([]);
-    expect(Math.max(...jumping.spots.map(({ y }) => y))).toBeLessThanOrEqual(HOP);
+    const heights = jumping.spots
+      .filter(({ x, z }) => !isOverLake(x, z))
+      .map(({ x, y, z }) => y - world.terrainHeight(x, z));
+    expect(Math.max(...heights)).toBeLessThanOrEqual(HOP);
   });
 
   it('has no place to get stuck in, with or without jumping', () => {

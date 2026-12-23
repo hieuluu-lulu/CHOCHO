@@ -28,10 +28,11 @@ ESLint enforces the two important boundaries: the game never imports React, `ui`
 
 ## World and collision
 - Player forward is local negative Z. Yaw follows `Object3D.rotation.y`; yaw 0 looks along negative Z.
-- `CollisionWorld` holds static upright boxes and cylinders above a ground plane at y = 0.
+- `CollisionWorld` holds upright boxes and cylinders above the land, whose height a `Terrain` tells (`heightAt`; flat at y = 0 where nobody says otherwise). Only buffaloes and the like move in it (`addMover`). Never write 0 for the ground: ask `terrainHeight` or `groundHeight` (D-133).
+- The land outside the hamlet is data: a `Way` is a line of nodes with heights, a `Rise` a hill or an island, a `Hollow` a lake. `createLandscape` draws what `Landscape` tells feet and wheels. Put buildings on it with `onLand`.
 - Build areas with `WorldBuilder`. `place(origin, prop => …)` builds one prop in its own coordinates, shapes and colliders together, then turns and moves both into place. `build()` bakes each surface into one mesh.
 - Reusable pieces live in `src/game/world/kit/`: walls, hedges and fences, gates, country houses, sheds, plants, bamboo, palms, farmyard and field props, pond, well, shrine, utilities. Add to the kit instead of placing loose boxes.
-- The world's three parts and the road between them are described in `docs/11_WORLD_MAP.md`; `buildMarket.ts` and `buildRiverside.ts` build the two outlying ones, `barriers.ts` has the unseen walls and the fences that can be looked over.
+- The parts of the world and the ways between them are described in `docs/11_WORLD_MAP.md`; `buildMarket.ts` and `buildRiverside.ts` build the two along the old road, `src/game/world/countryside/` everything beyond, `barriers.ts` has the unseen walls and the fences that can be looked over.
 - An area is an `Area` (`src/game/world/Area.ts`) built by one function, and `AreaScene` runs it. The hamlet is in `src/game/world/neighborhood/`: `layout.ts` holds the map and its lines, `compoundPlan.ts` the house compounds as data, one `build…` file per district, `ground.ts` the ground plan, `neighborhoodDogs.ts` the dogs' waypoints and homes. Put a number that two files need into `layout.ts`.
 - A solid ends at 1.16 m or lower (a jump gets on top) or at 2.4 m or higher (it keeps the player out), never in between. Fences, hedges and low walls are 1 m.
 - Use `prop.barrierBox` for what must stop a body without being seen: water, and the air above a low fence at the edge of the map. The camera and lines of sight ignore it.
@@ -40,7 +41,7 @@ ESLint enforces the two important boundaries: the game never imports React, `ui`
 - Shading follows the geometry's normals: boxes are crisp, turned shapes are smooth. Facet something on purpose by giving it flat normals, as `createFoliage` does.
 - Prefer turned profiles, rounded boxes and layered detail over bare boxes and cylinders.
 - Decoration without colliders must stay outside the playable bounds below 2 m. `tests/unit/world.test.ts` checks the surroundings. The one exception is the leaves of a banana plant, which hang to about 1.6 m and are brushed through (D-056).
-- Characters are upright round bodies. Ledges up to `stepHeight` are walked up; ramps are not supported.
+- Characters are upright round bodies. Ledges up to `stepHeight` are walked up. The land may slope; a solid has a level top.
 - Key bindings, look speed and joystick values are in `src/data/controlsConfig.ts`; movement and camera values in `playerConfig.ts` and `cameraConfig.ts`.
 - Wall lips may protrude at most the player radius minus the camera clearance (0.12 m), or the camera moves in when walking along the wall.
 - Use seeded randomness (`createRandom`) for anything scattered, so the world is the same on every visit.
@@ -57,6 +58,13 @@ ESLint enforces the two important boundaries: the game never imports React, `ui`
 - Dog code must not allocate per step. Routes, senses and intents are reused objects.
 - `?debug` draws the graph, the radii, the routes and the states into the world.
 
+- A dog that lies in wait for bicycles has an `ambush` in its profile and stands in `countryDogs.ts`, with waypoints and a `NavigationSystem` of its own: `DogPlacement.nav` (D-139). Its chase has to be one from behind that a bicycle wins; `tests/unit/waysideDogs.test.ts` rides past each of them.
+
+## Pastimes and animals
+- A pastime is something to do in the village besides teasing dogs: a class in `src/game/pastimes/` that implements `Pastime` and is simulation only, a view in `src/game/entities/Pastimes/`, its numbers and id in `src/data/pastimes.ts`, its words in `viPastimes.ts` and `enPastimes.ts`, and where it is in `neighborhoodPastimes.ts`. `PastimeStage` in `src/scenes/` puts them together and turns their events into sounds, movements and lessons (D-137).
+- One runs at a time (`PastimeSystem`), interact is its only button, and walking away ends it. None can be lost, none pays for repeating it. While one carries the player (`carries`) there is no walking, riding or throwing.
+- Animals that go about by themselves are placed in `neighborhoodAnimals.ts` and moved by `FaunaSystem`. They make way for the player and are never a target. A new kind needs a size in `ANIMAL_CONFIG.size`, so that whatever is thrown passes beside it.
+
 ## Chase games and interaction
 - `EncounterSystem` in `src/game/systems/` owns the three kinds of game (`escape`, `pursuit`, `run`) and the cooldowns. It judges how well a run went and asks a `ChallengeLedger` what that pays; the score belongs to `ProgressSystem`. It never moves a dog: it listens to `DogAISystem`'s transitions and asks a dog for one of four things, `tease`, `leadAlong`, `callOff` and, when the player reaches a safe zone, `releasePlayer`. A fifth, `inspect`, is asked by the `SandalSystem`. A chase is a game only from its warning bark on, and nothing starts for a player who stands in a safe zone. A new way for a game to end is a new `EncounterOutcome` in `src/game/GameplayHud.ts`, with its text in `vi.ts`; TypeScript then points at every place that has to know it.
 - `InteractionSystem` decides what interact means where the player stands. A new kind of target goes there, with its action in `InteractionAction`. It measures reach from where things are now, and after `reset()` it offers no dog until the dogs have looked again: what a dog sensed is one step old, and older than a respawn.
@@ -69,7 +77,7 @@ ESLint enforces the two important boundaries: the game never imports React, `ui`
 ## Bicycle and sandals
 - `RideSystem` owns the area's bicycle and who is on it. While riding, `Bicycle` moves and `PlayerController.carry` takes the player along, so that everything else still asks the player where they are. An area names where its bicycle stands (`Area.bicycle`), or has none.
 - The bicycle's measures that its rider needs (saddle, grips, pedals) are in `bicycleShape.ts`; the model and the rider's pose both read them. `PlayerAnimator` puts feet on pedals and hands on grips by solving each limb; the cranks are not interpolated, so that feet and pedals agree.
-- `SandalSystem` owns the sandals. The rule that matters is in `#fly`: a sandal in the air is kept `clearance` away from every dog. `tests/unit/Sandals.test.ts` throws a few hundred at running dogs and fails if one comes closer. Do not add anything that is thrown without that guarantee.
+- `SandalSystem` owns the sandals. The rule that matters is in `#fly`: a sandal in the air is kept `clearance` away from every dog and every other animal (`Bystander`), and whoever stands beside an animal throws the other way. `tests/unit/Sandals.test.ts` throws at running dogs and into a yard full of animals, and fails if one comes closer. Do not add anything that is thrown without that guarantee.
 - What a dog does about a sandal is a state of its brain (`INSPECT_SANDAL`), entered through `Dog.inspect`. A sandal's effect is decided where it lands, not where it was aimed.
 - A new thing to do with the bicycle or the sandals that the player should discover is a lesson id in `src/data/missions.ts` and a line per device in `viProgress.ts`.
 
@@ -94,7 +102,7 @@ ESLint enforces the two important boundaries: the game never imports React, `ui`
 - `StorySystem` tells the story: which talk somebody has by how far it has got, the line being said, the page to be found. It decides nothing about dogs. `StoryStage` in `src/scenes/` puts it into a scene together with `VillagersView` and `StoryView`; `AreaScene` asks it who listens, and breaks a talk off when a dog gives chase or the player is put back at the spawn.
 - Where people stand and what lies about is on the `Area` as `story`; the hamlet's is in `neighborhoodStory.ts`. A thing that lies about (`StoryThings`) names the flag that finding it sets, and is there while its mission is open. Somebody in the open is `solid` and gets a collision cylinder; somebody behind a counter is not.
 - A person is a `Figure` built from a `FigureLook` in `src/data/figureLooks.ts`: one skinned mesh and its contour (D-087). A new person is a look and a speaker id; a new piece of clothing or hair is an option of the look, built in `figureModel.ts` and skinned to one bone. Skinned meshes are not culled by the renderer: whoever shows them culls them (`ViewCuller`).
-- A speaker needs a face in `SpeakerPortrait.tsx` only if their look has something the others have not; mood is brows and mouth for all.
+- Everybody has a face of their own: a `FaceLook` in `src/data/faceLooks.ts`, from which both the figure (`figureFace.ts`, `figureSkull.ts`) and the portrait (`PortraitFace.tsx`) are made (D-135). A test fails if two share one. Mood is brows and mouth, and is in the portrait only.
 
 ## Progress and saving
 - `ProgressSystem` (`src/game/systems/`) is created once in `bootstrap` and outlives the scene. It stores facts; the score, the state of missions and unlocked outfits follow from them. Never add points directly: add a fact that counts once, or a challenge with a best score (D-067).

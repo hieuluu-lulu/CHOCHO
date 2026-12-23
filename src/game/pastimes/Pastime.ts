@@ -1,0 +1,85 @@
+import type { Vector3 } from 'three';
+import type { PastimeAction, PastimeId } from '../../data/pastimes';
+import type { Point3 } from '../physics/CollisionWorld';
+
+/** Whoever does something: a `PlayerController` is one. */
+export interface Performer {
+  /** Feet position. */
+  readonly position: Vector3;
+  readonly facing: number;
+  readonly horizontalSpeed: number;
+  face(facing: number): void;
+  /** Taken along by something, for this step. */
+  carry(position: Vector3, velocity: Vector3, facing: number): void;
+  placeAt(position: Vector3, facing: number): void;
+}
+
+/** What somebody asks for while they are carried: a direction, relative to where they look. */
+export interface Steering {
+  readonly moveX: number;
+  readonly moveY: number;
+  readonly cameraYaw: number;
+}
+
+/** What can be heard or seen of a pastime at the moment it happens. */
+export type PastimeEvent =
+  | 'cast-off'
+  | 'moored'
+  | 'bail'
+  | 'cast'
+  | 'plop'
+  | 'nibble'
+  | 'bite'
+  | 'catch'
+  | 'miss'
+  | 'launch'
+  | 'tug'
+  | 'landed'
+  | 'beat'
+  | 'plant'
+  | 'perch'
+  | 'tune'
+  /** It has been done the way it is done: worth remembering. */
+  | 'done';
+export type OnPastime = (event: PastimeEvent, id: PastimeId) => void;
+
+/**
+ * One thing to do in the village, like fishing: where it can be begun, what "interact" does for
+ * it, and how it goes on. Each is simulation only and knows nothing of the others; the
+ * `PastimeSystem` sees to it that one is done at a time.
+ */
+export interface Pastime {
+  readonly id: PastimeId;
+  /** Whether somebody is in the middle of it. */
+  readonly active: boolean;
+  /** Whether somebody is told how it stands, though they are free to do anything else. */
+  readonly attended?: boolean;
+  /** Whether they go where it goes, standing or sitting, instead of walking. */
+  readonly carries: 'standing' | 'perched' | null;
+  /** What "interact" would do for it now; null when there is nothing to do but wait. */
+  readonly action: PastimeAction | null;
+  /** What that is about; the UI has a name for it. */
+  readonly target: string;
+  /** What is told about it while it goes on: which line, how much of how many, and how full. */
+  readonly line: string;
+  readonly count: number | null;
+  readonly total: number | null;
+  /** From 0 to 1. */
+  readonly gauge: number | null;
+  /** How far whoever stands there is from beginning it; Infinity if they cannot. */
+  distanceFrom(player: Point3, riding: boolean): number;
+  interact(player: Performer): void;
+  update(dt: number, player: Performer, steering: Steering): void;
+  /** Broken off, e.g. because a dog gives chase. */
+  leave(): void;
+  /** Everything is back where it belongs. */
+  reset(): void;
+}
+
+/** Distance over the ground between somebody and a spot. */
+export function away(
+  { x, z }: { readonly x: number; readonly z: number },
+  spot: { readonly x: number; readonly z: number },
+): number {
+  return Math.hypot(x - spot.x, z - spot.z);
+}

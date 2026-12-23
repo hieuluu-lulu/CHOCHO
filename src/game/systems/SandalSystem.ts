@@ -1,3 +1,4 @@
+import type { Vector3 } from 'three';
 import { SANDAL_CONFIG, type SandalConfig } from '../../data/sandals';
 import { DOG_AI_CONFIG } from '../../data/dogs';
 import type { Dog } from '../entities/Dog/Dog';
@@ -11,6 +12,13 @@ import type { EncounterSystem } from './EncounterSystem';
 /** `lured`: a dog that gave chase went for it. `provoked`: it set a dog off. */
 export type SandalEvent = 'thrown' | 'lured' | 'provoked';
 
+/** Any other creature about, a hen or a buffalo. A sandal passes beside it, as beside a dog. */
+export interface Bystander {
+  readonly body: { readonly x: number; readonly y: number; readonly z: number };
+  readonly radius: number;
+  readonly height: number;
+}
+
 /** Room a sandal needs in the air and on the ground. */
 const SIZE = 0.09;
 /** A sandal lying higher than this above whoever comes for it is out of reach. */
@@ -18,11 +26,35 @@ const PICKUP_HEIGHT = 1.2;
 /** How far in front of its paws a dog carries a sandal, and how far a snatched one may lie. */
 const MOUTH_REACH = 0.18;
 const SNATCH_REACH = 1.4;
+/** A sandal let go beside an animal gets away from it this fast, faster than any of them runs. */
+const DRIFT = 4.5;
+/** Out of the way of one it may get in the way of the next, in a flock: looked at so often. */
+const PASSES = 3;
+
+/** Moves something in the air out to a distance from a creature, if it is any closer. */
+function passBeside(
+  position: Vector3,
+  velocity: Vector3,
+  centre: { readonly x: number; readonly z: number },
+  room: number,
+): void {
+  const offsetX = position.x - centre.x;
+  const offsetZ = position.z - centre.z;
+  const distance = Math.hypot(offsetX, offsetZ);
+  if (distance >= room) return;
+  const apart = distance > 1e-4;
+  // Straight over its back there is no side to prefer: it goes off square to its flight.
+  const speed = Math.hypot(velocity.x, velocity.z) || 1;
+  const outX = apart ? offsetX / distance : -velocity.z / speed;
+  const outZ = apart ? offsetZ / distance : velocity.x / speed;
+  position.x = centre.x + outX * room;
+  position.z = centre.z + outZ * room;
+}
 
 /**
  * The player's sandals, thrown to get a dog's attention. A sandal is thrown to land beside a dog
  * and never at one: it comes down short of the dog or to its side, and while it is in the air it
- * is kept away from every dog. Landing near a dog at peace sets it off as teasing does; a dog
+ * is kept away from every dog and every other animal. Landing near a dog at peace sets it off as teasing does; a dog
  * that runs fetches it first and carries it along. Landing near a dog that is after the player
  * takes its mind off the chase. A sandal is picked up by walking over it, and comes back by
  * itself after a while, since it may lie where nobody gets to. Simulation only.
@@ -32,6 +64,7 @@ export class SandalSystem {
   readonly #world: CollisionWorld;
   readonly #dogs: readonly Dog[];
   readonly #encounters: EncounterSystem;
+  readonly #bystanders: readonly Bystander[];
   readonly #onEvent: ((event: SandalEvent) => void) | undefined;
   readonly #config: SandalConfig;
   readonly #target: Spot = { x: 0, z: 0 };
@@ -42,12 +75,14 @@ export class SandalSystem {
     world: CollisionWorld,
     dogs: readonly Dog[],
     encounters: EncounterSystem,
+    bystanders: readonly Bystander[],
     onEvent?: (event: SandalEvent) => void,
     config: SandalConfig = SANDAL_CONFIG,
   ) {
     this.#world = world;
     this.#dogs = dogs;
     this.#encounters = encounters;
+    this.#bystanders = bystanders;
     this.#onEvent = onEvent;
     this.#config = config;
     this.sandals = Array.from({ length: config.count }, () => new Sandal());
@@ -72,6 +107,7 @@ export class SandalSystem {
     if (!sandal) return null;
     this.#readyAt = this.#time + config.cooldown;
     this.#aim(from, aimYaw);
+    this.#turnAway(from);
 
     const target = this.#target;
     const distance = Math.hypot(target.x - from.x, target.z - from.z);
@@ -142,7 +178,7 @@ export class SandalSystem {
         // Dropped at its paws.
         sandal.carrier = null;
         sandal.state = 'lying';
-        sandal.position.y = 0;
+        sandal.position.y = this.#world.terrainHeight(sandal.position.x, sandal.position.z);
         sandal.landedAt = this.#time;
       }
     }
@@ -213,6 +249,22 @@ export class SandalSystem {
     target.z = from.z - Math.cos(aimYaw) * config.freeRange;
   }
 
+  /** Whoever stands right beside an animal and would throw towards it throws the other way. */
+  #turnAway(from: Point3): void {
+    const { clearance, freeRange } = this.#config;
+    const target = this.#target;
+    for (const { body, radius } of this.#bystanders) {
+      const toX = body.x - from.x;
+      const toZ = body.z - from.z;
+      const distance = Math.hypot(toX, toZ);
+      if (distance >= radius + clearance || distance < 1e-3) continue;
+      if (toX * (target.x - from.x) + toZ * (target.z - from.z) <= 0) continue;
+      target.x = from.x - (toX / distance) * freeRange;
+      target.z = from.z - (toZ / distance) * freeRange;
+      return;
+    }
+  }
+
   /** Whether a dog at the given spot could walk straight to the target. */
   #isOpen(x: number, z: number, target: Spot): boolean {
     const { stepHeight } = DOG_AI_CONFIG;
@@ -231,20 +283,19 @@ export class SandalSystem {
 
     // Never at a dog: whichever of them gets in its way, it passes beside.
     for (const dog of this.#dogs) {
-      const room = dog.profile.radius + config.clearance;
-      if (position.y > dog.profile.height + config.clearance) continue;
       const centre = dog.body.position;
-      const offsetX = position.x - centre.x;
-      const offsetZ = position.z - centre.z;
-      const distance = Math.hypot(offsetX, offsetZ);
-      if (distance >= room) continue;
-      const apart = distance > 1e-4;
-      // Straight over its back there is no side to prefer: it goes off square to its flight.
-      const speed = Math.hypot(velocity.x, velocity.z) || 1;
-      const outX = apart ? offsetX / distance : -velocity.z / speed;
-      const outZ = apart ? offsetZ / distance : velocity.x / speed;
-      position.x = centre.x + outX * room;
-      position.z = centre.z + outZ * room;
+      if (position.y > centre.y + dog.profile.height + config.clearance) continue;
+      passBeside(position, velocity, centre, dog.profile.radius + config.clearance);
+    }
+    // Nor at any other animal. Let go beside one, it only ever gets farther away from it.
+    for (let pass = 0; pass < PASSES; pass += 1) {
+      for (const { body, radius, height } of this.#bystanders) {
+        if (position.y > body.y + height + config.clearance) continue;
+        if (position.y < body.y - config.clearance) continue;
+        const before = Math.hypot(x - body.x, z - body.z);
+        const room = Math.min(radius + config.clearance, before + DRIFT * dt);
+        passBeside(position, velocity, body, room);
+      }
     }
 
     // A wall stops it, and it drops down along it.
@@ -254,7 +305,8 @@ export class SandalSystem {
       velocity.x = 0;
       velocity.z = 0;
     }
-    const ground = this.#world.groundHeight(position.x, position.z, SIZE, Math.max(y, 0) + 1e-3);
+    const land = this.#world.terrainHeight(position.x, position.z);
+    const ground = this.#world.groundHeight(position.x, position.z, SIZE, Math.max(y, land) + 1e-3);
     if (velocity.y > 0 || position.y > ground) return;
     position.y = ground;
     velocity.set(0, 0, 0);
@@ -268,7 +320,7 @@ export class SandalSystem {
     const config = this.#config;
     const { x, y, z } = sandal.position;
     // What lies on a wall or a roof is of no interest to anyone on the ground.
-    if (y > DOG_AI_CONFIG.reachHeight) return;
+    if (y > this.#world.terrainHeight(x, z) + DOG_AI_CONFIG.reachHeight) return;
     const encounters = this.#encounters;
     const chaser = encounters.kind === 'escape' ? encounters.dog : null;
     if (chaser && this.#distanceTo(chaser, x, z) <= config.lureRadius && chaser.inspect(x, z)) {
@@ -302,7 +354,7 @@ export class SandalSystem {
     const reach = dog.profile.radius + MOUTH_REACH;
     sandal.position.set(
       position.x - Math.sin(facing) * reach,
-      dog.profile.eyeHeight - 0.1,
+      position.y + dog.profile.eyeHeight - 0.1,
       position.z - Math.cos(facing) * reach,
     );
     // Held across the muzzle.

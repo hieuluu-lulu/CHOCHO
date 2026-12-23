@@ -63,8 +63,8 @@ function addRiver(world: WorldBuilder): void {
     length: FISHING_JETTY.length,
     width: FISHING_JETTY.width,
   });
-  // The ferry at the landing, a boat at the fisherman's jetty, and one drifting at its pole.
-  addBoat(world, { x: BANK - 4.4, y: 0.05, z: LANDING.z + 2.3, yaw: 1.45, length: 5.2 });
+  // A boat at the fisherman's jetty, and one drifting at its pole. The ferry is not part of the
+  // scenery: it goes over the river and back.
   addBoat(world, { x: BANK - 3.2, y: 0.05, z: FISHING_JETTY.z + 1.7, yaw: 1.2 });
   addBoat(world, { x: BANK - 6.4, y: 0.05, z: -9.4, yaw: 0.3, length: 4 });
 
@@ -79,7 +79,7 @@ function addRiver(world: WorldBuilder): void {
     [-6.4, 10],
     [-2.2, 9],
     [1.6, 8],
-    [9.6, 10],
+    [10.9, 9],
   ];
   stands.forEach(([z, count], index) => {
     addReeds(world, { x: BANK - 1 - (index % 3) * 0.35, z, count, spread: 0.75 });

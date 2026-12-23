@@ -21,6 +21,13 @@ function verticesOf(mesh: Mesh): Vector3[] {
   );
 }
 
+/** The mesh of the farmland that nobody walks into. */
+function farPaddies(plan: PaddyPlan): Mesh {
+  const far = createPaddies(createRandom(3), plan).getObjectByName('paddies-far');
+  if (!(far instanceof Mesh)) throw new Error('no paddies');
+  return far as Mesh;
+}
+
 describe('pole barrier', () => {
   const barrier = build((world) => {
     addPoleBarrier(world, { x: 0, z: 0, width: 5 });
@@ -125,7 +132,7 @@ describe('paddies', () => {
     detailed: { minX: -30, maxX: 30, minZ: 0, maxZ: 12 },
     water: [{ minX: -30, maxX: 80, minZ: -2, maxZ: -1 }],
   };
-  const paddies = createPaddies(createRandom(3), plan);
+  const paddies = farPaddies(plan);
   const vertices = verticesOf(paddies);
 
   it('stay inside their regions, just above the grass', () => {
@@ -147,10 +154,23 @@ describe('paddies', () => {
   });
 
   it('are the same every time for the same seed, within a budget', () => {
-    const again = verticesOf(createPaddies(createRandom(3), plan));
+    const again = verticesOf(farPaddies(plan));
     expect(again).toHaveLength(vertices.length);
     expect(again[again.length - 1]).toEqual(vertices[vertices.length - 1]);
     expect(vertices.length / 3).toBeLessThan(6000);
+  });
+
+  it('leave their rows out where something crosses a plot', () => {
+    const plot = { minX: 0, maxX: 10, minZ: 0, maxZ: 10, rows: 'z', crop: '#00ff00' } as const;
+    const field = createPaddies(createRandom(3), {
+      ...plan,
+      fields: [{ id: 'crossed', plots: [plot] }],
+      isOpen: (_x, z) => z < 4 || z > 6,
+    }).getObjectByName('paddies-crossed');
+    const rice = verticesOf(field as Mesh).filter(({ y }) => y > 0.1);
+    expect(rice.some(({ z }) => z > 4.01 && z < 5.99)).toBe(false);
+    expect(rice.some(({ z }) => z < 1)).toBe(true);
+    expect(rice.some(({ z }) => z > 9)).toBe(true);
   });
 });
 

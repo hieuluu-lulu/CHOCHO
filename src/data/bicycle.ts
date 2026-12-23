@@ -11,6 +11,21 @@ export const BICYCLE_CONFIG = {
   fastTurnRate: 2.3,
   /** Share of the speed that is left when the way asked for is square to the bicycle. */
   corneringSpeed: 0.45,
+  /**
+   * A slope gives or takes this much speed per meter that it rises or falls in one: a tenth makes
+   * 2.8 m/s. Uphill the slowest climb is left, downhill the brakes hold it to the top speed.
+   */
+  slopeSpeed: 28,
+  climbSpeed: 2.4,
+  topSpeed: 12.5,
+  /** It rolls by itself where the ground falls off at least this steeply, up to this fast. */
+  rollingSlope: 0.03,
+  freeWheelSpeed: 7.5,
+  freeWheelRate: 3,
+  /** Half the distance between the wheels, over which it tells a slope. */
+  halfWheelbase: 0.55,
+  /** Share of the speed that is left in mud and shallow water. */
+  mireSpeed: 0.22,
   /** The front wheel reaches this far ahead of the rider and needs this much room. */
   frontReach: 0.5,
   frontRadius: 0.2,

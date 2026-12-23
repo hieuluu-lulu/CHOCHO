@@ -9,14 +9,11 @@ import { addBananaPlant, addTree } from '../kit/plants';
 import { seedAt } from '../kit/variation';
 import type { SurfaceMaterials } from '../surfaces';
 import { WorldBuilder } from '../WorldBuilder';
-import { area, BAMBOO, DITCH, EDGE, FACING, LAND, MARKET, MEADOW, ROAD } from './layout';
+import { COUNTRY_LANDSCAPE, COUNTRY_PADDIES } from '../countryside/fields';
+import { LAKE } from '../countryside/eastLayout';
+import { COUNTRY_EDGE, COUNTRY_WATER, PLANTING_CLEARING } from '../countryside/layout';
+import { area, DITCH, FACING, LAND, MEADOW, ROAD } from './layout';
 
-/** The first paddies begin this far beyond a fence or the bamboo. */
-const BANK = 0.9;
-const NORTH = EDGE.north - BAMBOO - 0.4;
-const EAST = EDGE.east + BANK;
-
-const WEST = EDGE.west - BAMBOO - 0.5;
 /** Where the paddies end south of the roadside fence. */
 const ROADSIDE = ROAD.north - 0.5;
 /** The bank of the river. Its other bank is lost in the haze. */
@@ -24,26 +21,38 @@ const RIVER = MEADOW.west;
 /** The plots this near to where people go have rows of rice; the others are flat colour. */
 const NEARBY = 16;
 
+/** Rice stands where the land lies as low as a paddy: not on a way or its banks. */
+const RICE_LEVEL = -0.02;
+/** And not where the player is to plant it. */
+const isToBePlanted = (x: number, z: number): boolean =>
+  x > PLANTING_CLEARING.minX &&
+  x < PLANTING_CLEARING.maxX &&
+  z > PLANTING_CLEARING.minZ &&
+  z < PLANTING_CLEARING.maxZ;
+
 /**
- * Paddies between and around the hamlet, the market and the meadow, the ditch along the dike
- * road, and the river in the west.
+ * Paddies round everything, those in the north to be walked among; the ditch along the dike road,
+ * the canals of the fields, and the river in the west.
  */
 export const NEIGHBORHOOD_PADDIES: PaddyPlan = {
   regions: [
     // South of the ditch, all along the road.
     { ...area(RIVER + 0.8, DITCH.south + 0.3, LAND.maxX, LAND.maxZ), rows: 'z' },
-    // Between the hamlet and the market, and round the market.
-    { ...area(EAST, LAND.minZ, MARKET.west - BANK, ROADSIDE), rows: 'x' },
-    { ...area(MARKET.west - BANK, LAND.minZ, LAND.maxX, MARKET.north - BANK), rows: 'z' },
-    { ...area(MARKET.east + BANK, MARKET.north - BANK, LAND.maxX, ROADSIDE), rows: 'x' },
-    // North of the hamlet.
-    { ...area(WEST, LAND.minZ, EAST, NORTH), rows: 'z' },
-    // Between the hamlet and the meadow, and north of the meadow as far as the river.
-    { ...area(MEADOW.east + BANK, LAND.minZ, WEST, ROADSIDE), rows: 'x' },
-    { ...area(RIVER + 0.8, LAND.minZ, MEADOW.east + BANK, MEADOW.north - BANK), rows: 'z' },
+    // Beyond the canals that close the fields in the north and in the east.
+    { ...area(RIVER + 14, LAND.minZ, LAND.maxX, COUNTRY_EDGE.minZ - 0.5), rows: 'z' },
+    { ...area(COUNTRY_EDGE.maxX + 0.5, COUNTRY_EDGE.minZ, LAND.maxX, ROADSIDE), rows: 'x' },
   ],
-  detailed: area(RIVER, MARKET.north - NEARBY, MARKET.east + NEARBY, DITCH.south + NEARBY),
+  detailed: area(
+    RIVER,
+    COUNTRY_EDGE.minZ - NEARBY,
+    COUNTRY_EDGE.maxX + NEARBY,
+    DITCH.south + NEARBY,
+  ),
+  fields: COUNTRY_PADDIES,
+  isOpen: (x, z) => COUNTRY_LANDSCAPE.heightAt(x, z) < RICE_LEVEL && !isToBePlanted(x, z),
   water: [
+    ...COUNTRY_WATER,
+    { ...LAKE, round: true },
     area(RIVER, DITCH.north, LAND.maxX, DITCH.south),
     area(LAND.minX, LAND.minZ, RIVER, LAND.maxZ),
   ],
@@ -55,9 +64,14 @@ type Spot = readonly [x: number, z: number];
 const HAMLETS: readonly (readonly [x: number, z: number, yaw: number, wall: string])[] = [
   [-41, 47, FACING.north, PALETTE.limewash],
   [35, 55, FACING.north, PALETTE.wallWhite],
-  [66, -62, FACING.south, PALETTE.sunlitCream],
-  [-58, -63, FACING.south, PALETTE.limewash],
-  [-5, -82, FACING.south, PALETTE.wallBlue],
+  [286, -46, FACING.west, PALETTE.sunlitCream],
+  [290, -122, FACING.west, PALETTE.wallWhite],
+  [122, -210, FACING.south, PALETTE.wallMint],
+  [204, -208, FACING.south, PALETTE.sunlitCream],
+  [150, 46, FACING.north, PALETTE.limewash],
+  [214, 52, FACING.north, PALETTE.wallWhite],
+  [-34, -207, FACING.south, PALETTE.limewash],
+  [44, -212, FACING.south, PALETTE.wallBlue],
   [80, 44, FACING.north, PALETTE.wallMint],
 ];
 /** Bamboo around each of them, relative to the house and before it is turned. */
@@ -73,30 +87,20 @@ const EGRETS: readonly (readonly [x: number, z: number, yaw: number])[] = [
   [12.6, 19.8, 2.4],
   [13.8, 20.6, 2.9],
   [-18, 22, 4],
-  [29.6, -27, 1.2],
-  [31, -8.4, 5],
-  [-3, -55, 3.3],
-  [-33.2, -12.6, 2.2],
-  [-31.4, -30, 0.4],
   [-52, 18.4, 1],
   [58.6, 16.2, 3.6],
   [60, 17, 4.1],
-  [36.4, -47, 0.9],
+  [96, 17.4, 0.9],
 ];
 const BANANAS: readonly Spot[] = [
   [-15.5, DITCH.south + 0.35],
   [17.8, DITCH.south + 0.35],
-  [-31, 1.4],
   [-57.6, DITCH.south + 0.4],
   [47.4, DITCH.south + 0.35],
   [71, DITCH.south + 0.4],
 ];
 /** Along the dike road where it runs on, out of reach. */
 const ROADSIDE_TREES: readonly (readonly [x: number, z: number, scale: number])[] = [
-  [-33.5, 1.4, 1.3],
-  [-26.4, 1.5, 1.5],
-  [27.5, 1.6, 1.4],
-  [35.5, 1.4, 1.2],
   [-46, 12.6, 1.4],
   [24, 12.7, 1.3],
   [63, 12.6, 1.5],
@@ -110,7 +114,6 @@ const ROADSIDE_TREES: readonly (readonly [x: number, z: number, scale: number])[
 export function buildBackdrop(materials: SurfaceMaterials): Group {
   const world = new WorldBuilder();
   addScarecrow(world, { x: -9.5, z: 17.4, yaw: 0.25 });
-  addScarecrow(world, { x: 32.6, z: -15.4, yaw: 1.9 });
   for (const [x, z, yaw] of EGRETS) addEgret(world, { x, z, yaw });
   for (const [x, z] of BANANAS) addBananaPlant(world, { x, z, yaw: x, scale: 1.6 });
   for (const [x, z, scale] of ROADSIDE_TREES) addTree(world, { x, z, scale });

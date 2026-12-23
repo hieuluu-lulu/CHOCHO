@@ -21,6 +21,8 @@ export const ENCOUNTER_CONFIG = {
   runStartRange: 1.5,
   /** Where the bell is what counts, ringing it this close to a marker collects it. */
   bellRadius: 6,
+  /** On a run that is ridden without the bell, riding past a marker this closely collects it. */
+  rideRadius: 3,
   /** A dog whose route was won runs as it likes for this long before it offers the route again. */
   routeRest: 60,
   /** After any encounter a dog cannot be teased for this long. */

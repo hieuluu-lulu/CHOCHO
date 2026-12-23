@@ -1,14 +1,17 @@
 import { MathUtils, type PerspectiveCamera } from 'three';
+import type { PastimeId } from '../data/pastimes';
 import { PLAYER_CONFIG } from '../data/playerConfig';
 import { SPEAKER_VOICES, type StoryEvent } from '../data/story';
 import type { ThirdPersonCamera } from '../game/camera/ThirdPersonCamera';
 import type { Dog } from '../game/entities/Dog/Dog';
 import type { DogState } from '../game/entities/Dog/DogState';
 import { DustPuffs } from '../game/entities/Effects/DustPuffs';
+import type { AnimalBody, AnimalCall } from '../game/entities/Fauna/AnimalBody';
 import type { PlayerAnimator } from '../game/entities/Player/PlayerAnimator';
 import type { PlayerController } from '../game/entities/Player/PlayerController';
 import type { SandalState } from '../game/entities/Sandals/Sandal';
 import type { Spot } from '../game/navigation/Spot';
+import type { PastimeEvent } from '../game/pastimes/Pastime';
 import type { EncounterSystem } from '../game/systems/EncounterSystem';
 import type { RideSystem } from '../game/systems/RideSystem';
 import type { SandalSystem } from '../game/systems/SandalSystem';
@@ -20,6 +23,8 @@ import { createRandom } from '../utils/createRandom';
 /** What of a scene the feel of it is made from. */
 export interface FeelSources {
   readonly surfaceAt: (x: number, z: number) => Surface;
+  /** Height of the bare land at a spot. */
+  readonly landAt: (x: number, z: number) => number;
   readonly player: PlayerController;
   readonly animator: PlayerAnimator;
   readonly rig: ThirdPersonCamera;
@@ -69,6 +74,7 @@ const STEPS = {
   earth: 'step-earth',
   grass: 'step-grass',
   wood: 'step-wood',
+  water: 'step-water',
 } as const;
 
 /**
@@ -180,6 +186,58 @@ export class FeelStage {
     }
   }
 
+  /** An animal makes itself heard. Several at once are a flock, not a wall of noise. */
+  called(call: AnimalCall, { x, z, scale }: AnimalBody): void {
+    const rate = (call === 'quack' || call === 'moo' ? 1 / scale : 1) * this.#sounds.vary(0.16);
+    this.#sounds.at(call, { x, z }, { key: call, every: 0.12, rate });
+  }
+
+  /** What is heard of a pastime. */
+  pursued(event: PastimeEvent, id: PastimeId): void {
+    const rate = this.#sounds.vary(0.1);
+    switch (event) {
+      case 'cast-off':
+      case 'moored':
+        this.#sounds.near('oar');
+        break;
+      case 'bail':
+      case 'catch':
+      case 'bite':
+        this.#sounds.near('splash', { rate });
+        if (event === 'catch') this.#sounds.near('pickup');
+        break;
+      case 'cast':
+      case 'launch':
+        this.#sounds.near('whoosh', { gain: 0.7, rate });
+        break;
+      case 'plop':
+      case 'nibble':
+      case 'miss':
+        this.#sounds.near('plop', { gain: event === 'nibble' ? 0.5 : 1, rate });
+        break;
+      case 'tug':
+      case 'landed':
+        this.#sounds.near('flutter', { rate });
+        break;
+      case 'beat':
+        this.#sounds.near('drum');
+        break;
+      case 'plant':
+        this.#sounds.near('step-water', { rate });
+        break;
+      case 'perch':
+        this.#sounds.near('moo', { gain: 0.6, rate });
+        break;
+      case 'tune':
+        this.#sounds.near('flute');
+        break;
+      case 'done':
+        // The planted plot and the last beat of the drum are cheered; the rest cheers itself.
+        if (id === 'planting' || id === 'drum' || id === 'kite') this.#sounds.near('chime');
+        break;
+    }
+  }
+
   /** The bicycle's bell was rung. */
   rang(): void {
     this.#sounds.near('bell');
@@ -250,10 +308,10 @@ export class FeelStage {
 
   /** Steps, a jump and a landing, each on what is underfoot. */
   #hearPlayer(dt: number): void {
-    const { player, ride, sandals, surfaceAt } = this.#sources;
+    const { player, ride, sandals, surfaceAt, landAt } = this.#sources;
     const { x, y, z } = player.position;
     const effort = Math.min(player.horizontalSpeed / PLAYER_CONFIG.sprintSpeed, 1);
-    const surface: Surface = y > FEEL.builtHeight ? 'wood' : surfaceAt(x, z);
+    const surface: Surface = y > landAt(x, z) + FEEL.builtHeight ? 'wood' : surfaceAt(x, z);
     // Bare feet are quieter than sandals.
     const shod = sandals.worn > 0 ? 1 : 0.55;
 
@@ -279,7 +337,10 @@ export class FeelStage {
     const clicks = Math.floor(this.#spin);
     const clicked = clicks !== this.#clicks;
     this.#clicks = clicks;
-    if (clicked && rolling) this.#sounds.near('freewheel', { rate: this.#sounds.vary(0.06) });
+    if (clicked && rolling) {
+      const wading = surface === 'water';
+      this.#sounds.near(wading ? 'step-water' : 'freewheel', { rate: this.#sounds.vary(0.06) });
+    }
     if (this.#wasGrounded && !player.grounded && y > this.#lastY && !ride.riding) {
       this.#sounds.near('jump', { key: 'jump', every: 0.2 });
     }
@@ -322,7 +383,7 @@ export class FeelStage {
         });
         const dusty = surfaceAt(spot.x, spot.z) === 'earth';
         if (dusty && this.#sounds.due(`dust:${id}`, 0.22))
-          this.#dust.burst(spot.x, 0, spot.z, 1, 0.14);
+          this.#dust.burst(spot.x, spot.y, spot.z, 1, 0.14);
       }
       if (state === 'COOLDOWN' && near && since <= FEEL.pantTime) {
         this.#sounds.at('pant', spot, {

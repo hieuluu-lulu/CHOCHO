@@ -1,5 +1,6 @@
 import type { Vector3 } from 'three';
 import type { Solid } from './Solid';
+import { FLAT_TERRAIN, MIRE_DEPTH, type Terrain } from './Terrain';
 
 /** Horizontal limits of the playable area. */
 export interface Bounds {
@@ -28,15 +29,35 @@ const CONTACT_SKIN = 0.02;
 /** A body touching a solid may still move along it; this much of its heading may point inwards. */
 const INWARD_TOLERANCE = 0.02;
 
+/** Solids are looked up by squares of the ground this wide, in meters. */
+const CELL = 8;
+/** Whatever is asked about no farther than this from a spot is found in the square of the spot. */
+const CELL_MARGIN = 1.5;
+/** More squares than the widest world has in a row. */
+const CELL_STRIDE = 4096;
+const cellOf = (x: number, z: number): number =>
+  Math.floor(x / CELL) * CELL_STRIDE + Math.floor(z / CELL);
+const NO_SOLIDS: readonly Solid[] = [];
+
+/** Half of what a solid takes up along X and along Z, however it is turned. */
+function extentOf(solid: Solid): readonly [x: number, z: number] {
+  if (solid.kind === 'cylinder') return [solid.radius, solid.radius];
+  const [cos, sin] = [Math.abs(Math.cos(solid.yaw)), Math.abs(Math.sin(solid.yaw))];
+  return [solid.halfX * cos + solid.halfZ * sin, solid.halfX * sin + solid.halfZ * cos];
+}
+
 /**
- * Static collision geometry on a flat ground plane at y = 0, queried by upright round characters and
- * by the camera. Queries do not allocate.
+ * Collision geometry, static but for a few movers, on the lie of the land, which is a plane at y = 0 unless a terrain is
+ * given; queried by upright round characters and by the camera. Queries do not allocate.
  */
 export class CollisionWorld {
-  readonly #solids: readonly Solid[];
+  readonly #solids: Solid[];
   /** What blocks the view: every solid that is not an invisible barrier. */
-  readonly #opaque: readonly Solid[];
+  readonly #opaque: Solid[];
   readonly #bounds: Bounds;
+  readonly #terrain: Terrain;
+  /** The solids that reach into each square or stand close to it, in their original order. */
+  readonly #cells = new Map<number, Solid[]>();
   // Results of the last #measure call.
   #distance = 0;
   #normalX = 0;
@@ -47,10 +68,34 @@ export class CollisionWorld {
   /** Direction of the sight line being tested; reused so that queries do not allocate. */
   readonly #sight = { x: 0, y: 0, z: 0 };
 
-  constructor(solids: readonly Solid[], bounds: Bounds) {
-    this.#solids = solids;
+  constructor(solids: readonly Solid[], bounds: Bounds, terrain: Terrain = FLAT_TERRAIN) {
+    this.#solids = [...solids];
     this.#opaque = solids.filter((solid) => solid.unseen !== true);
     this.#bounds = bounds;
+    this.#terrain = terrain;
+    for (const solid of solids) this.#file(solid);
+  }
+
+  /**
+   * Adds something solid whose owner moves it about, like a grazing buffalo or a boat. It has to
+   * stay within the given part of the ground, where it is looked for from now on.
+   */
+  addMover(solid: Solid, { minX, maxX, minZ, maxZ }: Bounds): void {
+    this.#solids.push(solid);
+    if (solid.unseen !== true) this.#opaque.push(solid);
+    const [reachX, reachZ] = extentOf(solid);
+    const reach = Math.max(reachX, reachZ) + CELL_MARGIN;
+    this.#fileWithin(solid, minX - reach, maxX + reach, minZ - reach, maxZ + reach);
+  }
+
+  /** Height of the bare land at a spot, whatever stands on it. */
+  terrainHeight(x: number, z: number): number {
+    return this.#terrain.heightAt(x, z);
+  }
+
+  /** Whether somebody at a spot is up to the ankles in mud or water, and not on something above. */
+  isMire({ x, y, z }: Point3): boolean {
+    return y < MIRE_DEPTH && this.#terrain.heightAt(x, z) < MIRE_DEPTH;
   }
 
   isOutOfBounds({ x, y, z }: Point3): boolean {
@@ -71,7 +116,7 @@ export class CollisionWorld {
   ): boolean {
     for (let iteration = 0; iteration < MAX_PUSH_ITERATIONS; iteration += 1) {
       let pushed = false;
-      for (const solid of this.#solids) {
+      for (const solid of this.#near(position.x, position.z, radius)) {
         if (solid.maxY <= minY || solid.minY >= maxY) continue;
         this.#measure(solid, position.x, position.z);
         const overlap = radius - this.#distance;
@@ -92,8 +137,8 @@ export class CollisionWorld {
 
   /** Height of the highest surface under the circle that is not above `maxHeight`. */
   groundHeight(x: number, z: number, radius: number, maxHeight: number): number {
-    let height = 0;
-    for (const solid of this.#solids) {
+    let height = this.#terrain.heightAt(x, z);
+    for (const solid of this.#near(x, z, radius)) {
       if (solid.maxY <= height || solid.maxY > maxHeight) continue;
       this.#measure(solid, x, z);
       if (this.#distance < radius) height = solid.maxY;
@@ -104,7 +149,7 @@ export class CollisionWorld {
   /** Height of the lowest underside above the circle that is not below `minHeight`. */
   ceilingHeight(x: number, z: number, radius: number, minHeight: number): number {
     let height = Infinity;
-    for (const solid of this.#solids) {
+    for (const solid of this.#near(x, z, radius)) {
       if (solid.minY >= height || solid.minY < minHeight) continue;
       this.#measure(solid, x, z);
       if (this.#distance < radius) height = solid.minY;
@@ -133,7 +178,7 @@ export class CollisionWorld {
   /** Whether a circle fits at a spot without touching a solid in the height range. */
   isCircleFree(x: number, z: number, radius: number, minY: number, maxY: number): boolean {
     const reach = radius - CONTACT_SKIN;
-    for (const solid of this.#solids) {
+    for (const solid of this.#near(x, z, radius)) {
       if (solid.maxY <= minY || solid.minY >= maxY) continue;
       this.#measure(solid, x, z);
       if (this.#distance < reach) return false;
@@ -159,7 +204,7 @@ export class CollisionWorld {
     const directionX = (toX - fromX) / length;
     const directionZ = (toZ - fromZ) / length;
 
-    for (const solid of this.#solids) {
+    for (const solid of this.#near(fromX, fromZ, length + radius)) {
       if (solid.maxY <= minY || solid.minY >= maxY) continue;
       this.#measure(solid, fromX, fromZ);
       if (this.#distance < radius) {
@@ -204,6 +249,35 @@ export class CollisionWorld {
       if (this.#rayEntry(solid, from, sight, 0) < 1) return false;
     }
     return true;
+  }
+
+  /** Every solid within `reach` of a spot, and some more; all of them if that is far. */
+  #near(x: number, z: number, reach: number): readonly Solid[] {
+    if (reach > CELL_MARGIN) return this.#solids;
+    return this.#cells.get(cellOf(x, z)) ?? NO_SOLIDS;
+  }
+
+  #file(solid: Solid): void {
+    const [reachX, reachZ] = extentOf(solid);
+    this.#fileWithin(
+      solid,
+      solid.x - reachX - CELL_MARGIN,
+      solid.x + reachX + CELL_MARGIN,
+      solid.z - reachZ - CELL_MARGIN,
+      solid.z + reachZ + CELL_MARGIN,
+    );
+  }
+
+  /** Files a solid in every square of a part of the ground. */
+  #fileWithin(solid: Solid, minX: number, maxX: number, minZ: number, maxZ: number): void {
+    for (let i = Math.floor(minX / CELL); i <= Math.floor(maxX / CELL); i += 1) {
+      for (let j = Math.floor(minZ / CELL); j <= Math.floor(maxZ / CELL); j += 1) {
+        const key = i * CELL_STRIDE + j;
+        const cell = this.#cells.get(key);
+        if (cell) cell.push(solid);
+        else this.#cells.set(key, [solid]);
+      }
+    }
   }
 
   /** Signed distance and outward normal from a solid's footprint to a point. */

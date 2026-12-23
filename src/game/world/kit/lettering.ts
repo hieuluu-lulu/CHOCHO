@@ -11,6 +11,22 @@ const LETTER_A: readonly Stroke[] = [
   [W, 0, W / 2, 1],
   [W * 0.2, 0.34, W * 0.8, 0.34],
 ];
+const LETTER_E: readonly Stroke[] = [
+  [0, 0, 0, 1],
+  [0, 1, W, 1],
+  [0, 0.5, W * 0.8, 0.5],
+  [0, 0, W, 0],
+];
+const LETTER_U: readonly Stroke[] = [
+  [0, 0, 0, 1],
+  [W, 0, W, 1],
+  [0, 0, W, 0],
+];
+const LETTER_N: readonly Stroke[] = [
+  [0, 0, 0, 1],
+  [W, 0, W, 1],
+  [0, 1, W, 0],
+];
 const LETTER_O: readonly Stroke[] = [
   [0, 0, 0, 1],
   [W, 0, W, 1],
@@ -26,16 +42,38 @@ const HAT: readonly Stroke[] = [
   [W * 0.12, 1.24, W / 2, 1.5],
   [W / 2, 1.5, W * 0.88, 1.24],
 ];
+/** The bowl of Ă, in its two strokes. */
+const BREVE: readonly Stroke[] = [
+  [W * 0.16, 1.44, W / 2, 1.24],
+  [W / 2, 1.24, W * 0.84, 1.44],
+];
+/** Grave accent (dấu huyền): over a bare letter, and beside a hat. */
+const GRAVE: Stroke = [W * 0.18, 1.48, W * 0.58, 1.26];
+const GRAVE_BESIDE: Stroke = [W * 0.92, 1.62, W * 1.24, 1.42];
 
 /** Block capitals, enough for the signs of the neighbourhood. Add letters as signs need them. */
 const GLYPHS: Readonly<Record<string, readonly Stroke[] | undefined>> = {
   A: LETTER_A,
+  À: [...LETTER_A, GRAVE],
+  Ă: [...LETTER_A, ...BREVE],
   Ạ: [...LETTER_A, DOT_BELOW],
+  Ầ: [...LETTER_A, ...HAT, GRAVE_BESIDE],
   C: [
     [0, 0, 0, 1],
     [0, 1, W, 1],
     [0, 0, W, 0],
   ],
+  Đ: [
+    [0, 0, 0, 1],
+    [0, 1, W * 0.7, 1],
+    [0, 0, W * 0.7, 0],
+    [W, 0.2, W, 0.8],
+    [W * 0.7, 1, W, 0.8],
+    [W * 0.7, 0, W, 0.2],
+    [-W * 0.22, 0.5, W * 0.36, 0.5],
+  ],
+  E: LETTER_E,
+  Ê: [...LETTER_E, ...HAT],
   G: [
     [0, 0, 0, 1],
     [0, 1, W, 1],
@@ -43,18 +81,31 @@ const GLYPHS: Readonly<Record<string, readonly Stroke[] | undefined>> = {
     [W, 0, W, 0.5],
     [W * 0.45, 0.5, W, 0.5],
   ],
+  I: [[W / 2, 0, W / 2, 1]],
+  È: [...LETTER_E, GRAVE],
+  Ù: [...LETTER_U, GRAVE],
   H: [
     [0, 0, 0, 1],
     [W, 0, W, 1],
     [0, 0.5, W, 0.5],
   ],
-  N: [
+  L: [
+    [0, 0, 0, 1],
+    [0, 0, W, 0],
+  ],
+  M: [
     [0, 0, 0, 1],
     [W, 0, W, 1],
-    [0, 1, W, 0],
+    [0, 1, W / 2, 0.45],
+    [W / 2, 0.45, W, 1],
   ],
+  N: LETTER_N,
   O: LETTER_O,
+  Ọ: [...LETTER_O, DOT_BELOW],
+  Ờ: [...LETTER_O, HORN, GRAVE],
   Ó: [...LETTER_O, ACUTE],
+  Ò: [...LETTER_O, GRAVE],
+  Ồ: [...LETTER_O, ...HAT, GRAVE_BESIDE],
   Ô: [...LETTER_O, ...HAT],
   Ợ: [...LETTER_O, HORN, DOT_BELOW],
   P: [
@@ -73,6 +124,23 @@ const GLYPHS: Readonly<Record<string, readonly Stroke[] | undefined>> = {
   T: [
     [0, 1, W, 1],
     [W / 2, 0, W / 2, 1],
+  ],
+  R: [
+    [0, 0, 0, 1],
+    [0, 1, W, 1],
+    [W, 0.5, W, 1],
+    [0, 0.5, W, 0.5],
+    [W * 0.4, 0.5, W, 0],
+  ],
+  U: LETTER_U,
+  Ư: [...LETTER_U, HORN],
+  V: [
+    [0, 1, W / 2, 0],
+    [W, 1, W / 2, 0],
+  ],
+  X: [
+    [0, 0, W, 1],
+    [0, 1, W, 0],
   ],
 };
 

@@ -8,6 +8,8 @@ export interface DogLook {
   readonly tail: 'curled' | 'stub';
   /** Tan dots above the eyes, the "four-eyed" village dog (chó bốn mắt). */
   readonly browDots: boolean;
+  /** Colour of the patches on back, flanks and over one eye, for a spotted dog. */
+  readonly patches?: string;
   readonly colors: {
     readonly coat: string;
     readonly belly: string;
@@ -110,6 +112,70 @@ export const DOG_LOOKS = {
       collar: '#C8402F',
       tag: '#E0B050',
       contour: '#5A4A3F',
+    },
+  },
+  /** Big, dark brown dog with floppy ears, a tail curled high and tan dots above its eyes. */
+  umber: {
+    scale: 1.16,
+    headScale: 0.96,
+    ears: 'floppy',
+    tail: 'curled',
+    browDots: true,
+    colors: {
+      coat: '#5B4033',
+      belly: '#C99A66',
+      muzzle: '#C99A66',
+      paws: '#C99A66',
+      brow: '#D9A661',
+      nose: '#1E1512',
+      eye: '#1E1512',
+      tongue: '#E8857A',
+      collar: '#E0B050',
+      tag: '#F4EFE6',
+      contour: '#241814',
+    },
+  },
+  /** White dog with big black patches, pricked ears and a stub of a tail. */
+  spotted: {
+    scale: 0.94,
+    headScale: 1.02,
+    ears: 'pricked',
+    tail: 'stub',
+    browDots: false,
+    patches: '#3A3338',
+    colors: {
+      coat: '#EFE7D8',
+      belly: '#FBF6EC',
+      muzzle: '#FBF6EC',
+      paws: '#FBF6EC',
+      brow: '#3A3338',
+      nose: '#2A1B16',
+      eye: '#2A1B16',
+      tongue: '#E8857A',
+      collar: '#3F7FB5',
+      tag: '#E0B050',
+      contour: '#4A3F3A',
+    },
+  },
+  /** A pup the colour of ripe jackfruit, with a dark face and ears that will not stand yet. */
+  tawny: {
+    scale: 0.72,
+    headScale: 1.22,
+    ears: 'floppy',
+    tail: 'stub',
+    browDots: false,
+    colors: {
+      coat: '#DDA63C',
+      belly: '#F3DDA6',
+      muzzle: '#6B4630',
+      paws: '#F3DDA6',
+      brow: '#DDA63C',
+      nose: '#241611',
+      eye: '#241611',
+      tongue: '#E8857A',
+      collar: '#4D9A91',
+      tag: '#F4EFE6',
+      contour: '#5A3A1C',
     },
   },
 } as const satisfies Record<string, DogLook>;

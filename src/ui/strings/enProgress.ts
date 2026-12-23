@@ -67,6 +67,17 @@ export const enProgress: UiStrings['progress'] = {
     'football-field': 'Football field by the river',
     'river-landing': 'Ferry landing',
     'bike-repair': "Uncle Bảy's bicycle repairs",
+    'village-hall': 'Village hall',
+    school: 'Village school',
+    'brick-kiln': 'Old brick kiln',
+    'lonely-banyan': 'Banyan in the fields',
+    'bamboo-bridge': 'Bamboo bridge',
+    pasture: 'Buffalo pasture',
+    'dong-hamlet': 'Farms of xóm Đồng',
+    'tea-hill': 'Tea hill',
+    'lotus-lake': 'Lotus lake',
+    pagoda: 'Village pagoda',
+    'river-islet': 'Islet in the river',
   },
   missions: {
     'first-steps': { title: 'Getting to know the hamlet', hint: 'Try each of the controls.' },
@@ -134,6 +145,18 @@ export const enProgress: UiStrings['progress'] = {
     'bike-and-sandals': {
       title: 'Bicycle and honeycomb sandals',
       hint: 'Try riding the bicycle and throwing a sandal.',
+    },
+    'over-the-river': {
+      title: 'Over the river',
+      hint: 'Go to the landing at the west end of the dike road and take the ferry to the islet.',
+    },
+    'village-day': {
+      title: 'A day in the country',
+      hint: 'Catch a fish, fly a kite, beat the school drum, plant rice and ride a buffalo.',
+    },
+    'village-loop': {
+      title: 'Riding round the village',
+      hint: 'From the pennants west of the gate: over the dyke, by the kiln, the bridge and xóm Đồng.',
     },
     'look-around': { title: 'A walk around', hint: 'Visit places in the hamlet.' },
     keepsakes: {
@@ -203,6 +226,30 @@ export const enProgress: UiStrings['progress'] = {
       desktop: 'While Vàng chases you, press F to throw it a sandal to sniff.',
       touch: 'While Vàng chases you, press Throw to give it a sandal to sniff.',
     },
+    'cross-river': {
+      desktop: 'At the landing press E for the ferry. When it leaks, keep pressing E to bail.',
+      touch: 'At the landing press Cross. When the boat leaks, keep pressing Bail.',
+    },
+    'catch-fish': {
+      desktop: 'At the end of a jetty press E to cast. When the float goes under, press E to pull.',
+      touch: 'At the end of a jetty press Cast. When the float goes under, press Pull.',
+    },
+    'fly-kite': {
+      desktop: 'Take a kite from its stand, run to lift it, then tug with E to keep it high.',
+      touch: 'Take a kite from its stand, run to lift it, then press Tug to keep it high.',
+    },
+    'beat-drum': {
+      desktop: 'Stand in front of the school drum and press E in a steady beat.',
+      touch: 'Stand in front of the school drum and press Beat in a steady beat.',
+    },
+    'plant-rice': {
+      desktop: 'In the roped-off plot behind the hamlet, wade and press E until it is full.',
+      touch: 'In the roped-off plot behind the hamlet, wade and press Plant until it is full.',
+    },
+    'ride-buffalo': {
+      desktop: 'Go up to a grown buffalo, press E to climb on and take it for a stroll.',
+      touch: 'Go up to a grown buffalo, press Climb on and take it for a stroll.',
+    },
   },
   outfits: {
     football: 'Number 10 shirt',
@@ -218,8 +265,12 @@ export const enProgress: UiStrings['progress'] = {
     muc: 'Keeping up with Mực',
     u: 'Getting away from Ú',
     bong: 'Keeping up with Bông',
+    lu: 'Outriding Lu',
+    dom: 'Outriding Đốm',
+    mit: 'Getting away from Mít',
     'shortcut-run': 'Running the shortcuts',
     'bell-ride': 'Trying out the bell',
+    'village-loop': 'Riding round the village',
   },
   saving: {
     ok: 'Progress is saved in this browser and sent nowhere.',

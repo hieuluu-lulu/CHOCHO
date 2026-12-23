@@ -4,7 +4,9 @@ import type { StoryFlag } from './storyFlags';
 /**
  * Things the player has tried once, in the order in which they are suggested. The first five are
  * the controls; `ride` and `throw` are the bicycle and the sandals; `ring` is setting a dog off
- * with the bicycle's bell, and `lure` getting away from one by throwing it a sandal.
+ * with the bicycle's bell, and `lure` getting away from one by throwing it a sandal. The rest is
+ * the life of the village: over the river, a fish on the hook, a kite up in the wind, the school's
+ * drum, a plot of rice and the back of a buffalo.
  */
 export const LESSON_IDS = [
   'walk',
@@ -16,6 +18,12 @@ export const LESSON_IDS = [
   'throw',
   'ring',
   'lure',
+  'cross-river',
+  'catch-fish',
+  'fly-kite',
+  'beat-drum',
+  'plant-rice',
+  'ride-buffalo',
 ] as const;
 export type LessonId = (typeof LESSON_IDS)[number];
 
@@ -196,6 +204,16 @@ export const MISSIONS = [
   { id: 'bike-and-sandals', goal: { kind: 'lessons', lessons: ['ride', 'throw'] }, reward: 50 },
   ...STORY_MISSIONS,
   // Beside the story, in any order.
+  { id: 'over-the-river', goal: { kind: 'lessons', lessons: ['cross-river'] }, reward: 50 },
+  {
+    id: 'village-day',
+    goal: {
+      kind: 'lessons',
+      lessons: ['catch-fish', 'fly-kite', 'beat-drum', 'plant-rice', 'ride-buffalo'],
+    },
+    reward: 150,
+  },
+  { id: 'village-loop', goal: { kind: 'challenge', challenge: 'village-loop' }, reward: 100 },
   { id: 'look-around', goal: { kind: 'places', count: 4 }, reward: 50 },
   { id: 'keepsakes', goal: { kind: 'keepsakes', count: 5 }, reward: 100 },
   { id: 'bell-ride', goal: { kind: 'challenge', challenge: 'bell-ride' }, reward: 100 },
@@ -216,7 +234,7 @@ export const MISSIONS = [
   },
   {
     id: 'every-corner',
-    goal: { kind: 'places', count: 13 },
+    goal: { kind: 'places', count: 24 },
     reward: 100,
     requires: 'look-around',
   },

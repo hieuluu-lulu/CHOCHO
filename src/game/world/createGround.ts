@@ -33,7 +33,7 @@ export interface PavedStrip extends Bounds {
 }
 
 /** What is underfoot, as far as it can be heard and seen: each sounds different to walk on. */
-export type Surface = 'stone' | 'earth' | 'grass' | 'wood';
+export type Surface = 'stone' | 'earth' | 'grass' | 'wood' | 'water';
 
 /** What covers the ground of an area. Everything else is grass. */
 export interface GroundPlan {

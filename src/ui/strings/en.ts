@@ -1,4 +1,5 @@
 import { enMenu } from './enMenu';
+import { enPastimes } from './enPastimes';
 import { enProgress } from './enProgress';
 import { enStory } from './enStory';
 import type { UiStrings } from './vi';
@@ -43,6 +44,17 @@ export const en: UiStrings = {
       talk: 'Talk',
       run: 'Start',
       bell: 'Bell',
+      ferry: 'Cross',
+      bail: 'Bail',
+      cast: 'Cast',
+      pull: 'Pull',
+      launch: 'Fly kite',
+      tug: 'Tug',
+      stow: 'Stow kite',
+      beat: 'Beat',
+      plant: 'Plant',
+      perch: 'Climb on',
+      getOff: 'Get off',
     },
     kit: { throw: 'Throw sandal', sandals: '×{count}', dismount: 'Get off', bell: 'Bell' },
     compass: {
@@ -75,7 +87,7 @@ export const en: UiStrings = {
       [['Space'], 'Jump; on the bicycle, get off'],
       [
         ['E'],
-        'Talk, tease a dog, read the board, start a run, get on the bicycle, ring its bell, wave',
+        'Talk, tease a dog, read the board, get on the bicycle, ring its bell, wave; ferry, fish, fly a kite, beat the drum, plant rice, ride a buffalo',
       ],
       [['F'], 'Throw a sandal'],
       [['Q'], 'Skip a talk'],
@@ -105,16 +117,29 @@ export const en: UiStrings = {
       talk: 'Talk to {name}',
       run: 'Set off: {name}',
       bell: 'Ring the bell!',
+      ferry: 'Take the ferry {name}',
+      bail: 'Bail out the water!',
+      cast: 'Cast the line',
+      pull: 'Pull it in',
+      launch: 'Take out a kite',
+      tug: 'Tug the line',
+      stow: 'Put the kite away',
+      beat: 'Beat the school drum',
+      plant: 'Plant a handful of seedlings',
+      perch: 'Climb onto the buffalo',
+      getOff: 'Get down',
     },
     keep: 'Keep it in the journal',
     warning: {
       title: '{name} is growling…',
       hint: 'Back away, or it will chase you!',
       teasedHint: 'It is about to chase you. Run!',
+      ridingHint: 'It loves chasing bicycles. Ride past, and fast!',
     },
     escape: {
       title: '{name} is after you! Run!',
       hint: 'Out through the village gate, up onto something high, or out of its sight.',
+      ridingHint: 'Hold Shift and pedal for all you are worth!',
     },
     pursuit: {
       title: 'After {name}!',
@@ -131,6 +156,11 @@ export const en: UiStrings = {
         title: 'Try out the bell!',
         hint: 'Ride up to each golden bell and ring yours.',
         markers: 'Bell {collected}/{total}',
+      },
+      'village-loop': {
+        title: 'Round the village!',
+        hint: 'Ride through the golden flags. If a dog barks, hold Shift and fly!',
+        markers: 'Flag {collected}/{total}',
       },
     },
     secondsLeft: '{seconds} seconds left',
@@ -185,6 +215,8 @@ export const en: UiStrings = {
           'A bicycle stands at the gate: get on and ring the bell at a dog. Dogs love chasing bicycles!',
           'Where you see pennants on a post, stand by it and press interact to run against the clock.',
           'Playing the same game again earns points only when you beat your record.',
+          'Grandpa Lái ferries you and your bicycle to the islet. The first time, be ready to bail!',
+          'You can fish from any jetty. Out in the fields wait a gentle buffalo, a plot to plant and kite wind.',
         ],
       },
       postcard: {
@@ -197,6 +229,7 @@ export const en: UiStrings = {
         signed: 'Uncle Tư, Tí and Na',
       },
     },
+    pastimes: enPastimes,
   },
   progress: enProgress,
   story: enStory,

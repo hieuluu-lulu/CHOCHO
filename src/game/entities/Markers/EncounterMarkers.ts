@@ -47,6 +47,8 @@ const ALERT_COLORS: Readonly<Record<AlertMood, string>> = {
 export class EncounterMarkers {
   readonly object = new Group();
   readonly #encounters: EncounterSystem;
+  /** Height of the ground that a marker floats over. */
+  readonly #landAt: (x: number, z: number) => number;
   readonly #prints: Mesh<BufferGeometry, MeshBasicMaterial>[] = [];
   readonly #next = new MeshBasicMaterial({ color: PALETTE.gold, side: DoubleSide });
   readonly #later = new MeshBasicMaterial({ color: PALETTE.wallWhite, side: DoubleSide });
@@ -57,8 +59,9 @@ export class EncounterMarkers {
   readonly #marks: Readonly<Record<'alert' | 'puzzled', BufferGeometry>>;
   #mood: AlertMood = 'warn';
 
-  constructor(encounters: EncounterSystem) {
+  constructor(encounters: EncounterSystem, landAt: (x: number, z: number) => number = () => 0) {
     this.#encounters = encounters;
+    this.#landAt = landAt;
     this.object.name = 'encounter-markers';
 
     this.#shapes = { paw: createPawPrint(), flag: createPennant(), bell: createBell() };
@@ -86,7 +89,7 @@ export class EncounterMarkers {
    */
   update(time: number, alpha: number, facing = 0): void {
     const { markers, collected, run } = this.#encounters;
-    const shape = this.#shapes[run ? (run.bicycle ? 'bell' : 'flag') : 'paw'];
+    const shape = this.#shapes[run ? (run.bell ? 'bell' : 'flag') : 'paw'];
     for (let index = 0; index < this.#prints.length; index += 1) {
       const mesh = this.#prints[index];
       const marker = markers[collected + index];
@@ -98,13 +101,14 @@ export class EncounterMarkers {
       mesh.material = isNext ? this.#next : this.#later;
       mesh.scale.setScalar(isNext ? NEXT_SCALE : 1);
       const bob = isNext ? Math.sin(time * 4) * 0.12 : 0;
-      mesh.position.set(marker.x, FLOAT_HEIGHT + bob, marker.z);
+      const land = this.#landAt(marker.x, marker.z);
+      mesh.position.set(marker.x, land + FLOAT_HEIGHT + bob, marker.z);
       mesh.rotation.y = time * SPIN + index;
     }
     const next = markers[collected];
     this.#ring.visible = next !== undefined;
     if (next) {
-      this.#ring.position.set(next.x, 0.05, next.z);
+      this.#ring.position.set(next.x, this.#landAt(next.x, next.z) + 0.05, next.z);
       this.#ring.scale.setScalar(1 + Math.sin(time * 4) * 0.08);
     }
     this.#poseAlert(time, alpha, facing);
@@ -142,7 +146,7 @@ export class EncounterMarkers {
     // mark seen from behind or from its edge is no question mark.
     const puzzled = mood === 'search';
     const bob = puzzled ? Math.sin(time * 3) * 0.05 : Math.abs(Math.sin(time * 7)) * 0.1;
-    alert.position.y = dog.profile.height + ALERT_CLEARANCE + bob;
+    alert.position.y = dog.body.position.y + dog.profile.height + ALERT_CLEARANCE + bob;
     alert.rotation.y = puzzled ? facing + Math.sin(time * 2.4) * PUZZLED_SWAY : time * SPIN;
   }
 }

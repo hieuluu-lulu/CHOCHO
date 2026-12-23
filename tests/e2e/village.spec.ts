@@ -70,22 +70,17 @@ test.describe('with the keyboard', () => {
     expect(problems).toEqual([]);
   });
 
-  test('follows the dike road past the market to its end, and cannot cross the ditch', async ({
+  test('follows the dike road past the market and the school, and cannot cross the ditch', async ({
     page,
   }) => {
     test.setTimeout(90_000);
     await startWithTelemetry(page);
     await page.keyboard.down('ShiftLeft');
 
-    // Ninety metres east, between the paddies and past the market: the road is everybody's.
+    // A hundred and thirty metres east, past the village hall, the market and the turning to xóm
+    // Đồng, up to the school: the road is everybody's. (Its far end is a unit test's business.)
     await page.keyboard.down('KeyD');
-    const east = await waitForTelemetry(
-      page,
-      'stopped at the poles across the road',
-      ({ x, speed }) => x > 85 && speed < 0.1,
-      45_000,
-    );
-    expect(east.x).toBeLessThan(89.7);
+    const east = await waitForTelemetry(page, 'level with the school', ({ x }) => x > 130, 45_000);
     expect(east).toMatchObject({ y: 0, encounter: 'none' });
     await page.keyboard.up('KeyD');
 

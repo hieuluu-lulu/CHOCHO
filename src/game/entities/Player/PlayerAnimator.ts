@@ -21,6 +21,8 @@ export interface PlayerMotion {
   readonly riding?: boolean;
   readonly crank?: number;
   readonly steering?: number;
+  /** Sitting on something broad, like the back of a buffalo, with dangling legs. */
+  readonly perched?: boolean;
 }
 
 /** Joint angles in radians and offsets in meters. Limbs swing forward for positive angles. */
@@ -139,6 +141,7 @@ export class PlayerAnimator {
   #ride = 0;
   #crank = 0;
   #steering = 0;
+  #perch = 0;
   #wasGrounded = true;
   #look = 0;
   #headYaw = 0;
@@ -201,6 +204,7 @@ export class PlayerAnimator {
     this.#ride = MathUtils.smoothstep(this.#seating, 0, 1);
     this.#crank = player.crank ?? 0;
     this.#steering = player.steering ?? 0;
+    this.#perch = MathUtils.damp(this.#perch, player.perched === true ? 1 : 0, 16, dt);
     this.#throw = MathUtils.damp(this.#throw, this.#throwTimer > 0 ? 1 : 0, 26, dt);
     if (player.grounded && !this.#wasGrounded) this.#squash = 0.16;
     this.#wasGrounded = player.grounded;
@@ -251,6 +255,7 @@ export class PlayerAnimator {
     pose.offsetZ = 0;
     pose.squash = this.#squash;
     if (this.#ride > 1e-3) this.#sit(effort);
+    if (this.#perch > 1e-3) this.#dangle();
 
     // Waves out to the side, where the hat does not hide the hand from the camera behind.
     const waveSpread = 2 + Math.sin(this.#time * 16) * 0.3;
@@ -278,6 +283,26 @@ export class PlayerAnimator {
     pose.rightElbow = lerp(pose.rightElbow, 0.4, startle);
     pose.leftArmSpread = lerp(pose.leftArmSpread, 2.1 + flail, startle);
     pose.rightArmSpread = lerp(pose.rightArmSpread, 2.1 - flail, startle);
+  }
+
+  /** Sits where the player is, thighs forward, shins swinging, a hand on either side. */
+  #dangle(): void {
+    const { pose } = this;
+    const { lerp } = MathUtils;
+    const perch = this.#perch;
+    const swing = Math.sin(this.#time * 2.6) * 0.16;
+    pose.bob = lerp(pose.bob, SEAT_DEPTH - HIP_HEIGHT, perch);
+    pose.lean = lerp(pose.lean, -0.06, perch);
+    pose.leftLeg = lerp(pose.leftLeg, 1.32, perch);
+    pose.rightLeg = lerp(pose.rightLeg, 1.32, perch);
+    pose.leftKnee = lerp(pose.leftKnee, 1.2 + swing, perch);
+    pose.rightKnee = lerp(pose.rightKnee, 1.2 - swing, perch);
+    pose.leftArm = lerp(pose.leftArm, -0.25, perch);
+    pose.rightArm = lerp(pose.rightArm, -0.25, perch);
+    pose.leftElbow = lerp(pose.leftElbow, 0.1, perch);
+    pose.rightElbow = lerp(pose.rightElbow, 0.1, perch);
+    pose.leftArmSpread = lerp(pose.leftArmSpread, 0.55, perch);
+    pose.rightArmSpread = lerp(pose.rightArmSpread, 0.55, perch);
   }
 
   /**

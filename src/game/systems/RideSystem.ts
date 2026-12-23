@@ -44,7 +44,7 @@ export class RideSystem {
   /** Whether the player, on foot, stands close enough to the bicycle to get on. */
   canMount(player: Point3): boolean {
     const { bicycle } = this;
-    if (!bicycle || bicycle.ridden) return false;
+    if (!bicycle || bicycle.ridden || bicycle.loaded) return false;
     const { x, y, z } = bicycle.position;
     return (
       Math.abs(player.y - y) <= MOUNT_HEIGHT &&
@@ -66,6 +66,21 @@ export class RideSystem {
     if (!bicycle) return;
     bicycle.standAt(place);
     this.#getOn(bicycle);
+  }
+
+  /** The bicycle is taken on board a boat; whoever rode it stands beside it from now on. */
+  load(): void {
+    this.bicycle?.load();
+  }
+
+  /** The boat takes it along, for this step. */
+  carry(position: Vector3, yaw: number): void {
+    this.bicycle?.carry(position, yaw);
+  }
+
+  /** It is put ashore. */
+  unload(place: BicyclePlacement): void {
+    this.bicycle?.standAt(place);
   }
 
   /** The player gets off and stands beside the bicycle, which stays where it is. */

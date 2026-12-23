@@ -1,5 +1,6 @@
 import { BICYCLE_CONFIG } from '../../data/bicycle';
 import { ENCOUNTER_CONFIG, type EncounterConfig } from '../../data/encounters';
+import type { PastimeAction } from '../../data/pastimes';
 import { STORY_CONFIG } from '../../data/story';
 import type { Dog } from '../entities/Dog/Dog';
 import type { InteractionAction } from '../GameplayHud';
@@ -32,6 +33,17 @@ export interface People {
   hasNews(id: string): boolean;
 }
 
+/** What there is to do besides; a `PastimeSystem` is one. */
+export interface Pastimes {
+  /** Whether the player is in the middle of something: then only that has a say. */
+  readonly active: boolean;
+  readonly action: PastimeAction | null;
+  readonly target: string | null;
+  /** Looks for something to begin. Returns how far it is; Infinity if there is nothing. */
+  look(player: Point3, riding: boolean): number;
+}
+
+const NO_PASTIMES: Pastimes = { active: false, action: null, target: null, look: () => Infinity };
 const NO_PEOPLE: People = { villagers: [], active: false, ready: false, hasNews: () => false };
 const NO_NOTICES: readonly AreaNotice[] = [];
 const NO_RUNS: readonly RunRoute[] = [];
@@ -45,8 +57,8 @@ export const BICYCLE_TARGET = 'bicycle';
  * can be got onto; somebody of the village can be talked to; at its post a run can be started.
  * From the saddle only dogs count, from further away, since the bell carries, and on a run that
  * is ridden the next marker. With nothing in reach there is no target, and the scene falls back
- * to a wave, or to the bell. Getting onto the bicycle, talking and the bell are left to the
- * caller, who knows what else they take.
+ * to a wave, or to the bell. Getting onto the bicycle, talking, the bell and whatever belongs to a
+ * pastime are left to the caller, who knows what else they take.
  */
 export class InteractionSystem {
   readonly #dogs: readonly Dog[];
@@ -55,6 +67,9 @@ export class InteractionSystem {
   readonly #config: EncounterConfig;
   readonly #ride: Ride;
   readonly #people: People;
+  readonly #pastimes: Pastimes;
+  /** Whether a pastime is the nearest thing in reach. */
+  #pastime = false;
   #person: string | null = null;
   #dog: Dog | null = null;
   #bicycle = false;
@@ -76,6 +91,7 @@ export class InteractionSystem {
     ride: Ride = NO_RIDE,
     people: People = NO_PEOPLE,
     config: EncounterConfig = ENCOUNTER_CONFIG,
+    pastimes: Pastimes = NO_PASTIMES,
   ) {
     this.#dogs = dogs;
     this.#notices = notices;
@@ -83,6 +99,7 @@ export class InteractionSystem {
     this.#ride = ride;
     this.#people = people;
     this.#config = config;
+    this.#pastimes = pastimes;
   }
 
   /** What interacting would do now; null with nothing in reach. */
@@ -91,9 +108,11 @@ export class InteractionSystem {
     if (this.#people.active) return null;
     // Whatever stands around waits until the hands are free again.
     if (this.#handed && this.#open) return 'close';
+    if (this.#pastimes.active) return this.#pastimes.action;
     if (this.#ride.riding && this.#encounters.bellInReach) return 'bell';
     if (this.#teasable) return this.#ride.riding ? 'ring' : 'tease';
     if (this.#talkable !== null) return 'talk';
+    if (this.canBegin) return this.#pastimes.action;
     if (this.run) return 'run';
     if (this.#mountable) return 'mount';
     if (this.#notice) return this.#notice === this.#open ? 'close' : 'read';
@@ -103,11 +122,13 @@ export class InteractionSystem {
   /** Whom or what the action is about: a dog's name or the id of anything else. */
   get target(): string | null {
     if (this.#handed && this.#open) return this.#open.id;
+    if (this.#pastimes.active) return this.#pastimes.target;
     const { run } = this.#encounters;
     if (run && this.#ride.riding && this.#encounters.bellInReach) return run.id;
     const dog = this.#teasable;
     if (dog) return dog.profile.displayName;
     if (this.#talkable !== null) return this.#talkable;
+    if (this.canBegin) return this.#pastimes.target;
     if (this.run) return this.run.id;
     if (this.#mountable) return BICYCLE_TARGET;
     return this.#notice?.id ?? null;
@@ -132,6 +153,11 @@ export class InteractionSystem {
   /** Whoever is in reach and can be spoken to now. */
   get #talkable(): string | null {
     return this.#people.ready && this.#isFree ? this.#person : null;
+  }
+
+  /** Whether a pastime can be begun, or gone on with, here and now. */
+  get canBegin(): boolean {
+    return this.#pastimes.active || (this.#pastime && this.#isFree);
   }
 
   /** The run whose post is in reach, if it can be started now: one game at a time. */
@@ -172,6 +198,7 @@ export class InteractionSystem {
     this.#bicycle = false;
     this.#run = null;
     this.#person = null;
+    this.#pastime = false;
     const { riding, bicycle } = this.#ride;
     // Nobody reads a board from the saddle.
     for (const notice of riding ? NO_NOTICES : this.#notices) {
@@ -197,6 +224,14 @@ export class InteractionSystem {
       this.#notice = null;
       this.#bicycle = false;
     }
+    const pastime = this.#pastimes.look(player, riding);
+    if (pastime < nearest) {
+      nearest = pastime;
+      this.#pastime = true;
+      this.#notice = null;
+      this.#bicycle = false;
+      this.#run = null;
+    }
     // Nobody holds a conversation from the saddle either.
     // Of two who stand together the one with something new to say comes first, not the nearer.
     let news = false;
@@ -209,6 +244,7 @@ export class InteractionSystem {
       news = hasNews;
       nearest = distance;
       this.#person = placement.id;
+      this.#pastime = false;
       this.#notice = null;
       this.#bicycle = false;
       this.#run = null;
@@ -230,6 +266,7 @@ export class InteractionSystem {
       this.#bicycle = false;
       this.#run = null;
       this.#person = null;
+      this.#pastime = false;
     }
   }
 
@@ -239,7 +276,7 @@ export class InteractionSystem {
    */
   trigger(player: Point3): InteractionAction | null {
     const { action, run } = this;
-    if (action === 'bell') return action;
+    if (action === 'bell' || this.#pastimes.active) return action;
     if (this.#handed && action === 'close') {
       // A press too many after the last word does not put away what has just been handed over.
       if (this.#heldFor >= STORY_CONFIG.talkPause) this.#open = null;
@@ -269,6 +306,7 @@ export class InteractionSystem {
     this.#bicycle = false;
     this.#run = null;
     this.#person = null;
+    this.#pastime = false;
     this.#settling = true;
   }
 

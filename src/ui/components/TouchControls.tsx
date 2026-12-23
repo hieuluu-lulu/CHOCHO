@@ -29,6 +29,17 @@ const ACTION_ICONS: Readonly<Record<InteractionAction, IconName>> = {
   talk: 'chat',
   run: 'flag',
   bell: 'bell',
+  ferry: 'boat',
+  bail: 'drop',
+  cast: 'fish',
+  pull: 'fish',
+  launch: 'kite',
+  tug: 'kite',
+  stow: 'kite',
+  beat: 'drum',
+  plant: 'sprout',
+  perch: 'paw',
+  getOff: 'dismount',
 };
 
 /**

@@ -320,8 +320,8 @@ describe('the sounds themselves', () => {
 
   it('are short and soft: no sound is a bang, whatever the volume is set to', () => {
     expect(cues.length).toBeGreaterThanOrEqual(20);
-    // Two of the story's sounds are heard once and take their time: the wind and the loudspeaker.
-    const slow = ['gust', 'loudspeaker'];
+    // The story's wind and loudspeaker are heard once, and nobody hurries a flute.
+    const slow = ['gust', 'loudspeaker', 'flute'];
     for (const [name, voices] of cues) {
       expect(voices.length, name).toBeGreaterThanOrEqual(1);
       expect(voices.length, name).toBeLessThanOrEqual(4);

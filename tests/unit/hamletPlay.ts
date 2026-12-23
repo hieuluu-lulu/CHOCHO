@@ -73,7 +73,12 @@ export function playHamlet(
    */
   const stepTo = (x: number, z: number, sprint = true): void => {
     const [fromX, fromZ] = [read('x'), read('z')];
-    const inside = fromZ < NEIGHBORHOOD_DOG_AREA.maxZ && z < NEIGHBORHOOD_DOG_AREA.maxZ;
+    const { minX, maxX, minZ, maxZ } = NEIGHBORHOOD_DOG_AREA;
+    const inside =
+      Math.max(fromZ, z) < maxZ &&
+      Math.min(fromZ, z) > minZ &&
+      Math.min(fromX, x) > minX &&
+      Math.max(fromX, x) < maxX;
     if (inside) nav.plan(route, fromX, fromZ, x, z);
     // A waypoint the player stands on already is behind them.
     while (inside && route.remaining > 1 && Math.hypot(route.x - fromX, route.z - fromZ) < 0.5)

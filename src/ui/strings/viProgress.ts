@@ -42,6 +42,17 @@ const PLACES = {
   'football-field': 'Sân bóng bờ sông',
   'river-landing': 'Bến đò',
   'bike-repair': 'Tiệm sửa xe chú Bảy',
+  'village-hall': 'Hội trường thôn',
+  school: 'Trường làng',
+  'brick-kiln': 'Lò gạch cũ',
+  'lonely-banyan': 'Cây đa giữa đồng',
+  'bamboo-bridge': 'Cầu tre',
+  pasture: 'Bãi chăn trâu',
+  'dong-hamlet': 'Xóm Đồng',
+  'tea-hill': 'Đồi chè',
+  'lotus-lake': 'Hồ sen',
+  pagoda: 'Chùa làng',
+  'river-islet': 'Cồn giữa sông',
 } as const satisfies Record<PlaceId, string>;
 
 interface MissionText {
@@ -101,6 +112,18 @@ const MISSIONS = {
     hint: 'Mang danh sách ra quầy nhờ bác Tư ghim lên.',
   },
   'bike-and-sandals': { title: 'Xe đạp và dép tổ ong', hint: 'Thử đạp xe và ném dép.' },
+  'over-the-river': {
+    title: 'Sang sông',
+    hint: 'Ra bến đò cuối đường đê phía tây, đi đò ông Lái sang cồn.',
+  },
+  'village-day': {
+    title: 'Một ngày ở quê',
+    hint: 'Câu cá, thả diều, đánh trống trường, cấy lúa và cưỡi trâu.',
+  },
+  'village-loop': {
+    title: 'Đạp xe quanh làng',
+    hint: 'Ở cột cờ phía tây cổng làng: đạp một vòng qua đê, lò gạch, cầu tre và xóm Đồng.',
+  },
   'look-around': { title: 'Dạo một vòng', hint: 'Ghé thăm các địa điểm trong xóm.' },
   keepsakes: { title: 'Kỷ vật tuổi thơ', hint: 'Nhặt những món đồ lấp lánh trong sân vườn.' },
   'bell-ride': {
@@ -122,7 +145,7 @@ const MISSIONS = {
     title: 'Nhất quỷ nhì ma',
     hint: 'Bấm chuông xe chọc chó, rồi ném dép dụ Vàng khi bị nó đuổi.',
   },
-  'every-corner': { title: 'Thuộc từng ngõ ngách', hint: 'Khám phá hết các địa điểm trong xóm.' },
+  'every-corner': { title: 'Thuộc từng ngõ ngách', hint: 'Khám phá hết các địa điểm trong làng.' },
   collector: { title: 'Nhà sưu tầm nhí', hint: 'Tìm đủ mọi kỷ vật.' },
   'best-friend': {
     title: 'Bạn thân của xóm',
@@ -150,6 +173,30 @@ const LESSONS = {
     desktop: 'Đang bị Vàng đuổi thì bấm F ném dép cho nó ngửi.',
     touch: 'Đang bị Vàng đuổi thì bấm Ném cho nó ngửi dép.',
   },
+  'cross-river': {
+    desktop: 'Ra bến đò, bấm E đi đò. Đò rỉ nước thì bấm E liên tục để tát.',
+    touch: 'Ra bến đò, bấm Đi đò. Đò rỉ nước thì bấm Tát nước liên tục.',
+  },
+  'catch-fish': {
+    desktop: 'Ra đầu một cây cầu nhìn xuống nước, bấm E thả câu, phao chìm thì bấm E giật.',
+    touch: 'Ra đầu một cây cầu nhìn xuống nước, bấm Thả câu, phao chìm thì bấm Giật cần.',
+  },
+  'fly-kite': {
+    desktop: 'Lấy diều ở giá diều, chạy lấy đà, rồi bấm E giật dây để giữ diều trên cao.',
+    touch: 'Lấy diều ở giá diều, chạy lấy đà, rồi bấm Giật dây để giữ diều trên cao.',
+  },
+  'beat-drum': {
+    desktop: 'Đứng trước trống trường, bấm E thật đều tay.',
+    touch: 'Đứng trước trống trường, bấm Đánh trống thật đều tay.',
+  },
+  'plant-rice': {
+    desktop: 'Ở thửa ruộng căng dây sau xóm, vừa lội vừa bấm E cho đến khi kín mạ.',
+    touch: 'Ở thửa ruộng căng dây sau xóm, vừa lội vừa bấm Cấy lúa cho đến khi kín mạ.',
+  },
+  'ride-buffalo': {
+    desktop: 'Lại gần một con trâu lớn, bấm E leo lên rồi cho nó đi dạo.',
+    touch: 'Lại gần một con trâu lớn, bấm Cưỡi trâu rồi cho nó đi dạo.',
+  },
 } as const satisfies Record<LessonId, { desktop: string; touch: string }>;
 
 const OUTFITS = {
@@ -167,8 +214,12 @@ const RECORDS = {
   muc: 'Theo kịp Mực',
   u: 'Thoát khỏi Ú',
   bong: 'Theo kịp Bông',
+  lu: 'Đạp thoát khỏi Lu',
+  dom: 'Đạp thoát khỏi Đốm',
+  mit: 'Thoát khỏi Mít',
   'shortcut-run': 'Chạy đường tắt',
   'bell-ride': 'Thử chuông xe đạp',
+  'village-loop': 'Đạp xe quanh làng',
 } as const satisfies Record<ChallengeId, string>;
 
 const SAVING = {

@@ -4,6 +4,11 @@ import type { GroundPlan, PavedStrip } from '../createGround';
 import type { LitReach } from '../createDaylight';
 import type { PlantingBed } from '../createVegetation';
 import { alongEdge, findPavingEdges } from '../pavingEdges';
+import { COUNTRY_LANDSCAPE } from '../countryside/fields';
+import { HALL_PAVING, HALL_YARD, SCHOOL, SCHOOL_PAVING } from '../countryside/civicLayout';
+import { PAGODA } from '../countryside/eastLayout';
+import { ISLET } from '../countryside/isletLayout';
+import { FARMS, KILN_YARD, PASTURE } from '../countryside/layout';
 import { MARKET_AISLE } from './buildMarket';
 import { FIELD, FISHING_JETTY } from './buildRiverside';
 import { H_FRONT, PASSAGE, VILLAGE_YARD } from './buildVillageYard';
@@ -31,6 +36,10 @@ import {
 /** Tufts tried per meter of verge, and per square meter of open ground. */
 const VERGE_DENSITY = 2.2;
 const GARDEN_DENSITY = 0.5;
+/** Tufts on the shoulders of the ways: so many tries within so many meters of every other station. */
+const WAYSIDE = 3.2;
+const WAYSIDE_TUFTS = 14;
+const WAYSIDE_EVERY = 2;
 /** Old red brick, for the yards; worn sandy slabs for the main lane. */
 const BRICK = PALETTE.wallPink;
 const SLABS = PALETTE.sunlitCream;
@@ -83,7 +92,7 @@ const MARKET_PAVING: readonly PavedStrip[] = [
 
 /** Lanes of trodden earth, as rectangles that touch but do not overlap. */
 const EARTH: readonly Bounds[] = [
-  area(LAND.minX, ROAD.north, LAND.maxX, ROAD.south),
+  area(ROAD_END.west, ROAD.north, LAND.maxX, ROAD.south),
   { minX: WEST, maxX: -HALF, ...CROSS_LANE },
   { minX: HALF, maxX: EAST, ...CROSS_LANE },
   area(WEST, NORTH, EAST, BACK_LANE),
@@ -108,6 +117,9 @@ const PAVED: readonly PavedStrip[] = [
     { ...gateApron(compound), tint: BRICK },
   ]),
   ...MARKET_PAVING,
+  // The yards of the village hall and of the school.
+  { ...HALL_PAVING, tint: SLABS },
+  { ...SCHOOL_PAVING, tint: BRICK },
 ];
 
 const surfaced = [...PAVED, ...EARTH];
@@ -161,6 +173,13 @@ function clip(bed: Bounds, to: Bounds): Bounds | null {
   return clipped.minX < clipped.maxX && clipped.minZ < clipped.maxZ ? clipped : null;
 }
 
+const ISLET_GROUND: Bounds = area(
+  ISLET.x - ISLET.halfX,
+  ISLET.z - ISLET.halfZ,
+  ISLET.x + ISLET.halfX,
+  ISLET.z + ISLET.halfZ,
+);
+
 const meadow = (bounds: Bounds, density = GARDEN_DENSITY): PlantingBed => ({
   ...bounds,
   attempts: Math.round((bounds.maxX - bounds.minX) * (bounds.maxZ - bounds.minZ) * density),
@@ -189,6 +208,18 @@ const beds: readonly PlantingBed[] = [
   // Beyond the fences, between them and the first paddies.
   meadow(area(EDGE.east + FENCE, EDGE.north, EDGE.east + 0.9, ROAD.north), 2),
   meadow(area(-9, EDGE.north - 0.9, 9, EDGE.north - FENCE), 2),
+  // Out in the fields: along both shoulders of every way, on the dyke and round the farms.
+  ...COUNTRY_LANDSCAPE.stations.flatMap((stations) =>
+    stations
+      .filter((_, index) => index % WAYSIDE_EVERY === 0)
+      .map(({ x, z }) => ({
+        ...area(x - WAYSIDE, z - WAYSIDE, x + WAYSIDE, z + WAYSIDE),
+        attempts: WAYSIDE_TUFTS,
+      })),
+  ),
+  ...[FARMS, KILN_YARD, PASTURE, PAGODA, HALL_YARD, SCHOOL, ISLET_GROUND].map((bounds) =>
+    meadow(bounds, 0.25),
+  ),
 ];
 
 /** The hamlet's ground: earth lanes with grass verges, brick yards and gardens. */

@@ -1,10 +1,11 @@
 import type { Object3D } from 'three';
+import type { AnimalPlacement } from '../../data/animals';
 import type { QualityPreset } from '../../data/settings';
 import type { TitleShot } from '../camera/TitleCamera';
 import type { BicyclePlacement } from '../entities/Bicycle/Bicycle';
 import type { DogPlacement } from '../entities/Dog/Dog';
 import type { SpawnPoint } from '../entities/Player/PlayerController';
-import type { CollisionWorld, Point3 } from '../physics/CollisionWorld';
+import type { Bounds, CollisionWorld, Point3 } from '../physics/CollisionWorld';
 import type { Surface } from './createGround';
 import type { Solid } from '../physics/Solid';
 import type { EncounterRules } from '../systems/EncounterSystem';
@@ -12,12 +13,37 @@ import type { AreaFinds } from '../systems/ExplorationSystem';
 import type { AreaNotice } from '../systems/InteractionSystem';
 import type { NavigationSystem } from '../systems/NavigationSystem';
 import type { AreaStory } from '../systems/StorySystem';
+import type { FerryPlacement } from '../pastimes/Ferry';
+import type { FishingSpot } from '../pastimes/Fishing';
+import type { KiteStand } from '../pastimes/KiteFlying';
+import type { DrumPlacement } from '../pastimes/SchoolDrum';
 
 /** Something visible and the collision shapes that belong to it. */
 export interface BuiltArea {
   readonly object: Object3D;
   readonly solids: readonly Solid[];
 }
+
+/** What there is to do in an area besides teasing dogs, and where. */
+export interface AreaPastimes {
+  /** The ferry goes back and forth between two landings; `boat` is what it looks like. */
+  readonly ferry: FerryPlacement | null;
+  readonly boat: Object3D | null;
+  readonly fishing: readonly FishingSpot[];
+  readonly kites: readonly KiteStand[];
+  readonly drum: DrumPlacement | null;
+  /** The part of a paddy that the player can plant. */
+  readonly planting: Bounds | null;
+}
+
+export const NO_PASTIMES: AreaPastimes = {
+  ferry: null,
+  boat: null,
+  fishing: [],
+  kites: [],
+  drum: null,
+  planting: null,
+};
 
 /**
  * A place to play in, complete: what is drawn, what is solid, where the player starts and where
@@ -31,6 +57,9 @@ export interface Area {
   readonly spawn: SpawnPoint;
   readonly navigation: NavigationSystem;
   readonly dogs: readonly DogPlacement[];
+  /** The animals that go about here: buffaloes, hens, ducks and egrets. */
+  readonly animals: readonly AnimalPlacement[];
+  readonly pastimes: AreaPastimes;
   /** Where the player is safe from a chase, and the routes along which dogs can be followed. */
   readonly encounters: EncounterRules;
   /** What can be read here. */

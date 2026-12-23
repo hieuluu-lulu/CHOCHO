@@ -34,6 +34,9 @@ const homeOf = (id: string) => {
   return { x: dog.x, z: dog.z };
 };
 
+/** Where the ferry leaves, as whoever runs the pastimes tells. */
+const LANDING = { x: -82, z: 6.5 };
+
 /** The hamlet's data with a progress and a play that the test sets as it likes. */
 function guiding() {
   const progress = new ProgressSystem();
@@ -57,6 +60,7 @@ function guiding() {
       bicycle: { position: { x: NEIGHBORHOOD_BICYCLE.x, y: 0, z: NEIGHBORHOOD_BICYCLE.z } },
     },
     encounters: play,
+    pastimes: { spotsFor: (lesson) => (lesson === 'cross-river' ? [LANDING] : []) },
   };
   const guide = new GuideSystem(sources);
   const spot = (from = SPAWN) => {
@@ -108,6 +112,17 @@ describe('where the mission leads', () => {
     for (const id of NEIGHBORHOOD_FINDS.keepsakes.slice(0, 3)) progress.collect(id.id);
     progress.recordChallenge('shortcut-run', 100);
     progress.recordChallenge('bong', 100);
+
+    // Sang sông: to the ferry; and a day in the country goes wherever one likes.
+    expect(progress.getSnapshot().objective?.mission).toBe('over-the-river');
+    expect(spot()).toEqual(LANDING);
+    for (const lesson of LESSON_IDS.slice(-6)) progress.learn(lesson);
+    // Đạp xe quanh làng: to the post of the run.
+    expect(progress.getSnapshot().objective?.mission).toBe('village-loop');
+    expect(spot()).toEqual(
+      NEIGHBORHOOD_ENCOUNTERS.runs?.find(({ id }) => id === 'village-loop')?.start,
+    );
+    progress.recordChallenge('village-loop', 100);
 
     // Dạo một vòng: the nearest place that is not discovered yet, wherever the player is.
     const gate = NEIGHBORHOOD_FINDS.places.find(({ id }) => id === 'village-gate');

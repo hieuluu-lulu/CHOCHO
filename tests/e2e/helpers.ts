@@ -84,6 +84,8 @@ export interface Telemetry {
    * or empty for a wave.
    */
   readonly prompt: string;
+  /** What the player is in the middle of besides, like a crossing on the ferry; empty if nothing. */
+  readonly pastime: string;
   /** Id of the line somebody is saying to the player; empty while nobody talks. */
   readonly dialogue: string;
   /** Id of the notice being read; empty if none. */

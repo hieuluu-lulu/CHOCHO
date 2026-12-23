@@ -1,8 +1,8 @@
 # Implementation Status
 
-- Current phase: Phase 09 complete (the whole story, runs against the clock, 16 keepsakes, quality levels that change what is drawn, smaller downloads, measurements)
+- Current phase: Phase 09 complete, and after it "Village life" (below): a wide country to cycle through, a ferry, six pastimes, animals, a face for everybody
 - Current build status: Passing
-- Last updated: 2026-12-23
+- Last updated: 2026-12-24
 
 ## Phase checklist
 - [x] Phase 01 — Foundation
@@ -16,7 +16,22 @@
 - [x] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
 
-## Phase 09 tasks (2026-12-23)
+## Village life (2026-12-23 and 24, owner request after Phase 09)
+Not a roadmap phase. The owner found the game dull and the map small: they want to explore a village by bicycle, ride the ferry, see animals move, find a school and a village hall, tell faces apart, and do more than tease dogs. Several players together come later (D-142). Decisions D-133 to D-142; the parts of the world are described in `docs/11_WORLD_MAP.md`.
+- [x] Land with heights: the river's dyke, banked ways, paddies to wade in, a hill; the bicycle rolls downhill and labours up, and is bogged down in mud (D-133)
+- [x] A way round the fields of about 640 m: brick kiln, banyan mound, bamboo bridge, pasture, xóm Đồng (D-134)
+- [x] The eastern land: tea hill, lotus lake with its pavilion, pagoda; the dike road is 330 m long now
+- [x] The village hall between the hamlet and the market, the school beyond the eastern canal
+- [x] The ferry of ông Lái: over the river and back with the bicycle; it leaks the first time and has to be bailed (D-138)
+- [x] The cồn across the river: mango orchard, kites, a hut with a pup
+- [x] Three dogs that lie in wait for bicycles and run after them: Lu, Đốm, Mít (D-139), with looks and profiles of their own
+- [x] A run once round the village on the bicycle, 14 flags in 130 s (D-140)
+- [x] Six pastimes: the ferry, fishing at four waters with six things to catch, kites at two stands, the school's drum, planting rice, a buffalo's back (D-137), each with its view, sounds, a line that says what to do, and words in both languages
+- [x] Animals that go about by themselves: buffaloes, hens and roosters, ducks in a file, egrets (D-136)
+- [x] A face for each of the eight people, the same in the world and in the portrait (D-135)
+- [x] Eleven more places (24), three more missions, six more lessons; the save format did not change (D-141)
+- [x] The compass leads to the ferry, the pastimes and the new run; the notice board has two more lines and a wider sheet
+
 Three connected parts of the world and four dogs were there since "A wider world" below; this phase fills them and makes them cheaper.
 - [x] The story to its end (D-118, D-119): Chapters 2 to 5 and the ending, 18 more missions, 44 more talks, a postcard that is kept in the journal (D-129); four more people (cô Hạnh, chú Bảy, bà Sáu, ông Lái); things that lie about: chalk arrows, Mực's den with paw prints to it, a ball, three hats, the list at the shop
 - [x] Seven things to do: finding things, getting away (Vàng, Ú), following (Mực, Bông), a run on foot, a ride with the bell (D-120), errands for people, pranks with bell and sandals
@@ -177,6 +192,39 @@ Requested by the owner; not a roadmap phase. Layout, collisions and controls of 
 - [x] Toolchain, responsive canvas, boot/loading/error screens, pause on hidden tab, WebGL recovery, fixed-step loop, asset manager
 
 ## Latest verification
+Run on 2026-12-24 after village life, on the same laptop as Phase 09 (Windows 11, Core i5-12500H, Iris Xe, Node 22.20). On the PC only (D-132): the phone profiles, Firefox, Edge and WebKit were not run again.
+
+| Command | Result | Notes |
+|---|---|---|
+| `npm run typecheck` | Pass | 0 errors, strict mode |
+| `npm run lint` | Pass | 0 errors, 0 warnings |
+| `npm run format:check` | Pass | |
+| `npm run test` | Pass | 1409 tests in 50 files, in two halves side by side, 75 s |
+| `npm run build` | Pass | As part of the browser tests, which run on the production build |
+| `npx playwright test --project=desktop-chromium` | Pass | 41 passed, 19 skipped because they are for touch; 3.3 minutes with four workers |
+
+New tests: the land and every way on it, ridden both ways, the ferry and the other pastimes, the ferry and the kite played through the whole scene, the three wayside dogs, the animals, the faces, saves with the old number of places; in the browser the ride past the market and the school, and a crossing with bailing.
+
+Found on the way, and fixed:
+- **A sandal could hit an animal.** The rule that nothing is thrown at one was kept for dogs only, and was noticed missing for buffaloes, hens, ducks and egrets while D-136 was written. A sandal passes beside every one of them now; with the rule taken out, the new test fails.
+- The notice board, two lines longer, lay over the prompt that closes it. The browser test found it. The sheet is wider now and shows all eleven lines at 1280×720.
+- Two browser tests still counted nine lines and thirteen places.
+- The ferryman's hat filled the picture during the crossing, and the camera sits higher now. Đốm's first home was closed in by a fence. Both were seen in screenshots or by a test before this run.
+
+### Performance (village life, production build, `npm run measure`)
+Chromium 161, 120 Hz display. The routes of Phase 09; "before" is its build, measured in turns with the new one.
+
+| Screen | Level | Where | FPS | p95 | FPS before | Draw calls (before) | Triangles (before) |
+|---|---|---|---|---|---|---|---|
+| 1280×720 | low | hamlet | 120 | 8.5 ms | | 107 | 289k |
+| 1280×720 | medium | hamlet | 118 | 8.5 ms | | 172 | 521k |
+| 1280×720 | high | hamlet | 118 | 8.5 ms | | 192 | 563k |
+| 2560×1440 | high | hamlet | 77 | 16.8 ms | 85 | 192 (132) | 563k (423k) |
+| 2560×1440 | high | market | 85 | 16.8 ms | 87 | 198 (136) | 619k (475k) |
+
+A first visit downloads 634 kB, 588 before; all of the difference is scripts. The heap at the first title is 94 MB (59 before) and 95 MB after twelve visits to the title; buffers and textures stay at 793 from the third visit on, so nothing leaks. One run each. Not measured: the tea hill, the lake and the cồn, for which the script has no route.
+
+### Verification of Phase 09
 Run on 2026-12-23 after Phase 09: Windows 11, Core i5-12500H, Iris Xe, Node 22.20. Phases 07 and 08 were verified on another machine (macOS 26.5, Apple M4).
 
 | Command | Result | Notes |
@@ -591,10 +639,10 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - The English was written by the developer and read by nobody else. Signs in the world (TẠP HÓA, CHỢ, SÔNG) stay Vietnamese, as do all names.
 - Changing the language reloads the page (D-102). A game with a dog that is running at that moment is lost; everything else is saved.
 - The sounds were made and mixed by measurement, not by ear. The owner has judged a synthesised bark (D-116); nobody has said anything yet about the recordings, the steps, the bell, the wind, the birds or the tune.
-- There are two dogs' voices for four dogs: Vàng, Mực and Bông share one at three pitches, Ú has the other. The growl is a phone recording of 0.6 s and the roughest of the files.
+- There are two dogs' voices for seven dogs, at pitches of their own: Ú and Mít share the small one, the others the big one. The growl is a phone recording of 0.6 s and the roughest of the files.
 - A sound has a side and a distance, not a front and a back: a dog behind the camera sounds like one in front of it (D-107).
 - There is one tune of four bars, ten seconds long. It goes quieter in a chase; it does not change.
-- Only the player, the dogs, the bicycle and the sandals are heard. People make no sound but the blip at the start of a line, and nothing in the village does: no hens, no radio. The loudspeaker is heard once, at the ending.
+- People make no sound but the blip at the start of a line. The voices of buffaloes, hens, ducks and the flute are synthesised like the other sounds, set by measurement and not judged by anybody by ear. The loudspeaker is heard once, at the ending.
 - Sounds have no captions (D-100). What a dog is about to do is always shown as well, by the mark over it and the banner; steps, the bell and the village are heard only.
 - Dust rises from bare earth, at a landing, a crash and a sandal's landing only, and is the same at every quality level. Paving and grass raise none.
 - The question mark is shown over the dog of the running game only; a second dog that searches has none.
@@ -604,7 +652,7 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - A person is as finely built at a distance as close by: about 5,000 triangles and as many again for the outline. Leaving the outline out far away is what the quality levels do; there is no coarser model.
 - The evening comes once, for the visit in which the story ends. There is no clock and no change of light before that, although the story speaks of dinner time from the start.
 - The ride with the bell lends its own bicycle; the one from the village gate stands where it was left and is not brought along.
-- The two runs have one route each, always the same.
+- The three runs have one route each, always the same.
 - Mực lets the player pass while Chapter 2 leads past it, and lets every runner pass (D-119). After the chapter somebody who strolls by startles it as before.
 - The postcard can be looked at again in the journal only, not in the world.
 - Nobody walks: Tí, who is said to run about in Chapter 5, stands where he always stood. Ú's bark that makes him jump is heard, not seen.
@@ -626,8 +674,8 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - The words were written by the developer. No Vietnamese reader other than the developer has read them, and the owner has not; tone is the owner's to judge.
 - Talks have no voice: a line begins with a blip at the speaker's pitch and appears at once, without a typewriter effect.
 - A person costs about 10,000 triangles and two draw calls, the player included. With all three in view by the shop that is 30,000 triangles more than before; it was measured on desktop only.
-- The market has two people in it, bà Sáu and chú Bảy, and is bare between its stalls. Seven people live in the whole world.
-- The paddies between the parts cannot be entered; a fence along the road keeps the player on it.
+- The market has two people in it, bà Sáu and chú Bảy, and is bare between its stalls. Seven people live in the whole world, all of them in the old parts: nobody is met in xóm Đồng, at the school, in the hall or on the cồn. The new land has animals and dogs, and no talks.
+- The paddies south and west of the hamlet stay behind the fence along the road; those in the north and east can be waded into.
 - Bông is white on green grass and reads well; Ú is sandy on red brick and small. Neither was looked at in motion.
 - Vàng keeps its name where the v1.1 story says Vện; that is the owner's decision (D-086).
 - The owner has seen the first, rejected build only. The hamlet was checked in screenshots by the developer and has not been confirmed by the owner.
@@ -637,11 +685,11 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - The roofs and the bamboo hedge hide the player from the camera in a few corners between a house and a fence; the camera moves in there as it does along any wall.
 - One shadow map covers the whole hamlet, so shadow edges are coarser than they were in the small yard.
 - One game runs at a time. A second dog that reacts during a game behaves as in Phase 04 and counts for nothing.
-- Only Mực has a route, and it is always the same round. Vàng's game is always getting away.
+- Only Mực and Bông have a route to be followed along, and it is always the same round.
 - A dog can be teased only while it sees the player; behind a wall there is no prompt, and nothing says why.
 - On the smallest portrait phones (320×560) the notice shows three of its five rules at a time and the rest by scrolling; nothing but the cut line says that there is more.
 - Screen readers were not tried. The countdown is marked not to be read out every second and the score has a spoken sentence, but neither was heard on a device.
-- There is one bicycle. The three in the shop's yard and the one in the village yard are scenery, and nothing says so but the missing ring on the ground.
+- There is one bicycle, and one more at each run that lends it. Those in the yards of the shop, the hall and the school are scenery, and nothing says so but the missing ring on the ground.
 - A parked bicycle blocks nobody and can be walked through (D-077).
 - The bicycle cannot jump, so it cannot follow Mực's round where that needs no jump either way; it was not checked whether the whole round can be ridden.
 - A sandal that lands near Mực while Mực cannot see the thrower is fetched, and dropped again at once if Mực has no round to run.
@@ -667,10 +715,16 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - WebKit multi-touch is tested with synthetic pointer events, because Playwright offers no real ones.
 - Mouse capture is verified in Chromium and Firefox. Playwright's WebKit does not grant it, so desktop Safari is only verified with the drag fallback.
 - Pausing on a hidden tab is still tested by overriding `document.hidden`; automated Chromium never reports a hidden page.
-- The ferry cannot be ridden and the river cannot be crossed; ông Lái only talks. The world is one road with three parts on it, without a loop to ride.
+- At the medium and high level the hamlet and the market take up to 198 draw calls, over the 150 that `docs/02_TDD.md` aims for in the initial zone. The frame rate does not suffer on this laptop; a weaker one was not tried, and "auto" or the low level (107) is what it has.
+- Village life was played by scripts and looked at in screenshots, not played by a person. Whether it is fun, whether the slopes, the bite of a fish and the pull of a kite feel right, and whether three dogs along the way are too many or too few, is for the owner to say.
+- The ferry goes when the player boards it, one way over; there is no timetable and nobody else on it. A bicycle that was left farther than 9 m from the landing stays behind.
+- The kite cannot be steered to the side, a fish cannot be kept, the rice does not grow: it is planted anew on every visit. Pastimes keep no records.
+- Buffaloes carry a rider where they want to go.
+- Wayside dogs do not leave their ground, and nothing happens if one catches a slow rider but the fright known from the hamlet.
+- There is no map to look at; with a country this wide it may be missed.
 - Waving has no effect on anybody; it is what interact does with nothing in reach.
 - Leaving the play area respawns the player without a message; feedback comes with the later UI phases.
-- Ramps are not supported, only steps.
+- The land slopes, but solids do not: there are no ramps in buildings, only steps. Dogs of the hamlet, the market and the meadow live on level ground.
 - Cel shading and the contour are used on the character only, not on the scenery.
 - The character's look is a matter of taste and has been reworked once on the owner's feedback; it has not been confirmed yet.
 - Keys cannot be remapped (D-100).
@@ -679,9 +733,9 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - None.
 
 ## Next phase readiness
-Phases 01 to 09 pass their gates, so Phase 10 (release) could start. **The owner's verdict on 2026-12-23 says it should wait:** the game is dull and the world too small; exploring the village by bicycle and riding the ferry are what is wanted. That is new content outside the roadmap, and its extent is the owner's to decide.
-
-What the numbers say about it: the dike road is 170 m, 19 s on the bicycle at full speed, and there is no loop to ride. A larger world needs its parts drawn only when near, which districts do already; at 2560×1440 this laptop draws 80 frames a second at the high level, so there is room on a PC.
+Phases 01 to 09 pass their gates, and village life (above) is what the owner asked for before anything else. Next is **the owner's turn to play it**. After that there are two ways on, both the owner's to order:
+- **Several players in one village** (D-142). Needed first: where it is hosted and what it may cost, how players find each other (a link, a room code), how many at once, and whether they only see each other or do things together.
+- **Phase 10, the release.**
 
 What a release still needs besides, and is not code:
 - **Somebody has to play it through**, from the prologue to the postcard, with the sound on. Scripts and screenshots did so far.

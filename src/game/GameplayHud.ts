@@ -1,4 +1,5 @@
 import type { RunId } from '../data/collectibles';
+import type { PastimeAction, PastimeId } from '../data/pastimes';
 import type { Emotion, SpeakerId } from '../data/story';
 import type { Objective, ProgressNews } from './ProgressView';
 
@@ -29,6 +30,19 @@ export interface GameplayHud {
   readonly riding: boolean;
   /** What somebody is saying to the player; null while nobody talks. */
   readonly dialogue: DialogueView | null;
+  /** What the player is doing besides: fishing, crossing the river, flying a kite. */
+  readonly pastime: PastimeView | null;
+}
+
+/** How a pastime stands. The words are the UI's, found by `id` and `line`. */
+export interface PastimeView {
+  readonly id: PastimeId;
+  readonly line: string;
+  /** How many, or how high, and of how many; null where nothing is counted. */
+  readonly count: number | null;
+  readonly total: number | null;
+  /** How full something is, from 0 to 1; null where there is nothing to fill. */
+  readonly gauge: number | null;
 }
 
 /** One line of a talk. The words are the UI's, found by `line`. */
@@ -53,10 +67,11 @@ export interface DogWarning {
 /**
  * `tease`: set off a dog. `read`: read a notice; `close`: put it away again. `mount`: get onto the
  * bicycle. `ring`: set off a dog with the bicycle's bell. `talk`: talk to somebody. `run`: set
- * off on a run. `bell`: ring the bell at a marker of the run that is on.
+ * off on a run. `bell`: ring the bell at a marker of the run that is on. The others belong to the
+ * pastimes.
  */
 export type InteractionAction =
-  'tease' | 'read' | 'close' | 'mount' | 'ring' | 'talk' | 'run' | 'bell';
+  'tease' | 'read' | 'close' | 'mount' | 'ring' | 'talk' | 'run' | 'bell' | PastimeAction;
 
 export interface InteractionPrompt {
   readonly action: InteractionAction;
@@ -132,6 +147,7 @@ export const EMPTY_HUD: GameplayHud = {
   sandals: 0,
   riding: false,
   dialogue: null,
+  pastime: null,
 };
 
 /** Whether an outcome is a win for the player. */

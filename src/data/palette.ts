@@ -78,4 +78,9 @@ export const PALETTE = {
   hibiscus: '#D9443B',
   clayJar: '#6C4B3B',
   paperRed: '#C5362B',
+  buffalo: '#6B635E',
+  buffaloShade: '#544D4A',
+  sand: '#E3CB97',
+  mangoLeaf: '#4F7F45',
+  mango: '#F0B23E',
 } as const;

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import type { AnimalPlacement } from '../../src/data/animals';
 import { DOG_AI_CONFIG } from '../../src/data/dogs';
 import { ENCOUNTER_CONFIG } from '../../src/data/encounters';
 import { SANDAL_CONFIG } from '../../src/data/sandals';
 import type { Sandal } from '../../src/game/entities/Sandals/Sandal';
 import type { Solid } from '../../src/game/physics/Solid';
+import type { Bystander } from '../../src/game/systems/SandalSystem';
 import { createRandom } from '../../src/utils/createRandom';
 import {
   DT,
@@ -430,6 +432,96 @@ describe('never at a dog', () => {
       Math.hypot(sandal.position.x - vang.x, sandal.position.z - vang.z),
     ).toBeGreaterThanOrEqual(VANG.radius + clearance - 1e-6);
     expect(player.position.x).toBe(VANG_HOME.x + 20);
+  });
+});
+
+describe('never at any other animal', () => {
+  const animal = (field: Field, index: number): Bystander => {
+    const found = field.bystanders[index];
+    if (!found) throw new Error(`No animal ${String(index)}`);
+    return found;
+  };
+  /** Far from both dogs, close together, and more of them than in any yard of the village. */
+  const YARD = { minX: -9, maxX: 9, minZ: 21, maxZ: 39 };
+  const ANIMALS: readonly AnimalPlacement[] = [
+    {
+      kind: 'buffalo',
+      range: YARD,
+      members: [
+        { x: -5, z: 25, scale: 1 },
+        { x: 5, z: 35, scale: 0.62 },
+      ],
+    },
+    { kind: 'chicken', range: YARD, count: 8, rooster: true },
+    {
+      kind: 'duck',
+      route: [
+        [-6, 23],
+        [6, 23],
+        [6, 37],
+        [-6, 37],
+      ],
+      count: 6,
+    },
+    {
+      kind: 'egret',
+      riding: 0,
+      spots: [
+        [-7, 30],
+        [7, 27],
+      ],
+    },
+  ];
+
+  it('keeps every sandal in the air clear of buffaloes, hens, ducks and egrets', () => {
+    const random = createRandom(23);
+    const field = setupField({ animals: ANIMALS });
+    const { sandals, bystanders, player, step } = field;
+    expect(bystanders).toHaveLength(2 + 8 + 6 + 1);
+    let throws = 0;
+    let least = Infinity;
+    let near = 0;
+    for (let stepIndex = 0; stepIndex < 60 * 100; stepIndex += 1) {
+      // The thrower turns up beside one animal after the other and throws straight at it.
+      if (stepIndex % 60 === 0) {
+        sandals.reset();
+        const { body, radius } = animal(field, Math.floor(random() * bystanders.length));
+        const angle = random() * Math.PI * 2;
+        const distance = radius + 0.4 + random() * 6;
+        const [x, z] = [body.x + Math.cos(angle) * distance, body.z + Math.sin(angle) * distance];
+        // Nobody stands inside another animal.
+        const free = bystanders.every(
+          (other) => Math.hypot(other.body.x - x, other.body.z - z) >= 0.39 + other.radius,
+        );
+        if (free) field.stand(x, z);
+        if (free && sandals.throw(player.position, Math.atan2(x - body.x, z - body.z)) !== null)
+          throws += 1;
+      }
+      step();
+      for (const sandal of sandals.sandals) {
+        if (sandal.state !== 'flying') continue;
+        const { x, y, z } = sandal.position;
+        for (const { body, radius, height } of bystanders) {
+          if (y > body.y + height || y < body.y) continue;
+          const gap = Math.hypot(x - body.x, z - body.z) - radius;
+          if (gap < clearance + 0.3) near += 1;
+          least = Math.min(least, gap);
+        }
+      }
+    }
+    expect(throws).toBeGreaterThan(40);
+    // They were in the way often, and never touched, nor nearly.
+    expect(near).toBeGreaterThan(200);
+    expect(least).toBeGreaterThan(clearance * 0.8);
+  });
+
+  it('is thrown the other way by whoever stands at the flank of a buffalo', () => {
+    const field = setupField({ animals: ANIMALS });
+    const { body } = animal(field, 0);
+    field.stand(body.x + 1.2, body.z);
+    // Looking west, at the buffalo; the sandal and the thrower's look go east.
+    const yaw = field.sandals.throw(field.player.position, Math.PI / 2);
+    expect(yaw).toBeCloseTo(-Math.PI / 2, 1);
   });
 });
 

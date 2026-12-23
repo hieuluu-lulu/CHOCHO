@@ -25,6 +25,8 @@ export interface GuideSources {
     /** The runs, each with the post it is started at. */
     readonly runs: readonly { readonly id: string; readonly start: Spot }[];
   };
+  /** Where a pastime teaches something. */
+  readonly pastimes: { spotsFor(lesson: LessonId): readonly Spot[] };
 }
 
 /** Angles are told in steps of this size, so that a slow turn is not news thirty times a second. */
@@ -88,7 +90,7 @@ export class GuideSystem {
   }
 
   #goalOf(mission: MissionDefinition, lesson: LessonId | null, player: Point3): Spot | null {
-    const { progress, story, dogs, places, ride, encounters } = this.#sources;
+    const { progress, story, dogs, places, ride, encounters, pastimes } = this.#sources;
     const { goal } = mission;
     switch (goal.kind) {
       case 'flags':
@@ -112,7 +114,7 @@ export class GuideSystem {
         if (lesson === 'ride') return ride.riding ? null : (ride.bicycle?.position ?? null);
         if (lesson === 'ring' || lesson === 'lure')
           return dogs.find(({ profile }) => profile.id === 'vang') ?? nearest(dogs, player);
-        return null;
+        return lesson && nearest(pastimes.spotsFor(lesson), player);
       case 'keepsakes':
       case 'missions':
         return null;

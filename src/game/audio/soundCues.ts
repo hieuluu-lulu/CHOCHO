@@ -63,6 +63,19 @@ export const SOUND_CUES = {
     { wave: 'triangle', frequency: 230, slideTo: 170, at: 0, duration: 0.07, level: 0.12 },
     { noise: 'bandpass', frequency: 900, q: 1.5, at: 0, duration: 0.04, level: 0.08 },
   ],
+  /** A step in a paddy or a ditch: a splash and a gulp of mud. */
+  'step-water': [
+    {
+      noise: 'bandpass',
+      frequency: 1300,
+      slideTo: 500,
+      q: 0.8,
+      at: 0,
+      duration: 0.14,
+      level: 0.15,
+    },
+    { wave: 'sine', frequency: 210, slideTo: 110, at: 0.03, duration: 0.09, level: 0.08 },
+  ],
   jump: [
     { noise: 'bandpass', frequency: 700, slideTo: 1800, q: 0.7, at: 0, duration: 0.12, level: 0.2 },
   ],
@@ -120,6 +133,93 @@ export const SOUND_CUES = {
   ],
   /** Paws on the ground, when a dog runs close by. */
   paws: [{ noise: 'highpass', frequency: 2200, at: 0, duration: 0.025, level: 0.045 }],
+
+  // --- The other animals ---
+  /** A buffalo lows, long and through the nose. */
+  moo: [
+    { wave: 'sawtooth', frequency: 118, slideTo: 92, at: 0, duration: 0.85, level: 0.07 },
+    { wave: 'sine', frequency: 180, slideTo: 138, at: 0.04, duration: 0.8, level: 0.1 },
+  ],
+  /** A hen talks to herself; and complains, once she has been chased off. */
+  cluck: [
+    { wave: 'triangle', frequency: 620, slideTo: 430, at: 0, duration: 0.06, level: 0.07 },
+    { wave: 'triangle', frequency: 660, slideTo: 440, at: 0.16, duration: 0.06, level: 0.07 },
+  ],
+  cackle: [
+    { wave: 'triangle', frequency: 700, slideTo: 480, at: 0, duration: 0.07, level: 0.1 },
+    { wave: 'triangle', frequency: 760, slideTo: 500, at: 0.11, duration: 0.07, level: 0.1 },
+    { wave: 'triangle', frequency: 720, slideTo: 1050, at: 0.23, duration: 0.2, level: 0.1 },
+    { noise: 'highpass', frequency: 1800, at: 0, duration: 0.3, level: 0.06 },
+  ],
+  /** Ò ó o: the rooster, whatever the time. */
+  crow: [
+    { wave: 'triangle', frequency: 520, slideTo: 640, at: 0, duration: 0.16, level: 0.1 },
+    { wave: 'triangle', frequency: 760, slideTo: 800, at: 0.18, duration: 0.16, level: 0.11 },
+    { wave: 'triangle', frequency: 900, slideTo: 560, at: 0.36, duration: 0.5, level: 0.12 },
+  ],
+  quack: [
+    { wave: 'sawtooth', frequency: 330, slideTo: 240, at: 0, duration: 0.09, level: 0.06 },
+    { wave: 'sawtooth', frequency: 310, slideTo: 220, at: 0.15, duration: 0.1, level: 0.06 },
+  ],
+  /** Big wings beat as an egret takes off. */
+  flap: [
+    { noise: 'lowpass', frequency: 700, at: 0, duration: 0.1, level: 0.16 },
+    { noise: 'lowpass', frequency: 700, at: 0.2, duration: 0.1, level: 0.13 },
+    { noise: 'lowpass', frequency: 700, at: 0.4, duration: 0.1, level: 0.1 },
+  ],
+
+  // --- What there is to do in the village ---
+  /** The school's drum: one deep stroke that rings on. */
+  drum: [
+    { wave: 'sine', frequency: 104, slideTo: 62, at: 0, duration: 0.75, level: 0.24 },
+    { wave: 'triangle', frequency: 210, slideTo: 120, at: 0, duration: 0.2, level: 0.1 },
+    { noise: 'lowpass', frequency: 480, at: 0, duration: 0.09, level: 0.1 },
+  ],
+  /** Water thrown over the side, or a fish that fights. */
+  splash: [
+    {
+      noise: 'bandpass',
+      frequency: 1700,
+      slideTo: 600,
+      q: 0.6,
+      at: 0,
+      duration: 0.32,
+      level: 0.24,
+    },
+    { wave: 'sine', frequency: 320, slideTo: 150, at: 0.06, duration: 0.12, level: 0.08 },
+  ],
+  /** Something small falls into still water. */
+  plop: [
+    { wave: 'sine', frequency: 260, slideTo: 620, at: 0, duration: 0.09, level: 0.13 },
+    { noise: 'bandpass', frequency: 1500, q: 1, at: 0, duration: 0.06, level: 0.07 },
+  ],
+  /** The ferryman's pole knocks on the boat, and water gurgles along it. */
+  oar: [
+    { wave: 'triangle', frequency: 190, slideTo: 140, at: 0, duration: 0.09, level: 0.14 },
+    { wave: 'triangle', frequency: 170, slideTo: 125, at: 0.2, duration: 0.09, level: 0.1 },
+    {
+      noise: 'bandpass',
+      frequency: 500,
+      slideTo: 900,
+      q: 0.8,
+      at: 0.25,
+      duration: 0.6,
+      level: 0.16,
+    },
+  ],
+  /** A kite's paper rattles as the line is tugged. */
+  flutter: [
+    { noise: 'bandpass', frequency: 2300, q: 1.4, at: 0, duration: 0.05, level: 0.14 },
+    { noise: 'bandpass', frequency: 2600, q: 1.4, at: 0.07, duration: 0.05, level: 0.12 },
+    { noise: 'bandpass', frequency: 2300, q: 1.4, at: 0.14, duration: 0.07, level: 0.1 },
+  ],
+  /** The herd boy's flute: a few unhurried notes, from the same scale as the tune of the game. */
+  flute: [
+    { wave: 'sine', frequency: 784, at: 0, duration: 0.5, level: 0.09 },
+    { wave: 'sine', frequency: 880, at: 0.42, duration: 0.4, level: 0.09 },
+    { wave: 'sine', frequency: 1046.5, at: 0.76, duration: 0.75, level: 0.1 },
+    { wave: 'sine', frequency: 784, at: 1.45, duration: 0.95, level: 0.09 },
+  ],
 
   // --- The village around it all ---
   /** A bird somewhere: two quick notes. */

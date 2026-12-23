@@ -7,7 +7,7 @@ import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { EMPTY_HUD } from '../../src/game/GameplayHud';
 import type { PlayerActions } from '../../src/game/input/PlayerActions';
 import { Route } from '../../src/game/navigation/Route';
-import { NEIGHBORHOOD_SPAWN } from '../../src/game/world/neighborhood/layout';
+import { NEIGHBORHOOD_SPAWN, ROAD_END } from '../../src/game/world/neighborhood/layout';
 import {
   NEIGHBORHOOD_DOG_AREA,
   NEIGHBORHOOD_DOGS,
@@ -753,10 +753,10 @@ describe('beyond the hamlet', () => {
     west.scene.dispose();
 
     const east = play();
-    east.goTo(80, 6, true, 1, 60);
-    east.run(6, { moveX: 1, sprint: true, jumpPressed: false });
-    expect(east.read('x')).toBeLessThan(90);
-    expect(east.read('x')).toBeGreaterThan(87.5);
+    east.goTo(ROAD_END.east - 8, 6, true, 1, 60);
+    east.run(4, { moveX: 1, sprint: true, jumpPressed: false });
+    expect(east.read('x')).toBeLessThan(ROAD_END.east);
+    expect(east.read('x')).toBeGreaterThan(ROAD_END.east - 2.5);
     east.scene.dispose();
   });
 });

@@ -148,7 +148,8 @@ export class PlayerController {
     const directionX = moveX * cos - moveY * sin;
     const directionZ = -moveX * sin - moveY * cos;
     const amount = Math.hypot(directionX, directionZ);
-    const speed = sprint ? config.sprintSpeed : config.walkSpeed;
+    const wading = this.#grounded && this.#world.isMire(this.position) ? config.wadingSpeed : 1;
+    const speed = (sprint ? config.sprintSpeed : config.walkSpeed) * wading;
 
     const rate = amount > 0 ? config.acceleration : config.deceleration;
     const maxChange = rate * (this.#grounded ? 1 : config.airControl) * dt;

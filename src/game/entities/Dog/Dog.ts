@@ -27,6 +27,8 @@ export interface DogPlacement {
   readonly z: number;
   /** Facing at the start, in radians; 0 looks along negative Z. */
   readonly facing: number;
+  /** How it finds its way, if it lives out of reach of the area's own navigation. */
+  readonly nav?: NavigationSystem;
 }
 
 /** Dogs look for the player's head, so that a low prop in between does not hide the player. */
@@ -100,9 +102,10 @@ export class Dog {
     senses.riding = player.riding === true;
     senses.familiar = player.isFamiliarTo?.(this.profile) === true;
     senses.distance = Math.hypot(target.x - position.x, target.z - position.z);
-    senses.reachable = target.y <= DOG_AI_CONFIG.reachHeight;
+    const above = target.y - this.#world.terrainHeight(target.x, target.z);
+    senses.reachable = above <= DOG_AI_CONFIG.reachHeight;
     if (checkSight) {
-      this.#eye.set(position.x, this.profile.eyeHeight, position.z);
+      this.#eye.set(position.x, position.y + this.profile.eyeHeight, position.z);
       this.#mark.set(target.x, target.y + PLAYER_CONFIG.height * PLAYER_SIGHT_HEIGHT, target.z);
       senses.visible = this.#world.hasLineOfSight(this.#eye, this.#mark);
     }

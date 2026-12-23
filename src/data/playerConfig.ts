@@ -6,6 +6,8 @@ export interface PlayerConfig {
   readonly stepHeight: number;
   readonly walkSpeed: number;
   readonly sprintSpeed: number;
+  /** Share of the speed that is left in mud and shallow water. */
+  readonly wadingSpeed: number;
   readonly acceleration: number;
   readonly deceleration: number;
   /** Multiplier on acceleration and deceleration while airborne. */
@@ -28,6 +30,7 @@ export const PLAYER_CONFIG: PlayerConfig = {
   stepHeight: 0.3,
   walkSpeed: 3.2,
   sprintSpeed: 6,
+  wadingSpeed: 0.45,
   acceleration: 24,
   deceleration: 30,
   airControl: 0.4,

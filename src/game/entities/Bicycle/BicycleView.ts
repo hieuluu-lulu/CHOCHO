@@ -109,7 +109,8 @@ export class BicycleView {
     const { object } = this;
     object.position.lerpVectors(bicycle.previousPosition, bicycle.position, alpha);
     const parked = !bicycle.ridden;
-    object.rotation.set(0, bicycle.facingAt(alpha), parked ? PARKED_LEAN : bicycle.lean, 'YXZ');
+    const lean = parked ? PARKED_LEAN : bicycle.lean;
+    object.rotation.set(bicycle.pitch, bicycle.facingAt(alpha), lean, 'YXZ');
     // Parked, the front wheel is turned aside, as a bicycle on its stand always is.
     this.#fork.rotation.y = parked ? 0.45 : bicycle.steering * SHAPE.steeringLock;
 
@@ -140,7 +141,7 @@ export class BicycleView {
     this.#ringing.rotation.y = Math.sin(time * 40) * 0.25;
 
     this.#stand.visible = parked;
-    this.#marker.visible = parked;
+    this.#marker.visible = parked && !bicycle.loaded;
     this.#marker.scale.setScalar(1 + Math.sin(time * 3) * 0.06);
     // Flat on the ground, whichever way the bicycle leans.
     this.#marker.rotation.z = -PARKED_LEAN;

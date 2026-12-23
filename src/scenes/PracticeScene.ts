@@ -5,7 +5,7 @@ import { CollisionWorld } from '../game/physics/CollisionWorld';
 import { NO_ENCOUNTER_RULES } from '../game/systems/EncounterSystem';
 import { NO_FINDS } from '../game/systems/ExplorationSystem';
 import { NO_STORY } from '../game/systems/StorySystem';
-import type { Area } from '../game/world/Area';
+import { NO_PASTIMES, type Area } from '../game/world/Area';
 import {
   buildPracticeYard,
   PRACTICE_YARD_BOUNDS,
@@ -72,6 +72,8 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
     spawn: PRACTICE_YARD_SPAWN,
     navigation: createPracticeYardNavigation(world),
     dogs: PRACTICE_YARD_DOGS,
+    animals: [],
+    pastimes: NO_PASTIMES,
     // A dog that chases can be got away from here too; there is no safe zone, route or notice,
     // and nothing to find.
     encounters: NO_ENCOUNTER_RULES,

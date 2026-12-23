@@ -1,6 +1,7 @@
 import { DOG_AI_CONFIG, DOG_PROFILES } from '../../../data/dogs';
 import type { DogPlacement } from '../../entities/Dog/Dog';
 import type { Waypoint } from '../../navigation/NavGraph';
+import { spreadWaypoints } from '../../navigation/spreadWaypoints';
 import type { Bounds, CollisionWorld } from '../../physics/CollisionWorld';
 import { NavigationSystem } from '../../systems/NavigationSystem';
 import { EDGE, MARKET, MEADOW } from './layout';
@@ -176,60 +177,22 @@ export const NEIGHBORHOOD_DOGS: readonly DogPlacement[] = [
   { profile: DOG_PROFILES.bong, x: -73.4, z: -21.2, facing: -Math.PI / 2 },
 ];
 
-/** Room the navigation keeps between a dog and a wall; a waypoint needs a little more. */
-const CLEARANCE = 0.06;
-const WAYPOINT_ROOM = 0.3;
-
-/**
- * Waypoints for the open ground of market and meadow: a grid, less every spot where something
- * stands and every spot that cannot be walked to from where the dog of that part lives. Lanes
- * need waypoints at their corners; open ground needs them everywhere.
- */
-function gridWaypoints(world: CollisionWorld, radius: number, height: number): Waypoint[] {
-  const { stepHeight } = DOG_AI_CONFIG;
-  const kept: Waypoint[] = [];
-  for (const [name, { minX, maxX, minZ, maxZ }] of GRIDS) {
-    const columns = Math.round((maxX - minX) / GRID);
-    const rows = Math.round((maxZ - minZ) / GRID);
-    const candidates: Waypoint[] = [];
-    for (let column = 0; column <= columns; column += 1) {
-      for (let row = 0; row <= rows; row += 1) {
-        const x = minX + (column / columns) * (maxX - minX);
-        const z = minZ + (row / rows) * (maxZ - minZ);
-        // With room to spare: a waypoint in a tight corner is one a dog gets stuck at.
-        if (!world.isCircleFree(x, z, radius + WAYPOINT_ROOM, stepHeight, height)) continue;
-        candidates.push({ id: `${name}-${String(column)}-${String(row)}`, x, z });
-      }
-    }
-    // Spread from the first one a dog at home can walk to, along what the graph will link.
-    const home = NEIGHBORHOOD_DOGS.find(({ x }) => x >= minX && x <= maxX);
-    const walks = (from: { x: number; z: number }, to: Waypoint): boolean =>
-      Math.hypot(to.x - from.x, to.z - from.z) <= NEIGHBORHOOD_LINK_LENGTH &&
-      world.isSegmentClear(from.x, from.z, to.x, to.z, radius + CLEARANCE, stepHeight, height);
-    const reached = new Set(candidates.filter((waypoint) => home && walks(home, waypoint)));
-    for (const from of reached) {
-      for (const to of candidates) if (!reached.has(to) && walks(from, to)) reached.add(to);
-    }
-    kept.push(...candidates.filter((waypoint) => reached.has(waypoint)));
-  }
-  return kept;
-}
-
 /** Navigation over the world's solids, with room for the largest dog on every route. */
 export function createNeighborhoodNavigation(world: CollisionWorld): NavigationSystem {
   const profiles = NEIGHBORHOOD_DOGS.map(({ profile }) => profile);
-  const radius = Math.max(...profiles.map((profile) => profile.radius));
-  const height = Math.max(...profiles.map((profile) => profile.height));
+  const size = {
+    radius: Math.max(...profiles.map((profile) => profile.radius)),
+    height: Math.max(...profiles.map((profile) => profile.height)),
+    stepHeight: DOG_AI_CONFIG.stepHeight,
+    maxLinkLength: NEIGHBORHOOD_LINK_LENGTH,
+  };
   const waypoints = [
     ...NEIGHBORHOOD_WAYPOINTS,
     ...OUTLYING_WAYPOINTS,
-    ...gridWaypoints(world, radius, height),
+    ...GRIDS.flatMap(([name, bounds]) => {
+      const home = NEIGHBORHOOD_DOGS.find(({ x }) => x >= bounds.minX && x <= bounds.maxX);
+      return home ? spreadWaypoints(world, { ...size, name, bounds, pitch: GRID, home }) : [];
+    }),
   ];
-  return new NavigationSystem(world, waypoints, {
-    radius,
-    height,
-    stepHeight: DOG_AI_CONFIG.stepHeight,
-    area: NEIGHBORHOOD_DOG_AREA,
-    maxLinkLength: NEIGHBORHOOD_LINK_LENGTH,
-  });
+  return new NavigationSystem(world, waypoints, { ...size, area: NEIGHBORHOOD_DOG_AREA });
 }

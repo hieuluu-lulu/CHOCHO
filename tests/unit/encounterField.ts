@@ -1,4 +1,5 @@
 import { expect } from 'vitest';
+import type { AnimalPlacement } from '../../src/data/animals';
 import { DOG_AI_CONFIG, DOG_PROFILES } from '../../src/data/dogs';
 import type { Dog, DogPlacement } from '../../src/game/entities/Dog/Dog';
 import type { EncounterResult } from '../../src/game/GameplayHud';
@@ -8,6 +9,7 @@ import type { Solid } from '../../src/game/physics/Solid';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import { DogAISystem } from '../../src/game/systems/DogAISystem';
 import { EncounterSystem, type EncounterRules } from '../../src/game/systems/EncounterSystem';
+import { FaunaSystem } from '../../src/game/systems/FaunaSystem';
 import {
   InteractionSystem,
   type AreaNotice,
@@ -51,6 +53,7 @@ export interface FieldOptions {
   readonly solids?: readonly Solid[];
   readonly rules?: EncounterRules;
   readonly notices?: readonly AreaNotice[];
+  readonly animals?: readonly AnimalPlacement[];
 }
 
 export type Field = ReturnType<typeof setupField>;
@@ -59,7 +62,12 @@ export type Field = ReturnType<typeof setupField>;
  * An open field with Vàng and Mực in it, a safe zone to the west and the systems of the chase
  * games wired up as a scene does. The player is a point that the test puts where it wants.
  */
-export function setupField({ solids = [], rules = RULES, notices = [] }: FieldOptions = {}) {
+export function setupField({
+  solids = [],
+  rules = RULES,
+  notices = [],
+  animals = [],
+}: FieldOptions = {}) {
   const world = new CollisionWorld(solids, FIELD);
   const nav = new NavigationSystem(world, WAYPOINTS, {
     radius: VANG.radius,
@@ -79,7 +87,10 @@ export function setupField({ solids = [], rules = RULES, notices = [] }: FieldOp
     encounters.onDogTransition(dog, from, to, reason);
     sandals.onDogTransition(dog, from, to, reason);
   });
-  const sandals = new SandalSystem(world, dogs.dogs, encounters, (event) => events.push(event));
+  const fauna = new FaunaSystem(world, animals, () => undefined);
+  const sandals = new SandalSystem(world, dogs.dogs, encounters, fauna.bystanders, (event) =>
+    events.push(event),
+  );
   /** No bicycle, until a test puts the player on one. */
   const ride: { -readonly [Key in keyof Ride]: Ride[Key] } = {
     riding: false,
@@ -99,6 +110,8 @@ export function setupField({ solids = [], rules = RULES, notices = [] }: FieldOp
     interactions.update(DT, player.position);
     dogs.update(DT, player);
     encounters.update(DT, player.position);
+    const { x, z } = player.position;
+    fauna.update(DT, { x, z, facing: 0, speed: player.horizontalSpeed, riding: ride.riding });
     sandals.update(DT, player.position);
   };
   const run = (seconds: number): void => {
@@ -145,6 +158,7 @@ export function setupField({ solids = [], rules = RULES, notices = [] }: FieldOp
     progress,
     interactions,
     sandals,
+    bystanders: fauna.bystanders,
     events,
     ride,
     player,

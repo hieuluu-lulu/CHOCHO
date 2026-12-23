@@ -22,11 +22,10 @@ export interface RunRoute {
   /** Passed in this order; the last one is the finish. */
   readonly markers: readonly Spot[];
   readonly timeLimit: number;
-  /**
-   * Where the bicycle is lent for it, for a run that is ridden. There a marker is not collected
-   * by passing it, but by ringing the bell at it.
-   */
+  /** Where the bicycle is lent for it, for a run that is ridden. */
   readonly bicycle?: BicyclePlacement;
+  /** Whether a marker is not collected by passing it, but by ringing the bell at it. */
+  readonly bell?: boolean;
 }
 
 /** What an area adds to the rules of the chase games. */
@@ -74,7 +73,7 @@ const NO_RUNS: readonly RunRoute[] = [];
  * at once, and nothing starts for a player who stands in one. Following (`pursuit`) starts when a
  * dog with a route bolts: it runs from marker to marker, waiting for the player now and then, and
  * the player has to pass every marker in order before the time is up. A run (`run`) is the same
- * without a dog, started at its post; on the bicycle the bell has to be rung at every marker.
+ * without a dog, started at its post; on one of them the bell has to be rung at every marker.
  * Dogs that come after somebody on a run do so on their own account: it goes on.
  *
  * A win scores by its time: how long the player held out, or how much was left on the clock. The
@@ -239,9 +238,11 @@ export class EncounterSystem {
     }
 
     const running = this.#kind === 'run';
-    if (this.#run?.bicycle) {
-      this.#bellInReach = this.#isAtMarker(player, this.#config.bellRadius);
-    } else if (this.#isAtMarker(player, this.#config.markerRadius) && this.#collect()) {
+    const { bellRadius, rideRadius, markerRadius } = this.#config;
+    const reach = this.#run?.bicycle ? rideRadius : markerRadius;
+    if (this.#run?.bell) {
+      this.#bellInReach = this.#isAtMarker(player, bellRadius);
+    } else if (this.#isAtMarker(player, reach) && this.#collect()) {
       return;
     }
     if (safe && !running) this.#finish('pursuit-left');
@@ -274,9 +275,9 @@ export class EncounterSystem {
     return true;
   }
 
-  /** The bicycle's bell was rung: on a run that is ridden, that is what collects a marker. */
+  /** The bicycle's bell was rung: on a run with the bell, that is what collects a marker. */
   rang(player: Point3): void {
-    if (!this.#run?.bicycle || !this.#isAtMarker(player, this.#config.bellRadius)) return;
+    if (!this.#run?.bell || !this.#isAtMarker(player, this.#config.bellRadius)) return;
     this.#bellInReach = false;
     this.#collect();
   }

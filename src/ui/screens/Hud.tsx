@@ -10,6 +10,7 @@ import {
   InteractionPrompt,
   KitHint,
   OutcomePanel,
+  PastimePanel,
   ScoreBadge,
 } from '../components/PlayPanels';
 import { ObjectivePanel } from '../components/ProgressPanels';
@@ -40,10 +41,11 @@ export function Hud({
 }: HudProps) {
   const hud = useGameplayHud(source);
   // The objective stands back while anything else has something to say.
-  const { objective, dialogue } = hud;
+  const { objective, dialogue, pastime } = hud;
   const quiet =
     !hud.warning &&
     !hud.encounter &&
+    !pastime &&
     !hud.result &&
     !hud.news &&
     hud.notice === null &&
@@ -60,7 +62,8 @@ export function Hud({
       >
         <Icon name="pause" />
       </button>
-      <EncounterBanner warning={hud.warning} encounter={hud.encounter} />
+      <EncounterBanner warning={hud.warning} encounter={hud.encounter} riding={hud.riding} />
+      {pastime && !hud.warning && !hud.encounter && <PastimePanel pastime={pastime} />}
       <OutcomePanel result={hud.result} news={hud.news} />
       {quiet && objective && <ObjectivePanel objective={objective} touch={touch} />}
       <NoticeCard notice={hud.notice} touch={touch} />

@@ -1,5 +1,6 @@
 import { Bone, Color, SkinnedMesh, type BufferAttribute } from 'three';
 import { describe, expect, it, vi } from 'vitest';
+import { FACE_LOOKS, type FaceLook } from '../../src/data/faceLooks';
 import { FIGURE_LOOKS, type FigureLook, type FigureLookId } from '../../src/data/figureLooks';
 import { OUTFITS } from '../../src/data/outfits';
 import { SPEAKER_IDS, SPEAKER_LOOKS } from '../../src/data/story';
@@ -119,9 +120,36 @@ describe('people', () => {
     // The shopkeeper is a grown-up: taller, with a smaller head on his shoulders.
     expect(bacTu.scale).toBeGreaterThan(ti.scale + 0.15);
     expect(bacTu.headScale).toBeLessThan(1);
-    expect([bacTu.moustache, bacTu.trousers, bacTu.apron !== null]).toEqual([true, true, true]);
+    expect([bacTu.face.beard !== 'none', bacTu.trousers, bacTu.apron !== null]).toEqual([
+      true,
+      true,
+      true,
+    ]);
     expect([player.hat, ti.hat, na.hat, bacTu.hat]).toEqual(['leaf', 'none', 'none', 'none']);
     for (const id of SPEAKER_IDS) expect(LOOKS).toContain(SPEAKER_LOOKS[id]);
+  });
+
+  it('have a face of their own each, different from any other in more than one feature', () => {
+    const faces = Object.entries<FaceLook>(FACE_LOOKS);
+    expect(faces).toHaveLength(LOOKS.length);
+    expect(new Set(LOOKS.map((id) => look(id).face)).size).toBe(LOOKS.length);
+    const features = ({ head, jaw, ears, eyes, brows, nose, mouth, beard, marks }: FaceLook) => [
+      `${String(head.width)}×${String(head.height)}`,
+      jaw,
+      ears,
+      `${eyes.kind} ${String(eyes.size)}`,
+      `${String(brows.thick)} ${String(brows.tilt)}`,
+      `${nose.kind} ${String(nose.size)}`,
+      mouth,
+      beard,
+      marks.join(),
+    ];
+    for (const [index, [one, a]] of faces.entries())
+      for (const [other, b] of faces.slice(index + 1)) {
+        const theirs = features(b);
+        const apart = features(a).filter((feature, at) => feature !== theirs[at]);
+        expect(apart.length, `${one} and ${other}`).toBeGreaterThanOrEqual(5);
+      }
   });
 
   it('wear what they are dyed in, and their own clothes again afterwards', () => {

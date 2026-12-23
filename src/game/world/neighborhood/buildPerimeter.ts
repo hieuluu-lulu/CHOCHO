@@ -1,11 +1,14 @@
 import { addBambooHedge } from '../kit/bamboo';
 import { addNoticeBoard } from '../kit/noticeBoard';
+import { addArecaPalm } from '../kit/palms';
 import { addTree } from '../kit/plants';
 import { addSignpost } from '../kit/signs';
 import { addPoleBarrier } from '../kit/poleBarrier';
 import { addStoneBench } from '../kit/props';
 import { addTeaStall, TEA_STALL_DEPTH } from '../kit/teaStall';
 import type { WorldBuilder } from '../WorldBuilder';
+import { HALL_GATE, SCHOOL_GATE } from '../countryside/civicLayout';
+import { BACK_GAP, LOOP_EAST, LOOP_WEST } from '../countryside/layout';
 import { seal, viewFence } from './barriers';
 import {
   BAMBOO,
@@ -27,16 +30,25 @@ import { NOTICE_BOARD } from './neighborhoodPlay';
 export const NORTH_VIEW = 9;
 /** Where the bamboo along the dike road stops, either side of the road. */
 const ROADSIDE = { north: ROAD.north - 0.2, south: ROAD.south + 0.2 } as const;
+/** Half the gap in the fence where a way sets out into the fields. */
+const WAY_GAP = 2.6;
 const OUTER = { west: EDGE.west - BAMBOO, north: EDGE.north - BAMBOO } as const;
 /** Trees on the verge between the dike road and the ditch, where it runs between the paddies. */
 const ROADSIDE_TREES: readonly (readonly [x: number, scale: number])[] = [
   [-66.5, 1.5],
   [-37.4, 1.6],
   [-30.2, 1.5],
-  [30.8, 1.6],
-  [37.6, 1.5],
+  [27.2, 1.6],
+  [38.4, 1.5],
   [52.4, 1.5],
   [79.5, 1.6],
+  [94.6, 1.5],
+  [107.2, 1.6],
+  ...Array.from({ length: 13 }, (_, index) => {
+    // Out east they stand in no order, but never where they would hide where a way comes in.
+    const x = 121 + index * 9.6 + (index % 3) * 1.7;
+    return [x, 1.45 + (index % 4) * 0.08] as const;
+  }).filter(([x]) => Math.abs(x - SCHOOL_GATE.x) > 5),
 ];
 
 /**
@@ -84,8 +96,14 @@ export function buildFront(world: WorldBuilder): void {
   // East and north: woven bamboo, and the paddies beyond.
   const east = EDGE.east + FENCE / 2;
   viewFence(world, run(east, EDGE.north, east, ROADSIDE.north));
+  // In the middle of the northern one is the gap by which the path through the fields sets out.
   const north = EDGE.north - FENCE / 2;
-  viewFence(world, run(-NORTH_VIEW, north, NORTH_VIEW, north));
+  viewFence(world, run(-NORTH_VIEW, north, BACK_GAP.x - BACK_GAP.half, north));
+  viewFence(world, run(BACK_GAP.x + BACK_GAP.half, north, NORTH_VIEW, north));
+  for (const side of [-1, 1]) {
+    const post = { x: BACK_GAP.x + side * (BACK_GAP.half + 0.05), z: north };
+    addArecaPalm(world, { ...post, yaw: side, height: 5.4 + side * 0.3 });
+  }
 
   addTeaStall(world, { x: -8, z: 0.4 + TEA_STALL_DEPTH / 2, yaw: FACING.south });
   addTree(world, { x: 9, z: 1.5, scale: 1.7, solid: true });
@@ -117,12 +135,20 @@ export function buildRoad(world: WorldBuilder, side: 'west' | 'east'): void {
     const middle = (ROAD_END.east + ROAD_END.west) / 2;
     seal(world, { x: middle, z: DITCH.north + 0.1, sizeX: length, sizeZ: 0.4 });
   }
-  // North of it: a fence between the meadow, the hamlet and the market, and beyond the market.
+  // North of it: a fence between the meadow, the hamlet and the market, and beyond the market,
+  // with a gap at either end of the way round the fields.
   const stretches = west
-    ? [[MEADOW.east - FENCE, OUTER.west] as const]
+    ? [
+        [MEADOW.east - FENCE, LOOP_WEST - WAY_GAP] as const,
+        [LOOP_WEST + WAY_GAP, OUTER.west] as const,
+      ]
     : [
-        [EDGE.east + FENCE, MARKET.west + FENCE] as const,
-        [MARKET.east - FENCE, ROAD_END.east + BAMBOO] as const,
+        // Between the hamlet and the market it opens towards the village hall.
+        [EDGE.east + FENCE, HALL_GATE.x - HALL_GATE.half] as const,
+        [HALL_GATE.x + HALL_GATE.half, MARKET.west + FENCE] as const,
+        [MARKET.east - FENCE, LOOP_EAST - WAY_GAP] as const,
+        // Farther out the road runs open between the fields.
+        [LOOP_EAST + WAY_GAP, LOOP_EAST + 11.8] as const,
       ];
   for (const [from, to] of stretches) {
     viewFence(world, run(from, ROADSIDE_FENCE, to, ROADSIDE_FENCE));

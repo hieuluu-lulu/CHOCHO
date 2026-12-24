@@ -2,18 +2,23 @@ import { BoxGeometry, IcosahedronGeometry, TorusGeometry } from 'three';
 import { PALETTE } from '../../../data/palette';
 import type { Offset, PropBuilder, WorldBuilder } from '../WorldBuilder';
 import { Facets } from './facets';
+import { layGifts } from './gifts';
+import { addLettering } from './lettering';
 import { tube, turned, type Point } from './shapes';
 
 export const MARKET_STALL_WIDTH = 3;
 export const MARKET_STALL_DEPTH = 2.3;
 
 /** What a stall sells; it decides what lies on its table and hangs from its roof. */
-export type StallGoods = 'fruit' | 'greens' | 'pots' | 'cloth' | 'toys' | 'fish' | 'repairs';
+export type StallGoods =
+  'fruit' | 'greens' | 'pots' | 'cloth' | 'toys' | 'fish' | 'repairs' | 'gifts';
 
 export interface MarketStallOptions extends Offset {
   /** Colour of the stripes of the awning, between stripes of unbleached cloth. */
   readonly awning: string;
   readonly goods: StallGoods;
+  /** What is written on a board over its front, if anything. */
+  readonly sign?: string;
 }
 
 const HALF_X = MARKET_STALL_WIDTH / 2;
@@ -43,7 +48,7 @@ const BOARD = TABLE.height;
  */
 export function addMarketStall(
   world: WorldBuilder,
-  { awning, goods, ...origin }: MarketStallOptions,
+  { awning, goods, sign, ...origin }: MarketStallOptions,
 ): void {
   world.place(origin, (prop) => {
     addAwning(prop, awning);
@@ -51,6 +56,23 @@ export function addMarketStall(
     addMats(prop);
     addTable(prop);
     GOODS[goods](prop);
+    if (sign !== undefined) addSign(prop, sign);
+  });
+}
+
+/** A painted board that stands on the front edge of the awning. */
+function addSign(prop: PropBuilder, text: string): void {
+  const [y, z] = [under(-HALF_Z) + 0.06, -HALF_Z - 0.1];
+  prop.box(PALETTE.turquoiseDeep, 2.3, 0.44, 0.05, { y, z });
+  prop.box(PALETTE.gold, 2.4, 0.045, 0.07, { y: y + 0.42, z });
+  prop.box(PALETTE.gold, 2.4, 0.045, 0.07, { y: y - 0.02, z });
+  addLettering(prop, text, {
+    x: 0,
+    y: y + 0.09,
+    z: z - 0.025,
+    height: 0.22,
+    color: PALETTE.sunlitCream,
+    depth: 0.03,
   });
 }
 
@@ -420,6 +442,11 @@ const GOODS: Readonly<Record<StallGoods, (prop: PropBuilder) => void>> = {
     const y = under(z) - 0.08;
     prop.shape(tube([x, y, z], [x, y - 0.4, z], 0.008, 3), PALETTE.gateCharcoal);
     prop.cylinder(PALETTE.steel, 0.1, 0.03, { x, y: y - 0.45, z, sides: 8 });
+  },
+
+  /** Giỏ quà: baskets for the altar, as the player takes them along, and what goes into them. */
+  gifts(prop) {
+    layGifts(prop, BOARD, TABLE.z, under(-HALF_Z + 0.2) - 0.08, -HALF_Z + 0.2);
   },
 
   /** Sửa xe: wheels and tyres hung up, a pump, a basin for finding the hole, and the tools. */

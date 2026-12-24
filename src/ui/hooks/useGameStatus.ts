@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type {
+  CompanySource,
   CompassSource,
   GameplayHudSource,
   GameStatusSource,
@@ -12,6 +13,7 @@ import type { CompassView } from '../../game/CompassView';
 import type { GameplayHud } from '../../game/GameplayHud';
 import type { GameStatus } from '../../game/GameStatus';
 import type { ProgressView } from '../../game/ProgressView';
+import type { CompanyView } from '../../net/CompanyView';
 
 export function useGameStatus(source: GameStatusSource): GameStatus {
   return useSyncExternalStore(source.subscribe, source.getSnapshot);
@@ -30,6 +32,10 @@ export function useSettings(source: SettingsSource): GameSettings {
 }
 
 export function useQuality(source: QualitySource): QualityLevel {
+  return useSyncExternalStore(source.subscribe, source.getSnapshot);
+}
+
+export function useCompany(source: CompanySource): CompanyView {
   return useSyncExternalStore(source.subscribe, source.getSnapshot);
 }
 

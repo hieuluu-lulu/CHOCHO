@@ -17,6 +17,7 @@ export const enMenu: UiStrings['menu'] = {
   },
   paused: {
     settings: 'Settings',
+    toTitleFromRoom: 'Leave the room, to the main menu',
     toTitle: 'Back to the main menu',
     leaveTitle: 'Give up the game that is running?',
     leaveBody: 'It will stop where it is, and this time earns no points.',

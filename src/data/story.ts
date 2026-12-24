@@ -175,6 +175,9 @@ export const STORY_CONFIG = {
   talkRange: 2.6,
   /** A villager turns to look at whoever comes this close. */
   attentionRange: 6,
+  /** Greeted from this close they turn all the way round and wave, and stay like that for a while. */
+  hailRange: 8,
+  hailTime: 2.1,
   /** Something that lies about is picked up from this close. */
   pickupRadius: 1,
   /** Seconds after a talk before the next can begin, or what it handed over is put away. */

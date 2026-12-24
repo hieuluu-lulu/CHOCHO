@@ -51,7 +51,7 @@ export class FolkView {
   }
 
   /** Poses whoever the camera can see, `alpha` of the way between the last two steps. */
-  update(alpha: number, camera: Camera): void {
+  update(alpha: number, time: number, camera: Camera): void {
     const { lerp } = MathUtils;
     this.#culler.set(camera);
     this.#folk.groups.forEach(({ people }, index) => {
@@ -71,7 +71,7 @@ export class FolkView {
         const crowded =
           Math.hypot(x - eye.x, z - eye.z) < CONFIG.crowding && Math.abs(y + 0.8 - eye.y) < 1.6;
         crew.place(number, x, crowded ? OUT_OF_SIGHT : y, z, yaw);
-        poseFolk(person, this.#pose);
+        poseFolk(person, this.#pose, time);
         crew.pose(number, this.#pose);
       });
     });

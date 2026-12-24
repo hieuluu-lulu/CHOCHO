@@ -26,6 +26,25 @@ const ICONS = {
       <rect x="2.9" y="11.2" width="2.8" height="7" rx="1.4" transform="rotate(-32 4.3 14.7)" />
     </>
   ),
+  friends: (
+    <>
+      <circle cx="8.2" cy="8" r="3.7" />
+      <path d="M1.6 20.4c0-4.6 2.6-7.4 6.6-7.4s6.6 2.8 6.6 7.4z" {...ROUND} strokeWidth="1.2" />
+      <path d="M13.4 4.9a3.5 3.5 0 1 1 .5 6.2c.9-1.9.8-4.2-.5-6.2zM15 13.2c4.2-.7 7.4 2 7.4 7.2h-5.7c0-3-.5-5.3-1.7-7.2z" />
+    </>
+  ),
+  copy: (
+    <>
+      <rect x="8.6" y="8.2" width="11.4" height="12.8" rx="2.2" />
+      <path
+        d="M5.4 16.4V5.6a2 2 0 0 1 2-2h8.8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+    </>
+  ),
   home: (
     <path
       d="M12 3.4 3.2 11h2.6v8.2a.8.8 0 0 0 .8.8h3.6v-5.4h3.6V20h3.6a.8.8 0 0 0 .8-.8V11h2.6z"
@@ -66,6 +85,19 @@ const ICONS = {
     <>
       <path d="M3.4 12h17.2a8.6 8.6 0 0 1-5 7.6v1H8.4v-1a8.6 8.6 0 0 1-5-7.6z" />
       <path d="m9.6 10.4 9-6.6M12.6 10.4l7.6-5" {...ROUND} fill="none" strokeWidth="1.7" />
+    </>
+  ),
+  gift: (
+    <>
+      <path d="M3.6 12.4h16.8l-1.7 7.1a1.6 1.6 0 0 1-1.6 1.2H6.9a1.6 1.6 0 0 1-1.6-1.2z" />
+      <path
+        d="M5.8 12.2C5.8 6.4 8.4 3.6 12 3.6s6.2 2.8 6.2 8.6"
+        {...ROUND}
+        fill="none"
+        strokeWidth="1.7"
+      />
+      <circle cx="9.6" cy="10" r="2" />
+      <circle cx="14.4" cy="10" r="2" />
     </>
   ),
   lotus: (

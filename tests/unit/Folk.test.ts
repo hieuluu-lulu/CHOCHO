@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createFolkLook, FOLK_CONFIG, type FolkGroup } from '../../src/data/folk';
-import { yawTowards, type Visitor } from '../../src/game/entities/Fauna/AnimalBody';
+import { wrapAngle, yawTowards, type Visitor } from '../../src/game/entities/Fauna/AnimalBody';
+import type { Folk } from '../../src/game/entities/Folk/Folk';
 import { createFolkGeometry } from '../../src/game/entities/Folk/folkModel';
 import { createFolkPose, poseFolk } from '../../src/game/entities/Folk/folkPoses';
 import { CollisionWorld } from '../../src/game/physics/CollisionWorld';
@@ -158,6 +159,111 @@ describe('the crowd', () => {
     folk.hail(greet.hail + 1, 0);
     run(0.5, visitor);
     expect(first.wave).toBeLessThan(0.05);
+  });
+
+  describe('greeted by the player', () => {
+    /** How far somebody faces away from a spot, body, shoulders and head taken together. */
+    const missesBy = (person: Folk, x: number, z: number): number =>
+      Math.abs(
+        wrapAngle(
+          yawTowards(x - person.x, z - person.z) - person.yaw - person.twist - person.headYaw,
+        ),
+      );
+    /** One behind them, one to the side, one in front. */
+    const SPOTS = [
+      [0.5, 4],
+      [-4, 0.4],
+      [0.2, -3],
+    ] as const;
+
+    it.each(['chat', 'sell', 'plant', 'reap', 'pick', 'bundle', 'cook', 'sing', 'sit'] as const)(
+      'somebody who is there to %s turns round, waves, and goes back to it',
+      (task) => {
+        for (const [x, z] of SPOTS) {
+          const { folk, run, first } = street([{ task, x: 0, z: 0, yaw: 0, seed: 1 }]);
+          run(0.5);
+          const visitor = { ...NOBODY, x, z };
+          folk.hail(x, z);
+          let waved = 0;
+          for (let step = 0; step < 1.4 / DT; step += 1) {
+            run(DT, visitor);
+            waved = Math.max(waved, first.wave);
+            // The hand is not up before they look.
+            if (first.wave > 0.5) expect(missesBy(first, x, z)).toBeLessThan(0.75);
+          }
+          expect(waved).toBeGreaterThan(0.9);
+          run(0.2, visitor);
+          expect(missesBy(first, x, z)).toBeLessThan(0.15);
+          run(6);
+          expect(Math.cos(first.yaw)).toBeCloseTo(1, 3);
+          expect(first.heed).toBeLessThan(0.01);
+          expect(first.wave).toBeLessThan(0.01);
+        }
+      },
+    );
+
+    it('somebody on their way stops for it, and walks on', () => {
+      const route = [
+        [0, 0],
+        [30, 0],
+      ] as const;
+      const { folk, run, first } = street([
+        { task: 'stroll', x: 0, z: 0, yaw: -Math.PI / 2, seed: 1, back: true, route },
+      ]);
+      run(3);
+      const behind = [first.x - 4, 0] as const;
+      folk.hail(...behind);
+      run(1, { ...NOBODY, x: behind[0] });
+      const stopped = first.x;
+      run(0.6, { ...NOBODY, x: behind[0] });
+      expect(first.x).toBeCloseTo(stopped, 3);
+      expect(first.wave).toBeGreaterThan(0.9);
+      expect(missesBy(first, ...behind)).toBeLessThan(0.1);
+      run(5);
+      expect(first.x).toBeGreaterThan(stopped + 1);
+    });
+
+    it('nobody is disturbed at prayer', () => {
+      for (const task of ['pray', 'kneel', 'chant'] as const) {
+        const { folk, run, first } = street([{ task, x: 0, z: 0, yaw: 0, seed: 1 }]);
+        folk.hail(1, 3);
+        run(1.5, { ...NOBODY, x: 1, z: 3 });
+        expect(first.wave, task).toBe(0);
+        expect(first.yaw, task).toBe(0);
+      }
+    });
+
+    it('whoever has had their work undone shakes their head instead of waving', () => {
+      const { run, first } = street([
+        { task: 'sweep', x: 0, z: 0, yaw: 0, seed: 1, child: true, robe: 'monk' },
+      ]);
+      first.deplore();
+      run(1.4, { ...NOBODY, x: 0, z: 3 });
+      expect(Math.abs(Math.cos(first.yaw) + 1)).toBeLessThan(0.1);
+      expect(first.dismay).toBeGreaterThan(0.8);
+      expect(first.wave).toBeLessThan(0.05);
+      run(4, { ...NOBODY, x: 0, z: 3 });
+      expect(first.dismay).toBeLessThan(0.05);
+    });
+
+    it('they wave with a free hand, and monks bow with a palm before the chest', () => {
+      const armOf = (person: Partial<FolkGroup['people'][number]>) => {
+        const { folk, run, first } = street([
+          { task: 'chat', x: 0, z: 0, yaw: 0, seed: 1, ...person },
+        ]);
+        folk.hail(0, -3);
+        run(1, { ...NOBODY, z: -3 });
+        const pose = createFolkPose();
+        poseFolk(first, pose);
+        return pose;
+      };
+      expect(armOf({}).rightArmSpread).toBeGreaterThan(2);
+      expect(armOf({ task: 'reap' }).leftArmSpread).toBeGreaterThan(2);
+      expect(armOf({ task: 'reap' }).rightArmSpread).toBeLessThan(1);
+      const monk = armOf({ robe: 'monk' });
+      expect(monk.rightArmSpread).toBeLessThan(0);
+      expect(monk.lean).toBeGreaterThan(0.2);
+    });
   });
 
   it('is solid where somebody can get to it', () => {
@@ -338,11 +444,11 @@ describe('when a bicycle rings', () => {
     };
 
     it.each([
-      ['the street on the cồn', [-168, 6], [-235, 6]],
+      ['the street on the cồn', [-198, 6], [-265, 6]],
       ['the aisle of the market', [65, 1], [65, -18]],
       ['the west side of the aisle', [63.9, 1], [63.9, -18]],
       ['the front of the new market', [47, 13.4], [83, 13.4]],
-      ['the square at the ferry', [-161, -6], [-161, 18]],
+      ['the square at the ferry', [-189.4, -9], [-189.4, 9]],
     ] as const)('lets a bicycle through %s', (_where, from, to) => {
       const [silent, ringing] = [inTheWay(false, from, to), inTheWay(true, from, to)];
       // Without the bell somebody is in the way everywhere; with it, nobody.

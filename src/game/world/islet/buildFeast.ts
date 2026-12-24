@@ -19,6 +19,7 @@ import { addFence } from '../neighborhood/compounds';
 import { FACING, HEDGE } from '../neighborhood/layout';
 import type { WorldBuilder } from '../WorldBuilder';
 import {
+  ALTAR_TABLE,
   FEAST_ALTAR,
   FEAST_BICYCLES,
   FEAST_KITCHEN,
@@ -56,7 +57,7 @@ export function buildFeast(world: WorldBuilder): void {
       wall: '#F1CE77',
       annex: 'left',
     });
-    addAltarTable(world, { ...FEAST_ALTAR, yaw: FACING.south });
+    addAltarTable(world, { ...FEAST_ALTAR, ...ALTAR_TABLE, yaw: FACING.south });
     addFeastTent(world, { ...FEAST_TENT, colors: ['#3F8FC4', '#FBF3DF'] });
     for (const table of FEAST_TABLES) addFeastTable(world, table);
     addFeastKitchen(world, { ...FEAST_KITCHEN, yaw: FACING.south });

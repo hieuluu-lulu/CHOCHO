@@ -181,7 +181,8 @@ export function depthInside({ shape, x, z, halfX, halfZ }: Rise, atX: number, at
   return (1 - Math.hypot(dx / halfX, dz / halfZ)) * Math.min(halfX, halfZ);
 }
 
-function riseAt(rise: Rise, x: number, z: number): number {
+/** Height of a rise at a spot, as if nothing else were there; -Infinity outside of it. */
+export function riseAt(rise: Rise, x: number, z: number): number {
   const inside = depthInside(rise, x, z);
   if (inside <= 0) return -Infinity;
   const share = Math.min(inside / rise.run, 1);

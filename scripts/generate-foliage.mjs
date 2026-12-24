@@ -9,7 +9,7 @@ import { deflateSync } from 'node:zlib';
 import { chunk, mulberry32, png, valueNoise } from './textureKit.mjs';
 
 const OUTPUT = new URL('../public/assets/textures/foliage.png', import.meta.url);
-const [WIDTH, HEIGHT] = [1024, 640];
+const [WIDTH, HEIGHT] = [1024, 896];
 /** Every pixel is painted as so many by so many smaller ones. */
 const FINE = 3;
 /** The tone under what is transparent, so that no pale rim shows round a leaf from afar. */
@@ -70,6 +70,36 @@ function leaf(on, { x, y, angle, length, width, tone, belly = 0.42, bend = 0, ve
       shade *= 1 + 0.05 * Math.sin((along * veins - Math.abs(side) * 1.2) * Math.PI * 2);
     if (Math.abs(side) < 0.09 + 0.05 * (1 - along)) shade *= 1.14;
     if (Math.abs(side) > half - 0.13) shade *= 0.9;
+    return shade;
+  });
+}
+
+/**
+ * A leaf of the bodhi tree from its stalk at `x`, `y`: a heart that is drawn out to a long thin
+ * tip, with pale veins that leave the rib in pairs.
+ */
+function heart(on, { x, y, angle, length, tone }) {
+  const { aspect } = on;
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const reach = length * 1.05;
+  on.paint([x - reach / aspect, y - reach, x + reach / aspect, y + reach], (px, py) => {
+    const [dx, dy] = [(px - x) * aspect, py - y];
+    const along = (dx * cos + dy * sin) / length;
+    const side = (dy * cos - dx * sin) / length;
+    const out = Math.abs(side);
+    // The stalk, as long as a third of the leaf, and the two lobes to either side of its end.
+    if (along > -0.02 && along < 0.27 && out < 0.012) return tone * 1.1;
+    const t = (along - 0.2) / 0.8;
+    const lobe = out > 0.02 ? Math.max(0, 0.06 - (out - 0.15) ** 2 * 3) : 0;
+    if (t < -lobe || t > 1) return null;
+    const blade = 0.36 * Math.sqrt(Math.max(Math.min(1, (t + 0.06) * 4.6), 0));
+    const half = Math.max(blade * Math.max(1 - (t / 0.74) ** 1.9, 0), 0.02 * (1 - t));
+    if (out > half) return null;
+    let shade = tone * (side > 0 ? 1.05 : 0.87);
+    const vein = (t * 5.4 - out * 5) % 1;
+    if (t > 0 && t < 0.66 && Math.abs(vein) < 0.13) shade *= 1.09;
+    if (out < 0.014) shade *= 1.2;
+    if (out > half - 0.028) shade *= 0.9;
     return shade;
   });
 }
@@ -381,6 +411,89 @@ function paintBanana() {
   });
 }
 
+/** Leaves of a bodhi tree: each dangles from a long stalk, its tip to the ground. */
+function paintHearts() {
+  const on = cell(0, 640, 256, 256);
+  const random = mulberry32(20261233);
+  for (let index = 0; index < 7; index += 1) {
+    const angle = (index / 7) * Math.PI * 2 + random() * 0.5;
+    const end = [0.5 + Math.cos(angle) * 0.36, 0.54 + Math.sin(angle) * 0.34];
+    twig(on, [0.5, 0.52], end, 0.006, 132);
+  }
+  const count = 84;
+  for (let index = 0; index < count; index += 1) {
+    const front = index / (count - 1);
+    const angle = random() * Math.PI * 2;
+    const out = 0.4 * Math.sqrt(random()) * (1.04 - front * 0.3);
+    heart(on, {
+      x: 0.5 + Math.cos(angle) * out,
+      y: 0.58 + Math.sin(angle) * out * 0.92,
+      // Downwards, and a little away from the middle.
+      angle: -Math.PI / 2 + Math.cos(angle) * 0.75 + (random() - 0.5) * 0.9,
+      length: 0.175 + random() * 0.06,
+      tone: 122 + front * 82 + random() * 46,
+    });
+  }
+}
+
+/** Leaves of a banyan: large, thick and glossy, in rosettes round the ends of the twigs. */
+function paintRosettes() {
+  const on = cell(256, 640, 256, 256);
+  const random = mulberry32(20261234);
+  const rosettes = 17;
+  for (let index = 0; index < rosettes; index += 1) {
+    const front = index / (rosettes - 1);
+    const angle = index * 2.39996 + random() * 0.4;
+    const out = 0.34 * Math.sqrt(1 - front) + 0.02;
+    const [x, y] = [0.5 + Math.cos(angle) * out, 0.5 + Math.sin(angle) * out];
+    const leaves = 7 + Math.floor(random() * 3);
+    const turn = random() * 7;
+    for (let each = 0; each < leaves; each += 1) {
+      const heading = turn + (each / leaves) * Math.PI * 2 + (random() - 0.5) * 0.3;
+      leaf(on, {
+        x: x + Math.cos(heading) * 0.012,
+        y: y + Math.sin(heading) * 0.012,
+        angle: heading,
+        length: 0.125 + random() * 0.035,
+        width: 0.034 + random() * 0.006,
+        tone: 124 + front * 66 + (each % 2) * 22 + random() * 26,
+        belly: 0.56,
+        bend: (random() - 0.5) * 0.3,
+        veins: 6,
+      });
+    }
+    // The bud in the middle, still rolled up.
+    leaf(on, { x, y, angle: turn, length: 0.05, width: 0.01, tone: 236, veins: 0 });
+  }
+}
+
+/** The beard of a banyan: thin roots that hang in the air, the longest in the middle. */
+function paintStrands() {
+  const on = cell(512, 640, 256, 256);
+  const random = mulberry32(20261235);
+  const strands = 46;
+  for (let index = 0; index < strands; index += 1) {
+    const x = 0.05 + ((index + random() * 0.8) / strands) * 0.9;
+    const long = (0.36 + random() * 0.6) * (1 - Math.abs(x - 0.5) * 0.7);
+    const width = 0.0045 + random() * random() * 0.011;
+    const [phase, swing] = [random() * 7, 0.006 + random() * 0.012];
+    const tone = 128 + random() * 96;
+    const line = (y) => x + Math.sin((1 - y) * 9 + phase) * swing * (1 - y);
+    on.paint([x - 0.06, 1 - long, x + 0.06, 1], (px, y) => {
+      const left = (y - (1 - long)) / long;
+      const aside = Math.abs(px - line(y));
+      if (aside > width * Math.min(1, 0.45 + left)) return null;
+      return tone * (px > line(y) ? 1.08 : 0.86);
+    });
+    // Its end splits into a brush of finer ones.
+    for (const lean of [-0.35, 0, 0.3]) {
+      const from = [line(1 - long + 0.05), 1 - long + 0.06];
+      const to = [from[0] + lean * 0.06, Math.max(1 - long - 0.03, 0.005)];
+      twig(on, from, to, 0.0035, tone * 0.92);
+    }
+  }
+}
+
 paintStill();
 paintStraw();
 paintGrass();
@@ -392,6 +505,9 @@ paintBamboo();
 paintFeather();
 paintPalm();
 paintBanana();
+paintHearts();
+paintRosettes();
+paintStrands();
 writeFileSync(OUTPUT, encode());
 
 /** Brings the sheet down to its real size, and packs its grey and its transparency. */

@@ -3,7 +3,8 @@ import { LESSON_IDS, type LessonId } from '../../src/data/missions';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import type { SoundRequest } from '../../src/game/systems/SoundDirector';
 import { PAGODA_GATE, PRAYER_CUSHION } from '../../src/game/world/countryside/pagodaLayout';
-import { insideIslet, KITE_STAND } from '../../src/game/world/countryside/isletLayout';
+import { FEAST_GATE, insideIslet, KITE_STAND } from '../../src/game/world/countryside/isletLayout';
+import { NORTH_WHARF, SOUTH_WHARF } from '../../src/game/world/countryside/riverLayout';
 import { NEIGHBORHOOD_PASTIMES } from '../../src/game/world/neighborhood/neighborhoodPastimes';
 import { NEIGHBORHOOD_BICYCLE } from '../../src/game/world/neighborhood/neighborhoodPlay';
 import { DT, playHamlet } from './hamletPlay';
@@ -27,21 +28,28 @@ function visit(...lessons: LessonId[]) {
   return { ...game, progress, heard, sounds };
 }
 
+/** Waits on the landing for the ferry, and calls for it if it is on the other side. */
+function awaitFerry({ step, until, hud }: ReturnType<typeof visit>): void {
+  if (hud().prompt?.action === 'call') step({ interactPressed: true });
+  until('the ferry is offered', () => hud().prompt?.action === 'ferry', 60);
+}
+
 describe('over the river', () => {
   it('goes by ferry with the bicycle: it leaks, one bails, and the islet can be explored', () => {
-    const { goTo, step, run, until, hud, info, read, progress, heard } = visit();
+    const game = visit();
+    const { goTo, step, run, until, hud, info, read, progress, heard } = game;
     const { board } = ferry?.village ?? { board: { x: 0, z: 0 } };
     goTo(NEIGHBORHOOD_BICYCLE.x + 0.8, NEIGHBORHOOD_BICYCLE.z);
     until('the bicycle is offered', () => hud().prompt?.action === 'mount', 2);
     step({ interactPressed: true });
     goTo(-70, 6);
     goTo(board.x + 1, board.z, false, 1.4);
-    until('the ferry is offered', () => hud().prompt?.action === 'ferry', 2);
+    awaitFerry(game);
     expect(hud()).toMatchObject({ riding: true, prompt: { target: 'islet' } });
     step({ interactPressed: true });
     run(0.2);
     // Aboard: off the saddle, and told how the crossing goes.
-    expect(hud()).toMatchObject({ riding: false, pastime: { id: 'ferry', line: 'leave' } });
+    expect(hud()).toMatchObject({ riding: false, pastime: { id: 'ferry', line: 'board' } });
     let [bailed, last] = [0, read('x')];
     for (let i = 0; i < 40 / DT && hud().pastime !== null; i += 1) {
       const bails = hud().prompt?.action === 'bail' && i % 20 === 0;
@@ -57,9 +65,9 @@ describe('over the river', () => {
     expect(heard).toContain('oar');
     // Ashore, and back in the saddle.
     expect(progress.hasLesson('cross-river')).toBe(true);
-    expect(read('x')).toBeLessThan(-140);
+    expect(read('x')).toBeLessThan(-170);
     expect(hud().riding).toBe(true);
-    goTo(-158, 2.4, false, 1.2);
+    goTo(-188, 2.4, false, 1.2);
     expect(insideIslet(read('x'), read('z'))).toBeGreaterThan(5);
     // The way back to the safe spot is as short as ever, and the ferry is there again.
     run(0.4);
@@ -71,13 +79,15 @@ describe('over the river', () => {
   });
 
   it('is a calm crossing for whoever has been there, and leads to the kites', () => {
-    const { goTo, step, run, until, hud, progress, read } = visit('cross-river');
+    const game = visit('cross-river');
+    const { goTo, step, run, until, hud, progress, read } = game;
     const { board } = ferry?.village ?? { board: { x: 0, z: 0 } };
     goTo(board.x, board.z);
+    awaitFerry(game);
     step({ interactPressed: true });
-    until('the far side', () => progress.hasLesson('cross-river') && read('x') < -142, 30);
+    until('the far side', () => progress.hasLesson('cross-river') && read('x') < -172, 40);
     expect(hud().pastime?.id ?? 'none').toBe('none');
-    goTo(-156, 0);
+    goTo(-186, 0);
     goTo(KITE_STAND.x + 0.4, KITE_STAND.z + 1.1, true, 0.5);
     until('a kite is offered', () => hud().prompt?.action === 'launch', 2);
     step({ interactPressed: true });
@@ -85,6 +95,68 @@ describe('over the river', () => {
     expect(hud().pastime).toMatchObject({ id: 'kite' });
     expect(hud().pastime?.count ?? 0).toBeGreaterThan(6);
   });
+
+  it('is fetched by the nearest boat where the ferry is away, bicycle and all', () => {
+    const game = visit('cross-river');
+    const { goTo, step, run, until, hud, info, read, sounds, progress } = game;
+    const { stalls, altar } = NEIGHBORHOOD_PASTIMES.gifts;
+    const [stall] = stalls;
+    if (!stall || !altar) throw new Error('Nowhere to get or to put a gift');
+    const { board } = ferry?.village ?? { board: { x: 0, z: 0 } };
+    goTo(NEIGHBORHOOD_BICYCLE.x + 0.8, NEIGHBORHOOD_BICYCLE.z);
+    until('the bicycle is offered', () => hud().prompt?.action === 'mount', 2);
+    step({ interactPressed: true });
+    // Past the stall at the end of the road: a basket is handed up to the saddle.
+    goTo(stall.x + 1, stall.z + 1.4);
+    until('a basket is offered', () => hud().prompt?.action === 'gift', 2);
+    step({ interactPressed: true });
+    goTo(-73, 6);
+    run(0.2);
+    expect(hud()).toMatchObject({ riding: true, pastime: { id: 'gift', line: 'sweets' } });
+    // To the end of the landing, where a boat comes that is not the ferry.
+    goTo(board.x - 3, board.z - 0.8, false, 1.2);
+    until('the ferry is away', () => hud().prompt?.action === 'call', 90);
+    step({ interactPressed: true });
+    run(0.3);
+    expect(hud()).toMatchObject({ riding: true, prompt: null, pastime: { id: 'lift' } });
+    expect(['called', 'near']).toContain(hud().pastime?.line);
+    until(
+      'somebody is there',
+      () => hud().prompt?.action === 'lift' || hud().prompt?.action === 'ferry',
+      70,
+    );
+    expect(hud().prompt?.action).toBe('lift');
+    expect(['north', 'south']).toContain(hud().prompt?.target);
+    step({ interactPressed: true });
+    run(0.2);
+    expect(hud()).toMatchObject({ riding: false, pastime: { id: 'lift', line: 'board' } });
+    until('it is over', () => hud().pastime?.id !== 'lift', 110);
+    expect(insideIslet(read('x'), read('z'))).toBeGreaterThan(-13);
+    expect(hud().riding).toBe(true);
+    expect(info()['river.called']).toBe(0);
+
+    // Back in the saddle on the boards of the wharf, and off it over its walk.
+    expect(read('y')).toBeGreaterThan(0.2);
+    const wharf = read('z') > 6 ? SOUTH_WHARF : NORTH_WHARF;
+    goTo(wharf.x, wharf.z, false, 0.6);
+    goTo(wharf.x - 7, wharf.z, false, 0.8);
+
+    // The feast is heard over there: a band that plays on, no longer the tune.
+    goTo(-190, 6);
+    run(0.5);
+    const band = sounds.filter(({ cue }) => cue === 'feast');
+    expect(band.length).toBeGreaterThan(0);
+    expect(band.at(-1)?.gain ?? 0).toBeGreaterThan(0.05);
+
+    // And the basket is still there to be put onto the altar of the family.
+    goTo(FEAST_GATE.x, 5, true, 1);
+    goTo(FEAST_GATE.x, altar.z + 4, true, 1);
+    step({ jumpPressed: true });
+    goTo(altar.x, altar.z, false, 0.6);
+    until('it can be given', () => hud().prompt?.action === 'present', 2);
+    step({ interactPressed: true });
+    until('the family says thank you', () => progress.hasLesson('bring-offering'), 15);
+  }, 40000);
 });
 
 describe('at the pagoda', () => {

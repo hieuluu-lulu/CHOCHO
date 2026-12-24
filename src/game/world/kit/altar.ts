@@ -1,10 +1,20 @@
-import { CylinderGeometry, SphereGeometry, TorusGeometry } from 'three';
+import { Color, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three';
 import { PALETTE } from '../../../data/palette';
 import type { PropBuilder, WorldBuilder } from '../WorldBuilder';
+import {
+  addAltarVase,
+  addCandlestick,
+  addFruitDish,
+  addIncenseBowl,
+  addLotusLamp,
+  addSingingBowl,
+} from './altarWare';
 import { addBuddha } from './buddha';
-import { addFruit } from './feastDishes';
+import { gathered, scalloped, sheet } from './drapes';
 import { MAIN_HALL } from './mainHall';
+import { addStalk, LOTUS_PINK, LOTUS_WHITE } from './petals';
 import { faceted, tube, turned } from './shapes';
+import { addGiltLotus, addShrineBackdrop } from './shrineBackdrop';
 import { addLantern, lump } from './streetLife';
 
 const { floor: FLOOR, room: ROOM, table: TABLE, altar: ALTAR } = MAIN_HALL;
@@ -15,6 +25,7 @@ const LACQUER = '#8E2A1E';
 const GILT = '#E2B23C';
 const BRONZE = '#8C6B3A';
 const SILK = '#FFCB4A';
+const SATIN = '#F6C73A';
 
 interface At {
   readonly x: number;
@@ -30,196 +41,166 @@ export function addAltar(world: WorldBuilder): void {
   world.place({}, (prop) => {
     addShrine(prop);
     addTable(prop);
+    for (const side of [-1, 1]) addLotusPainting(prop, side * 5.55);
     addDrum(prop, { x: 6.7, y: FLOOR, z: 3.3 });
     addBell(prop, { x: -6.7, y: FLOOR, z: 3.3 });
     addSilk(prop);
+    addSingingBowl(prop, { x: -3.3, y: FLOOR, z: 1.3 }, UNTOUCHED);
     addMeritBox(prop, { x: -4.1, y: FLOOR, z: -4.5 });
   });
 }
 
-/** Phật đài: a stepped altar of lacquer and gilt; candles and lotus on either side of the statue. */
+/**
+ * Phật đài: the altar of lacquer and gilt under a carved frame, with the Buddha on it. To either
+ * side of him stand lamps like lotus, golden chrysanthemums and fruit.
+ */
 function addShrine(prop: PropBuilder): void {
   const { width, depth, height, z } = ALTAR;
   prop.solidBox(width, UNTOUCHED, depth, { y: FLOOR, z });
   const front = z - depth / 2;
+  const deck = FLOOR + height;
   prop.box(LACQUER, width, height, depth, { y: FLOOR, z }, 'plaster');
-  prop.box(GILT, width + 0.12, 0.08, depth + 0.08, { y: FLOOR + height - 0.08, z });
-  prop.box(GILT, width + 0.08, 0.1, depth + 0.06, { y: FLOOR, z });
+  // Moulded like a chest: a foot, a throat with panels, and a top that stands out.
+  for (const [y, high, out] of [
+    [0, 0.1, 0.08],
+    [0.1, 0.05, 0.04],
+    [height - 0.2, 0.05, 0.04],
+    [height - 0.15, 0.06, 0.08],
+    [height - 0.09, 0.09, 0.12],
+  ] as const)
+    prop.box(y === 0.1 || y === height - 0.15 ? '#7A2116' : GILT, width + out, high, depth + out, {
+      y: FLOOR + y,
+      z,
+    });
+  prop.box('#5E1710', width + 0.02, 0.02, depth + 0.02, { y: deck - 0.015, z });
   for (let panel = -3; panel <= 3; panel += 1) {
     const at = { x: panel * (width / 7), z: front - 0.02 };
-    prop.box(GILT, width / 7 - 0.16, height - 0.32, 0.04, { ...at, y: FLOOR + 0.16 });
-    prop.box('#6E1D15', width / 7 - 0.24, height - 0.4, 0.06, { ...at, y: FLOOR + 0.2 });
-    // A lotus in every panel.
-    for (const lean of [-0.8, 0, 0.8])
-      prop.shape(
-        lump(0.05, 0.13, 0.02).translate(0, 0.1, 0).rotateZ(lean),
-        lean === 0 ? '#F2A6B8' : '#F7C7CF',
-        { ...at, y: FLOOR + height / 2 - 0.12, z: front - 0.06 },
-      );
+    prop.box(GILT, width / 7 - 0.14, height - 0.44, 0.04, { ...at, y: FLOOR + 0.19 });
+    prop.box('#6E1D15', width / 7 - 0.2, height - 0.5, 0.06, { ...at, y: FLOOR + 0.22 });
+    addGiltLotus(prop, 0.28, { x: at.x, y: FLOOR + height / 2, z: front - 0.055 });
   }
-  addBuddha(prop, { y: FLOOR + height, z: z + 0.1 });
-  // Behind it a curtain of golden silk between two carved posts.
-  prop.box('#C8452E', 4.6, ROOM - height - 0.2, 0.05, { y: FLOOR + height, z: z + depth / 2 });
-  for (let fold = -9; fold <= 9; fold += 1)
-    prop.shape(
-      tube(
-        [fold * 0.25, FLOOR + height, z + depth / 2 - 0.05],
-        [fold * 0.25, TOP - 0.2, z + depth / 2 - 0.05],
-        0.09,
-        5,
-      ),
-      fold % 2 === 0 ? '#D9583A' : '#C8452E',
-    );
-  const deck = FLOOR + height;
+  addShrineBackdrop(prop, { y: deck, z: z + depth / 2 - 0.06, width: 4.5, height: ROOM - height });
+  // He sits a step higher than the rest, on eight corners of carved wood.
+  const step = { x: 0, y: deck, z: z + 0.22 };
+  for (const [reach, from, high, color] of [
+    [1.06, 0, 0.05, GILT],
+    [1.02, 0.05, 0.05, '#7A2116'],
+    [0.98, 0.1, 0.03, GILT],
+  ] as const)
+    prop.shape(new CylinderGeometry(reach, reach, high, 8).rotateY(Math.PI / 8), color, {
+      ...step,
+      y: deck + from + high / 2,
+    });
+  addBuddha(prop, { y: deck + 0.13, z: step.z });
   for (const side of [-1, 1]) {
-    addVase(prop, { x: side * 1.75, y: deck, z: front + 0.42 }, 1.25);
-    addCandle(prop, { x: side * 2.35, y: deck, z: front + 0.36 }, 0.62);
-    addVase(prop, { x: side * 3.05, y: deck, z: front + 0.6 }, 1.5);
-    addFruit(prop, { x: side * 2.45, y: deck, z: front + 1.15 });
+    addLotusLamp(prop, { x: side * 1.42, y: deck, z: front + 0.34 }, 0.8);
+    addAltarVase(prop, { x: side * 2.08, y: deck, z: front + 0.5 }, 1.15, 'chrysanthemum');
+    addFruitDish(
+      prop,
+      { x: side * 2.72, y: deck, z: front + 0.36 },
+      0.95,
+      side > 0 ? '#F08A24' : '#E9B93C',
+    );
+    addCandlestick(prop, { x: side * 3.2, y: deck, z: front + 0.3 }, 0.78);
   }
 }
 
-/** The long table in front, under a cloth of yellow silk with a fringe. */
+/** The long table in front, under yellow satin that falls to the floor, with a border over it. */
 function addTable(prop: PropBuilder): void {
   const { width, depth, height, z } = TABLE;
   prop.solidBox(width, UNTOUCHED, depth, { y: FLOOR, z });
   const y = FLOOR + height;
-  prop.box(LACQUER, width, height - 0.06, depth - 0.1, { y: FLOOR, z }, 'wood');
-  prop.box(SILK, width + 0.06, 0.05, depth + 0.04, { y: y - 0.05, z });
-  prop.box(SILK, width + 0.06, 0.42, 0.03, { y: y - 0.47, z: z - depth / 2 - 0.01 });
-  prop.box('#D9443B', width + 0.06, 0.07, 0.04, { y: y - 0.47, z: z - depth / 2 - 0.015 });
-  for (let tassel = 0; tassel < 27; tassel += 1)
-    prop.box(GILT, 0.05, 0.1, 0.02, {
-      x: (tassel / 26 - 0.5) * (width - 0.1),
-      y: y - 0.57,
-      z: z - depth / 2 - 0.015,
-    });
-  // In the middle a small urn of bronze; whoever brings something puts it down beside it.
-  addUrn(prop, { x: 0, y, z: z + 0.05 });
-  for (const side of [-1, 1]) {
-    addCandle(prop, { x: side * 0.52, y, z: z + 0.16 }, 0.36);
-    addVase(prop, { x: side * 2.3, y, z: z + 0.1 }, 0.95);
-    addLamp(prop, { x: side * 0.9, y, z: z + 0.1 });
-  }
-  addFruit(prop, { x: 1.55, y, z });
-}
-
-function addUrn(prop: PropBuilder, at: At): void {
-  prop.shape(
-    turned(
-      [
-        [0.1, 0],
-        [0.07, 0.05],
-        [0.17, 0.13],
-        [0.18, 0.2],
-        [0.15, 0.25],
-        [0.13, 0.25],
-        [0, 0.22],
-      ],
-      12,
-    ),
-    BRONZE,
-    at,
-  );
-  for (const [x, z] of [
-    [0, 0],
-    [0.05, 0.03],
-    [-0.05, 0.02],
-  ] as const) {
+  const front = z - depth / 2;
+  prop.box('#5A2118', width - 0.1, height - 0.06, depth - 0.14, { y: FLOOR, z });
+  prop.shape(gathered(width + 0.02, height - 0.06, 30, SATIN, 0.024), '#FFFFFF', {
+    y: y - 0.05,
+    z: front,
+  });
+  for (const side of [-1, 1])
     prop.shape(
-      tube([at.x + x, at.y + 0.22, at.z + z], [at.x + x * 1.5, at.y + 0.5, at.z + z], 0.007, 3),
-      '#B5483C',
+      gathered(depth, height - 0.06, 6, SATIN, 0.022).rotateY((side * -Math.PI) / 2),
+      '#FFFFFF',
+      { x: side * (width / 2), y: y - 0.05, z },
     );
-    prop.shape(lump(0.012), '#FF8A3C', { x: at.x + x * 1.5, y: at.y + 0.5, z: at.z + z });
+  // The cover: red silk with a rim of gold, and a lotus on every other tongue of its border.
+  prop.box('#B52A22', width + 0.1, 0.035, depth + 0.1, { y: y - 0.035, z });
+  prop.box('#F0C24A', width + 0.12, 0.012, depth + 0.12, { y: y - 0.042, z });
+  prop.shape(scalloped(width + 0.1, 0.34, 9, '#C4302A', '#F6CC58'), '#FFFFFF', {
+    y: y - 0.02,
+    z: front - 0.055,
+  });
+  for (const side of [-1, 1])
+    prop.shape(
+      scalloped(depth + 0.1, 0.34, 2, '#C4302A', '#F6CC58').rotateY((side * -Math.PI) / 2),
+      '#FFFFFF',
+      { x: side * (width / 2 + 0.055), y: y - 0.02, z },
+    );
+  for (let tongue = 0; tongue < 9; tongue += 1) {
+    const x = ((tongue + 0.5) / 9 - 0.5) * (width + 0.1);
+    addGiltLotus(prop, 0.13, { x, y: y - 0.16, z: front - 0.085 });
+    prop.shape(new CylinderGeometry(0.008, 0.026, 0.1, 6), '#F0C24A', {
+      x,
+      y: y - 0.4,
+      z: front - 0.07,
+    });
   }
-}
-
-/** Nến: a red candle on a brass stand, with a flame. */
-function addCandle(prop: PropBuilder, at: At, height: number): void {
-  const stand = height * 0.4;
-  prop.shape(
-    turned(
-      [
-        [0.09, 0],
-        [0.09, 0.02],
-        [0.02, 0.05],
-        [0.02, stand - 0.04],
-        [0.08, stand],
-        [0, stand],
-      ],
-      9,
-    ),
-    GILT,
-    at,
-  );
-  prop.shape(new CylinderGeometry(0.035, 0.04, height - stand, 8), '#C93A2C', {
-    ...at,
-    y: at.y + (height + stand) / 2,
-  });
-  prop.shape(lump(0.026, 0.06, 0.026), '#FFC14D', { ...at, y: at.y + height + 0.06 });
-  prop.shape(lump(0.014, 0.032, 0.03), '#FFF0B8', { ...at, y: at.y + height + 0.05 });
-}
-
-/** Đèn dầu: a little oil lamp of glass. */
-function addLamp(prop: PropBuilder, at: At): void {
-  prop.shape(
-    turned(
-      [
-        [0.06, 0],
-        [0.02, 0.04],
-        [0.07, 0.1],
-        [0.03, 0.15],
-        [0, 0.15],
-      ],
-      9,
-    ),
-    '#C7524A',
-    at,
-  );
-  prop.shape(lump(0.02, 0.05, 0.02), '#FFD466', { ...at, y: at.y + 0.2 });
-}
-
-/** A vase of lotus, buds and open flowers. */
-function addVase(prop: PropBuilder, at: At, size: number): void {
-  prop.shape(
-    turned(
-      [
-        [0.07, 0],
-        [0.12, 0.12],
-        [0.11, 0.2],
-        [0.05, 0.3],
-        [0.08, 0.36],
-        [0, 0.34],
-      ],
-      10,
-    ).scale(size, size, size),
-    PALETTE.wallWhite,
-    at,
-  );
-  prop.shape(new TorusGeometry(0.115 * size, 0.012 * size, 4, 12).rotateX(Math.PI / 2), '#3E6FB5', {
-    ...at,
-    y: at.y + 0.15 * size,
-  });
-  for (let stem = 0; stem < 6; stem += 1) {
-    const angle = stem * 2.4;
-    const reach = (stem === 0 ? 0 : 0.17) * size;
-    const top = (stem === 0 ? 0.72 : 0.5 + (stem % 3) * 0.08) * size;
-    const [x, z] = [at.x + Math.cos(angle) * reach, at.z + Math.sin(angle) * reach];
-    prop.shape(tube([at.x, at.y + 0.33 * size, at.z], [x, at.y + top, z], 0.009, 4), '#5E8F3C');
-    if (stem % 3 === 2) {
-      prop.shape(lump(0.035 * size, 0.07 * size, 0.035 * size), '#EE8FA8', { x, y: at.y + top, z });
-      continue;
-    }
-    prop.shape(lump(0.03 * size), '#F2C94C', { x, y: at.y + top + 0.03 * size, z });
-    for (let petal = 0; petal < 6; petal += 1)
+  // In the middle the incense; whoever brings something puts it down beside it.
+  addIncenseBowl(prop, { x: 0, y, z: z + 0.1 }, 0.95);
+  for (const side of [-1, 1]) {
+    addCandlestick(prop, { x: side * 0.52, y, z: z + 0.2 }, 0.44);
+    addAltarVase(prop, { x: side * 2.32, y, z: z + 0.12 }, 0.72, 'lotus');
+    // Three little cups of clear water on either side.
+    for (let cup = 0; cup < 3; cup += 1)
       prop.shape(
-        lump(0.03 * size, 0.062 * size, 0.014 * size)
-          .translate(0, 0.045 * size, 0)
-          .rotateX(0.62)
-          .rotateY((petal / 6) * Math.PI * 2),
-        petal % 2 === 0 ? '#F5A9BC' : '#F9C6D0',
-        { x, y: at.y + top - 0.02 * size, z },
+        turned(
+          [
+            [0.022, 0],
+            [0.036, 0.045],
+            [0.031, 0.043],
+            [0, 0.03],
+          ],
+          9,
+        ),
+        '#EAF4F6',
+        { x: side * (0.78 + cup * 0.1), y, z: z - 0.16 },
       );
+  }
+  addFruitDish(prop, { x: 1.55, y, z: z + 0.06 }, 0.8, '#E8662A');
+}
+
+/** Tranh sen: a lotus pond, painted on a tall panel on the wall to either side of the altar. */
+function addLotusPainting(prop: PropBuilder, x: number): void {
+  const [width, height, y] = [1.9, 2.3, FLOOR + 1.05];
+  const z = MAIN_HALL.depth / 2 - 0.31;
+  prop.box('#6B1F16', width + 0.2, height + 0.2, 0.05, { x, y: y - 0.1, z });
+  prop.box(GILT, width + 0.08, height + 0.08, 0.06, { x, y: y - 0.04, z });
+  const [low, high] = [new Color('#8FC7B4'), new Color('#FFF3CF')];
+  const paper = sheet({
+    width,
+    height,
+    columns: 2,
+    rows: 10,
+    depth: () => 0,
+    tone: (_across, down, tint) => tint.copy(high).lerp(low, down ** 2.2),
+  });
+  prop.shape(paper, '#FFFFFF', { x, y: y + height, z: z - 0.04 });
+  const side = Math.sign(x);
+  for (const [dx, top, size, bloom] of [
+    [0.1, 1.72, 0.52, LOTUS_PINK],
+    [-0.42, 1.2, 0.44, LOTUS_WHITE],
+    [0.52, 0.98, 0.36, LOTUS_PINK],
+  ] as const) {
+    const at = { x: x + dx * side, y: y + top, z: z - 0.065 };
+    addStalk(prop, [at.x - 0.12 * side, y + 0.02, at.z], [at.x, at.y - size * 0.36, at.z], 0.014);
+    addGiltLotus(prop, size, at, bloom);
+  }
+  for (const [dx, rise, reach, color] of [
+    [-0.5, 0.42, 0.34, '#4F9460'],
+    [0.34, 0.5, 0.4, '#6BAA62'],
+    [-0.05, 0.22, 0.3, '#3F8058'],
+  ] as const) {
+    const pad = new CylinderGeometry(reach, reach, 0.012, 20).rotateX(Math.PI / 2);
+    prop.shape(pad.scale(1, 0.46, 1), color, { x: x + dx * side, y: y + rise, z: z - 0.055 });
   }
 }
 

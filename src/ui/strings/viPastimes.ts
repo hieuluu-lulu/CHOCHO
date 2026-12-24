@@ -12,12 +12,24 @@ interface PastimeText {
 
 /** Vietnamese copy about what there is to do in the village besides teasing dogs. */
 export const viPastimes = {
-  /** Which way the ferry goes, by the side it goes to. */
-  ways: { islet: 'sang cồn', village: 'về làng' } as Readonly<Record<string, string>>,
+  /** Which way the ferry goes, by the side it goes to; and a boat, by the wharf where it puts in. */
+  ways: {
+    islet: 'sang cồn',
+    village: 'về làng',
+    north: 'sang bến trên của cồn',
+    south: 'sang bến dưới của cồn',
+    'ferry-village': 'về bến đò làng',
+    'ferry-islet': 'sang bến đò cồn',
+    tour: 'dạo một vòng sông',
+  } as Readonly<Record<string, string>>,
   about: {
     ferry: {
       title: 'Đò ông Lái',
       lines: {
+        away: 'Đò đang ở bờ bên kia. Gọi một tiếng là ông Lái chèo qua.',
+        called: 'Ông Lái nghe rồi, đò qua liền!',
+        coming: 'Đò đang sang, chờ chút xíu nhé.',
+        board: 'Mọi người đang lên đò. Ngồi vững nhé!',
         leave: 'Đò rời bến. Ngồi yên ngắm sông nhé!',
         leak: 'Đò rỉ nước! Cầm gáo dừa tát nước ra nào.',
         flood: 'Nước vào nhiều quá, tát nhanh lên!',
@@ -26,6 +38,24 @@ export const viPastimes = {
         arrive: 'Sắp cập bến rồi.',
       },
       gauge: 'Nước trong đò',
+    },
+    lift: {
+      title: 'Quá giang ghe hàng',
+      lines: {
+        wait: 'Bến đang trống. Gọi một tiếng, chiếc gần nhất sẽ chèo tới đón!',
+        called: 'Nghe rồi! Chiếc ghe gần nhất đang chèo tới đón.',
+        near: 'Ghe tới rồi kìa, chuẩn bị xuống ghe nghen!',
+        comes: 'Có ghe sắp cập bến kìa!',
+        there: 'Ghe đang đậu ở đầu kia bến. Lại gần xin quá giang nhé.',
+        board: 'Ngồi vững nghen, ghe tách bến liền!',
+        leave: 'Ghe rời bến rồi. Gió sông mát rượi!',
+        sail: 'Cầm dầm chèo phụ một tay cho ghe chạy lẹ nào.',
+        tour: 'Dạo một vòng ngắm sông rồi quay về bến.',
+        swift: 'Ghe chạy vèo vèo! Chèo khéo ghê!',
+        arrive: 'Sắp tới bến rồi, chuẩn bị lên bờ.',
+      },
+      count: 'Còn cách bến {count} m',
+      gauge: 'Sức chèo phụ',
     },
     fishing: {
       title: 'Câu cá',
@@ -101,9 +131,24 @@ export const viPastimes = {
       },
       count: 'Đội mình {count} – {total} Đội Tèo',
     },
+    gift: {
+      title: 'Đồ cúng đám giỗ',
+      lines: {
+        choose: 'Đi ăn giỗ thì xách theo chút bánh trái cúng ông nghen!',
+        sweets: 'Đang xách giỏ bánh kẹo. Đem đặt lên bàn thờ nhà bác Sáu bên cồn.',
+        fruit: 'Đang xách giỏ trái cây. Đem đặt lên bàn thờ nhà bác Sáu bên cồn.',
+        flowers: 'Đang xách giỏ bông cúc. Đem đặt lên bàn thờ nhà bác Sáu bên cồn.',
+        raising: 'Nâng giỏ quà ngang mày, mời ông về ăn giỗ.',
+        placing: 'Đặt ngay ngắn lên bàn thờ.',
+        bowing: 'Chắp tay xá ông ba xá.',
+        thanks: 'Bác Sáu: “Quý hóa quá, cảm ơn con! Vô mâm ngồi ăn với bà con nghen.”',
+      },
+    },
     feast: {
       title: 'Ăn giỗ nhà bác Sáu',
       lines: {
+        'empty-handed': 'Bác Sáu: “Tới là vui rồi con! Bữa sau nhớ xách bánh trái cúng ông nghen.”',
+        laden: 'Bác Sáu: “Có quà cúng ông hả con? Ăn miếng đi rồi đặt lên bàn thờ cũng được!”',
         welcome: 'Vô mâm đi con! Để bác Sáu gắp cho.',
         chicken: 'Gà luộc lá chanh, da vàng giòn sần sật!',
         rolls: 'Chả giò mới vớt, vừa thổi vừa ăn.',

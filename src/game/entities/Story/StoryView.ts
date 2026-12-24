@@ -100,7 +100,8 @@ export class StoryView {
     for (let index = 0; index < story.villagers.length; index += 1) {
       const placement = story.villagers[index]?.placement;
       if (!placement) continue;
-      const shown = !story.active && story.hasNews(placement.id);
+      const { id } = placement;
+      const shown = !story.active && story.hasNews(id) && !story.isAway(id);
       signs ||= shown;
       const bob = Math.sin(time * 3 + index * 1.7) * 0.06;
       const { sign } = placement;

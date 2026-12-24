@@ -10,6 +10,17 @@ const SLOW_TURN = 1.6;
 const SLOW_TURN_SPEED = 0.15;
 /** Furthest another body pushes a dog aside in one step: less than half the thinnest wall. */
 const MAX_NUDGE = 0.1;
+/** Told to be this much farther on, it does not run there: it is there. */
+const LEAP = 3;
+
+/** Where a dog is and how it moves, as another window tells it. */
+export interface DogStance {
+  readonly x: number;
+  readonly z: number;
+  readonly facing: number;
+  readonly speed: number;
+  readonly turnSpeed: number;
+}
 
 /**
  * Kinematic body of a dog on the bare land: it climbs nothing that stands there. It always moves the way it faces, turns at a
@@ -109,6 +120,20 @@ export class DogBody {
   /** One step of coming to rest. */
   halt(dt: number): void {
     this.#step(dt, null, 0);
+  }
+
+  /** One step of going where another window has it. */
+  follow({ x, z, facing, speed, turnSpeed }: DogStance): void {
+    this.previousPosition.copy(this.position);
+    this.#previousFacing = this.#facing;
+    const leaps = Math.hypot(x - this.position.x, z - this.position.z) > LEAP;
+    this.position.set(x, this.#world.terrainHeight(x, z), z);
+    this.#facing = facing;
+    this.#speed = speed;
+    this.#turnSpeed = turnSpeed;
+    if (!leaps) return;
+    this.previousPosition.copy(this.position);
+    this.#previousFacing = facing;
   }
 
   /**

@@ -8,14 +8,14 @@ A humorous, low-poly, third-person 3D browser sandbox set in a fictional Vietnam
 - World: Open neighborhood map, expandable by zones.
 - Platforms: Desktop browsers (since 2026-12-23, D-132; the touch controls made before that are still there).
 - Tone: Comedy, nostalgia, playful chaos; never animal cruelty.
-- Initial release: Single-player, client-side simulation, local save.
+- Initial release: Single-player, client-side simulation, local save. Since 2026-12-24 up to four can play together as a trial, by room code (D-165).
 - Engine: Three.js + TypeScript + Vite; React for menus/HUD; Rapier for physics where useful.
 
 ## Quick start
 Requires Node.js 22.22+, 24.15+ or 26+.
 ```bash
 npm install
-npm run dev
+npm run dev              # add "-- --host" to let friends in the same network play along
 npm run typecheck
 npm run lint
 npm run format:check
@@ -41,7 +41,7 @@ On macOS the suite keeps the display awake while it runs: Playwright's WebKit ta
 | Look | Click to capture the mouse, or drag | Drag anywhere else |
 | Sprint | Shift (hold) | Chạy (toggle) |
 | Jump | Space; on the bicycle it gets off | Nhảy; on the bicycle it says Xuống xe |
-| Interact | E: talks to somebody in reach, teases a dog, reads the notice board, sets off a run at its post, gets on the bicycle, rings its bell, otherwise waves | The button says which: Nói, Chọc, Đọc, Đóng, Xuất phát, Lên xe, Chuông or Chào |
+| Interact | E: talks to somebody in reach, teases a dog, reads the notice board, sets off a run at its post, gets on the bicycle or behind a friend, rings its bell, calls for a boat and gets into it, otherwise waves | The button says which: Nói, Chọc, Đọc, Đóng, Xuất phát, Lên xe, Chuông, Gọi or Chào |
 | In a talk | E for the next line, Q to skip to the end | Tiếp or Xong, and Bỏ qua, in the box |
 | Throw a sandal | F | Ném, with the number left |
 | Back to safe spawn | R, or the pause menu | Pause menu |
@@ -62,15 +62,22 @@ Teasing dogs is a game of its own, and the notice board beside the village gate 
 
 A child's bicycle stands in front of the gate. It is faster than running and cannot jump a fence; its bell makes people step aside, and sets off a dog from further away, and dogs run faster after a bicycle. Space gets you off. Downhill it rolls by itself, uphill it is hard work, and in a paddy it gets stuck.
 
-The village is wide enough to cycle for a while. North of the hamlet a way leads round the fields: over the river's dyke, past the brick kiln, across a bamboo bridge, by the buffaloes' pasture and through xóm Đồng. The village hall stands between the hamlet and the market; the market has a second quarter across the road, and beyond it come a school, a pagoda, a lotus lake and a tea hill to fly down from. Three dogs along the way lie in wait for bicycles and give up behind whoever pedals hard. At the end of the dike road in the west waits the ferry of ông Lái, which takes you and your bicycle over to the cồn, a busy little town with a street of shops; the first time, keep bailing.
+The village is wide enough to cycle for a while. North of the hamlet a way leads round the fields: over the river's dyke, past the brick kiln, across a bamboo bridge, by the buffaloes' pasture and through xóm Đồng. The village hall stands between the hamlet and the market; the market has a second quarter across the road, and beyond it come a school, a pagoda, a lotus lake and a tea hill to fly down from. Three dogs along the way lie in wait for bicycles and give up behind whoever pedals hard. At the end of the dike road in the west ông Lái's ferry goes back and forth over the river to the cồn, a busy little town with a street of shops, and takes you and your bicycle along; the first time, keep bailing. The market boats take you too, from any of the five landings: if one lies there, press interact to get in, and again and again to row along. If none does, press interact to call, and the nearest one comes.
 
-There is more to do than teasing dogs, all of it with interact: sit down and fish at the pond, the lotus lake or the river (pull when the float goes under), play football two against two by the river, fly a kite (run to lift it, then tug; F winds it in), beat the school's drum, plant a corner of a paddy, sit on a buffalo's back, be a guest at a family's feast across the river, and burn incense, bow and leave an offering at the pagoda, where a monk chants. Hens, ducks and egrets make way for you.
+There is more to do than teasing dogs, all of it with interact: sit down and fish at the pond, the lotus lake or the river (pull when the float goes under), play football two against two by the river, fly a kite (run to lift it, then tug; F winds it in), beat the school's drum, plant a corner of a paddy, sit on a buffalo's back, be a guest at a family's feast across the river (take a basket for the altar from a stall called BÁNH TRÁI on the way; the compass leads you there), and burn incense, bow and leave an offering at the pagoda, where a monk chants. Hens, ducks and egrets make way for you.
 
 You have two sandals to throw. A sandal lands beside a dog, never on it: Vàng takes it as a tease, Mực runs off with it and gives it back to whoever wins its round, and a Vàng that is chasing you turns off to sniff at one, which gets you away. Walk over a sandal to put it back on; one that is left lying comes back by itself.
 
 Sixteen childhood keepsakes lie in the yards and lanes, at the market and by the river, and twenty-four places in the whole country are waiting to be discovered. The line at the top of the screen names the current mission. The journal (pause menu, Sổ tay; "Bộ sưu tập" on the title) shows the story's chapters, missions, keepsakes with a hint for each one missing, records and outfits; missions unlock six outfits.
 
 Progress is saved in this browser only, as ids and numbers. "Xóa tiến trình" in the settings erases it.
+
+## Playing together (trial)
+Up to four can walk about in the same village. Press "Chơi cùng bạn" on the title, give yourself a name and open a new room; friends open the link that you copy, or type the code. To try it alone, open the link in a second window and put the two side by side: a window that is covered completely pauses, as the browser wants it.
+
+You see each other walk, wave, ride and row, in shirts with numbers of your own, and the compass points to everybody. Stand beside a friend on a bicycle and press interact to get on behind them; jump gets you off. You tease the same dogs, and one that catches the bicycle holds on to whoever sits behind. You cross the river in the same boats.
+
+Missions, records and keepsakes stay your own, and so do the crowd, the football game and the leaves: each window has its own. A friend's fishing rod, bowl and kite are not shown yet. The link works on your own computer, and in your network if the game was started with `npm run dev -- --host`; for the internet the rooms would need a server, see `docs/07_DEPLOYMENT.md`.
 
 The dike road runs on past the hamlet: west to a meadow with a football field and the river, where Bông leads a round of the field, and east to the market and the communal house, where little Ú has the biggest bark of all. A signpost at the gate points both ways. The road itself is safe everywhere.
 
@@ -83,7 +90,7 @@ Add `?debug` to the URL for live values such as FPS, position, draw calls and th
 - `docs/02_TDD.md` — architecture, systems, data contracts, performance.
 - `docs/03_ART_BIBLE.md` — art direction and asset rules.
 - `docs/04_UI_UX.md` — screen and input specifications.
-- `docs/05_AUDIO_DESIGN.md` — audio direction and event map. Sounds are synthesised in `src/game/audio/soundCues.ts`; the voices of the dogs and of the monk are CC0 recordings in `public/assets/audio/`, credited in `public/assets/ASSET_CREDITS.md`.
+- `docs/05_AUDIO_DESIGN.md` — audio direction and event map. Sounds are synthesised in `src/game/audio/soundCues.ts`; the voices of the dogs, of the player and of the monk are CC0 recordings in `public/assets/audio/`, credited in `public/assets/ASSET_CREDITS.md`.
 - `docs/06_QA_ACCEPTANCE.md` — test strategy and acceptance criteria.
 - `docs/07_DEPLOYMENT.md` — web deployment and release checklist.
 - `docs/08_ROADMAP.md` — 10 implementation phases and gates.

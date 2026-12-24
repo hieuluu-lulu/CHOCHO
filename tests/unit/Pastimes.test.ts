@@ -11,11 +11,12 @@ import {
   SEAT_CONFIG,
   type PastimeId,
 } from '../../src/data/pastimes';
-import { FEAST_CONFIG, FEAST_DISHES } from '../../src/data/feast';
+import { FEAST_CONFIG, FEAST_DISHES, GIFTS } from '../../src/data/feast';
 import { RITES, WORSHIP_CONFIG } from '../../src/data/worship';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { Feast } from '../../src/game/pastimes/Feast';
-import { Ferry, type Cargo } from '../../src/game/pastimes/Ferry';
+import type { Cargo } from '../../src/game/pastimes/Cargo';
+import { Ferry } from '../../src/game/pastimes/Ferry';
 import { Fishing } from '../../src/game/pastimes/Fishing';
 import { KiteFlying } from '../../src/game/pastimes/KiteFlying';
 import type { Pastime, PastimeEvent, Performer } from '../../src/game/pastimes/Pastime';
@@ -92,7 +93,7 @@ function atTheLanding({ tight = false, riding = false, bicycleX = 0 } = {}) {
     unload: () => done.push('unload'),
     lend: () => done.push('lend'),
   };
-  const ferry = new Ferry(FERRY, cargo, () => tight, emit);
+  const ferry = new Ferry(FERRY, cargo, { isTight: () => tight, emit });
   const passenger = new Somebody(FERRY.village.board.x, FERRY.village.board.z);
   return { ferry, passenger, heard, count, bicycle, done, placement: FERRY };
 }
@@ -152,14 +153,14 @@ describe('the ferry', () => {
     ferry.interact(passenger);
     expect(ferry.gauge).toBeNull();
     const lines = new Set<string>();
-    run(ferry, passenger, 30, () => {
+    run(ferry, passenger, 34, () => {
       expect(ferry.water).toBe(0);
       if (ferry.active) lines.add(ferry.line);
     });
-    expect([...lines]).toEqual(['leave', 'sail', 'arrive']);
+    expect([...lines]).toEqual(['board', 'leave', 'sail', 'arrive']);
     expect(ferry.side).toBe('islet');
     ferry.interact(passenger);
-    run(ferry, passenger, 30);
+    run(ferry, passenger, 34);
     expect(ferry.side).toBe('village');
     // Coming home is no news.
     expect(count('done')).toBe(1);
@@ -653,7 +654,14 @@ describe('what is said of it', () => {
   it.each(['vi', 'en'] as const)('has words for every line, in %s', (language) => {
     const { about, ways } = stringsOf(language).play.pastimes;
     const lines: Record<PastimeId, string[]> = {
-      ferry: ['leave', 'leak', 'flood', 'help', 'sail', 'arrive'],
+      ferry: [
+        ...['away', 'called', 'coming', 'board'],
+        ...['leave', 'leak', 'flood', 'help', 'sail', 'arrive'],
+      ],
+      lift: [
+        ...['wait', 'called', 'near', 'comes', 'there', 'board'],
+        ...['leave', 'sail', 'tour', 'swift', 'arrive'],
+      ],
       fishing: [
         ...['ready', 'flying', 'waiting', 'nibble', 'bite', 'early', 'late'],
         ...CATCHES.map(({ id }) => `caught-${id}`),
@@ -663,7 +671,8 @@ describe('what is said of it', () => {
       planting: ['start', 'row', 'done'],
       buffalo: ['sit', 'walk', 'tune'],
       football: ['ready', 'play', 'ours', 'theirs', 'saved', 'post', 'out', 'won', 'lost'],
-      feast: ['welcome', 'more', 'full', ...FEAST_DISHES],
+      gift: ['choose', ...GIFTS, 'raising', 'placing', 'bowing', 'thanks'],
+      feast: ['welcome', 'laden', 'empty-handed', 'more', 'full', ...FEAST_DISHES],
       worship: [
         ...['lighting', 'greeting', 'planting', 'kneeling', 'upright', 'bowing', 'rising'],
         ...['raising', 'placing', 'blessed', ...RITES.map((rite) => `next-${rite}`)],
@@ -676,7 +685,9 @@ describe('what is said of it', () => {
         expect(line.length).toBeLessThanOrEqual(80);
       }
     }
-    expect(Object.keys(ways).sort()).toEqual(['islet', 'village']);
+    expect(Object.keys(ways).sort()).toEqual([
+      ...['ferry-islet', 'ferry-village', 'islet', 'north', 'south', 'tour', 'village'],
+    ]);
   });
 
   it('is a ride long enough for a tune', () => {

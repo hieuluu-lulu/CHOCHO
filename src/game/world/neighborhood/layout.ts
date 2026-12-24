@@ -108,7 +108,7 @@ export const NEIGHBORHOOD_SPAWN: SpawnPoint = { x: 0, y: 0, z: 5.5, yaw: 0 };
  * Everything is fenced in, the fields in the north too, so nobody should get here. Whoever does is
  * brought back to the spawn.
  */
-export const NEIGHBORHOOD_BOUNDS: Bounds = { minX: -272, maxX: 252, minZ: -173, maxZ: 74 };
+export const NEIGHBORHOOD_BOUNDS: Bounds = { minX: -302, maxX: 252, minZ: -173, maxZ: 74 };
 
 /** Farther off than this the haze has swallowed everything, however finely the game is drawn. */
 const SIGHT = 100;

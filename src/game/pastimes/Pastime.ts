@@ -28,6 +28,9 @@ export type PastimeEvent =
   | 'stroke'
   | 'moored'
   | 'bail'
+  /** Somebody calls for a boat; a passenger rows along with a paddle. */
+  | 'hail'
+  | 'paddle'
   | 'cast'
   | 'plop'
   | 'nibble'
@@ -54,7 +57,8 @@ export type PastimeEvent =
   | 'conceded'
   | 'won'
   | 'lost'
-  /** At the feast: something is put into the bowl, and eaten. */
+  /** For the feast: a gift is taken along from a stall. At it: a helping is served, and eaten. */
+  | 'take'
   | 'serve'
   | 'eat'
   /**

@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import type { DogRow } from '../../../../shared/village';
 import { DOG_AI_CONFIG, type DogProfile } from '../../../data/dogs';
 import { PLAYER_CONFIG } from '../../../data/playerConfig';
 import type { Spot } from '../../navigation/Spot';
@@ -7,7 +8,7 @@ import type { NavigationSystem } from '../../systems/NavigationSystem';
 import { DogBody } from './DogBody';
 import { DogBrain, type DogSenses, type TransitionListener } from './DogBrain';
 import { DogNavigator } from './DogNavigator';
-import type { DogState } from './DogState';
+import { DOG_STATES, type DogState } from './DogState';
 
 /** The player as dogs perceive it; a `PlayerController` is one. */
 export interface PlayerPresence {
@@ -35,10 +36,22 @@ export interface DogPlacement {
 
 /** Dogs look for the player's head, so that a low prop in between does not hide the player. */
 const PLAYER_SIGHT_HEIGHT = 0.8;
+/** Whoever sets off a dog that another window thinks for gets it within so many seconds, or not. */
+const WISH_TIME = 1.2;
+
+/** What the player did to a dog that another window thinks for: it reacts once it thinks here. */
+interface Wish {
+  readonly kind: 'tease' | 'inspect';
+  readonly x: number;
+  readonly z: number;
+  left: number;
+  asked: boolean;
+}
 
 /**
  * One dog in the simulation: a brain that decides, a navigator that finds the way and a body that
- * moves. It has no mesh; `DogCharacter` shows it.
+ * moves. It has no mesh; `DogCharacter` shows it. Among friends another window may do all that
+ * for it: then it goes where it is told (`follow`), until it is this one's again (`adopt`).
  */
 export class Dog {
   readonly profile: DogProfile;
@@ -62,6 +75,11 @@ export class Dog {
   readonly #mark = new Vector3();
   /** State whose journey the navigator is on. */
   #journeyState: DogState;
+  /** What the window that thinks for it says it looks at. */
+  #toldAttention: number | null = null;
+  #wish: Wish | null = null;
+  /** A sandal has landed beside it while it was after somebody else. */
+  #lure: Spot | null = null;
 
   constructor(
     world: CollisionWorld,
@@ -90,12 +108,105 @@ export class Dog {
    * radians, positive to the left; null while there is nothing to look at.
    */
   get attention(): number | null {
+    if (this.mirrored) return this.#toldAttention;
     if (!this.brain.seesPlayer) return null;
     return this.body.bearingTo(this.#senses.playerX, this.#senses.playerZ);
   }
 
   /** One step. The line of sight is only tested when `checkSight` is set; it is the costly part. */
   update(dt: number, player: PlayerPresence, checkSight: boolean): void {
+    this.#sense(player, checkSight);
+    const senses = this.#senses;
+    const { position } = this.body;
+    const { brain, navigator } = this;
+    const travel = brain.state === this.#journeyState ? navigator.status : 'idle';
+    brain.update(dt, senses, position.x, position.z, travel);
+    if (brain.state !== this.#journeyState) {
+      // Every state plans its journeys from scratch.
+      navigator.stop();
+      this.#journeyState = brain.state;
+    }
+    this.#carryOut(dt);
+  }
+
+  /** Whether another window thinks for it. */
+  get mirrored(): boolean {
+    return this.brain.mirrored;
+  }
+
+  /**
+   * One step as another window tells it; without anything told yet it comes to rest. Returns the
+   * state it was in if that has changed, else null.
+   */
+  follow(
+    dt: number,
+    told: Readonly<DogRow> | null,
+    player: PlayerPresence,
+    checkSight: boolean,
+  ): DogState | null {
+    this.#sense(player, checkSight);
+    if (this.#wish) {
+      this.#wish.left -= dt;
+      if (this.#wish.left <= 0) this.#wish = null;
+    }
+    if (told) this.body.follow(told);
+    else this.body.halt(dt);
+    this.#toldAttention = told?.watches === 1 ? told.attention : null;
+    const mood = told && {
+      state: DOG_STATES[told.state] ?? 'IDLE',
+      trophy: told.trophy === 1,
+      loose: told.loose === 1,
+      ran: told.ran === 1,
+      spent: told.spent === 1,
+    };
+    return this.brain.mirror(dt, mood, this.#senses);
+  }
+
+  /** It is this window's again, and does now what the player wanted of it a moment ago. */
+  adopt(): void {
+    if (!this.mirrored) return;
+    this.brain.awake();
+    this.navigator.stop();
+    this.#journeyState = this.brain.state;
+    this.#lure = null;
+    const wish = this.#wish;
+    this.#wish = null;
+    if (wish?.kind === 'tease') this.brain.tease(wish.x, wish.z);
+    else if (wish) this.brain.inspect(wish.x, wish.z);
+  }
+
+  /** Whether the player wants something of it that takes this window to think for it. True once. */
+  takeWish(): boolean {
+    if (!this.#wish || this.#wish.asked) return false;
+    this.#wish.asked = true;
+    return true;
+  }
+
+  /** The sandal that is to take its mind off somebody else. Returned once. */
+  takeLure(): Spot | null {
+    const lure = this.#lure;
+    this.#lure = null;
+    return lure;
+  }
+
+  /** Writes down what the other windows need to show it. */
+  describeTo(row: DogRow): void {
+    const { body, brain, attention } = this;
+    row.x = body.position.x;
+    row.z = body.position.z;
+    row.facing = body.facing;
+    row.speed = body.speed;
+    row.turnSpeed = body.turnSpeed;
+    row.state = DOG_STATES.indexOf(brain.state);
+    row.watches = attention === null ? 0 : 1;
+    row.attention = attention ?? 0;
+    row.trophy = brain.hasTrophy ? 1 : 0;
+    row.loose = brain.canBeTeased ? 1 : 0;
+    row.ran = brain.hasRun ? 1 : 0;
+    row.spent = brain.spent ? 1 : 0;
+  }
+
+  #sense(player: PlayerPresence, checkSight: boolean): void {
     const { position } = this.body;
     const target = player.position;
     const senses = this.#senses;
@@ -113,16 +224,6 @@ export class Dog {
       this.#mark.set(target.x, target.y + PLAYER_CONFIG.height * PLAYER_SIGHT_HEIGHT, target.z);
       senses.visible = this.#world.hasLineOfSight(this.#eye, this.#mark);
     }
-
-    const { brain, navigator } = this;
-    const travel = brain.state === this.#journeyState ? navigator.status : 'idle';
-    brain.update(dt, senses, position.x, position.z, travel);
-    if (brain.state !== this.#journeyState) {
-      // Every state plans its journeys from scratch.
-      navigator.stop();
-      this.#journeyState = brain.state;
-    }
-    this.#carryOut(dt);
   }
 
   /** The player is out of play for now, e.g. back at the safe spawn. */
@@ -142,6 +243,7 @@ export class Dog {
 
   /** The player, at the given spot, sets the dog off. Returns false if the dog is busy. */
   tease(playerX: number, playerZ: number): boolean {
+    if (this.mirrored) return this.#ask('tease', playerX, playerZ);
     return this.brain.tease(playerX, playerZ);
   }
 
@@ -152,6 +254,12 @@ export class Dog {
 
   /** A sandal has landed at this spot, beside the dog. Returns false if it does not care. */
   inspect(sandalX: number, sandalZ: number): boolean {
+    if (this.mirrored) {
+      if (!this.mindsSandals) return false;
+      if (this.canBeTeased) return this.#ask('inspect', sandalX, sandalZ);
+      this.#lure = { x: sandalX, z: sandalZ };
+      return true;
+    }
     return this.brain.inspect(sandalX, sandalZ);
   }
 
@@ -163,6 +271,13 @@ export class Dog {
   /** Ends the run along a route. */
   callOff(): void {
     this.brain.callOff();
+  }
+
+  /** Keeps in mind what the player did, for when this window thinks for the dog. */
+  #ask(kind: Wish['kind'], x: number, z: number): boolean {
+    if (!this.canBeTeased) return false;
+    this.#wish = { kind, x, z, left: WISH_TIME, asked: false };
+    return true;
   }
 
   /** Moves the body the way the brain intends. */

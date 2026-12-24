@@ -2,11 +2,23 @@ import type { UiStrings } from './vi';
 
 /** English copy about what there is to do in the village besides teasing dogs. */
 export const enPastimes: UiStrings['play']['pastimes'] = {
-  ways: { islet: 'over to the islet', village: 'back to the village' },
+  ways: {
+    islet: 'over to the islet',
+    village: 'back to the village',
+    north: 'to the upper wharf of the islet',
+    south: 'to the lower wharf of the islet',
+    'ferry-village': 'to the ferry landing of the village',
+    'ferry-islet': 'to the ferry landing of the islet',
+    tour: 'once round the river',
+  },
   about: {
     ferry: {
       title: "Grandpa Lái's ferry",
       lines: {
+        away: 'The boat is on the other side. Give a shout and Grandpa Lái comes over.',
+        called: 'Grandpa Lái has heard you. He is on his way!',
+        coming: 'The boat is coming over, just a moment.',
+        board: 'Everybody is getting in. Hold on tight!',
         leave: 'Off we go. Sit back and look at the river!',
         leak: 'The boat leaks! Take the coconut ladle and bail.',
         flood: 'So much water! Bail faster!',
@@ -15,6 +27,24 @@ export const enPastimes: UiStrings['play']['pastimes'] = {
         arrive: 'Almost at the landing.',
       },
       gauge: 'Water in the boat',
+    },
+    lift: {
+      title: 'A lift on a market boat',
+      lines: {
+        wait: 'No boat lies here. Give a shout, and the nearest one comes to fetch you!',
+        called: 'They have heard you! The nearest boat is on its way.',
+        near: 'Here it comes. Get ready to get in!',
+        comes: 'Look, a boat is about to put in!',
+        there: 'A boat lies at the other end of the wharf. Go and ask for a lift.',
+        board: 'Sit tight, we are off in a moment!',
+        leave: 'Off we go. What a nice breeze!',
+        sail: 'Take the paddle and row along, and the boat goes faster.',
+        tour: 'Once round the river to look about, and back to the wharf.',
+        swift: 'Look how fast we are! Well paddled!',
+        arrive: 'Almost there. Get ready to step ashore.',
+      },
+      count: 'Still {count} m away',
+      gauge: 'How hard you paddle',
     },
     fishing: {
       title: 'Fishing',
@@ -90,9 +120,25 @@ export const enPastimes: UiStrings['play']['pastimes'] = {
       },
       count: 'Us {count} – {total} Tèo',
     },
+    gift: {
+      title: 'A gift for the altar',
+      lines: {
+        choose: 'Nobody goes to a feast like this with empty hands. Take a basket along!',
+        sweets: "A basket of cakes and sweets. Take it to the altar at Uncle Sáu's, on the islet.",
+        fruit: "A basket of fruit. Take it to the altar at Uncle Sáu's, on the islet.",
+        flowers: "A basket of chrysanthemums. Take it to the altar at Uncle Sáu's, on the islet.",
+        raising: 'Raise it to your brow, and ask Grandfather to the feast.',
+        placing: 'Set it down neatly on the altar.',
+        bowing: 'Three bows, with your palms together.',
+        thanks: 'Uncle Sáu: “How kind of you, thank you! Now come and eat with us.”',
+      },
+    },
     feast: {
       title: "The feast at Uncle Sáu's",
       lines: {
+        'empty-handed':
+          'Uncle Sáu: “Glad you came! Next time bring a little something for Grandfather.”',
+        laden: 'Uncle Sáu: “Something for Grandfather? Have a bite first, the altar can wait!”',
         welcome: 'Come, sit down! Uncle Sáu fills your bowl.',
         chicken: 'Poached chicken with lime leaves, golden and crisp!',
         rolls: 'Spring rolls straight from the pan. Blow before you bite.',

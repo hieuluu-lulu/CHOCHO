@@ -1,7 +1,13 @@
 import type { PlaceId } from '../../data/collectibles';
 import { MISSIONS, type LessonId, type MissionDefinition } from '../../data/missions';
 import type { StoryFlag } from '../../data/storyFlags';
-import type { CompassView } from '../CompassView';
+import {
+  NO_COMPASS,
+  type CompassFriend,
+  type CompassTarget,
+  type CompassView,
+  type FriendSpot,
+} from '../CompassView';
 import type { Spot } from '../navigation/Spot';
 import type { Point3 } from '../physics/CollisionWorld';
 import type { ProgressSystem } from './ProgressSystem';
@@ -25,8 +31,11 @@ export interface GuideSources {
     /** The runs, each with the post it is started at. */
     readonly runs: readonly { readonly id: string; readonly start: Spot }[];
   };
-  /** Where a pastime teaches something. */
-  readonly pastimes: { spotsFor(lesson: LessonId): readonly Spot[] };
+  /** Where a pastime teaches something; and where the player is taking what they have in hand. */
+  readonly pastimes: {
+    spotsFor(lesson: LessonId): readonly Spot[];
+    readonly errand?: LessonId | null;
+  };
 }
 
 /** Angles are told in steps of this size, so that a slow turn is not news thirty times a second. */
@@ -38,6 +47,14 @@ const DEFINITIONS: readonly MissionDefinition[] = MISSIONS;
 
 const stepped = (angle: number): number => Math.round(angle / ANGLE_STEP) * ANGLE_STEP;
 
+const wayTo = (spot: Spot, from: Point3): CompassTarget => ({
+  bearing: stepped(Math.atan2(-(spot.x - from.x), -(spot.z - from.z))),
+  distance: Math.round(Math.hypot(spot.x - from.x, spot.z - from.z)),
+});
+
+const isSameWay = (a: CompassTarget | null, b: CompassTarget | null): boolean =>
+  a?.bearing === b?.bearing && a?.distance === b?.distance;
+
 /**
  * Knows where the current mission leads, for the compass: to somebody of the story or to
  * something of it that lies about, to the dog a mission is about, to the post of a run, to the
@@ -46,7 +63,7 @@ const stepped = (angle: number): number => Math.round(angle / ANGLE_STEP) * ANGL
  */
 export class GuideSystem {
   readonly #sources: GuideSources;
-  #view: CompassView = { heading: 0, target: null };
+  #view = NO_COMPASS;
 
   constructor(sources: GuideSources) {
     this.#sources = sources;
@@ -54,15 +71,20 @@ export class GuideSystem {
 
   /** The spot to go to now; null when the mission leads nowhere in particular. */
   target(player: Point3): Spot | null {
-    const { encounters, progress } = this.#sources;
+    const { encounters, progress, pastimes } = this.#sources;
     // A dog that is being followed is all that matters while it is, and so is the clock on a run.
     if (encounters.kind === 'pursuit' || encounters.kind === 'run')
       return encounters.markers[encounters.collected] ?? null;
     if (encounters.kind !== 'none') return null;
     const { objective } = progress.getSnapshot();
     const mission = DEFINITIONS.find(({ id }) => id === objective?.mission);
-    if (!mission) return null;
-    const spot = this.#goalOf(mission, objective?.lesson ?? null, player);
+    // Whoever has picked something up to bring it somewhere wants to know where that is.
+    const { errand } = pastimes;
+    const spot = errand
+      ? nearest(pastimes.spotsFor(errand), player)
+      : mission
+        ? this.#goalOf(mission, objective?.lesson ?? null, player)
+        : null;
     const near = spot && Math.hypot(spot.x - player.x, spot.z - player.z) < ARRIVED;
     return near ? null : spot;
   }
@@ -71,22 +93,29 @@ export class GuideSystem {
    * What the compass shows for a camera that looks along `yaw`. The same object for as long as
    * nothing of it has changed by a step.
    */
-  view(yaw: number, player: Point3): CompassView {
+  view(yaw: number, player: Point3, friends: readonly FriendSpot[] = []): CompassView {
     const heading = stepped(yaw);
     const spot = this.target(player);
-    const target = spot
-      ? {
-          bearing: stepped(Math.atan2(-(spot.x - player.x), -(spot.z - player.z))),
-          distance: Math.round(Math.hypot(spot.x - player.x, spot.z - player.z)),
-        }
-      : null;
+    const target = spot ? wayTo(spot, player) : null;
+    const company = this.#wayToFriends(friends, player);
     const before = this.#view;
     const same =
-      heading === before.heading &&
-      target?.bearing === before.target?.bearing &&
-      target?.distance === before.target?.distance;
-    if (!same) this.#view = { heading, target };
+      heading === before.heading && isSameWay(target, before.target) && company === before.friends;
+    if (!same) this.#view = { heading, target, friends: company };
     return this.#view;
+  }
+
+  /** The list as it was, for as long as nobody in it has moved by a step. */
+  #wayToFriends(friends: readonly FriendSpot[], player: Point3): readonly CompassFriend[] {
+    const before = this.#view.friends;
+    const now = friends.map((friend) => ({ seat: friend.seat, ...wayTo(friend, player) }));
+    const same =
+      now.length === before.length &&
+      now.every((friend, index) => {
+        const known = before[index];
+        return known?.seat === friend.seat && isSameWay(known, friend);
+      });
+    return same ? before : now;
   }
 
   #goalOf(mission: MissionDefinition, lesson: LessonId | null, player: Point3): Spot | null {

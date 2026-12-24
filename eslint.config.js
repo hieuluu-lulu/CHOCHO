@@ -48,6 +48,42 @@ export default tseslint.config(
     },
   },
   {
+    // What both ends of a connection agree on belongs to neither of them.
+    files: ['shared/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ regex: '^(?!\\./)', message: 'shared/ may only import from itself.' }] },
+      ],
+    },
+  },
+  {
+    // The server of the rooms runs without the game, and the game without the server.
+    files: ['server/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ group: ['**/src/**'], message: 'The server does not know the game.' }] },
+      ],
+    },
+  },
+  {
+    files: ['src/net/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(?!\\./|(\\.\\./){2}shared/)',
+              message: 'The connection only knows shared/: neither the game nor the UI.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // The UI only sees the status and controls contracts, never engine internals.
     files: ['src/ui/**/*.{ts,tsx}'],
     rules: {
@@ -58,9 +94,9 @@ export default tseslint.config(
             { group: ['three', 'three/*'], message: 'The UI layer must not touch Three.js.' },
             {
               regex:
-                '/(game|scenes)/(?!(GameStatus|GameplayHud|CompassView|ProgressView|input/VirtualControls)$)',
+                '/(game|scenes|net)/(?!(GameStatus|GameplayHud|CompassView|ProgressView|CompanyView|input/VirtualControls)$)',
               message:
-                'The UI may only import the GameStatus, GameplayHud, CompassView, ProgressView and VirtualControls contracts.',
+                'The UI may only import the GameStatus, GameplayHud, CompassView, ProgressView, CompanyView and VirtualControls contracts.',
             },
           ],
         },

@@ -1,0 +1,32 @@
+import type { Lure } from '../../shared/protocol';
+import type { Report } from '../../shared/report';
+import type { RemoteTrack } from './RemoteTrack';
+
+/** Somebody else in the room. The same object for as long as they are in it. */
+export interface Friend {
+  readonly seat: number;
+  readonly name: string;
+  readonly away: boolean;
+  readonly track: RemoteTrack;
+}
+
+/** What a scene needs of the room: its place, who else is there, and somewhere to report to. */
+export interface Company {
+  /** The place of the player of this window; null while they are in no room. */
+  readonly seat: number | null;
+  /** Everybody else. A new list when somebody comes or goes. */
+  readonly friends: readonly Friend[];
+  /**
+   * Who keeps what of the village, by its order there; see `shared/village`. Null while there is
+   * nobody to share it with: then this window keeps everything.
+   */
+  readonly keepers: readonly number[] | null;
+  /** Tells the others how the player looks now, and what becomes of what this window keeps. */
+  report(report: Report): void;
+  /** Asks to keep a dog that somebody else keeps. If it is to be had, `keepers` will say so. */
+  take(dog: number): void;
+  /** A sandal of the player has landed beside a dog that somebody else keeps. */
+  lure(dog: number, x: number, z: number): void;
+  /** Takes the next sandal of a friend that has landed beside a dog kept here; null for none. */
+  nextLure(): Lure | null;
+}

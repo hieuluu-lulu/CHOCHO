@@ -1,3 +1,4 @@
+import type { DogRow } from '../../../shared/village';
 import { DOG_AI_CONFIG } from '../../data/dogs';
 import { PLAYER_CONFIG } from '../../data/playerConfig';
 import { createRandom } from '../../utils/createRandom';
@@ -6,7 +7,7 @@ import { Dog, type DogPlacement, type PlayerPresence } from '../entities/Dog/Dog
 import type { TransitionReason } from '../entities/Dog/DogBrain';
 import type { DogState } from '../entities/Dog/DogState';
 import { GAME_CONFIG } from '../GameConfig';
-import type { CollisionWorld } from '../physics/CollisionWorld';
+import type { CollisionWorld, Point3 } from '../physics/CollisionWorld';
 import type { NavigationSystem } from './NavigationSystem';
 
 export type DogTransitionListener = (
@@ -17,13 +18,39 @@ export type DogTransitionListener = (
 ) => void;
 
 /**
+ * Who thinks for which dog, among friends who play together. Dogs go by their order in the area.
+ */
+export interface DogKeeping {
+  /** Whether this window does. */
+  isMine(dog: number): boolean;
+  /** What the window that does tells of it now; null if it has told nothing yet. */
+  toldOf(dog: number): Readonly<DogRow> | null;
+  /** Asks to be the one who does. */
+  take(dog: number): void;
+  /** A sandal of the player has landed here, beside a dog that is after somebody else. */
+  lure(dog: number, x: number, z: number): void;
+  /** Where everybody else stands. */
+  readonly others: readonly Point3[];
+}
+
+/** What becomes of a dog without this window deciding it. */
+export interface DogNews {
+  /** The window that thinks for it has it do something else. */
+  readonly onTold?: (dog: Dog, index: number, from: DogState, to: DogState) => void;
+  /** Another window thinks for it from now on. */
+  readonly onGone?: (dog: Dog) => void;
+}
+
+/**
  * Runs all dogs of a scene: steps them, spreads their line-of-sight checks over the steps and
- * keeps them from standing inside the player or each other. Simulation only.
+ * keeps them from standing inside the player or each other. Those that a friend's window thinks for
+ * go where that one has them. Simulation only.
  */
 export class DogAISystem {
   readonly dogs: readonly Dog[];
   /** Steps between two line-of-sight checks of the same dog. */
   readonly #sightPeriod: number;
+  readonly #news: DogNews;
   #step = 0;
 
   /**
@@ -36,7 +63,9 @@ export class DogAISystem {
     placements: readonly DogPlacement[],
     seed: number,
     onTransition?: DogTransitionListener,
+    news: DogNews = {},
   ) {
+    this.#news = news;
     this.dogs = placements.map((placement) => {
       const random = createRandom(seed ^ hashString(placement.profile.id));
       const way = placement.nav ?? nav;
@@ -53,16 +82,42 @@ export class DogAISystem {
     );
   }
 
-  update(dt: number, player: PlayerPresence): void {
+  /** One step. Without `keeping` this window thinks for all of them. */
+  update(dt: number, player: PlayerPresence, keeping: DogKeeping | null = null): void {
     const period = this.#sightPeriod;
     const stride = Math.max(Math.floor(period / Math.max(this.dogs.length, 1)), 1);
     let offset = this.#step;
-    for (const dog of this.dogs) {
-      dog.update(dt, player, offset % period === 0);
+    this.dogs.forEach((dog, index) => {
+      const checkSight = offset % period === 0;
       offset += stride;
-    }
+      if (!keeping || keeping.isMine(index)) {
+        dog.adopt();
+        dog.update(dt, player, checkSight);
+      } else {
+        this.#follow(dt, dog, index, player, checkSight, keeping);
+      }
+    });
     this.#step += 1;
-    this.#separate(player);
+    this.#separate(player, keeping?.others ?? NOBODY);
+  }
+
+  /** One step of a dog that another window thinks for, and what the player wants of it. */
+  #follow(
+    dt: number,
+    dog: Dog,
+    index: number,
+    player: PlayerPresence,
+    checkSight: boolean,
+    keeping: DogKeeping,
+  ): void {
+    const { onTold, onGone } = this.#news;
+    const mine = !dog.mirrored;
+    const from = dog.follow(dt, keeping.toldOf(index), player, checkSight);
+    if (mine) onGone?.(dog);
+    if (from) onTold?.(dog, index, from, dog.brain.state);
+    if (dog.takeWish()) keeping.take(index);
+    const lure = dog.takeLure();
+    if (lure) keeping.lure(index, lure.x, lure.z);
   }
 
   /** The player is out of play for now, e.g. back at the safe spawn: every dog lets go. */
@@ -86,19 +141,19 @@ export class DogAISystem {
     }
   }
 
-  /** Dogs step aside for the player and for each other instead of overlapping. */
-  #separate(player: PlayerPresence): void {
+  /**
+   * Dogs step aside for whoever plays and for each other instead of overlapping. One that another
+   * window thinks for steps aside there; here the others make room for it.
+   */
+  #separate(player: PlayerPresence, others: readonly Point3[]): void {
     const { dogs } = this;
     for (let index = 0; index < dogs.length; index += 1) {
       const dog = dogs[index];
       if (!dog) continue;
       const { position } = dog.body;
-      if (player.position.y < position.y + dog.profile.height) {
-        const gap = dog.profile.radius + PLAYER_CONFIG.radius;
-        const offsetX = position.x - player.position.x;
-        const offsetZ = position.z - player.position.z;
-        const distance = Math.hypot(offsetX, offsetZ);
-        if (distance < gap) push(dog, null, offsetX, offsetZ, distance, gap - distance);
+      if (!dog.mirrored) {
+        stepAside(dog, player.position);
+        for (const other of others) stepAside(dog, other);
       }
       for (let other = index + 1; other < dogs.length; other += 1) {
         const neighbour = dogs[other];
@@ -107,10 +162,27 @@ export class DogAISystem {
         const offsetX = position.x - neighbour.body.position.x;
         const offsetZ = position.z - neighbour.body.position.z;
         const distance = Math.hypot(offsetX, offsetZ);
-        if (distance < gap) push(dog, neighbour, offsetX, offsetZ, distance, (gap - distance) / 2);
+        if (distance >= gap || (dog.mirrored && neighbour.mirrored)) continue;
+        const overlap = gap - distance;
+        if (neighbour.mirrored) push(dog, null, offsetX, offsetZ, distance, overlap);
+        else if (dog.mirrored) push(neighbour, null, -offsetX, -offsetZ, distance, overlap);
+        else push(dog, neighbour, offsetX, offsetZ, distance, overlap / 2);
       }
     }
   }
+}
+
+const NOBODY: readonly Point3[] = [];
+
+/** A dog makes room for somebody, unless they are up above it. */
+function stepAside(dog: Dog, person: Point3): void {
+  const { position } = dog.body;
+  if (person.y >= position.y + dog.profile.height) return;
+  const gap = dog.profile.radius + PLAYER_CONFIG.radius;
+  const offsetX = position.x - person.x;
+  const offsetZ = position.z - person.z;
+  const distance = Math.hypot(offsetX, offsetZ);
+  if (distance < gap) push(dog, null, offsetX, offsetZ, distance, gap - distance);
 }
 
 /**

@@ -1,5 +1,6 @@
 /**
- * What dogs and people sound like is recorded, not synthesised: nothing drawn in tones passes for
+ * What dogs and people sound like is recorded, not synthesised (the band at the feast is, but
+ * ahead of time): nothing drawn in tones passes for
  * a dog, let alone for a monk at his prayers or a child whose shorts are being torn (`ow`: "Đau!").
  * Each is a file `public/assets/audio/<name>.wav`, cut from a CC0 recording that `ASSET_CREDITS.md`
  * names, with its peak at 0.9 of full scale at most, and packed (see `adpcm.ts`). The number is how
@@ -25,12 +26,16 @@ export const RECORDINGS = {
   'ow-3': 0.38,
   'ow-4': 0.38,
   chant: 0.5,
+  feast: 0.8,
 } as const satisfies Record<string, number>;
 
 export type RecordedCue = keyof typeof RECORDINGS;
 
 /** The monk's chanting: half a minute that goes round and round. */
 export const CHANT = 'chant' satisfies RecordedCue;
+
+/** The band at the feast: half a minute of music, made by `scripts/generate-feast-music.mjs`. */
+export const FEAST_TUNE = 'feast' satisfies RecordedCue;
 
 /** The barks of a big and of a small dog: takes of one dog each, so that a dog stays itself. */
 export const BARKS = {
@@ -47,12 +52,13 @@ export function isRecorded(cue: string): cue is RecordedCue {
 const ALL = Object.keys(RECORDINGS).filter(isRecorded);
 
 /**
- * What is fetched together: the dogs do not wait for the monk, who is far larger than all of
- * them and far from where the game begins.
+ * What is fetched together: the dogs do not wait for the monk nor for the band, either of which is
+ * far larger than all of them and far from where the game begins.
  */
 export const BATCHES: readonly (readonly RecordedCue[])[] = [
-  ALL.filter((cue) => cue !== CHANT),
+  ALL.filter((cue) => cue !== CHANT && cue !== FEAST_TUNE),
   [CHANT],
+  [FEAST_TUNE],
 ];
 
 /** A file fails at most this often before the game goes on without it. */

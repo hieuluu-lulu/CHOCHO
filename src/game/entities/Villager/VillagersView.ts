@@ -11,6 +11,8 @@ interface VillagerView {
   readonly villager: Villager;
   readonly figure: Figure;
   readonly animator: PlayerAnimator;
+  /** What the animator goes by: they stand, unless they are on their way somewhere. */
+  readonly motion: { horizontalSpeed: number; readonly grounded: true };
 }
 
 /** Where somebody is while they are away from their place, e.g. at the stern of a boat. */
@@ -19,10 +21,10 @@ export interface Errand {
   readonly yaw: number;
   /** What they are doing there; as they stand at home if null. */
   readonly pose: PlayerPose | null;
+  /** How fast they walk; 0 for whoever stands there. */
+  readonly speed?: number;
 }
 
-/** Somebody who stands still, as the animator sees them. */
-const STANDING = { horizontalSpeed: 0, grounded: true } as const;
 /** Seconds that a fright lasts. */
 const STARTLED = 1.1;
 /** A person and their shadow fit into a sphere of this size around their feet. */
@@ -50,7 +52,8 @@ export class VillagersView {
       const figure = new Figure(`villager-${id}`, FIGURE_LOOKS[SPEAKER_LOOKS[id]], tones);
       figure.object.position.set(x, y, z);
       this.object.add(figure.object);
-      return { villager, figure, animator: new PlayerAnimator() };
+      const motion = { horizontalSpeed: 0, grounded: true } as const;
+      return { villager, figure, animator: new PlayerAnimator(), motion: { ...motion } };
     });
   }
 
@@ -72,7 +75,7 @@ export class VillagersView {
 
   /** Advances the animations by one simulation step. */
   step(dt: number): void {
-    for (const { animator } of this.#views) animator.step(dt, STANDING);
+    for (const { animator, motion } of this.#views) animator.step(dt, motion);
   }
 
   /** Writes the villagers, between the last two steps, into the scene graph. */
@@ -89,6 +92,7 @@ export class VillagersView {
     const view = this.#views.find(({ villager }) => villager.placement.id === id);
     if (!view) return;
     const { object } = view.figure;
+    view.motion.horizontalSpeed = errand?.speed ?? 0;
     if (errand) {
       object.position.copy(errand.position);
       object.rotation.y = errand.yaw;

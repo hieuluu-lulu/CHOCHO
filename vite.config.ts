@@ -1,8 +1,9 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { rooms } from './server/roomsPlugin.ts';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), rooms()],
   build: {
     target: 'es2022',
     // three.js alone is ~700 kB minified; warn only when we grow past that baseline.
@@ -13,6 +14,8 @@ export default defineConfig({
           groups: [
             { name: 'three', test: /node_modules[\\/]three[\\/]/ },
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            // Words and numbers, which lean on nothing else of the game.
+            { name: 'data', test: /src[\\/](data|ui[\\/]strings)[\\/]/ },
           ],
         },
       },

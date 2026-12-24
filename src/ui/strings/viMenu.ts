@@ -41,6 +41,8 @@ export const viMenu = {
   paused: {
     settings: 'Cài đặt',
     toTitle: 'Về màn hình chính',
+    /** With friends: it is also the way out of the room. */
+    toTitleFromRoom: 'Rời phòng, về màn hình chính',
     /** Asked when a game, with a dog or against the clock, is on and would be given up. */
     leaveTitle: 'Bỏ cuộc chơi đang dở?',
     leaveBody: 'Cuộc chơi sẽ dừng lại giữa chừng và lần này không được tính điểm.',

@@ -3,6 +3,7 @@ import { PLAYER_CONFIG } from '../../../data/playerConfig';
 import { BICYCLE_SHAPE } from '../Bicycle/bicycleShape';
 import { holdInPrayer, kneelInPrayer, reachInPrayer, standInPrayer } from '../Figure/prayerPoses';
 import { coverUp, scramble } from '../Figure/tugPoses';
+import { paddle } from './paddlePose';
 import {
   FOOT_FORWARD,
   HAND_DROP,
@@ -17,10 +18,12 @@ import {
 
 /**
  * Sitting on something: broad, like the back of a buffalo, with dangling legs; or on a stool,
- * with a fishing rod in both hands or with a bowl and chopsticks. At the pagoda: the palms together,
+ * with a fishing rod in both hands or with a bowl and chopsticks; or in a boat, with a paddle.
+ * `pillion`: astride the rack of a
+ * bicycle, holding on to whoever rides it. At the pagoda: the palms together,
  * on one's feet or knees, or both hands around something that is offered and then put down.
  */
-export type Posture = 'perched' | 'angling' | 'dining' | DevoutPosture;
+export type Posture = 'perched' | 'angling' | 'dining' | 'paddling' | 'pillion' | DevoutPosture;
 export type DevoutPosture = 'praying' | 'kneeling' | 'offering' | 'reaching';
 
 /** What the animation is derived from; a `PlayerController` provides the first two. */
@@ -32,6 +35,8 @@ export interface PlayerMotion {
   readonly crank?: number;
   readonly steering?: number;
   readonly posture?: Posture | null;
+  /** Something hangs from the left hand, which is held up for it. */
+  readonly laden?: boolean;
   /** At the pagoda: how deep the bow is, or how high something is raised, 0 to 1. */
   readonly gesture?: number;
 }
@@ -85,6 +90,8 @@ const LANDING_DAMPING = 11;
 const THROW_DURATION = 0.36;
 const KICK_DURATION = 0.34;
 const BITE_DURATION = 0.42;
+/** One stroke with the paddle, there and back. */
+const STROKE_DURATION = 0.72;
 /**
  * Getting on and off is quick, in seconds: nobody hovers between the ground and the saddle. It
  * is eased at both ends, so that no joint snaps in the step in which it begins.
@@ -94,8 +101,14 @@ const RIDE_TIME = 0.2;
 const RIDE_LEAN = [0.16, 0.3] as const;
 /** The hips sit this high above where the player is, on the saddle. */
 const SEATED_HIPS = BICYCLE_SHAPE.saddle.y + SEAT_DEPTH;
+/** On the rack, a little higher; and there, below their shoulders, is the waist of the rider. */
+const PILLION_HIPS = BICYCLE_SHAPE.rack.y + SEAT_DEPTH;
+const WAIST = { y: SEATED_HIPS + 0.14, ahead: 0.27 } as const;
+/** How far they lean, at rest and at full speed. */
+const PILLION_LEAN = [0.04, 0.17] as const;
 
-function createPose(): PlayerPose {
+/** Somebody who stands with their arms at their sides. */
+export function createPose(): PlayerPose {
   return {
     leftLeg: 0,
     rightLeg: 0,
@@ -210,6 +223,9 @@ export class PlayerAnimator {
   #perch = 0;
   #rod = 0;
   #dine = 0;
+  #paddle = 0;
+  #strokeTimer = 0;
+  #pillion = 0;
   /** How much of each posture of prayer there is, and how far that goes. */
   readonly #prayer: Record<DevoutPosture, number> = {
     praying: 0,
@@ -218,6 +234,8 @@ export class PlayerAnimator {
     reaching: 0,
   };
   #gesture = 0;
+  /** How much of the left arm belongs to what it carries. */
+  #laden = 0;
   #biteTimer = 0;
   #bite = 0;
   #wasGrounded = true;
@@ -270,6 +288,16 @@ export class PlayerAnimator {
     this.#biteTimer = BITE_DURATION;
   }
 
+  /** Pulls the paddle through the water once. */
+  startStroke(): void {
+    this.#strokeTimer = STROKE_DURATION;
+  }
+
+  /** How far that stroke has got, from 0 to 1; 0 as well once it is over. */
+  get stroke(): number {
+    return this.#strokeTimer > 0 ? 1 - this.#strokeTimer / STROKE_DURATION : 0;
+  }
+
   /** Caught by a dog: leans back with both arms flailing in the air for the given time. */
   startStartle(duration: number): void {
     this.#startleTimer = duration;
@@ -302,7 +330,8 @@ export class PlayerAnimator {
     this.#waveTimer = Math.max(this.#waveTimer - dt, 0);
     this.#startleTimer = Math.max(this.#startleTimer - dt, 0);
     this.#throwTimer = Math.max(this.#throwTimer - dt, 0);
-    const riding = player.riding === true;
+    const pillion = player.posture === 'pillion';
+    const riding = player.riding === true && !pillion;
     this.#seating = MathUtils.clamp(this.#seating + (riding ? dt : -dt) / RIDE_TIME, 0, 1);
     this.#ride = MathUtils.smoothstep(this.#seating, 0, 1);
     this.#crank = player.crank ?? 0;
@@ -311,7 +340,8 @@ export class PlayerAnimator {
     const held = (what: number, which: Posture): number =>
       MathUtils.damp(what, posture === which ? 1 : 0, 16, dt);
     const devout = posture !== null && posture in DEVOUT;
-    this.#perch = MathUtils.damp(this.#perch, posture && !devout ? 1 : 0, 16, dt);
+    this.#perch = MathUtils.damp(this.#perch, posture && !devout && !pillion ? 1 : 0, 16, dt);
+    this.#pillion = held(this.#pillion, 'pillion');
     this.#gesture = player.gesture ?? 0;
     for (const which of DEVOUT_POSTURES)
       this.#prayer[which] = MathUtils.damp(
@@ -320,8 +350,11 @@ export class PlayerAnimator {
         DEVOUT_DAMPING,
         dt,
       );
+    this.#laden = MathUtils.damp(this.#laden, player.laden === true ? 1 : 0, BLEND_DAMPING, dt);
     this.#rod = held(this.#rod, 'angling');
     this.#dine = held(this.#dine, 'dining');
+    this.#paddle = held(this.#paddle, 'paddling');
+    this.#strokeTimer = Math.max(this.#strokeTimer - dt, 0);
     this.#biteTimer = Math.max(this.#biteTimer - dt, 0);
     this.#bite = MathUtils.damp(this.#bite, this.#biteTimer > 0 ? 1 : 0, 18, dt);
     this.#throw = MathUtils.damp(this.#throw, this.#throwTimer > 0 ? 1 : 0, 26, dt);
@@ -338,7 +371,8 @@ export class PlayerAnimator {
     this.#heldTime += dt;
     this.#struggle = MathUtils.damp(this.#struggle, this.#held ? 1 : 0, BLEND_DAMPING, dt);
     this.#coverTimer = Math.max(this.#coverTimer - dt, 0);
-    const covers = this.#coverTimer > 0 && !this.startled && !this.waving && !riding;
+    const seated = riding || pillion;
+    const covers = this.#coverTimer > 0 && !this.startled && !this.waving && !seated;
     this.#cover = MathUtils.damp(this.#cover, covers ? 1 : 0, BLEND_DAMPING, dt);
     this.#squash = MathUtils.damp(this.#squash, 0, LANDING_DAMPING, dt);
     this.#headYaw = MathUtils.damp(this.#headYaw, this.#look, HEAD_DAMPING, dt);
@@ -372,7 +406,11 @@ export class PlayerAnimator {
     pose.rightArm = lerp(swing * 0.95, 0.4, air);
     pose.leftElbow = elbow;
     pose.rightElbow = elbow;
-    pose.leftArmSpread = spread;
+    // What hangs from the left hand is held clear of the knees.
+    const laden = this.#laden;
+    pose.leftArm = lerp(pose.leftArm, 0.42 - swing * 0.14, laden);
+    pose.leftElbow = lerp(elbow, 1.22 + breathing * 0.02, laden);
+    pose.leftArmSpread = lerp(spread, 0.3, laden);
     pose.rightArmSpread = spread;
 
     pose.lean = effort * 0.22 * grounded;
@@ -381,6 +419,7 @@ export class PlayerAnimator {
     pose.offsetZ = 0;
     pose.squash = this.#squash;
     if (this.#ride > 1e-3) this.#sit(effort);
+    if (this.#pillion > 1e-3) this.#holdOn(effort);
     if (this.#perch > 1e-3) this.#dangle();
     this.#pray();
 
@@ -433,7 +472,8 @@ export class PlayerAnimator {
     }
     if (this.#struggle > 1e-3) {
       scramble(plight, this.#heldTime);
-      this.#blend(plight, this.#ride > 0.5 ? RIDER_JOINTS : SCRAMBLE_JOINTS, this.#struggle);
+      const seated = Math.max(this.#ride, this.#pillion) > 0.5;
+      this.#blend(plight, seated ? RIDER_JOINTS : SCRAMBLE_JOINTS, this.#struggle);
     }
   }
 
@@ -451,6 +491,34 @@ export class PlayerAnimator {
       DEVOUT[which](devout, this.#gesture);
       this.#blend(devout, DEVOUT_JOINTS, share);
     }
+  }
+
+  /** On the rack behind somebody: feet on the pegs, both hands at the rider's waist. */
+  #holdOn(effort: number): void {
+    const { pose } = this;
+    const { lerp } = MathUtils;
+    const share = this.#pillion;
+    const { rack, peg } = BICYCLE_SHAPE;
+    const lean = lerp(...PILLION_LEAN, effort) + Math.sin(this.#time * 1.7) * 0.02;
+    pose.bob = lerp(pose.bob, PILLION_HIPS - HIP_HEIGHT, share);
+    pose.offsetZ = lerp(pose.offsetZ, rack.z, share);
+    pose.lean = lerp(pose.lean, lean, share);
+    pose.twist = lerp(pose.twist, 0, share);
+    solveLimb(PILLION_HIPS - peg.y, rack.z - peg.z + 0.06, THIGH_LENGTH, SHIN_LENGTH, true);
+    pose.leftLeg = lerp(pose.leftLeg, limb.root, share);
+    pose.rightLeg = lerp(pose.rightLeg, limb.root, share);
+    pose.leftKnee = lerp(pose.leftKnee, limb.bend, share);
+    pose.rightKnee = lerp(pose.rightKnee, limb.bend, share);
+    const shoulderY = PILLION_HIPS + Math.cos(lean) * SHOULDER_HEIGHT;
+    const ahead = WAIST.ahead - Math.sin(lean) * SHOULDER_HEIGHT;
+    solveLimb(shoulderY - WAIST.y, ahead, UPPER_ARM_LENGTH, HAND_DROP, false);
+    pose.leftArm = lerp(pose.leftArm, limb.root + lean, share);
+    pose.rightArm = lerp(pose.rightArm, limb.root + lean, share);
+    pose.leftElbow = lerp(pose.leftElbow, limb.bend, share);
+    pose.rightElbow = lerp(pose.rightElbow, limb.bend, share);
+    // Around the rider, not into them.
+    pose.leftArmSpread = lerp(pose.leftArmSpread, 0.08, share);
+    pose.rightArmSpread = lerp(pose.rightArmSpread, 0.08, share);
   }
 
   /** Sits where the player is, thighs forward, shins swinging, a hand on either side. */
@@ -473,6 +541,7 @@ export class PlayerAnimator {
     pose.rightArmSpread = lerp(pose.rightArmSpread, 0.55, perch);
     if (this.#rod > 1e-3) this.#angle();
     if (this.#dine > 1e-3) this.#eat();
+    if (this.#paddle > 1e-3) paddle(pose, this.stroke, this.#paddle);
   }
 
   /** Feet on the ground before the stool, both hands on the rod. */

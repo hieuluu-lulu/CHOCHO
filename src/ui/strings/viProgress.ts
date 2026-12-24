@@ -122,7 +122,7 @@ const MISSIONS = {
   },
   'family-feast': {
     title: 'Qua cồn ăn giỗ',
-    hint: 'Từ chợ cồn đi dọc phố, rẽ vào cổng lá dừa nhà bác Sáu rồi ngồi vào mâm.',
+    hint: 'Lấy giỏ bánh trái ở sạp cạnh bến đò, qua cồn đặt lên bàn thờ nhà bác Sáu rồi ngồi vào mâm.',
   },
   football: {
     title: 'Đá banh với tụi Tèo',
@@ -219,6 +219,11 @@ const LESSONS = {
     desktop: 'Ở chùa Sen, bấm E để thắp hương ở lư, lạy Phật ba lạy và dâng mâm cúng dường.',
     touch: 'Ở chùa Sen, thắp hương ở lư, lạy Phật ba lạy và dâng mâm cúng dường.',
   },
+  'bring-offering': {
+    desktop:
+      'Bấm E ở sạp bánh trái cạnh bến đò để lấy giỏ quà, rồi đặt lên bàn thờ nhà bác Sáu bên cồn.',
+    touch: 'Bấm Lấy quà ở sạp bánh trái cạnh bến đò, rồi đặt lên bàn thờ nhà bác Sáu bên cồn.',
+  },
   'join-feast': {
     desktop: 'Ngồi vào ghế trống ở mâm giỗ, bấm E để ăn cho đủ sáu món.',
     touch: 'Ngồi vào ghế trống ở mâm giỗ, bấm Gắp ăn cho đủ sáu món.',
@@ -253,6 +258,7 @@ const SAVING = {
   recovered: 'Bản lưu bị hỏng một phần. Trò chơi đã giữ lại những gì còn đọc được.',
   unavailable: 'Trình duyệt không cho lưu. Tiến trình sẽ mất khi đóng trang.',
   newer: 'Bản lưu thuộc phiên bản mới hơn nên được giữ nguyên. Lần chơi này không được lưu.',
+  elsewhere: 'Cửa sổ kia của bạn đang giữ bản lưu. Cửa sổ này chơi thoải mái nhưng không lưu.',
 } as const satisfies Record<SaveHealth, string>;
 
 /** Vietnamese copy about missions, finds and the journal. */

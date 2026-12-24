@@ -10,6 +10,8 @@ export interface CompassView {
   readonly heading: number;
   /** Where the current mission leads; null when it leads nowhere in particular. */
   readonly target: CompassTarget | null;
+  /** Where each friend is who plays along; empty for whoever plays alone. */
+  readonly friends: readonly CompassFriend[];
 }
 
 export interface CompassTarget {
@@ -19,4 +21,16 @@ export interface CompassTarget {
   readonly distance: number;
 }
 
-export const NO_COMPASS: CompassView = { heading: 0, target: null };
+export interface CompassFriend extends CompassTarget {
+  /** Their place in the room, which has a colour. */
+  readonly seat: number;
+}
+
+/** Where a friend is, as the scene tells the compass. */
+export interface FriendSpot {
+  readonly seat: number;
+  readonly x: number;
+  readonly z: number;
+}
+
+export const NO_COMPASS: CompassView = { heading: 0, target: null, friends: [] };

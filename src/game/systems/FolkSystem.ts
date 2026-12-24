@@ -1,4 +1,4 @@
-import { boundsOf, FOLK_CONFIG as CONFIG, type FolkGroup } from '../../data/folk';
+import { boundsOf, FOLK_CONFIG as CONFIG, type FolkGroup, type FolkTask } from '../../data/folk';
 import { createRandom } from '../../utils/createRandom';
 import { hashString } from '../../utils/hashString';
 import type { Visitor } from '../entities/Fauna/AnimalBody';
@@ -94,6 +94,13 @@ export class FolkSystem {
   /** The player waves: whoever is near waves back. */
   hail(x: number, z: number): void {
     for (const { people } of this.groups) for (const person of people) person.hail(x, z);
+  }
+
+  /** Everybody who does something, wherever they are. */
+  doing(task: FolkTask): Folk[] {
+    return this.groups.flatMap(({ people }) =>
+      people.filter(({ placement }) => placement.task === task),
+    );
   }
 
   /** For the debug panel. */

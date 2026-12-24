@@ -86,6 +86,11 @@ export class PastimeSystem {
     this.#current = pastime.active ? pastime : null;
   }
 
+  /** The player has been taken along by one of them: it goes on, unless something else does. */
+  join(pastime: Pastime): void {
+    if (pastime.active) this.#current ??= pastime;
+  }
+
   /** Does the other thing that can be done in the middle of it, if there is one. */
   interactOther(player: Performer): void {
     this.#current?.interactOther?.(player);

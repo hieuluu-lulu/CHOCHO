@@ -4,6 +4,7 @@ import { PLAYER_CONFIG } from '../../../data/playerConfig';
 import { moveTowardsAngle } from '../../../utils/moveTowardsAngle';
 import type { PlayerActions } from '../../input/PlayerActions';
 import type { CollisionWorld } from '../../physics/CollisionWorld';
+import { LEFT, RIGHT, spotBeside } from './spotBeside';
 
 /** Where a bicycle stands until somebody takes it. */
 export interface BicyclePlacement {
@@ -11,6 +12,8 @@ export interface BicyclePlacement {
   readonly z: number;
   /** Facing around Y in radians; 0 looks along negative Z. */
   readonly yaw: number;
+  /** The floor it is put on, where that is not the earth itself, as on the boards of a wharf. */
+  readonly y?: number;
 }
 
 const { radius: RADIUS, height: HEIGHT, stepHeight: STEP_HEIGHT } = PLAYER_CONFIG;
@@ -104,14 +107,19 @@ export class Bicycle {
     return MathUtils.lerp(this.#previousRolled, this.#rolled, alpha);
   }
 
-  /** Puts it back to where it belongs, without a rider. */
-  reset(): void {
-    this.standAt(this.#home);
+  /** Puts it back to where it belongs, without a rider, or so many meters to the left of that. */
+  reset(aside = 0): void {
+    const { x, z, yaw } = this.#home;
+    this.standAt({
+      ...this.#home,
+      x: x - Math.cos(yaw) * aside,
+      z: z + Math.sin(yaw) * aside,
+    });
   }
 
   /** Puts it somewhere else, without a rider. Its own place stays where it is. */
-  standAt({ x, z, yaw }: BicyclePlacement): void {
-    this.position.set(x, this.#world.terrainHeight(x, z), z);
+  standAt({ x, y, z, yaw }: BicyclePlacement): void {
+    this.position.set(x, y ?? this.#world.terrainHeight(x, z), z);
     this.#facing = yaw;
     this.#ridden = false;
     this.#loaded = false;
@@ -130,19 +138,8 @@ export class Bicycle {
     this.#ridden = false;
     this.#stop();
     this.#settle();
-    const { x, y, z } = this.position;
-    out.copy(this.position);
-    // To the left, as everybody does; else to the right; else right there, which is always free.
-    for (const side of [-1, 1]) {
-      const offset = side * CONFIG.dismountOffset;
-      const besideX = x + Math.cos(this.#facing) * offset;
-      const besideZ = z - Math.sin(this.#facing) * offset;
-      const [minY, maxY] = [y + STEP_HEIGHT, y + HEIGHT];
-      if (!this.#world.isCircleFree(besideX, besideZ, RADIUS, minY, maxY)) continue;
-      if (!this.#world.isSegmentClear(x, z, besideX, besideZ, RADIUS, minY, maxY)) continue;
-      out.set(besideX, y, besideZ);
-      return;
-    }
+    // To the left, as everybody does.
+    spotBeside(this.#world, this.position, this.#facing, [LEFT, RIGHT], out);
   }
 
   /** It is taken on board a boat, from under whoever sits on it. */

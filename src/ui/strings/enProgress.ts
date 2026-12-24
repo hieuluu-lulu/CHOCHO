@@ -156,7 +156,7 @@ export const enProgress: UiStrings['progress'] = {
     },
     'family-feast': {
       title: 'A feast on the islet',
-      hint: "Go down the islet's market street and through the palm gate to Uncle Sáu's tables.",
+      hint: "Take a basket from the stall by the ferry, put it on the altar at Uncle Sáu's on the islet, and sit down to eat.",
     },
     football: {
       title: 'Football with Tèo and Bờm',
@@ -273,6 +273,11 @@ export const enProgress: UiStrings['progress'] = {
         'At the Lotus Pagoda press E to light incense, bow to the Buddha and make an offering.',
       touch: 'At the Lotus Pagoda light incense, bow to the Buddha and make an offering.',
     },
+    'bring-offering': {
+      desktop:
+        "Press E at the stall by the ferry to take a basket, and put it on the altar at Uncle Sáu's.",
+      touch: "Tap Take a gift at the stall by the ferry, and put it on the altar at Uncle Sáu's.",
+    },
     'join-feast': {
       desktop: 'Take a free stool at the feast and press E until you have tasted all six dishes.',
       touch: 'Take a free stool at the feast and press Eat until you have tasted all six dishes.',
@@ -304,6 +309,7 @@ export const enProgress: UiStrings['progress'] = {
     recovered: 'The save was partly damaged. The game kept what could still be read.',
     unavailable: 'The browser does not allow saving. Progress is lost when the page is closed.',
     newer: 'The save is from a newer version and is left as it is. This visit is not saved.',
+    elsewhere: 'Your other window keeps the save. This one is for playing, and saves nothing.',
   },
   keepsakeCount: 'Keepsakes: {found} of {total}',
   objectiveLabel: 'Mission',

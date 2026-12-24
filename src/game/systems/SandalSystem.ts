@@ -31,6 +31,11 @@ const DRIFT = 4.5;
 /** Out of the way of one it may get in the way of the next, in a flock: looked at so often. */
 const PASSES = 3;
 
+/** Whether a dog that a friend's window thinks for chases that friend, and would mind a sandal. */
+function isAfterFriend(dog: Dog): boolean {
+  return dog.mirrored && !dog.canBeTeased && dog.mindsSandals;
+}
+
 /** Moves something in the air out to a distance from a creature, if it is any closer. */
 function passBeside(
   position: Vector3,
@@ -56,7 +61,7 @@ function passBeside(
  * and never at one: it comes down short of the dog or to its side, and while it is in the air it
  * is kept away from every dog and every other animal. Landing near a dog at peace sets it off as teasing does; a dog
  * that runs fetches it first and carries it along. Landing near a dog that is after the player
- * takes its mind off the chase. A sandal is picked up by walking over it, and comes back by
+ * takes its mind off the chase, and so it does if the dog is after a friend. A sandal is picked up by walking over it, and comes back by
  * itself after a while, since it may lie where nobody gets to. Simulation only.
  */
 export class SandalSystem {
@@ -173,16 +178,20 @@ export class SandalSystem {
       this.#carry(sandal);
       sandal.previousPosition.copy(sandal.position);
     } else if (from === 'FLEE_PLAYER') {
-      for (const sandal of this.sandals) {
-        if (sandal.carrier !== dog) continue;
-        // Dropped at its paws.
-        sandal.carrier = null;
-        sandal.state = 'lying';
-        sandal.position.y = this.#world.terrainHeight(sandal.position.x, sandal.position.z);
-        sandal.landedAt = this.#time;
-      }
+      this.drop(dog);
     }
   };
+
+  /** Whatever a dog carries falls at its paws. */
+  drop(dog: Dog): void {
+    for (const sandal of this.sandals) {
+      if (sandal.carrier !== dog) continue;
+      sandal.carrier = null;
+      sandal.state = 'lying';
+      sandal.position.y = this.#world.terrainHeight(sandal.position.x, sandal.position.z);
+      sandal.landedAt = this.#time;
+    }
+  }
 
   /** Every sandal is back on the player's feet. */
   reset(): void {
@@ -207,20 +216,9 @@ export class SandalSystem {
     const target = this.#target;
     const encounters = this.#encounters;
     const chaser = encounters.kind === 'escape' ? encounters.dog : null;
-    if (chaser?.mindsSandals) {
-      const { x, z } = chaser.body.position;
-      const distance = Math.hypot(x - from.x, z - from.z);
-      if (distance <= config.lureRange && distance > 1e-3) {
-        // To one side of its way, where it has to turn off to get it.
-        const sideX = -(z - from.z) / distance;
-        const sideZ = (x - from.x) / distance;
-        for (const side of [1, -1]) {
-          target.x = x + sideX * side * config.lureOffset;
-          target.z = z + sideZ * side * config.lureOffset;
-          if (this.#isOpen(x, z, target)) return;
-        }
-      }
-    }
+    if (chaser?.mindsSandals && this.#aimBeside(chaser, from)) return;
+    // Nobody is after the player: then for a friend who needs it.
+    for (const dog of this.#dogs) if (isAfterFriend(dog) && this.#aimBeside(dog, from)) return;
 
     let nearest: number = config.aimRange;
     let found: Dog | null = null;
@@ -247,6 +245,23 @@ export class SandalSystem {
     }
     target.x = from.x - Math.sin(aimYaw) * config.freeRange;
     target.z = from.z - Math.cos(aimYaw) * config.freeRange;
+  }
+
+  /** To one side of a dog's way, where it has to turn off to get it. Returns whether it can be. */
+  #aimBeside(dog: Dog, from: Point3): boolean {
+    const { lureRange, lureOffset } = this.#config;
+    const target = this.#target;
+    const { x, z } = dog.body.position;
+    const distance = Math.hypot(x - from.x, z - from.z);
+    if (distance > lureRange || distance <= 1e-3) return false;
+    const sideX = -(z - from.z) / distance;
+    const sideZ = (x - from.x) / distance;
+    for (const side of [1, -1]) {
+      target.x = x + sideX * side * lureOffset;
+      target.z = z + sideZ * side * lureOffset;
+      if (this.#isOpen(x, z, target)) return true;
+    }
+    return false;
   }
 
   /** Whoever stands right beside an animal and would throw towards it throws the other way. */
@@ -323,7 +338,9 @@ export class SandalSystem {
     if (y > this.#world.terrainHeight(x, z) + DOG_AI_CONFIG.reachHeight) return;
     const encounters = this.#encounters;
     const chaser = encounters.kind === 'escape' ? encounters.dog : null;
-    if (chaser && this.#distanceTo(chaser, x, z) <= config.lureRadius && chaser.inspect(x, z)) {
+    for (const dog of this.#dogs) {
+      if (dog !== chaser && !isAfterFriend(dog)) continue;
+      if (this.#distanceTo(dog, x, z) > config.lureRadius || !dog.inspect(x, z)) continue;
       this.#onEvent?.('lured');
       return;
     }

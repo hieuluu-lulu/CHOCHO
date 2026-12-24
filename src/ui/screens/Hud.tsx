@@ -1,5 +1,6 @@
-import type { CompassSource, GameplayHudSource } from '../../app/gameStore';
+import type { CompanySource, CompassSource, GameplayHudSource } from '../../app/gameStore';
 import type { VirtualControls } from '../../game/input/VirtualControls';
+import { CompanyPanel } from '../components/CompanyPanel';
 import { Compass } from '../components/Compass';
 import { DialogueBox } from '../components/DialogueBox';
 import { Icon } from '../components/Icon';
@@ -12,6 +13,7 @@ import {
   OutcomePanel,
   PastimePanel,
   ScoreBadge,
+  type Seat,
 } from '../components/PlayPanels';
 import { ObjectivePanel } from '../components/ProgressPanels';
 import { TouchControls } from '../components/TouchControls';
@@ -26,6 +28,7 @@ interface HudProps {
   readonly controls: VirtualControls;
   readonly hud: GameplayHudSource;
   readonly compass: CompassSource;
+  readonly company: CompanySource;
   readonly onPause: () => void;
 }
 
@@ -37,11 +40,13 @@ export function Hud({
   controls,
   hud: source,
   compass,
+  company,
   onPause,
 }: HudProps) {
   const hud = useGameplayHud(source);
   // The objective stands back while anything else has something to say.
   const { objective, dialogue, pastime } = hud;
+  const seat: Seat = hud.riding ? 'saddle' : hud.pillion ? 'rack' : null;
   const quiet =
     !hud.warning &&
     !hud.encounter &&
@@ -53,6 +58,7 @@ export function Hud({
   return (
     <div className="hud">
       <Compass source={compass} />
+      <CompanyPanel source={company} compass={compass} plight={hud.plight} />
       <ScoreBadge score={hud.score} keepsakes={hud.keepsakes} />
       <button
         type="button"
@@ -62,7 +68,7 @@ export function Hud({
       >
         <Icon name="pause" />
       </button>
-      <EncounterBanner warning={hud.warning} encounter={hud.encounter} riding={hud.riding} />
+      <EncounterBanner warning={hud.warning} encounter={hud.encounter} seat={seat} />
       {pastime && !hud.warning && !hud.encounter && (
         <PastimePanel pastime={pastime} touch={touch} />
       )}
@@ -76,7 +82,7 @@ export function Hud({
           controls={controls}
           action={hud.prompt?.action ?? null}
           other={pastime?.other ?? null}
-          riding={hud.riding}
+          seat={seat}
           sandals={hud.sandals}
           hidden={dialogue !== null}
           joystickScale={joystickScale}
@@ -91,7 +97,7 @@ export function Hud({
               </li>
             ))}
           </ul>
-          {!pastime?.other && <KitHint sandals={hud.sandals} riding={hud.riding} />}
+          {!pastime?.other && <KitHint sandals={hud.sandals} seat={seat} />}
         </>
       )}
     </div>

@@ -1,10 +1,13 @@
 /** The size of the sheet of leaves and bark in pixels; see scripts/generate-foliage.mjs. */
-const SHEET = { width: 1024, height: 640 } as const;
+const SHEET = { width: 1024, height: 896 } as const;
 
 /** Where a picture lies on the sheet, in pixels from its lower left corner. */
 export type Cell = readonly [left: number, bottom: number, width: number, height: number];
 
-/** Every picture on the sheet. Fronds and banana leaves lie along their cell, tip to the right. */
+/**
+ * Every picture on the sheet. Fronds and banana leaves lie along their cell, tip to the right;
+ * strands hang from its upper edge.
+ */
 export const CELLS = {
   straw: [0, 64, 64, 192],
   bark: [64, 0, 192, 256],
@@ -19,6 +22,9 @@ export const CELLS = {
   feather: [768, 256, 256, 256],
   palm: [0, 512, 512, 128],
   banana: [512, 512, 512, 128],
+  hearts: [0, 640, 256, 256],
+  rosettes: [256, 640, 256, 256],
+  strands: [512, 640, 256, 256],
 } as const satisfies Readonly<Record<string, Cell>>;
 
 /** Whatever has no picture is laid on this corner of the sheet, which is plain white. */

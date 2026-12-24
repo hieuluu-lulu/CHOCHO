@@ -3,6 +3,7 @@ import { NO_COMPASS, type CompassView } from '../game/CompassView';
 import { EMPTY_HUD, type GameplayHud } from '../game/GameplayHud';
 import type { GameStatus } from '../game/GameStatus';
 import type { ProgressView } from '../game/ProgressView';
+import type { CompanyView } from '../net/CompanyView';
 
 /** Read side of a store, shaped for React's `useSyncExternalStore`. */
 export interface ValueSource<T> {
@@ -15,6 +16,8 @@ export type GameplayHudSource = ValueSource<GameplayHud>;
 export type CompassSource = ValueSource<CompassView>;
 /** The progress is its own source: it exists without a scene, and the journal reads it. */
 export type ProgressSource = ValueSource<ProgressView>;
+/** Who plays along, if anybody. */
+export type CompanySource = ValueSource<CompanyView>;
 export type SettingsSource = ValueSource<GameSettings>;
 /** The level of quality in use, which may be one that `auto` chose. */
 export type QualitySource = ValueSource<QualityLevel>;
@@ -31,7 +34,10 @@ export interface CompassStore extends CompassSource {
   readonly setCompass: (compass: CompassView) => void;
 }
 
-function createValueStore<T>(initial: T): ValueSource<T> & { readonly set: (value: T) => void } {
+/** A value that others can read and listen to. */
+export function createValueStore<T>(
+  initial: T,
+): ValueSource<T> & { readonly set: (value: T) => void } {
   let value = initial;
   const listeners = new Set<() => void>();
 

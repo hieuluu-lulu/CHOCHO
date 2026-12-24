@@ -1,0 +1,94 @@
+import { across, createTable, line, step, turn, upwards, type Row } from './table.ts';
+
+/**
+ * What everybody in a room shares of the village: its dogs and its ferry. Each of them is kept
+ * by one window at a time, which works out what it does and tells the others; they show it as
+ * they are told. A dog is kept by the window of whoever it minds, so that nobody is ever chased,
+ * or caught, by something that happened a moment ago somewhere else.
+ */
+
+/** The dogs of the village, by their order in it. */
+export const DOG_COUNT = 7;
+/** The boats that go about on the river, by their order there. Whoever keeps the ferry has them. */
+export const BOAT_COUNT = 10;
+/** The landings to which somebody can call one of them. */
+export const LANDING_COUNT = 5;
+/** The ferry has the place after them. */
+export const FERRY = DOG_COUNT;
+/** Everything that is kept. */
+export const KEPT_COUNT = DOG_COUNT + 1;
+/** The sandals that a player can throw. */
+export const SANDAL_COUNT = 2;
+
+/** One dog, as its keeper has it. */
+export const DOG_TABLE = createTable({
+  dog: step(DOG_COUNT - 1),
+  x: across,
+  z: across,
+  facing: turn,
+  speed: line(0, 40),
+  turnSpeed: line(-40, 40),
+  /** What it is doing, by the order of the states that a dog has. */
+  state: step(15),
+  /** Whether it looks at somebody, and where that is against the way it faces. */
+  watches: step(1),
+  attention: turn,
+  /** Whether it has a scrap of somebody's shorts. */
+  trophy: step(1),
+  /** Whether anybody can set it off now: such a dog can be had by whoever asks for it. */
+  loose: step(1),
+  /** Whether it has had its run, and has tired of running, since it was last at home. */
+  ran: step(1),
+  spent: step(1),
+});
+export type DogRow = Row<(typeof DOG_TABLE.fields)[number]>;
+
+/** For `state` of a sandal. */
+export const SANDAL_STATES = ['worn', 'flying', 'lying', 'carried'] as const;
+
+/** One of a player's sandals. */
+export const SANDAL_TABLE = createTable({
+  state: step(SANDAL_STATES.length - 1),
+  x: across,
+  y: upwards,
+  z: across,
+  yaw: turn,
+  /** Turns it has made in the air. */
+  spin: line(-100, 100),
+});
+export type SandalRow = Row<(typeof SANDAL_TABLE.fields)[number]>;
+
+/** Where the ferry is in its round. */
+export const FERRY_TABLE = createTable({
+  /** Counts the crossings. */
+  trip: step(65_535),
+  crossing: step(1),
+  leaving: step(1),
+  /** Seconds since it moored, and the share of the way across that lies behind. */
+  since: line(0, 1e7),
+  gone: line(0, 1),
+});
+export type FerryRow = Row<(typeof FERRY_TABLE.fields)[number]>;
+
+/** For `way` of a boat: on its round, on a short one for somebody aboard, or off to a landing. */
+export const WAY_ROUND = 0;
+export const WAY_TOUR = 1;
+export const WAY_PASSAGE = 2;
+
+/** Where one of the boats on the river is, and what it is about. */
+export const BOAT_TABLE = createTable({
+  x: across,
+  z: across,
+  yaw: turn,
+  /** On which kind of way it is, and how many meters along it. */
+  way: step(WAY_PASSAGE),
+  along: line(0, 5000),
+  /** The share of its speed that it has. */
+  pace: line(0, 4),
+  /** Seconds for which it still lies at a landing, and meters that it still has to go to one. */
+  stay: line(0, 600),
+  left: line(0, 5000),
+  /** To which landing it goes next, and one more; 0: it only looks about. */
+  next: step(LANDING_COUNT),
+});
+export type BoatRow = Row<(typeof BOAT_TABLE.fields)[number]>;

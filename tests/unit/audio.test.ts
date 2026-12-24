@@ -251,6 +251,41 @@ describe('what is heard', () => {
     expect(tune.gain.events.at(-1)?.slice(0, 2)).toEqual(['target', 1]);
   });
 
+  it('plays the band at the feast as music, in time with whoever dances to it', () => {
+    const { engine, audio, buses } = listening();
+    audio.unlock();
+    const file = new Uint8Array(readFileSync('public/assets/audio/feast.wav')).buffer;
+    audio.addRecordings(new Map([['feast', file]] as const));
+    const { tune, music } = buses();
+    /** The clock of the play, which stands still while the game is paused. */
+    let time = 12;
+    const pass = (seconds: number, playing = true): void => {
+      for (let i = 0; i < seconds * 10; i += 1) {
+        engine.currentTime += 0.1;
+        if (playing) time += 0.1;
+        if (playing) audio.play('feast', { gain: 0.5, held: true, from: time });
+        audio.update();
+      }
+    };
+    const bands = () => engine.sources.filter(({ buffer }) => buffer?.duration !== 1);
+    pass(3);
+    expect(bands()).toHaveLength(1);
+    expect(bands()[0]?.offset).toBeCloseTo(12.1);
+    const source = bands()[0];
+    if (!source) throw new Error('No band');
+    // Whoever has turned music off does not hear it; and one tune at a time is enough.
+    expect(engine.wayOut(source)).toContain(music);
+    expect(tune.gain.value).toBeCloseTo(AMBIENCE.hushed);
+    // After a pause the people on the screen are where they were, and so is the band.
+    pass(4, false);
+    pass(1);
+    expect(bands()).toHaveLength(2);
+    expect(source.stoppedAt).not.toBeNull();
+    expect(bands()[1]?.offset).toBeCloseTo(15.1);
+    pass(5);
+    expect(bands()).toHaveLength(2);
+  });
+
   it('has a sound go on for as long as it is asked for, while the tune falls back for it', () => {
     const { engine, audio, buses, info } = listening();
     audio.unlock();

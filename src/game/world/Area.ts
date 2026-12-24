@@ -6,9 +6,13 @@ import type { QualityPreset } from '../../data/settings';
 import type { TitleShot } from '../camera/TitleCamera';
 import type { BicyclePlacement } from '../entities/Bicycle/Bicycle';
 import type { DogPlacement } from '../entities/Dog/Dog';
+import type { LeafGround } from '../entities/Leaves/LeafFall';
 import type { SpawnPoint } from '../entities/Player/PlayerController';
 import type { Bounds, CollisionWorld, Point3 } from '../physics/CollisionWorld';
+import type { RiverBerth } from '../pastimes/BoatLift';
+import type { RiverPlacement } from '../river/RiverTraffic';
 import type { Surface } from './createGround';
+import type { FleetShapes } from './kit/riverFleet';
 import type { Solid } from '../physics/Solid';
 import type { EncounterRules } from '../systems/EncounterSystem';
 import type { AreaFinds } from '../systems/ExplorationSystem';
@@ -18,6 +22,7 @@ import type { AreaStory } from '../systems/StorySystem';
 import type { FerryPlacement } from '../pastimes/Ferry';
 import type { FishingSpot } from '../pastimes/Fishing';
 import type { FeastSpot } from '../pastimes/Feast';
+import type { GiftPlaces } from '../pastimes/GiftGiving';
 import type { RitePlace } from '../pastimes/Worship';
 import type { KiteStand } from '../pastimes/KiteFlying';
 import type { DrumPlacement } from '../pastimes/SchoolDrum';
@@ -27,6 +32,14 @@ import type { FootballPlacement } from '../pastimes/football/Football';
 export interface BuiltArea {
   readonly object: Object3D;
   readonly solids: readonly Solid[];
+}
+
+/** Where a loudspeaker stands, and the way it faces. */
+export interface LoudspeakerPlace {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly yaw: number;
 }
 
 /** What there is to do in an area besides teasing dogs, and where. */
@@ -43,6 +56,10 @@ export interface AreaPastimes {
   readonly football: FootballPlacement | null;
   /** The stools that are free at the feast. */
   readonly feast: readonly FeastSpot[];
+  /** Where gifts for the feast are to be had, and the altar that they are put on. */
+  readonly gifts: GiftPlaces;
+  /** The loudspeaker that the music of the feast comes out of; null where there is none. */
+  readonly speaker: LoudspeakerPlace | null;
   /** Where incense, bows and offerings have their place at the pagoda. */
   readonly worship: readonly RitePlace[];
 }
@@ -56,8 +73,19 @@ export const NO_PASTIMES: AreaPastimes = {
   planting: null,
   football: null,
   feast: [],
+  gifts: { stalls: [], altar: null },
+  speaker: null,
   worship: [],
 };
+
+/** A river with boats on it: where they go, what they look like, and where plants drift down it. */
+export interface AreaRiver {
+  readonly placement: RiverPlacement;
+  /** Where the boats put in, and one can get into them. */
+  readonly berths: readonly RiverBerth[];
+  readonly fleet: FleetShapes;
+  readonly drift: Bounds;
+}
 
 /**
  * A place to play in, complete: what is drawn, what is solid, where the player starts and where
@@ -78,6 +106,10 @@ export interface Area {
   /** Water in which fish can be seen. */
   readonly waters: readonly FishWater[];
   readonly pastimes: AreaPastimes;
+  /** The river and its boats; null where there is none. */
+  readonly river: AreaRiver | null;
+  /** Old trees that shed their leaves; null where there are none. */
+  readonly leaves: LeafGround | null;
   /** Where the player is safe from a chase, and the routes along which dogs can be followed. */
   readonly encounters: EncounterRules;
   /** What can be read here. */

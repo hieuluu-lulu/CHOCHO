@@ -16,6 +16,16 @@ import { BODY_ORDER, CONTOUR_ORDER, createContour, createToneRamp } from '../cel
 import { createSandalGeometry } from '../Keepsakes/keepsakeModels';
 import type { Sandal } from './Sandal';
 
+/** What is seen of a sandal; a `Sandal` is one. */
+export type SeenSandal = Readonly<
+  Pick<Sandal, 'position' | 'previousPosition' | 'state' | 'yaw' | 'spin' | 'previousSpin'>
+>;
+
+interface SandalViewOptions {
+  /** Whether golden rings show where to pick them up; not for somebody else's. */
+  readonly rings?: boolean;
+}
+
 /** Larger than life, so that it can be followed through the air from the camera's distance. */
 const SCALE = 0.8;
 const CONTOUR_WIDTH = 0.014;
@@ -30,7 +40,8 @@ const TAU = Math.PI * 2;
  */
 export class SandalView {
   readonly object = new Group();
-  readonly #sandals: readonly Sandal[];
+  readonly #sandals: readonly SeenSandal[];
+  readonly #ringed: boolean;
   readonly #tones = createToneRamp();
   readonly #material: MeshToonMaterial;
   readonly #bodies: InstancedMesh;
@@ -40,8 +51,9 @@ export class SandalView {
   readonly #tint = new Color();
   #outfit: OutfitId | null = null;
 
-  constructor(sandals: readonly Sandal[]) {
+  constructor(sandals: readonly SeenSandal[], { rings = true }: SandalViewOptions = {}) {
     this.#sandals = sandals;
+    this.#ringed = rings;
     this.object.name = 'sandals';
     const geometry = createSandalGeometry();
     this.#material = new MeshToonMaterial({
@@ -87,7 +99,7 @@ export class SandalView {
       const { state } = sandal;
       const shown = state !== 'worn';
       out ||= shown;
-      lying ||= state === 'lying';
+      lying ||= this.#ringed && state === 'lying';
 
       pose.position.lerpVectors(sandal.previousPosition, sandal.position, alpha);
       const ground = pose.position.y;

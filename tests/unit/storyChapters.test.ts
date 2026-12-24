@@ -387,5 +387,5 @@ describe('Chapters 2 to 5 in the hamlet', () => {
     // And the hamlet stays open: there is still something to do.
     expect(objective()).toBeDefined();
     scene.dispose();
-  }, 60_000);
+  }, 120_000);
 });

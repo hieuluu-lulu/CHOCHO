@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createCompassStore, createGameStore, createHudStore } from '../../src/app/gameStore';
+import {
+  createCompassStore,
+  createGameStore,
+  createHudStore,
+  createValueStore,
+} from '../../src/app/gameStore';
 import { EMPTY_HUD, type GameplayHud, type PastimeView } from '../../src/game/GameplayHud';
 import type { GameStatus } from '../../src/game/GameStatus';
 import { LESSON_IDS } from '../../src/data/missions';
@@ -9,6 +14,7 @@ import type { QualityLevel } from '../../src/data/settings';
 import { STORY_FLAGS } from '../../src/data/storyFlags';
 import { SettingsStore } from '../../src/game/settings/SettingsStore';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
+import { NO_COMPANY, type CompanyView } from '../../src/net/CompanyView';
 import { App } from '../../src/ui/App';
 import { ErrorBoundary } from '../../src/ui/components/ErrorBoundary';
 
@@ -24,7 +30,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderApp(initial?: GameStatus) {
+function renderApp(
+  initial?: GameStatus,
+  { invite = null, playerName = '' }: { invite?: string | null; playerName?: string } = {},
+) {
   const store = createGameStore();
   if (initial) store.setStatus(initial);
   const actions = {
@@ -37,6 +46,16 @@ function renderApp(initial?: GameStatus) {
     onErase: vi.fn(),
     onRetry: vi.fn(),
     onReload: vi.fn(),
+    onCreateRoom: vi.fn(),
+    onJoinRoom: vi.fn(),
+    onLeaveRoom: vi.fn(),
+  };
+  const company = createValueStore<CompanyView>(NO_COMPANY);
+  /** What the room would tell the UI. */
+  const meet = (view: Partial<CompanyView>): void => {
+    act(() => {
+      company.set({ ...NO_COMPANY, ...view });
+    });
   };
   const controls = { setStick: vi.fn(), setSprint: vi.fn(), press: vi.fn() };
   const hud = createHudStore();
@@ -64,6 +83,9 @@ function renderApp(initial?: GameStatus) {
       controls={controls}
       hud={hud}
       compass={compass}
+      company={company}
+      invite={invite}
+      playerName={playerName}
       progress={progress}
       settings={settings}
       quality={{
@@ -82,7 +104,7 @@ function renderApp(initial?: GameStatus) {
       {...actions}
     />,
   );
-  return { store, controls, hud, compass, progress, settings, useQuality, play, ...actions };
+  return { store, controls, hud, compass, progress, settings, useQuality, play, meet, ...actions };
 }
 
 describe('App', () => {
@@ -515,7 +537,11 @@ describe('the compass', () => {
     const { compass } = renderApp({ phase: 'running' });
     // Looking west, with the target due north, 25 m off: north and the target are to the right.
     act(() => {
-      compass.setCompass({ heading: Math.PI / 2, target: { bearing: 0, distance: 25 } });
+      compass.setCompass({
+        heading: Math.PI / 2,
+        target: { bearing: 0, distance: 25 },
+        friends: [],
+      });
     });
     const dial = screen.getByRole('img', { name: 'La bàn: mục tiêu ở bên phải, cách 25 mét' });
     expect(turnOf('.compass g')).toBeCloseTo(90);
@@ -524,7 +550,11 @@ describe('the compass', () => {
 
     // Looking north, with the target behind and to the left.
     act(() => {
-      compass.setCompass({ heading: 0, target: { bearing: (Math.PI * 3) / 4, distance: 7 } });
+      compass.setCompass({
+        heading: 0,
+        target: { bearing: (Math.PI * 3) / 4, distance: 7 },
+        friends: [],
+      });
     });
     expect(screen.getByRole('img', { name: /phía sau bên trái, cách 7 mét/ })).toBeTruthy();
     expect(turnOf('.compass g')).toBeCloseTo(0);
@@ -538,6 +568,7 @@ describe('the compass', () => {
       act(() => {
         compass.setCompass({
           heading: 0,
+          friends: [],
           target: { bearing: (eighth * Math.PI) / 4, distance: 9 },
         });
       });
@@ -1140,5 +1171,51 @@ describe('ErrorBoundary', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Tải lại trang' }));
     expect(onReload).toHaveBeenCalledOnce();
+  });
+});
+
+describe('playing together', () => {
+  const room: Partial<CompanyView> = {
+    phase: 'together',
+    code: 'K7MWQ',
+    members: [{ seat: 0, name: 'Tí', away: false, me: true }],
+  };
+
+  it('is one press away on the title, and one back', () => {
+    const { onCreateRoom, onPlay, meet } = renderApp({ phase: 'title' }, { playerName: 'Tí' });
+    fireEvent.click(screen.getByRole('button', { name: 'Chơi cùng bạn' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo phòng mới' }));
+    expect(onCreateRoom).toHaveBeenCalledWith('Tí');
+    meet(room);
+    fireEvent.click(screen.getByRole('button', { name: 'Vào chơi' }));
+    expect(onPlay).toHaveBeenCalledOnce();
+    meet({});
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(screen.getByRole('button', { name: 'Chơi ngay' })).toBeTruthy();
+  });
+
+  it('greets whoever was invited with the room, but only before they have played', () => {
+    const { store } = renderApp({ phase: 'title' }, { invite: 'K7MWQ' });
+    expect(screen.getByRole('dialog', { name: 'Chơi cùng bạn' })).toBeTruthy();
+    act(() => {
+      store.setStatus({ phase: 'running' });
+    });
+    act(() => {
+      store.setStatus({ phase: 'title' });
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Chơi cùng bạn' })).toBeTruthy();
+  });
+
+  it('shows the code while playing and in the pause menu, whose way out leaves the room', () => {
+    const { store, meet, onTitle } = renderApp({ phase: 'running' });
+    meet(room);
+    expect(screen.getByText('Phòng K7MWQ')).toBeTruthy();
+    act(() => {
+      store.setStatus({ phase: 'paused' });
+    });
+    expect(screen.getByRole('region', { name: 'Mã phòng' }).textContent).toContain('K7MWQ');
+    fireEvent.click(screen.getByRole('button', { name: 'Rời phòng, về màn hình chính' }));
+    expect(onTitle).toHaveBeenCalledOnce();
   });
 });

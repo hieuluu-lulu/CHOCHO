@@ -68,6 +68,8 @@ export const PALETTE = {
   arecaNut: '#D99A3C',
   water: '#6FA39A',
   waterDeep: '#4E8781',
+  riverDeep: '#3F7F80',
+  riverShallow: '#7FAE96',
   lotusLeaf: '#5D9B5B',
   lotusPink: '#E899B1',
   duckweed: '#9CC46A',

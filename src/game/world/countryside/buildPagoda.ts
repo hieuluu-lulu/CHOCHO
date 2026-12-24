@@ -1,10 +1,12 @@
 import { PALETTE } from '../../../data/palette';
 import { addAltar, addCushion, addWoodenFish } from '../kit/altar';
 import { addBambooClump } from '../kit/bamboo';
-import { addGuanyin } from '../kit/buddha';
+import { addBodhiTree } from '../kit/bodhiTree';
+import { addGuanyin } from '../kit/guanyin';
 import { addCommunalHouse } from '../kit/communalHouse';
 import { addStele } from '../kit/festival';
 import { addMainHall, MAIN_HALL } from '../kit/mainHall';
+import { addOldBanyan } from '../kit/oldBanyan';
 import { addPagodaTower, addTripleGate, TRIPLE_GATE_HALF } from '../kit/pagoda';
 import {
   addBonsai,
@@ -14,7 +16,7 @@ import {
   addStoneLantern,
 } from '../kit/pagodaYard';
 import { addArecaPalm } from '../kit/palms';
-import { addShadeTree, addTree } from '../kit/plants';
+import { addTree } from '../kit/plants';
 import { addLotusPond, WATER_LEVEL } from '../kit/pond';
 import { addStoneBench } from '../kit/props';
 import { addStreetVendor, lump } from '../kit/streetLife';
@@ -24,6 +26,7 @@ import type { WorldBuilder } from '../WorldBuilder';
 import { PAGODA } from './eastLayout';
 import { onLand } from './onLand';
 import {
+  BANYAN,
   BODHI,
   BURNER,
   CHANTER,
@@ -61,7 +64,7 @@ export function buildPagodaHall(world: WorldBuilder): void {
   });
 }
 
-/** The wall and the gate, the tower, the bodhi tree, the Lady in her pond and the monks' house. */
+/** The wall and the gate, the tower, the two old trees, the Lady in her pond and the monks' house. */
 export function buildPagodaGarden(world: WorldBuilder): void {
   const { minX, maxX, minZ, maxZ } = PAGODA;
   const inset = 0.8;
@@ -75,23 +78,29 @@ export function buildPagodaGarden(world: WorldBuilder): void {
     addFence(world, 'brick', west, north, west, south);
 
     addPagodaTower(world, { x: 126, z: -70.6 });
-    addShadeTree(world, { ...BODHI });
+    addBodhiTree(world, { ...BODHI, yaw: 2.73 });
+    addOldBanyan(world, { ...BANYAN, yaw: 0.9 });
     addCommunalHouse(world, { x: 127.2, z: -33.6, yaw: FACING.north });
     addGuanyinPond(world);
     addStele(world, { x: 134.4, z: -66.4, yaw: FACING.south });
 
     for (const side of [-1, 1]) {
-      addBuddhistFlag(world, { x: 149.2, z: PAGODA_MIDDLE + side * 5.6, yaw: FACING.east });
-      addArecaPalm(world, { x: 144.6, z: PAGODA_MIDDLE + side * 10.2, yaw: side, height: 6.6 });
-      addArecaPalm(world, { x: 148.6, z: PAGODA_MIDDLE + side * 9.6, yaw: side * 2, height: 7 });
+      addBuddhistFlag(world, { x: 134.2, z: PAGODA_MIDDLE + side * 9.9, yaw: FACING.east });
     }
+    for (const [x, z, height] of [
+      [137.6, -71.2, 6.6],
+      [141.2, -74.4, 7],
+      [135.4, -31, 6.6],
+      [138.8, -29.9, 7],
+    ] as const)
+      addArecaPalm(world, { x, z, yaw: x, height });
     addBambooClump(world, { x: 121.4, z: -76 });
     addBambooClump(world, { x: 131.6, z: -75.6, scale: 0.9 });
     addTree(world, { x: 148.4, z: -32, scale: 1.6, solid: true });
     addTree(world, { x: 148.2, z: -74.6, scale: 1.7, solid: true });
     addStoneBench(world, { x: 136, z: -40.6, yaw: FACING.east });
     addStoneBench(world, { x: 147.4, z: -37.4, yaw: FACING.west });
-    addStoneBench(world, { x: 141.4, z: -61.4, yaw: FACING.north });
+    addStoneBench(world, { x: 139.8, z: -63.4, yaw: FACING.east });
   });
   for (const { goods, color, ...at } of PAGODA_VENDORS)
     onLand(world, at, () => {

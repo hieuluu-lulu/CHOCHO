@@ -18,7 +18,7 @@ const BEYOND = 6;
 export const COUNTRY_DOGS: readonly DogPlacement[] = [
   { profile: DOG_PROFILES.lu, x: -19.4, z: -153.6, facing: Math.PI },
   { profile: DOG_PROFILES.dom, x: 99.7, z: -86.4, facing: -Math.PI / 2 },
-  { profile: DOG_PROFILES.mit, x: -172.2, z: 32.4, facing: -Math.PI / 2 },
+  { profile: DOG_PROFILES.mit, x: -202.2, z: 32.4, facing: -Math.PI / 2 },
 ];
 
 /** The same dogs, each with its own way of finding its way: they live too far apart to share one. */

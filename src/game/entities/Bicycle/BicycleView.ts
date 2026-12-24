@@ -9,10 +9,10 @@ import {
   Object3D,
   RingGeometry,
   type Camera,
+  type Vector3,
 } from 'three';
 import { PALETTE } from '../../../data/palette';
 import { BODY_ORDER, CONTOUR_ORDER, createContour, createToneRamp } from '../celShading';
-import type { Bicycle } from './Bicycle';
 import {
   createCrankGeometry,
   createForkGeometry,
@@ -31,13 +31,28 @@ const RINGING_TIME = 0.4;
 /** From further away than this its outline, cranks and stand are not seen. */
 const DETAIL_DISTANCE = 24;
 
+/** What there is to see of a bicycle; a `Bicycle` has it, and so does what is told of a friend's. */
+export interface BicycleMotion {
+  readonly previousPosition: Vector3;
+  readonly position: Vector3;
+  readonly ridden: boolean;
+  /** Not there for anybody to take, e.g. in a boat. */
+  readonly loaded: boolean;
+  readonly lean: number;
+  readonly pitch: number;
+  readonly steering: number;
+  readonly crank: number;
+  facingAt(alpha: number): number;
+  rolledAt(alpha: number): number;
+}
+
 /**
  * Shows a bicycle: frame, a fork that turns with the handlebar, wheels that roll and cranks that
  * go round. A golden ring lies under it while it waits for somebody. It only reads the bicycle.
  */
 export class BicycleView {
   readonly object = new Group();
-  readonly #bicycle: Bicycle;
+  readonly #bicycle: BicycleMotion;
   readonly #tones = createToneRamp();
   readonly #fork: Mesh;
   /** Both wheels in one draw call: the rear one first. */
@@ -50,7 +65,7 @@ export class BicycleView {
   /** What is too small to be made out from across a field. */
   readonly #details: Object3D[] = [];
 
-  constructor(bicycle: Bicycle) {
+  constructor(bicycle: BicycleMotion) {
     this.#bicycle = bicycle;
     this.object.name = 'bicycle';
     const material = new MeshToonMaterial({ vertexColors: true, gradientMap: this.#tones });

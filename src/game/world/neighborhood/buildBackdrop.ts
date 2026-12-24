@@ -16,8 +16,8 @@ import { area, FACING, LAND, MEADOW, ROAD } from './layout';
 
 /** Where the paddies end south of the roadside fence. */
 const ROADSIDE = ROAD.north - 0.5;
-/** The bank of the river. Its other bank is lost in the haze. */
-const RIVER = MEADOW.west;
+/** The river, from the bank to where the haze has swallowed it. */
+export const RIVER = area(LAND.minX, LAND.minZ, MEADOW.west, LAND.maxZ);
 /** Rice stands where the land lies as low as a paddy: not on a way or its banks. */
 const RICE_LEVEL = -0.02;
 /** Beyond the country there are no ways to keep clear of. */
@@ -41,13 +41,13 @@ const BACKDROP_SEED = 77;
 /** Paddies round everything. Each is a mesh of its own, so that what is far off is left out. */
 const BEYOND: readonly (PaddyRegion & { readonly id: string })[] = [
   // Beyond the canal that closes the fields south of the road.
-  ...[RIVER + 0.8, 24, 130, 240].map((minX, index, edges) => ({
+  ...[RIVER.maxX + 0.8, 24, 130, 240].map((minX, index, edges) => ({
     id: `beyond-${String(index + 1)}`,
     ...area(minX, COUNTRY_EDGE.maxZ + 0.5, edges[index + 1] ?? LAND.maxX, LAND.maxZ),
     rows: 'z' as const,
   })),
   // Beyond the canals that close the fields in the north and in the east.
-  { id: 'north-1', ...area(RIVER + 14, LAND.minZ, 90, COUNTRY_EDGE.minZ - 0.5), rows: 'z' },
+  { id: 'north-1', ...area(RIVER.maxX + 14, LAND.minZ, 90, COUNTRY_EDGE.minZ - 0.5), rows: 'z' },
   { id: 'north-2', ...area(90, LAND.minZ, LAND.maxX, COUNTRY_EDGE.minZ - 0.5), rows: 'z' },
   {
     id: 'east',
@@ -65,13 +65,13 @@ export const BACKDROP_PADDIES: readonly PaddyField[] = (() => {
 })();
 
 /**
- * All the paddies, those in the north to be walked among; the ditch along the dike road, the
- * canals of the fields, and the river in the west.
+ * All the paddies, those in the north to be walked among; the ditch along the dike road, and the
+ * canals of the fields.
  */
 export const NEIGHBORHOOD_PADDIES: PaddyPlan = {
   fields: [...BACKDROP_PADDIES, ...COUNTRY_PADDIES],
   isOpen: isRiceLand,
-  water: [...COUNTRY_WATER, { ...LAKE, round: true }, area(LAND.minX, LAND.minZ, RIVER, LAND.maxZ)],
+  water: [...COUNTRY_WATER, { ...LAKE, round: true }],
 };
 
 type Spot = readonly [x: number, z: number];

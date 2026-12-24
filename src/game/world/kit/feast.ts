@@ -178,15 +178,24 @@ export function addFeastTable(
  * Bàn thờ: the table in front of the house, with flowers, fruit, candles and incense. Its front
  * is towards -Z.
  */
-export function addAltarTable(world: WorldBuilder, origin: Offset): void {
+export function addAltarTable(
+  world: WorldBuilder,
+  {
+    width,
+    depth,
+    height,
+    ...origin
+  }: Offset & Readonly<Record<'width' | 'depth' | 'height', number>>,
+): void {
   world.place(origin, (prop) => {
-    const height = 0.86;
-    prop.solidBox(2.3, height, 0.8);
-    prop.box('#7E2F22', 2.3, 0.08, 0.8, { y: height - 0.08 }, 'wood');
-    prop.box(PALETTE.paperRed, 2.2, 0.5, 0.03, { y: height - 0.58, z: -0.38 });
-    prop.box(PALETTE.gold, 2.2, 0.06, 0.04, { y: height - 0.6, z: -0.385 });
-    for (const x of [-1.05, 1.05])
-      for (const z of [-0.32, 0.32]) prop.box('#7E2F22', 0.1, height, 0.1, { x, z }, 'wood');
+    const front = -depth / 2;
+    prop.solidBox(width, height, depth);
+    prop.box('#7E2F22', width, 0.08, depth, { y: height - 0.08 }, 'wood');
+    prop.box(PALETTE.paperRed, width - 0.1, 0.5, 0.03, { y: height - 0.58, z: front + 0.02 });
+    prop.box(PALETTE.gold, width - 0.1, 0.06, 0.04, { y: height - 0.6, z: front + 0.015 });
+    for (const x of [-width / 2 + 0.1, width / 2 - 0.1])
+      for (const z of [front + 0.08, -front - 0.08])
+        prop.box('#7E2F22', 0.1, height, 0.1, { x, z }, 'wood');
     // The urn with its incense, still smoking.
     prop.shape(
       turned(
@@ -200,28 +209,28 @@ export function addAltarTable(world: WorldBuilder, origin: Offset): void {
         10,
       ),
       PALETTE.gold,
-      { y: height, z: 0.04 },
+      { y: height, z: 0.2 },
     );
     for (const x of [-0.05, 0, 0.05]) {
-      prop.shape(tube([x, height + 0.2, 0.04], [x * 1.4, height + 0.5, 0.04], 0.006, 3), '#B5483C');
-      prop.shape(lump(0.012), '#F6A04A', { x: x * 1.4, y: height + 0.51, z: 0.04 });
+      prop.shape(tube([x, height + 0.2, 0.2], [x * 1.4, height + 0.5, 0.2], 0.006, 3), '#B5483C');
+      prop.shape(lump(0.012), '#F6A04A', { x: x * 1.4, y: height + 0.51, z: 0.2 });
     }
-    addFruit(prop, { x: -0.5, y: height, z: 0 });
+    addFruit(prop, { x: -0.98, y: height, z: -0.06 });
     for (const side of [-1, 1]) {
-      prop.cylinder(PALETTE.gold, 0.05, 0.12, { x: side * 0.28, y: height, z: 0.1, sides: 7 });
+      prop.cylinder(PALETTE.gold, 0.05, 0.12, { x: side * 0.3, y: height, z: 0.24, sides: 7 });
       prop.cylinder(PALETTE.paperRed, 0.025, 0.2, {
-        x: side * 0.28,
+        x: side * 0.3,
         y: height + 0.12,
-        z: 0.1,
+        z: 0.24,
         sides: 6,
       });
       prop.shape(new ConeGeometry(0.02, 0.06, 5), '#FFC64A', {
-        x: side * 0.28,
+        x: side * 0.3,
         y: height + 0.36,
-        z: 0.1,
+        z: 0.24,
       });
       // Vases of chrysanthemums.
-      const x = side * 0.9;
+      const x = side * (width / 2 - 0.24);
       prop.cylinder('#3F6F9A', 0.06, 0.28, { x, y: height, z: 0.1, topRadius: 0.1, sides: 8 });
       prop.shape(lump(0.17, 0.12, 0.15), PALETTE.leafGreen, { x, y: height + 0.36, z: 0.1 });
       for (const [dx, dy, dz] of [
@@ -233,8 +242,10 @@ export function addAltarTable(world: WorldBuilder, origin: Offset): void {
       ] as const)
         prop.shape(lump(0.08), '#F6C93F', { x: x + dx, y: height + dy, z: dz });
     }
-    addDish(prop, 'chicken', { x: 0.52, y: height, z: -0.06 });
-    addDish(prop, 'rice', { x: 0.1, y: height, z: -0.24 });
+    // In front, in the middle, there is room for what the guests bring.
+    addDish(prop, 'chicken', { x: 0.92, y: height, z: -0.12 });
+    addDish(prop, 'rice', { x: 0.62, y: height, z: 0.22 });
+    addDish(prop, 'rolls', { x: -0.62, y: height, z: 0.22 });
   });
 }
 

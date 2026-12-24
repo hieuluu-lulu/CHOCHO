@@ -4,6 +4,7 @@ import type { VirtualControls } from '../../game/input/VirtualControls';
 import { fill, strings } from '../strings';
 import type { IconName } from './Icon';
 import { Joystick } from './Joystick';
+import type { Seat } from './PlayPanels';
 import { TouchButton } from './TouchButton';
 
 interface TouchControlsProps {
@@ -12,8 +13,8 @@ interface TouchControlsProps {
   readonly action: InteractionAction | null;
   /** What the button that throws sandals does instead, in the middle of something. */
   readonly other: PastimeView['other'];
-  /** On the bicycle the buttons do other things, and say so. */
-  readonly riding: boolean;
+  /** On a bicycle the buttons do other things, and say so. */
+  readonly seat: Seat;
   /** How many sandals are left to throw. */
   readonly sandals: number;
   /** Put away while somebody talks to the player: the talk has its own buttons. */
@@ -31,8 +32,13 @@ const ACTION_ICONS: Readonly<Record<InteractionAction, IconName>> = {
   talk: 'chat',
   run: 'flag',
   bell: 'bell',
+  hop: 'bicycle',
   ferry: 'boat',
+  call: 'boat',
   bail: 'drop',
+  lift: 'boat',
+  hail: 'boat',
+  paddle: 'drop',
   cast: 'fish',
   pull: 'fish',
   launch: 'kite',
@@ -45,6 +51,9 @@ const ACTION_ICONS: Readonly<Record<InteractionAction, IconName>> = {
   getOff: 'dismount',
   join: 'flag',
   kick: 'flag',
+  gift: 'gift',
+  swap: 'gift',
+  present: 'gift',
   feast: 'bowl',
   eat: 'bowl',
   incense: 'lotus',
@@ -61,7 +70,7 @@ export function TouchControls({
   controls,
   action,
   other,
-  riding,
+  seat,
   sandals,
   hidden,
   joystickScale,
@@ -77,8 +86,8 @@ export function TouchControls({
     };
   }, [controls, sprinting]);
 
-  const idle = riding ? text.bell : text.interact;
-  const idleIcon: IconName = riding ? 'bell' : 'wave';
+  const idle = seat === 'saddle' ? text.bell : text.interact;
+  const idleIcon: IconName = seat === 'saddle' ? 'bell' : 'wave';
   return (
     <div
       className="touch-controls"
@@ -132,8 +141,8 @@ export function TouchControls({
           }}
         />
         <TouchButton
-          label={riding ? text.dismount : text.jump}
-          icon={riding ? 'dismount' : 'jump'}
+          label={seat ? text.dismount : text.jump}
+          icon={seat ? 'dismount' : 'jump'}
           className="touch-button--jump"
           onPress={() => {
             controls.press('jump');

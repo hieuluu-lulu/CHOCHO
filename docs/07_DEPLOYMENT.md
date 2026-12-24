@@ -5,7 +5,15 @@ Static hosting is sufficient for the single-player client:
 - Cloudflare Pages, or
 - GitHub Pages.
 
-No backend is required for initial release. If GitHub Pages is used, configure Vite `base` correctly for the repository path.
+No backend is required for the game played alone. If GitHub Pages is used, configure Vite `base` correctly for the repository path.
+
+## Playing together
+The rooms (D-165) are served by Vite itself, so that nothing has to be set up to try them:
+```bash
+npm run dev                 # two windows on one machine: http://localhost:5173
+npm run dev -- --host       # friends in the same network, at the address that Vite prints
+```
+`npm run preview` serves them as well. A static host has no rooms: there "Chơi cùng bạn" says that it finds no server, and everything else works. To play over the internet, `server/attachRooms.ts` has to be attached to a small Node server behind HTTPS; where that is to run is not decided.
 
 ## Build
 ```bash

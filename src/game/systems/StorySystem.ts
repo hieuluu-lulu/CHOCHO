@@ -112,6 +112,8 @@ export class StorySystem {
   #view: DialogueView | null = null;
   /** Seconds until somebody can be spoken to again: a second tap on "done" is not a new hello. */
   #rest = 0;
+  /** Who is not at their place now, like the ferryman out on the river. */
+  readonly #out = new Set<SpeakerId>();
   /** Whether the story had ended before this visit: then it is a new day. */
   #endedBefore: boolean;
   #dusk: number;
@@ -175,6 +177,16 @@ export class StorySystem {
     return this.#progress.hasFlag(EVENING.ending);
   }
 
+  /** Whether somebody is somewhere else for the moment, and cannot be spoken to. */
+  isAway(id: SpeakerId): boolean {
+    return this.#out.has(id);
+  }
+
+  setAway(id: SpeakerId, away: boolean): void {
+    if (away) this.#out.add(id);
+    else this.#out.delete(id);
+  }
+
   /** How far day has turned to evening, from 0 to 1. */
   get dusk(): number {
     return this.#dusk;
@@ -203,7 +215,7 @@ export class StorySystem {
 
   /** Starts the talk that somebody has to offer now. Returns false unless the story is `ready`. */
   talkTo(id: SpeakerId): boolean {
-    if (!this.ready) return false;
+    if (!this.ready || this.isAway(id)) return false;
     this.#refresh();
     const offer = this.#offers.get(id);
     if (!offer) return false;
@@ -233,6 +245,12 @@ export class StorySystem {
     this.#view = null;
   }
 
+  /** The player waves: whoever is near turns to them and waves back. */
+  hail(x: number, z: number): void {
+    for (const villager of this.villagers)
+      if (!this.isAway(villager.placement.id)) villager.hail(x, z);
+  }
+
   /** One step: people look at the player, things are reached by walking up to them. */
   update(dt: number, player: Point3): void {
     this.#rest = Math.max(this.#rest - dt, 0);
@@ -241,6 +259,7 @@ export class StorySystem {
       ? Math.min(this.#dusk + change, 1)
       : Math.max(this.#dusk - change, 0);
     for (const villager of this.villagers) {
+      if (this.isAway(villager.placement.id)) continue;
       if (villager.update(dt, player)) this.#listener.onGreeting?.(villager.placement.id);
     }
     this.#refresh();

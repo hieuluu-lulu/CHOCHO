@@ -62,7 +62,7 @@ export const NEIGHBORHOOD_WATERS: readonly FishWater[] = [
   {
     // In front of the landing of the islet; the ferry lies south of it.
     id: 'river-islet',
-    bounds: area(ISLET_LANDING.x + 6.4, ISLET_LANDING.z - 11, -126, ISLET_LANDING.z + 0.9),
+    bounds: area(ISLET_LANDING.x + 6.4, ISLET_LANDING.z - 11, -156, ISLET_LANDING.z + 0.9),
     level: OPEN_WATER,
     count: 16,
   },

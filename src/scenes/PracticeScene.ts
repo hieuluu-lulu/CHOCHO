@@ -77,6 +77,8 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
     folk: [],
     waters: [],
     pastimes: NO_PASTIMES,
+    leaves: null,
+    river: null,
     // A dog that chases can be got away from here too; there is no safe zone, route or notice,
     // and nothing to find.
     encounters: NO_ENCOUNTER_RULES,

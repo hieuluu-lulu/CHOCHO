@@ -14,13 +14,16 @@ import {
   ISLET_BANYAN,
   STREET,
 } from '../countryside/isletLayout';
+import { buildGiftStall, GIFT_STALLS } from '../neighborhood/giftStalls';
 import { FACING } from '../neighborhood/layout';
 import type { WorldBuilder } from '../WorldBuilder';
 import { PAVEMENT_TABLES, SHOPS } from './shops';
 
 const MIDDLE = (STREET.minZ + STREET.maxZ) / 2;
 
-/** Vendors on the ground of the square where the ferry puts in. */
+/** So many of the vendors sit on the square where the ferry puts in. */
+export const ON_SQUARE = 4;
+/** Vendors on the ground of that square, and at the other end of the street. */
 export const SQUARE_VENDORS: readonly {
   readonly x: number;
   readonly z: number;
@@ -28,19 +31,18 @@ export const SQUARE_VENDORS: readonly {
   readonly goods: VendorGoods;
   readonly color: string;
 }[] = [
-  { x: -165, z: -4.8, yaw: FACING.south, goods: 'fruit', color: '#F2B632' },
-  { x: -161.8, z: -4.8, yaw: FACING.south, goods: 'fish', color: '#4C82C4' },
-  { x: -164.4, z: -0.8, yaw: FACING.south, goods: 'greens', color: '#D8432F' },
-  { x: -157.4, z: 13.6, yaw: FACING.north, goods: 'flowers', color: '#2F9E8F' },
-  { x: -157.2, z: 17, yaw: FACING.north, goods: 'eggs', color: '#F2B632' },
-  { x: -161.2, z: 12.6, yaw: FACING.north, goods: 'bread', color: '#D8432F' },
+  { x: -190.6, z: -4.8, yaw: FACING.south, goods: 'fish', color: '#4C82C4' },
+  { x: -187.4, z: 13.6, yaw: FACING.north, goods: 'flowers', color: '#2F9E8F' },
+  { x: -187.2, z: 17, yaw: FACING.north, goods: 'eggs', color: '#F2B632' },
+  { x: -191.2, z: 12.6, yaw: FACING.north, goods: 'bread', color: '#D8432F' },
   // And two under the banyan at the other end of the street.
-  { x: -238.6, z: 11, yaw: FACING.north, goods: 'fruit', color: '#C9486E' },
-  { x: -239.4, z: -0.6, yaw: FACING.south, goods: 'flowers', color: '#4C82C4' },
+  { x: -268.6, z: 11, yaw: FACING.north, goods: 'fruit', color: '#C9486E' },
+  { x: -269.4, z: -0.6, yaw: FACING.south, goods: 'flowers', color: '#4C82C4' },
 ];
 
 /** The square by the ferry: its arch, vendors and a tree to wait under. */
 export function buildFerrySquare(world: WorldBuilder): void {
+  buildGiftStall(world, GIFT_STALLS.islet);
   world.within({ y: ISLET.height }, () => {
     addMarketArch(world, {
       x: STREET.maxX + 0.4,
@@ -49,10 +51,10 @@ export function buildFerrySquare(world: WorldBuilder): void {
       width: 6.4,
       text: 'CHỢ CỒN',
     });
-    for (const vendor of SQUARE_VENDORS.slice(0, 6)) addStreetVendor(world, vendor);
-    addShadeTree(world, { x: -164.4, z: 16 });
+    for (const vendor of SQUARE_VENDORS.slice(0, ON_SQUARE)) addStreetVendor(world, vendor);
+    addShadeTree(world, { x: -194.4, z: 16 });
     addSignpost(world, {
-      x: -155.6,
+      x: -185.6,
       z: 11.4,
       yaw: FACING.east,
       arms: [
@@ -60,11 +62,11 @@ export function buildFerrySquare(world: WorldBuilder): void {
         { text: 'BẾN ĐÒ', towards: 'right' },
       ],
     });
-    addFestivalFlag(world, { x: -155.4, z: -0.2 });
-    addFestivalFlag(world, { x: -155.4, z: 13 });
-    addBunting(world, { from: [-155.4, 4.4, -0.2], to: [-166.4, 4.4, 2.6] });
-    addBunting(world, { from: [-155.4, 4.4, 13], to: [-166.4, 4.4, 9.4] });
-    addStoneBench(world, { x: -155.4, z: -4.4, yaw: FACING.east });
+    addFestivalFlag(world, { x: -185.4, z: -0.2 });
+    addFestivalFlag(world, { x: -185.4, z: 13 });
+    addBunting(world, { from: [-185.4, 4.4, -0.2], to: [-196.4, 4.4, 2.6] });
+    addBunting(world, { from: [-185.4, 4.4, 13], to: [-196.4, 4.4, 9.4] });
+    addStoneBench(world, { x: -185.4, z: -4.4, yaw: FACING.east });
   });
 }
 
@@ -99,15 +101,15 @@ export function buildStreet(world: WorldBuilder, part: 'east' | 'west'): void {
 function addBanyanSquare(world: WorldBuilder): void {
   addShadeTree(world, { ...ISLET_BANYAN, banyan: true });
   addShrine(world, { x: ISLET_BANYAN.x - 3.2, z: ISLET_BANYAN.z, yaw: FACING.east });
-  for (const vendor of SQUARE_VENDORS.slice(6)) addStreetVendor(world, vendor);
-  addStoneBench(world, { x: -244.4, z: BANYAN_SQUARE.maxZ - 1, yaw: FACING.north });
-  addStoneBench(world, { x: -244.4, z: BANYAN_SQUARE.minZ + 1, yaw: FACING.south });
-  addFestivalFlag(world, { x: -237, z: -2 });
-  addFestivalFlag(world, { x: -237, z: 14 });
+  for (const vendor of SQUARE_VENDORS.slice(ON_SQUARE)) addStreetVendor(world, vendor);
+  addStoneBench(world, { x: -274.4, z: BANYAN_SQUARE.maxZ - 1, yaw: FACING.north });
+  addStoneBench(world, { x: -274.4, z: BANYAN_SQUARE.minZ + 1, yaw: FACING.south });
+  addFestivalFlag(world, { x: -267, z: -2 });
+  addFestivalFlag(world, { x: -267, z: 14 });
   for (const [x, color] of [
-    [-237.4, '#3F7FB5'],
-    [-238.3, '#C8402F'],
-    [-239.2, '#668B4B'],
+    [-267.4, '#3F7FB5'],
+    [-268.3, '#C8402F'],
+    [-269.2, '#668B4B'],
   ] as const)
     addBicycle(world, { x, z: BANYAN_SQUARE.maxZ - 0.9, yaw: 0.12, color });
 }

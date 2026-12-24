@@ -6,16 +6,26 @@ import { addBambooGoal, addPitchLines } from '../kit/playground';
 import { addFishingPlace } from '../kit/fishingPlace';
 import { addBoat, addFishRack, addJetty, addReeds, JETTY_HEIGHT } from '../kit/riverside';
 import { addShed } from '../kit/sheds';
+import { addWharf } from '../kit/wharf';
+import { VILLAGE_WHARF } from '../countryside/riverLayout';
 import { SOUTH } from '../countryside/southLayout';
 import type { WorldBuilder } from '../WorldBuilder';
 import { sealBank, viewFence } from './barriers';
 import { addFence } from './compounds';
+import { buildGiftStall, GIFT_STALLS } from './giftStalls';
 import { FACING, FENCE, HEDGE, MEADOW, ROAD, ROADSIDE_FENCE, run } from './layout';
 
 /** The river's near bank. */
 const BANK = MEADOW.west;
 /** The landing at the end of the dike road, and the fisherman's own a little upstream. */
 export const LANDING = { z: (ROAD.north + ROAD.south) / 2, length: 6, width: 2.4 } as const;
+/** Where ông Lái stands on it while his boat waits. */
+export const FERRYMAN = {
+  x: BANK - 4.4,
+  y: JETTY_HEIGHT,
+  z: LANDING.z - 0.8,
+  yaw: FACING.east + 0.3,
+} as const;
 export const FISHING_JETTY = { z: -24, length: 4.5, width: 1.8 } as const;
 /** The football field: a goal at either end, north and south. */
 export const FIELD = { x: -61, north: -30.6, south: -11.4, halfWidth: 5.6 } as const;
@@ -32,6 +42,7 @@ export function buildRiverside(world: WorldBuilder): void {
   addRiver(world);
   addField(world);
   addHut(world);
+  buildGiftStall(world, GIFT_STALLS.village);
 }
 
 /** Fences towards the paddies, and a hibiscus hedge along the road with two ways in. */
@@ -46,9 +57,9 @@ function addEnclosure(world: WorldBuilder): void {
   }
 }
 
-/** The bank, sealed but for the two jetties, and what floats and grows beyond it. */
+/** The bank, sealed but for the jetties and the wharf, and what floats and grows beyond it. */
 function addRiver(world: WorldBuilder): void {
-  const gaps = [FISHING_JETTY, LANDING].map(
+  const gaps = [FISHING_JETTY, LANDING, { z: VILLAGE_WHARF.z, width: 2 }].map(
     ({ z, width }) => [z - width / 2, z + width / 2] as const,
   );
   sealBank(world, BANK - FENCE / 2 - 0.05, MEADOW.north - 1, SOUTH.south + 1, gaps);
@@ -66,8 +77,9 @@ function addRiver(world: WorldBuilder): void {
     length: FISHING_JETTY.length,
     width: FISHING_JETTY.width,
   });
-  // A boat at the fisherman's jetty, and one drifting at its pole. The ferry is not part of the
-  // scenery: it goes over the river and back.
+  // Where the market boats of the cồn put in on this side.
+  addWharf(world, { ...VILLAGE_WHARF, yaw: FACING.west, goods: ['greens', 'bread'] });
+  // A boat at the fisherman's jetty. All others are not part of the scenery: they go about.
   addFishingPlace(world, {
     x: BANK - FISHING_JETTY.length + 0.7,
     y: JETTY_HEIGHT,
@@ -76,7 +88,6 @@ function addRiver(world: WorldBuilder): void {
     seed: 9,
   });
   addBoat(world, { x: BANK - 3.2, y: 0.05, z: FISHING_JETTY.z + 1.7, yaw: 1.2 });
-  addBoat(world, { x: BANK - 6.4, y: 0.05, z: -9.4, yaw: 0.3, length: 4 });
 
   const stands: readonly (readonly [z: number, count: number])[] = [
     [-38.2, 11],
@@ -84,10 +95,8 @@ function addRiver(world: WorldBuilder): void {
     [-30.6, 10],
     [-27.4, 7],
     [-19.6, 9],
-    [-15.8, 11],
-    [-11.2, 8],
-    [-6.4, 10],
-    [-2.2, 9],
+    [-18.2, 11],
+    [-1.9, 9],
     [1.6, 8],
     [10.9, 9],
   ];
@@ -117,5 +126,5 @@ function addField(world: WorldBuilder): void {
 function addHut(world: WorldBuilder): void {
   addShed(world, { x: -76.6, z: -20.9, yaw: FACING.east });
   addFishRack(world, { x: -75.9, z: -16.9 });
-  addBoat(world, { x: -77.5, y: 0.12, z: -12.6, yaw: 0.5, length: 4, solid: true });
+  addBoat(world, { x: -76.6, y: 0.12, z: -7.4, yaw: 1.2, length: 4, solid: true });
 }

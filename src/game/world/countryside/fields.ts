@@ -3,7 +3,7 @@ import type { Bounds } from '../../physics/CollisionWorld';
 import type { PaddyField } from '../createPaddies';
 import { cutPlots, overlaps, putToWork, type PaddyWork } from '../paddy/paddyPlots';
 import { depthInside, Landscape, type Hollow } from '../terrain/Landscape';
-import { EAST_HOLLOWS, TEA_HILL } from './eastLayout';
+import { EAST_HOLLOWS, EAST_RISES } from './eastLayout';
 import { ISLET_HOLLOWS } from './isletLayout';
 import {
   COUNTRY_CLEARINGS,
@@ -19,12 +19,15 @@ const FIELD_SEED = 1905;
 const PADDY_DEPTH = 0.12;
 const CANAL_DEPTH = 0.36;
 
-/** Whether some of a plot would lie on the tea hill. */
+const TEA_HILLS = EAST_RISES.filter(({ hill }) => hill);
+
+/** Whether some of a plot would lie on one of the tea hills. */
 function isOnHill({ minX, maxX, minZ, maxZ }: Bounds): boolean {
-  const hill = { ...TEA_HILL, id: '', shape: 'round', run: 1 } as const;
-  const x = Math.min(Math.max(hill.x, minX), maxX);
-  const z = Math.min(Math.max(hill.z, minZ), maxZ);
-  return depthInside(hill, x, z) > 0;
+  return TEA_HILLS.some((hill) => {
+    const x = Math.min(Math.max(hill.x, minX), maxX);
+    const z = Math.min(Math.max(hill.z, minZ), maxZ);
+    return depthInside(hill, x, z) > 0;
+  });
 }
 
 /** Where people are at work in them: at the seedlings, or cutting what is ripe. */

@@ -43,7 +43,9 @@ describe('getting away from a dog', () => {
     const { encounters, progress, teaseVang, until, results } = setup();
     teaseVang();
     until('caught', () => results.length > 0);
-    expect(results).toEqual([{ outcome: 'caught', dog: 'Vàng', score: 0, points: 0, best: 0 }]);
+    expect(results).toEqual([
+      { outcome: 'caught', dog: 'Vàng', run: null, score: 0, points: 0, best: 0 },
+    ]);
     expect(encounters.kind).toBe('none');
     expect(encounters.result).toBe(results[0]);
     expect(progress.score).toBe(0);
@@ -59,6 +61,7 @@ describe('getting away from a dog', () => {
       {
         outcome: 'escaped-safe',
         dog: 'Vàng',
+        run: null,
         // At once: not a second of the chase had passed.
         score: ENCOUNTER_CONFIG.escapeScore,
         points: ENCOUNTER_CONFIG.escapeScore,
@@ -132,7 +135,9 @@ describe('getting away from a dog', () => {
     dogs.releasePlayer();
     stand(SAFE_ZONE.maxX - 5, 0);
     step();
-    expect(results).toEqual([{ outcome: 'forfeit', dog: 'Vàng', score: 0, points: 0, best: 0 }]);
+    expect(results).toEqual([
+      { outcome: 'forfeit', dog: 'Vàng', run: null, score: 0, points: 0, best: 0 },
+    ]);
     expect(dog('vang').brain.state).toBe('RETURN_HOME');
     expect(progress.score).toBe(0);
   });
@@ -360,7 +365,7 @@ describe('following a dog along its route', () => {
     const score = pursuitScore + (left - 1) * pursuitBonus;
     expect(left).toBeGreaterThan(15);
     expect(results).toEqual([
-      { outcome: 'pursuit-complete', dog: 'Mực', score, points: score, best: score },
+      { outcome: 'pursuit-complete', dog: 'Mực', run: null, score, points: score, best: score },
     ]);
     expect(progress.score).toBe(score);
     expect(encounters.markers).toHaveLength(0);
@@ -395,7 +400,7 @@ describe('following a dog along its route', () => {
     startle(context);
     until('the end', () => results.length > 0, ROUTE.timeLimit + 1);
     expect(results).toEqual([
-      { outcome: 'pursuit-timeout', dog: 'Mực', score: 0, points: 0, best: 0 },
+      { outcome: 'pursuit-timeout', dog: 'Mực', run: null, score: 0, points: 0, best: 0 },
     ]);
     expect(log.at(-1)).toBe('muc FLEE_PLAYER>COOLDOWN:called-off');
     expect(dog('muc').brain.state).toBe('COOLDOWN');
@@ -430,7 +435,9 @@ describe('following a dog along its route', () => {
     expect(encounters.kind).toBe('pursuit');
     encounters.forfeit();
     dogs.releasePlayer();
-    expect(results).toEqual([{ outcome: 'forfeit', dog: 'Mực', score: 0, points: 0, best: 0 }]);
+    expect(results).toEqual([
+      { outcome: 'forfeit', dog: 'Mực', run: null, score: 0, points: 0, best: 0 },
+    ]);
     expect(encounters.kind).toBe('none');
     expect(dog('muc').brain.state).not.toBe('FLEE_PLAYER');
     run(1);

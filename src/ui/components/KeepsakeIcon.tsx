@@ -141,6 +141,85 @@ const DRAWINGS: Readonly<Record<KeepsakeId, ReactNode>> = {
       <circle cx="28" cy="10" r="1.9" fill="#2a1b16" />
     </g>
   ),
+  'paper-mask': (
+    <>
+      <path d="M6 24c-3-3-1-7 2-6M42 24c3-3 1-7-2-6" fill="#f4a98e" {...LINE} />
+      <ellipse cx="24" cy="26" rx="17.5" ry="18" fill="#f4a98e" {...LINE} />
+      <path
+        d="M8 19C9 9 17 6 24 6s15 3 16 13c-5-6-10-7-16-7S13 13 8 19z"
+        fill="#2a1b16"
+        {...LINE}
+      />
+      <circle cx="13.5" cy="30" r="4" fill="#e4604a" />
+      <circle cx="34.5" cy="30" r="4" fill="#e4604a" />
+      <path d="M14 22q3.5-4 7 0M27 22q3.5-4 7 0" {...THREAD} strokeWidth="2.2" />
+      <path d="M15 33q9 5 18 0-3 9-9 9t-9-9z" fill="#a8322a" {...LINE} />
+      <circle cx="24" cy="28" r="2.4" fill="#ee8e72" {...LINE} strokeWidth="1.2" />
+      <circle cx="24" cy="17" r="1.8" fill="#c8402f" />
+    </>
+  ),
+  'tin-boat': (
+    <>
+      <path d="M22 9h7v11h-7z" fill="#e0b050" {...LINE} />
+      <path d="M22 9h7v3.5h-7z" fill="#2a1b16" {...LINE} />
+      <path d="M12 19h21l-3 9H12z" fill="#c9d2d8" {...LINE} />
+      <path d="M39 27V13" {...THREAD} />
+      <path d="M39 13l-7 3 7 3z" fill="#f7c948" {...LINE} />
+      <path d="M4 27h41l-3 5H6z" fill="#fbf0d9" {...LINE} />
+      <path d="M6 32h36l-6 9H11z" fill="#c8402f" {...LINE} />
+      <g fill="#3f7fb5" {...LINE} strokeWidth="1.2">
+        <circle cx="16" cy="23.5" r="2" />
+        <circle cx="22" cy="23.5" r="2" />
+        <circle cx="28" cy="23.5" r="2" />
+      </g>
+    </>
+  ),
+  'bamboo-flute': (
+    <>
+      <path d="M4 38L40 8l4 5L8 43z" fill="#d9b365" {...LINE} />
+      <path d="M12 31.5l4 5M29 17l4 5M37 10.5l4 5" {...THREAD} stroke="#8e6430" strokeWidth="2.4" />
+      <g fill="#2a1b16">
+        <circle cx="18" cy="31" r="1.4" />
+        <circle cx="21.5" cy="28" r="1.4" />
+        <circle cx="25" cy="25" r="1.4" />
+        <ellipse cx="35.5" cy="16.3" rx="2" ry="1.5" />
+      </g>
+      <path d="M37 19v9" {...THREAD} stroke="#c8402f" strokeWidth="2" />
+      <path d="M34 30h6l1.5 12h-9z" fill="#c8402f" {...LINE} />
+      <circle cx="37" cy="29" r="2.4" fill="#f7c948" {...LINE} />
+    </>
+  ),
+  shuttlecock: (
+    <>
+      <path d="M23 34C10 26 6 15 9 7c8 3 14 14 14 27z" fill="#c8402f" {...LINE} />
+      <path d="M25 34c13-8 17-19 14-27-8 3-14 14-14 27z" fill="#4c9a52" {...LINE} />
+      <path d="M24 34C16 24 17 10 24 3c7 7 8 21 0 31z" fill="#fbf0d9" {...LINE} />
+      <path d="M24 32V11" {...THREAD} strokeWidth="1.2" />
+      <path d="M20 32h8v5h-8z" fill="#e0b050" {...LINE} />
+      <path d="M14 36.5h20v3.5H14z" fill="#3a3a40" {...LINE} />
+      <path d="M14 40h20v3.5H14z" fill="#c8402f" {...LINE} />
+    </>
+  ),
+  'paper-boat': (
+    <>
+      <path d="M24 5l11 21H13z" fill="#fbf6e8" {...LINE} />
+      <path d="M19.5 16h9M17.5 20h13" {...THREAD} stroke="#7ba7c9" strokeWidth="1.3" />
+      <path d="M2 24l12 3h20l12-3-9 17H11z" fill="#fbf6e8" {...LINE} />
+      <path d="M2 24l12 3 10 8 10-8 12-3" fill="none" {...LINE} />
+      <path d="M12 37.5h24M11 34h8M29 34h8" {...THREAD} stroke="#7ba7c9" strokeWidth="1.3" />
+    </>
+  ),
+  'festival-ball': (
+    <>
+      <path d="M17 26l-6 18 5-2 2 4 4-19zM31 26l6 18-5-2-2 4-4-19z" fill="#3e9c7c" {...LINE} />
+      <path d="M21 27l-1 18 4-3 4 3-1-18z" fill="#d9478a" {...LINE} />
+      <circle cx="24" cy="17" r="12.5" fill="#c8402f" {...LINE} />
+      <path d="M24 4.5c-7 6-7 19 0 25 7-6 7-19 0-25z" fill="#f7c948" {...LINE} />
+      <path d="M14 9.5c4 5 4 10 0 15M34 9.5c-4 5-4 10 0 15" {...THREAD} />
+      <circle cx="24" cy="4" r="2.4" fill="#fbf0d9" {...LINE} />
+      <circle cx="24" cy="29.5" r="2.2" fill="#fbf0d9" {...LINE} />
+    </>
+  ),
 };
 
 /** Decorative: what it shows is always named beside it. Not found yet, it is only a silhouette. */

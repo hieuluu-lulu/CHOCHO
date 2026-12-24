@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { DIALOGUE_LINES } from '../../src/data/dialogues';
 import { LANGUAGES } from '../../src/data/settings';
-import { DIALOGUE_LINES } from '../../src/data/story';
 import { language, storedLanguage, strings, stringsOf } from '../../src/ui/strings';
 
 const stored = (settings: object): string => JSON.stringify({ version: 1, settings });
@@ -66,7 +66,9 @@ describe('the English words', () => {
     const vietnamese = [...en].filter(([, text]) => diacritics.test(text)).map(([path]) => path);
     // What is left in Vietnamese are names: the game, the hamlet, people, dogs, the other language.
     for (const path of vietnamese) {
-      expect(en.get(path), path).toMatch(/CHỌC CHÓ|Xóm Quẹo|Tí|Tư|Bảy|Vàng|Mực|Ú|Bông|Tiếng Việt/);
+      expect(en.get(path), path).toMatch(
+        /CHỌC CHÓ|Xóm Quẹo|Tí|Tư|Bảy|Hạnh|Sáu|Lái|Vàng|Mực|Ú|Bông|Tiếng Việt/,
+      );
     }
   });
 

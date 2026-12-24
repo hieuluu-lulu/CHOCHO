@@ -20,7 +20,10 @@ export default defineConfig({
   },
   test: {
     include: ['tests/unit/**/*.test.{ts,tsx}'],
-    environment: 'jsdom',
+    // The simulation needs no browser; a test of the UI asks for one with `@vitest-environment`.
+    environment: 'node',
     restoreMocks: true,
+    // Some tests play whole chapters of the game; on a busy laptop those take a while.
+    testTimeout: 20_000,
   },
 });

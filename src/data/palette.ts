@@ -13,6 +13,10 @@ export const PALETTE = {
   skyZenith: '#4C9CD0',
   skyHigh: '#6FB4D6',
   skyHorizon: '#F3E7CB',
+  /** The same sky on the evening the story ends. */
+  duskZenith: '#5B7FB4',
+  duskHigh: '#D99A8C',
+  duskHorizon: '#FFC98C',
 
   // Additions that extend the art bible's guidance palette.
   limewash: '#EBCB7F',

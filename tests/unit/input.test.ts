@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTROLS_CONFIG } from '../../src/data/controlsConfig';
 import { ActionState } from '../../src/game/input/ActionState';

@@ -22,13 +22,10 @@ export interface ProgressView {
   readonly saving: SaveHealth;
 }
 
-/**
- * `planned`: named by the story, not playable yet. `locked`: opens when the chapter before it is
- * done.
- */
+/** `locked`: opens when the chapter before it is done. */
 export interface ChapterView {
   readonly id: string;
-  readonly state: 'planned' | 'locked' | 'active' | 'completed';
+  readonly state: 'locked' | 'active' | 'completed';
   /** How many of its missions are done. */
   readonly done: number;
   readonly total: number;

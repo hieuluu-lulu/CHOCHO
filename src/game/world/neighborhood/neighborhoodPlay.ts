@@ -3,7 +3,7 @@ import type { BicyclePlacement } from '../../entities/Bicycle/Bicycle';
 import type { Bounds } from '../../physics/CollisionWorld';
 import type { EncounterRules } from '../../systems/EncounterSystem';
 import type { AreaNotice } from '../../systems/InteractionSystem';
-import { NEIGHBORHOOD_BOUNDS } from './layout';
+import { FACING, NEIGHBORHOOD_BOUNDS } from './layout';
 
 /**
  * Outside the village gate no dog follows (the dogs' area ends at the gate): whoever gets out
@@ -86,4 +86,47 @@ export const NEIGHBORHOOD_ENCOUNTERS: EncounterRules = {
       timeLimit: 40,
     },
   },
+  runs: [
+    // Both of Na's shortcuts in one round, from the crossroads and back to it: across the village
+    // yard, by the passage to the back lane, down beside the big house, out through its gate and
+    // home along the pond. About 95 m: 16 s at a sprint, 30 s at a walk.
+    {
+      id: 'shortcut-run',
+      start: { x: -1.3, z: -21.2 },
+      markers: [
+        { x: -4.6, z: -24.2 },
+        { x: -11.3, z: -31.2 },
+        { x: -11.3, z: -41.2 },
+        { x: -4, z: -44.2 },
+        { x: 4.3, z: -43.4 },
+        { x: 4.3, z: -36.4 },
+        { x: 7, z: -34.6 },
+        { x: 3.6, z: -32.3 },
+        { x: 0, z: -29 },
+        { x: 0, z: -20.6 },
+      ],
+      timeLimit: 35,
+    },
+    // Chú Bảy's new bell, tried out along the whole of the dike road, from the market's arch to
+    // the river landing: a slalom from one verge to the other, on the road that no dog enters.
+    // About 140 m: 18 s flat out and 28 s at an easy pace.
+    {
+      id: 'bell-ride',
+      start: { x: 62, z: 4.4 },
+      bicycle: { x: 60, z: 5.9, yaw: FACING.west },
+      markers: [
+        { x: 47, z: 4.7 },
+        { x: 33, z: 7.1 },
+        { x: 19, z: 4.7 },
+        { x: 5, z: 7.1 },
+        { x: -9, z: 4.9 },
+        { x: -23, z: 7.1 },
+        { x: -37, z: 4.7 },
+        { x: -51, z: 7.1 },
+        { x: -65, z: 4.7 },
+        { x: -77, z: 5.9 },
+      ],
+      timeLimit: 45,
+    },
+  ],
 };

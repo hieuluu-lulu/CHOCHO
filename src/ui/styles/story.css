@@ -150,6 +150,70 @@
   }
 }
 
+/* The postcard: the picture on the left, the writing on the right. */
+.postcard {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) minmax(0, 1.25fr);
+  gap: 1rem;
+  align-items: center;
+}
+
+.postcard-picture {
+  display: block;
+  width: 100%;
+  border: 4px solid #fffaf0;
+  border-radius: 0.25rem;
+  box-shadow: 0 0 0 1px var(--paper-edge);
+}
+
+.postcard :is(h2, h3) {
+  margin: 0 0 0.4rem;
+  color: var(--terracotta);
+  font-size: 1.15rem;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.postcard p {
+  margin: 0 0 0.35rem;
+  line-height: 1.35;
+}
+
+.postcard .postcard__signed {
+  margin: 0.2rem 0 0;
+  color: var(--terracotta);
+  font-weight: 700;
+  text-align: right;
+}
+
+/* On an upright phone the writing goes below the picture. */
+@media (width < 30rem) {
+  .postcard {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+  }
+
+  .postcard-picture {
+    max-width: 15rem;
+    margin: 0 auto;
+  }
+
+  /* In the hand, above the on-screen controls, there is less room. */
+  .notice-card .postcard-picture {
+    max-width: 10rem;
+  }
+}
+
+/* In the journal it lies on the page, below the chapters. */
+.journal .postcard {
+  max-width: 36rem;
+  margin: 0.8rem auto 0;
+  padding: 0.8rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 0.4rem;
+  background: var(--paper-light);
+}
+
 /* A phone held sideways: everything a size smaller, the buttons beside the words. */
 @media (height < 30rem) {
   .dialogue {
@@ -158,6 +222,10 @@
     align-items: center;
     width: min(46rem, calc(100% - 2 * max(var(--edge), env(safe-area-inset-left))));
     padding: 0.55rem 0.7rem 0.5rem;
+  }
+
+  .postcard {
+    gap: 0.7rem;
   }
 
   .portrait {
@@ -191,14 +259,4 @@
   .dialogue {
     animation: none;
   }
-}
-
-/* The journal: chapters that the story names but that cannot be played yet. */
-.mission--planned {
-  border-style: dashed;
-}
-
-.mission--planned,
-.mission--planned .icon {
-  color: var(--ink-soft);
 }

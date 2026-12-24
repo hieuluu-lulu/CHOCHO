@@ -23,13 +23,15 @@ npm run test
 npm run build
 npm run preview
 ```
-`npm run assets:generate` regenerates the procedural textures in `public/assets/textures/`.
+`npm run assets:generate` regenerates the procedural textures in `public/assets/textures/`. After a build, `npm run measure` measures frame times in every level of quality, the size of the first download and the memory over many visits; close everything else first.
 
 Browser smoke tests build and serve the production bundle themselves:
 ```bash
 npx playwright install chromium webkit   # once per Playwright version
 npm run test:e2e
 ```
+`npm run test:browsers` runs the same tests in the desktop browsers that the suite leaves out: Chrome and Edge as installed, Firefox (`npx playwright install firefox`) and WebKit.
+
 On macOS the suite keeps the display awake while it runs: Playwright's WebKit takes no mouse clicks while the display sleeps.
 
 ## Controls
@@ -39,20 +41,22 @@ On macOS the suite keeps the display awake while it runs: Playwright's WebKit ta
 | Look | Click to capture the mouse, or drag | Drag anywhere else |
 | Sprint | Shift (hold) | Chạy (toggle) |
 | Jump | Space; on the bicycle it gets off | Nhảy; on the bicycle it says Xuống xe |
-| Interact | E: talks to somebody in reach, teases a dog, reads the notice board, gets on the bicycle, rings its bell, otherwise waves | The button says which: Nói, Chọc, Đọc, Đóng, Lên xe, Chuông or Chào |
+| Interact | E: talks to somebody in reach, teases a dog, reads the notice board, sets off a run at its post, gets on the bicycle, rings its bell, otherwise waves | The button says which: Nói, Chọc, Đọc, Đóng, Xuất phát, Lên xe, Chuông or Chào |
 | In a talk | E for the next line, Q to skip to the end | Tiếp or Xong, and Bỏ qua, in the box |
 | Throw a sandal | F | Ném, with the number left |
 | Back to safe spawn | R, or the pause menu | Pause menu |
 | Pause | Esc, or the pause button | Pause button |
 
 ## How to play
-The game opens on its title, over the village: "Chơi ngay" starts, and once there is something saved "Tiếp tục" goes on with it and "Chơi mới" starts over after asking. "Cài đặt", there and in the pause menu, has the volumes, the camera's sensitivity and direction, the key hints, the picture's quality, the language (Vietnamese or English) and the way to erase the progress; settings are kept in this browser, apart from the progress.
+The game opens on its title, over the village: "Chơi ngay" starts, and once there is something saved "Tiếp tục" goes on with it and "Chơi mới" starts over after asking. "Cài đặt", there and in the pause menu, has the volumes, the camera's sensitivity and direction, the key hints, the picture's quality (which also decides how far the village is drawn), the language (Vietnamese or English) and the way to erase the progress; settings are kept in this browser, apart from the progress.
 
 The game has sound from the first press on: steps that differ on brick, earth and grass, the bicycle's click and bell, the dogs growling, barking, panting and sniffing from where they are, wind and birds over the village and a small tune, all of which go quieter while a dog is after you. The three volumes are in the settings. Whoever has asked their device for less motion gets no camera jolt and no widening view.
 
 The compass in the top left corner turns with the camera. Its golden pointer shows the way to where the current mission leads, with the distance below; it does not point at keepsakes, which are for finding.
 
-It is the first day of the summer holidays. Tí and Na wait at the crossroads by the village shop with a list, "Xóm Mình Có Gì Vui?", to be done before the loudspeaker calls everybody home for dinner. Walk up to them and press interact. A gust of wind takes a page of the list and drops it before the gate of Vàng's yard: fetch it, and if Vàng barks, run for the village gate. Bring the page back, and say hello to bác Tư behind his counter. That is the prologue and Chapter 1 of the story; the journal names the four chapters to come. Every talk can be skipped, and nothing in the story asks you to tease a dog.
+It is the first day of the summer holidays. Tí and Na wait at the crossroads by the village shop with a list, "Xóm Mình Có Gì Vui?", to be done before the loudspeaker calls everybody home for dinner. Walk up to them and press interact. A gust of wind takes a page of the list and drops it before the gate of Vàng's yard: fetch it, and if Vàng barks, run for the village gate. Bring the page back, and say hello to bác Tư behind his counter. That is the prologue and Chapter 1. Four more chapters lead through the shortcuts of the hamlet, round the football field behind Bông, to the market and the communal house with a parcel, and, as the evening comes, after the last page of the list; then it is pinned up at the shop, and there is a postcard to keep in the journal. The village stays open after that. A speech bubble hangs over whoever has something new to say. Every talk can be skipped, and nothing in the story asks you to tease a dog.
+
+Two runs against the clock start at posts with pennants: through the shortcuts on foot, from the main lane by the village yard, and along the whole dike road on a bicycle that stands ready in front of the market, ringing its bell at every mark. Both pay more the more time is left, and running out of time costs nothing. Bà Sáu at the market has a snack to be taken to the ferryman by the river.
 
 Teasing dogs is a game of its own, and the notice board beside the village gate says how. Walk up to a dog and press interact to tease it. Vàng growls and then chases: get out through the gate, onto something high, or out of its sight before it reaches you, for 100 points and 5 more for every second of the chase. Mực runs away instead: follow it past all eight golden paw prints in 40 seconds for 150 points and 5 more for every second left. Being caught only startles you. Playing with the same dog again adds points only when you beat your record.
 
@@ -60,7 +64,7 @@ A child's bicycle stands in front of the gate. It is faster than running and can
 
 You have two sandals to throw. A sandal lands beside a dog, never on it: Vàng takes it as a tease, Mực runs off with it and gives it back to whoever wins its round, and a Vàng that is chasing you turns off to sniff at one, which gets you away. Walk over a sandal to put it back on; one that is left lying comes back by itself.
 
-Ten childhood keepsakes lie in the yards and lanes, and thirteen places are waiting to be discovered. The line at the top of the screen names the current mission. The journal (pause menu, Sổ tay; "Bộ sưu tập" on the title) shows the story's chapters, missions, keepsakes with a hint for each one missing, records and outfits; missions unlock four outfits.
+Sixteen childhood keepsakes lie in the yards and lanes, at the market and by the river, and thirteen places are waiting to be discovered. The line at the top of the screen names the current mission. The journal (pause menu, Sổ tay; "Bộ sưu tập" on the title) shows the story's chapters, missions, keepsakes with a hint for each one missing, records and outfits; missions unlock six outfits.
 
 Progress is saved in this browser only, as ids and numbers. "Xóa tiến trình" in the settings erases it.
 

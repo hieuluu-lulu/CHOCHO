@@ -1,3 +1,4 @@
+import type { RunId } from '../data/collectibles';
 import type { Emotion, SpeakerId } from '../data/story';
 import type { Objective, ProgressNews } from './ProgressView';
 
@@ -51,19 +52,29 @@ export interface DogWarning {
 
 /**
  * `tease`: set off a dog. `read`: read a notice; `close`: put it away again. `mount`: get onto the
- * bicycle. `ring`: set off a dog with the bicycle's bell. `talk`: talk to somebody.
+ * bicycle. `ring`: set off a dog with the bicycle's bell. `talk`: talk to somebody. `run`: set
+ * off on a run. `bell`: ring the bell at a marker of the run that is on.
  */
-export type InteractionAction = 'tease' | 'read' | 'close' | 'mount' | 'ring' | 'talk';
+export type InteractionAction =
+  'tease' | 'read' | 'close' | 'mount' | 'ring' | 'talk' | 'run' | 'bell';
 
 export interface InteractionPrompt {
   readonly action: InteractionAction;
-  /** Whom or what it is about: the name of a dog, the id of a notice or a person, or `bicycle`. */
+  /** Whom or what it is about: a dog's name, the id of a notice, a person or a run, or `bicycle`. */
   readonly target: string;
 }
 
 export type ActiveEncounter =
   /** A dog is after the player, for `secondsLeft` at most. */
   | { readonly kind: 'escape'; readonly dog: string; readonly secondsLeft: number }
+  /** The player runs, or rides, along the markers of a run against the clock. */
+  | {
+      readonly kind: 'run';
+      readonly run: RunId;
+      readonly secondsLeft: number;
+      readonly collected: number;
+      readonly total: number;
+    }
   /** The player follows a dog that runs along its route markers. */
   | {
       readonly kind: 'pursuit';
@@ -77,7 +88,8 @@ export type ActiveEncounter =
  * Getting away: the dog tired, lost the player, was left behind outside its territory, or the
  * player reached a safe place, or a sandal took its mind off the chase. `caught`: the dog got
  * there first. Following: all markers passed,
- * out of time, or the player left the village. `forfeit`: the player went back to the spawn.
+ * out of time, or the player left the village. A run: all markers passed, or out of time.
+ * `forfeit`: the player went back to the spawn.
  */
 export type EncounterOutcome =
   | 'escaped-tired'
@@ -89,16 +101,21 @@ export type EncounterOutcome =
   | 'pursuit-complete'
   | 'pursuit-timeout'
   | 'pursuit-left'
+  | 'run-complete'
+  | 'run-timeout'
   | 'forfeit';
 
 export interface EncounterResult {
   readonly outcome: EncounterOutcome;
+  /** The dog's name; empty after a run. */
   readonly dog: string;
+  /** The run it was; null after a game with a dog. */
+  readonly run: RunId | null;
   /** How well a won game was played; 0 if it was not won. */
   readonly score: number;
   /** What that added to the player's points: by how much it beat the record. */
   readonly points: number;
-  /** The best score against this dog, this game included; 0 if it was not won. */
+  /** The best score in this game, this time included; 0 if it was not won. */
   readonly best: number;
 }
 
@@ -126,10 +143,12 @@ export function isSuccess(outcome: EncounterOutcome): boolean {
     case 'escaped-safe':
     case 'escaped-distracted':
     case 'pursuit-complete':
+    case 'run-complete':
       return true;
     case 'caught':
     case 'pursuit-timeout':
     case 'pursuit-left':
+    case 'run-timeout':
     case 'forfeit':
       return false;
   }

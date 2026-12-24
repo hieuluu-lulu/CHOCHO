@@ -36,9 +36,21 @@ interface EncounterBannerProps {
   readonly encounter: ActiveEncounter | null;
 }
 
+/** What the banner says of an encounter: a chase, a route behind a dog, or a run. */
+function bannerCopy(encounter: ActiveEncounter) {
+  switch (encounter.kind) {
+    case 'escape':
+      return { ...text.escape, markers: null };
+    case 'pursuit':
+      return text.pursuit;
+    case 'run':
+      return text.runs[encounter.run];
+  }
+}
+
 /**
- * Says what is going on with a dog while it is going on: its warning, the chase, or the route to
- * follow. Announced politely to screen readers; the countdown is not, or it would never stop.
+ * Says what is going on while it is going on: a dog's warning, the chase, the route to follow, or
+ * a run. Announced politely to screen readers; the countdown is not, or it would never stop.
  */
 export function EncounterBanner({ warning, encounter }: EncounterBannerProps) {
   if (!encounter) {
@@ -54,16 +66,17 @@ export function EncounterBanner({ warning, encounter }: EncounterBannerProps) {
     );
   }
   const isEscape = encounter.kind === 'escape';
-  const copy = isEscape ? text.escape : text.pursuit;
+  const copy = bannerCopy(encounter);
+  const dog = encounter.kind === 'run' ? '' : encounter.dog;
   return (
     <div className="play-status" role="status">
       <p className={isEscape ? 'banner banner--escape' : 'banner banner--pursuit'}>
-        <strong>{fill(copy.title, { name: encounter.dog })}</strong>
+        <strong>{fill(copy.title, { name: dog })}</strong>
         <span>{copy.hint}</span>
         <span className="banner__meter">
-          {encounter.kind === 'pursuit' && (
+          {encounter.kind !== 'escape' && copy.markers !== null && (
             <span className="banner__count">
-              {fill(text.pursuit.markers, {
+              {fill(copy.markers, {
                 collected: encounter.collected,
                 total: encounter.total,
               })}
@@ -103,7 +116,8 @@ export function OutcomePanel({ result, news }: OutcomePanelProps) {
 function ResultToast({ result }: { readonly result: EncounterResult }) {
   const copy = text.results[result.outcome];
   const { score, points, best } = result;
-  const values = { name: result.dog, score, points, best };
+  const name = result.run === null ? result.dog : strings.progress.records[result.run];
+  const values = { name, score, points, best };
   const won = score > 0;
   return (
     <p className={won ? 'toast toast--won' : 'toast toast--lost'}>
@@ -117,10 +131,19 @@ function ResultToast({ result }: { readonly result: EncounterResult }) {
   );
 }
 
-/** What a prompt says, e.g. "Chọc Vàng". Somebody to talk to is named by the story's strings. */
+/**
+ * What a prompt says, e.g. "Chọc Vàng". Somebody to talk to is named by the story's strings, and
+ * a run by those of the records.
+ */
 export function promptLabel({ action, target }: Prompt): string {
-  const name = action === 'talk' ? (lookUp(strings.story.speakers, target) ?? target) : target;
-  return fill(text.prompt[action], { name });
+  if (action === 'close' && text.notices[target]?.signed !== undefined) return text.keep;
+  return fill(text.prompt[action], { name: nameOf(action, target) });
+}
+
+function nameOf(action: Prompt['action'], target: string): string {
+  if (action === 'talk') return lookUp(strings.story.speakers, target) ?? target;
+  if (action === 'run') return lookUp(strings.progress.records, target) ?? target;
+  return target;
 }
 
 /** What "interact" would do here, with the key for it where there is a keyboard. */
@@ -173,30 +196,5 @@ export function KitHint({ sandals, riding }: KitHintProps) {
         <span className="visually-hidden">{fill(strings.hud.throwCount, { count: sandals })}</span>
       </li>
     </ul>
-  );
-}
-
-interface NoticeCardProps {
-  readonly notice: string | null;
-  /** With the on-screen controls the sheet keeps out of their way. */
-  readonly touch: boolean;
-}
-
-/** A notice the player is reading, as a sheet of paper. It scrolls when the screen is too small. */
-export function NoticeCard({ notice, touch }: NoticeCardProps) {
-  const copy = notice === null ? undefined : text.notices[notice];
-  if (!copy) return null;
-  return (
-    <section
-      className={touch ? 'notice-card notice-card--touch' : 'notice-card'}
-      aria-label={copy.title}
-    >
-      <h2>{copy.title}</h2>
-      <ol>
-        {copy.lines.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ol>
-    </section>
   );
 }

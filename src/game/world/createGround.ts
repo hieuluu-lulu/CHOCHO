@@ -15,8 +15,8 @@ import type { Bounds } from '../physics/CollisionWorld';
 import type { SurfaceMaterials } from './surfaces';
 import { WorldBuilder } from './WorldBuilder';
 
-const FIELD_SIZE = 200;
-const FIELD_CELLS = 40;
+/** The grass is a patchwork of cells of about this size, each of its own tone. */
+const GRASS_CELL = 5;
 /** One repeat of the paving texture covers this many meters. */
 const PAVING_TILE_SIZE = 2.5;
 /** Lifted slightly above the grass to avoid z-fighting. */
@@ -37,6 +37,8 @@ export type Surface = 'stone' | 'earth' | 'grass' | 'wood';
 
 /** What covers the ground of an area. Everything else is grass. */
 export interface GroundPlan {
+  /** The grass that everything else lies on. */
+  readonly grass: Bounds;
   /** Paved rectangles. They may touch but must not overlap, or they flicker. */
   readonly paved: readonly PavedStrip[];
   /** Lanes and roads of trodden earth. Like the paving, they may touch but must not overlap. */
@@ -54,7 +56,10 @@ export function createGround(
   materials: SurfaceMaterials,
   plan: GroundPlan,
 ): Group {
-  const grass = new Mesh(createPatchwork(random), new MeshLambertMaterial({ vertexColors: true }));
+  const grass = new Mesh(
+    createPatchwork(plan.grass, random),
+    new MeshLambertMaterial({ vertexColors: true }),
+  );
 
   paving.wrapS = RepeatWrapping;
   paving.wrapT = RepeatWrapping;
@@ -162,10 +167,13 @@ function createEarth(strips: readonly Bounds[], random: () => number): BufferGeo
 }
 
 /** Flat field whose triangles vary in tone, for a hand-cut low-poly look. */
-function createPatchwork(random: () => number): BufferGeometry {
-  const field = new PlaneGeometry(FIELD_SIZE, FIELD_SIZE, FIELD_CELLS, FIELD_CELLS)
+function createPatchwork(grass: Bounds, random: () => number): BufferGeometry {
+  const [width, depth] = [grass.maxX - grass.minX, grass.maxZ - grass.minZ];
+  const [across, along] = [Math.round(width / GRASS_CELL), Math.round(depth / GRASS_CELL)];
+  const field = new PlaneGeometry(width, depth, across, along)
     .toNonIndexed()
-    .rotateX(-Math.PI / 2);
+    .rotateX(-Math.PI / 2)
+    .translate((grass.minX + grass.maxX) / 2, 0, (grass.minZ + grass.maxZ) / 2);
   const dark = new Color(PALETTE.grassDark);
   const light = new Color(PALETTE.grassLight);
   const tone = new Color();

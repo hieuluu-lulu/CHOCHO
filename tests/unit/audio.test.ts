@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createGameStore, createHudStore } from '../../src/app/gameStore';
 import { wireSounds } from '../../src/app/wireSounds';
@@ -319,11 +320,13 @@ describe('the sounds themselves', () => {
 
   it('are short and soft: no sound is a bang, whatever the volume is set to', () => {
     expect(cues.length).toBeGreaterThanOrEqual(20);
+    // Two of the story's sounds are heard once and take their time: the wind and the loudspeaker.
+    const slow = ['gust', 'loudspeaker'];
     for (const [name, voices] of cues) {
       expect(voices.length, name).toBeGreaterThanOrEqual(1);
       expect(voices.length, name).toBeLessThanOrEqual(4);
       for (const voice of voices) {
-        expect(voice.at + voice.duration, name).toBeLessThan(0.9);
+        expect(voice.at + voice.duration, name).toBeLessThan(slow.includes(name) ? 2.5 : 0.9);
         expect(voice.level, name).toBeGreaterThan(0);
         // A filter lets through a part of the noise only: a hiss of 0.3 peaks at 0.14.
         expect(voice.level, name).toBeLessThanOrEqual('noise' in voice ? 0.3 : 0.25);
@@ -456,7 +459,7 @@ describe('what makes the game heard', () => {
 
   it('tells the news of the play: a win, a loss, something found; and the pause', () => {
     const { played, hud, status, audio: wiredAudio } = wired();
-    const result = { dog: 'Vàng', score: 100, points: 100, best: 100 };
+    const result = { dog: 'Vàng', run: null, score: 100, points: 100, best: 100 };
     const news = { kind: 'place', id: 'shop', points: 10 } as const;
     hud.setHud({ ...EMPTY_HUD, score: 5 });
     hud.setHud({ ...EMPTY_HUD, result: { ...result, outcome: 'escaped-safe' } });

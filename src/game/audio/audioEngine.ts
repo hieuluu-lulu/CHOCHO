@@ -84,8 +84,6 @@ export interface AudioEngine {
   createStereoPanner(): PannerLike;
   createDynamicsCompressor(): CompressorLike;
   createAnalyser(): AnalyserLike;
-  /** Turns the bytes of a sound file into samples. The bytes are gone afterwards. */
-  decodeAudioData(bytes: ArrayBuffer): Promise<BufferLike>;
   resume(): Promise<void>;
   suspend(): Promise<void>;
   close(): Promise<void>;

@@ -30,11 +30,14 @@ describe('what there is to find in the hamlet', () => {
     expect(places.map(({ id }) => id).sort()).toEqual([...PLACE_IDS].sort());
   });
 
-  it.each(keepsakes)('$id lies in the open and can be walked to without a jump', ({ x, z }) => {
+  it.each(keepsakes)('$id lies in the open and can be walked to without a jump', ({ x, y, z }) => {
     const { radius, height } = PLAYER_CONFIG;
-    expect(world.isCircleFree(x, z, radius, 0.1, height)).toBe(true);
-    expect(world.groundHeight(x, z, radius, 0.5)).toBe(0);
-    expect(walk.reaches(x, z)).toBe(true);
+    const floor = y ?? 0;
+    expect(world.isCircleFree(x, z, radius, floor + 0.1, floor + height)).toBe(true);
+    expect(world.groundHeight(x, z, radius, floor + 0.5)).toBe(floor);
+    expect(
+      walk.spots.some((spot) => spot.y === floor && Math.hypot(spot.x - x, spot.z - z) < 0.6),
+    ).toBe(true);
   });
 
   it.each(places)('$id is entered on foot', ({ x, z, radius }) => {

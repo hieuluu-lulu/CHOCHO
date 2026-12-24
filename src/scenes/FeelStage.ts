@@ -1,6 +1,6 @@
 import { MathUtils, type PerspectiveCamera } from 'three';
 import { PLAYER_CONFIG } from '../data/playerConfig';
-import type { SpeakerId } from '../data/story';
+import { SPEAKER_VOICES, type StoryEvent } from '../data/story';
 import type { ThirdPersonCamera } from '../game/camera/ThirdPersonCamera';
 import type { Dog } from '../game/entities/Dog/Dog';
 import type { DogState } from '../game/entities/Dog/DogState';
@@ -64,8 +64,6 @@ const FEEL = {
   /** How much wider the view gets at a full sprint or on the bicycle, in degrees. */
   rushFov: 4,
 } as const;
-/** How each of them sounds when they begin a line. */
-const VOICES: Readonly<Record<SpeakerId, number>> = { ti: 1.25, na: 1.5, 'bac-tu': 0.8 };
 const STEPS = {
   stone: 'step-stone',
   earth: 'step-earth',
@@ -198,6 +196,28 @@ export class FeelStage {
   /** A dog caught the player: a start, not a blow. */
   caught(): void {
     if (!this.#calm) this.#sources.rig.jolt(0.6);
+  }
+
+  /** Something happens in the story that can be heard. */
+  happened(event: StoryEvent): void {
+    switch (event) {
+      case 'wind':
+      case 'gust':
+        this.#sounds.near('gust');
+        break;
+      case 'bark':
+        // Ú, all the way from the market: whoever it is, it is loud.
+        this.#sounds.near('bark-small-2', { gain: 0.8 });
+        break;
+      case 'dinner':
+        this.#sounds.near('loudspeaker');
+        break;
+    }
+  }
+
+  /** Something of the story was reached, a marker was passed, or a run began. */
+  reached(): void {
+    this.#sounds.near('pickup');
   }
 
   /** Poses the dust and sets the view, for the frame that is about to be drawn. */
@@ -339,7 +359,7 @@ export class FeelStage {
     const { dialogue } = this.#sources.story;
     if (dialogue === this.#line) return;
     this.#line = dialogue;
-    if (dialogue) this.#sounds.near('blip', { rate: VOICES[dialogue.speaker] });
+    if (dialogue) this.#sounds.near('blip', { rate: SPEAKER_VOICES[dialogue.speaker] });
   }
 
   /** The head turns to whoever speaks, or to the dog that warns or is in a game with the player. */

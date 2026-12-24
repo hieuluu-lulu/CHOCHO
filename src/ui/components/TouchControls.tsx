@@ -27,6 +27,8 @@ const ACTION_ICONS: Readonly<Record<InteractionAction, IconName>> = {
   mount: 'bicycle',
   ring: 'bell',
   talk: 'chat',
+  run: 'flag',
+  bell: 'bell',
 };
 
 /**

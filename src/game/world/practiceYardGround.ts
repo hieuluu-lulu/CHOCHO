@@ -7,6 +7,7 @@ const LANE_LENGTH = 60;
 const CURB_WIDTH = 0.18;
 
 const plan: GroundPlan = {
+  grass: { minX: -100, maxX: 100, minZ: -100, maxZ: 100 },
   // A lane along Z, through the gate.
   paved: [
     { minX: -LANE_WIDTH / 2, maxX: LANE_WIDTH / 2, minZ: -LANE_LENGTH / 2, maxZ: LANE_LENGTH / 2 },

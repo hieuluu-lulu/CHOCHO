@@ -55,6 +55,28 @@ export const OUTFITS = [
       strawShade: '#8C82C9',
     },
   },
+  {
+    id: 'evening',
+    mission: 'story-ending',
+    colors: {
+      shirt: '#F08A4B',
+      shorts: '#5B3A63',
+      sandal: '#F7C948',
+      straw: '#F6C27A',
+      strawShade: '#C97B4A',
+    },
+  },
+  {
+    id: 'best-friend',
+    mission: 'best-friend',
+    colors: {
+      shirt: '#2E8F86',
+      shorts: '#F3E3C0',
+      sandal: '#D0402F',
+      straw: '#FFF3D0',
+      strawShade: '#E2A93B',
+    },
+  },
 ] as const satisfies readonly OutfitDefinition[];
 
 export type OutfitId = (typeof OUTFITS)[number]['id'];

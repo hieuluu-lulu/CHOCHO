@@ -41,9 +41,9 @@ export const viMenu = {
   paused: {
     settings: 'Cài đặt',
     toTitle: 'Về màn hình chính',
-    /** Asked when a game with a dog is running and would be given up. */
+    /** Asked when a game, with a dog or against the clock, is on and would be given up. */
     leaveTitle: 'Bỏ cuộc chơi đang dở?',
-    leaveBody: 'Cuộc rượt đuổi đang chạy sẽ dừng lại và lần này không được tính điểm.',
+    leaveBody: 'Cuộc chơi sẽ dừng lại giữa chừng và lần này không được tính điểm.',
     leaveConfirm: 'Bỏ cuộc',
     leaveCancel: 'Chơi tiếp',
   },

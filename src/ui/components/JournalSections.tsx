@@ -4,6 +4,7 @@ import type { FindView, ProgressView } from '../../game/ProgressView';
 import { fill, lookUp, strings } from '../strings';
 import { Icon } from './Icon';
 import { KeepsakeIcon } from './KeepsakeIcon';
+import { Postcard } from './Postcard';
 
 const text = strings.progress;
 
@@ -22,15 +23,18 @@ function countOf(finds: readonly FindView<string>[]): { found: number; total: nu
 }
 
 const CHAPTER_ICONS = {
-  planned: 'book',
   locked: 'lock',
   active: 'flag',
   completed: 'check',
 } as const;
 
-/** The story so far: its chapters, the one being played, and those that are still to come. */
+/**
+ * The story: its chapters, the one being played, and those that wait for it to be done. Once it
+ * has been told, the postcard that ended it is kept here.
+ */
 export function StoryList({ story }: Pick<ProgressView, 'story'>) {
-  const { chapters, planned, title } = strings.story;
+  const { chapters, title } = strings.story;
+  const postcard = strings.play.notices.postcard;
   return (
     <Section title={title}>
       <ul className="mission-list">
@@ -44,13 +48,16 @@ export function StoryList({ story }: Pick<ProgressView, 'story'>) {
                 <span>{chapter?.summary}</span>
               </p>
               <p className="mission__state">
-                <span>{state === 'planned' ? planned : text.journal.state[state]}</span>
-                {total > 0 && <span>{fill(text.count, { done, total })}</span>}
+                <span>{text.journal.state[state]}</span>
+                <span>{fill(text.count, { done, total })}</span>
               </p>
             </li>
           );
         })}
       </ul>
+      {postcard && story.every(({ state }) => state === 'completed') && (
+        <Postcard copy={postcard} heading="h3" />
+      )}
     </Section>
   );
 }

@@ -19,7 +19,7 @@ export const enMenu: UiStrings['menu'] = {
     settings: 'Settings',
     toTitle: 'Back to the main menu',
     leaveTitle: 'Give up the game that is running?',
-    leaveBody: 'The chase that is going on will stop, and this time earns no points.',
+    leaveBody: 'It will stop where it is, and this time earns no points.',
     leaveConfirm: 'Give up',
     leaveCancel: 'Play on',
   },

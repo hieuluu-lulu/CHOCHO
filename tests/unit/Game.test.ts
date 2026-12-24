@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { PerspectiveCamera, Scene, Texture } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AssetManager } from '../../src/game/assets/AssetManager';

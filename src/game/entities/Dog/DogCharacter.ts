@@ -37,6 +37,7 @@ export class DogCharacter {
   readonly #bones: Readonly<Record<DogBoneName, Bone>>;
   readonly #skeleton: Skeleton;
   readonly #look: DogLook;
+  readonly #meshes: { readonly body: SkinnedMesh; readonly contour: SkinnedMesh };
 
   /** `tones` is the shared shading ramp; it stays the caller's to dispose. */
   constructor(id: string, look: DogLook, tones: DataTexture) {
@@ -75,6 +76,7 @@ export class DogCharacter {
       mesh.frustumCulled = false;
     }
 
+    this.#meshes = { body, contour };
     const model = new Group();
     model.scale.setScalar(look.scale);
     model.add(this.#bones.root, contour, body);
@@ -83,6 +85,12 @@ export class DogCharacter {
     // Applied after binding, so it enlarges the head and everything attached to it.
     this.#bones.head.scale.setScalar(look.headScale);
     this.#bones.head.rotation.order = 'YXZ';
+  }
+
+  /** From afar the outline is thinner than a pixel, and a shadow falls where none are drawn. */
+  setDetail(outline: boolean, shadow: boolean): void {
+    this.#meshes.contour.visible = outline;
+    this.#meshes.body.castShadow = shadow;
   }
 
   applyPose(pose: DogPose): void {

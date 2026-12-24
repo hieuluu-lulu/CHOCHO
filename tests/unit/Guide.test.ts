@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { LESSON_IDS } from '../../src/data/missions';
+import { STORY_FLAGS } from '../../src/data/storyFlags';
 import type { CompassView } from '../../src/game/CompassView';
 import { GuideSystem, type GuideSources } from '../../src/game/systems/GuideSystem';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
+import { StorySystem } from '../../src/game/systems/StorySystem';
 import { NEIGHBORHOOD_SPAWN } from '../../src/game/world/neighborhood/layout';
 import { NEIGHBORHOOD_DOGS } from '../../src/game/world/neighborhood/neighborhoodDogs';
 import { NEIGHBORHOOD_FINDS } from '../../src/game/world/neighborhood/neighborhoodFinds';
-import { NEIGHBORHOOD_BICYCLE } from '../../src/game/world/neighborhood/neighborhoodPlay';
+import {
+  NEIGHBORHOOD_BICYCLE,
+  NEIGHBORHOOD_ENCOUNTERS,
+} from '../../src/game/world/neighborhood/neighborhoodPlay';
 import { NEIGHBORHOOD_STORY } from '../../src/game/world/neighborhood/neighborhoodStory';
 import { NeighborhoodScene } from '../../src/scenes/NeighborhoodScene';
 import { actionsWith } from './actionsWith';
@@ -16,6 +21,11 @@ const SPAWN = { x: NEIGHBORHOOD_SPAWN.x, y: 0, z: NEIGHBORHOOD_SPAWN.z };
 const person = (id: string) => {
   const found = NEIGHBORHOOD_STORY.villagers.find((villager) => villager.id === id);
   if (!found) throw new Error(`Nobody called ${id}`);
+  return { x: found.x, z: found.z };
+};
+const thing = (flag: string) => {
+  const found = NEIGHBORHOOD_STORY.things.find((placement) => placement.flag === flag);
+  if (!found) throw new Error(`Nothing called ${flag}`);
   return { x: found.x, z: found.z };
 };
 const homeOf = (id: string) => {
@@ -28,20 +38,16 @@ const homeOf = (id: string) => {
 function guiding() {
   const progress = new ProgressSystem();
   const play = {
-    page: null as { x: number; z: number } | null,
     riding: false,
     kind: 'none',
     markers: [] as { x: number; z: number }[],
     collected: 0,
+    runs: NEIGHBORHOOD_ENCOUNTERS.runs ?? [],
   };
+  const story = new StorySystem(progress, NEIGHBORHOOD_STORY);
   const sources: GuideSources = {
     progress,
-    story: {
-      villagers: NEIGHBORHOOD_STORY.villagers.map((placement) => ({ placement })),
-      get page() {
-        return play.page;
-      },
-    },
+    story,
     dogs: NEIGHBORHOOD_DOGS,
     places: NEIGHBORHOOD_FINDS.places,
     ride: {
@@ -72,15 +78,11 @@ describe('where the mission leads', () => {
   });
 
   it('follows the story: the page, back to the friends, and to the shop', () => {
-    const { progress, play, spot, learn } = guiding();
+    const { progress, spot, learn } = guiding();
     learn();
     progress.mark('met-friends');
-    // Until the page has come down there is nowhere to go for it.
-    expect(spot()).toBeNull();
-    play.page = { ...(NEIGHBORHOOD_STORY.page ?? { x: 0, z: 0 }) };
-    expect(spot()).toEqual(NEIGHBORHOOD_STORY.page);
+    expect(spot()).toEqual(thing('page-found'));
     progress.mark('page-found');
-    play.page = null;
     expect(spot()).toEqual(person('ti'));
     progress.mark('page-returned');
     expect(spot()).toEqual(person('bac-tu'));
@@ -100,6 +102,12 @@ describe('where the mission leads', () => {
     expect(spot(upTheLane)).toBeNull();
     progress.learn('ride');
     progress.learn('throw');
+    // The rest of the story comes next; here it is over.
+    expect(spot()).toEqual(person('na'));
+    for (const flag of STORY_FLAGS) progress.mark(flag);
+    for (const id of NEIGHBORHOOD_FINDS.keepsakes.slice(0, 3)) progress.collect(id.id);
+    progress.recordChallenge('shortcut-run', 100);
+    progress.recordChallenge('bong', 100);
 
     // Dạo một vòng: the nearest place that is not discovered yet, wherever the player is.
     const gate = NEIGHBORHOOD_FINDS.places.find(({ id }) => id === 'village-gate');
@@ -114,6 +122,10 @@ describe('where the mission leads', () => {
     expect(progress.getSnapshot().objective?.mission).toBe('keepsakes');
     expect(spot()).toBeNull();
     for (const { id } of NEIGHBORHOOD_FINDS.keepsakes.slice(0, 5)) progress.collect(id);
+    // The bell is tried out from the post it is started at.
+    expect(progress.getSnapshot().objective?.mission).toBe('bell-ride');
+    expect(spot()).toEqual({ x: 62, z: 4.4 });
+    progress.recordChallenge('bell-ride', 100);
     expect(progress.getSnapshot().objective?.mission).toBe('escape-vang');
     expect(spot()).toEqual(homeOf('vang'));
     progress.recordChallenge('vang', 100);
@@ -133,6 +145,10 @@ describe('where the mission leads', () => {
     expect(spot()).toEqual({ x: 3, z: 4 });
     play.collected = 2;
     expect(spot()).toBeNull();
+    // The markers of a run are gone after in the same way.
+    play.kind = 'run';
+    play.collected = 1;
+    expect(spot()).toEqual({ x: 3, z: 4 });
     play.kind = 'escape';
     expect(spot()).toBeNull();
   });

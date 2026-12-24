@@ -1,18 +1,17 @@
 import { InstancedMesh, Matrix4, Vector3, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
+import { DIALOGUE_LINES, DIALOGUES, lineId, type StoryDialogue } from '../../src/data/dialogues';
 import { DOG_PROFILES } from '../../src/data/dogs';
 import { FIGURE_LOOKS } from '../../src/data/figureLooks';
 import { MISSIONS } from '../../src/data/missions';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import {
-  DIALOGUE_LINES,
-  DIALOGUES,
   SPEAKER_IDS,
   SPEAKER_LOOKS,
   STORY_CHAPTERS,
   STORY_CONFIG,
+  STORY_THINGS,
   type StoryChapter,
-  type StoryDialogue,
   type StoryEvent,
 } from '../../src/data/story';
 import { STORY_FLAGS } from '../../src/data/storyFlags';
@@ -46,7 +45,7 @@ const text = strings.story;
 function linesOf(talk: StoryDialogue): string[] {
   const ids: string[] = [];
   for (
-    let id: string | undefined = talk.firstLineId;
+    let id: string | undefined = lineId(talk.id, 0);
     id !== undefined;
     id = LINES.get(id)?.nextId
   ) {
@@ -79,30 +78,32 @@ describe('the story as data', () => {
         linesOf(talk).every((id) => LINES.has(id)),
         talk.id,
       ).toBe(true);
-      for (const flag of talk.grants) expect(STORY_FLAGS, talk.id).toContain(flag);
+      for (const flag of talk.grants ?? []) expect(STORY_FLAGS, talk.id).toContain(flag);
+      // Whoever can be asked for a talk is somebody who speaks.
+      for (const speaker of talk.by) expect(SPEAKER_IDS, talk.id).toContain(speaker);
       // A talk is a few lines, not a lecture.
       expect(linesOf(talk).length, talk.id).toBeLessThanOrEqual(6);
     }
   });
 
   it('settles everything that a mission of the story waits for in some talk, or on the way', () => {
-    const granted = new Set(TALKS.flatMap(({ grants }) => grants));
-    // The page is found by picking it up.
-    granted.add('page-found');
-    expect([...granted].sort()).toEqual([...STORY_FLAGS].sort());
+    const said = TALKS.flatMap(({ grants = [] }) => grants);
+    // What lies about is reached; nothing is both, and nothing is settled twice.
+    const reached = STORY_THINGS.map(({ flag }) => flag);
+    expect([...said, ...reached].sort()).toEqual([...STORY_FLAGS].sort());
   });
 
-  it('names six chapters: two to play, four to come, each with a title and what it is about', () => {
-    expect(CHAPTERS.map(({ id, missionIds }) => [id, missionIds.length > 0])).toEqual([
-      ['prologue', true],
-      ['chapter-1', true],
-      ['chapter-2', false],
-      ['chapter-3', false],
-      ['chapter-4', false],
-      ['chapter-5', false],
+  it('has seven chapters to play, each with a title and what it is about', () => {
+    expect(CHAPTERS.map(({ id }) => id)).toEqual([
+      'prologue',
+      'chapter-1',
+      'chapter-2',
+      'chapter-3',
+      'chapter-4',
+      'chapter-5',
+      'epilogue',
     ]);
     const missions = MISSIONS.map(({ id }) => id as string);
-    const talks = TALKS.map(({ id }) => id);
     for (const chapter of CHAPTERS) {
       const copy = text.chapters[chapter.id as keyof typeof text.chapters];
       expect(copy.title.length, chapter.id).toBeGreaterThan(5);
@@ -111,8 +112,7 @@ describe('the story as data', () => {
         expect(missions, chapter.id).toContain(mission);
         expect(strings.progress.missions[mission].title.length).toBeGreaterThan(3);
       }
-      if (chapter.startDialogueId) expect(talks).toContain(chapter.startDialogueId);
-      if (chapter.completionDialogueId) expect(talks).toContain(chapter.completionDialogueId);
+      expect(chapter.missionIds.length, chapter.id).toBeGreaterThan(0);
       for (const next of chapter.unlocks) expect(CHAPTERS.map(({ id }) => id)).toContain(next);
     }
     // The missions of the story come in the order of its chapters.
@@ -133,8 +133,8 @@ describe('the story as data', () => {
   });
 
   it('introduces the friends, the list and the hour to be home in its first talk', () => {
-    const first = TALKS.find(({ id }) => id === CHAPTERS[0]?.startDialogueId);
-    if (!first) throw new Error('The prologue begins with no talk');
+    const [first] = TALKS;
+    if (!first) throw new Error('Nobody says anything');
     const intro = linesOf(first);
     const speakers = new Set(intro.map((id) => LINES.get(id)?.speakerId));
     expect([...speakers].sort()).toEqual(['na', 'ti']);
@@ -148,9 +148,14 @@ describe('the story as data', () => {
 const TI = { id: 'ti', x: 0, z: 0, facing: 0, solid: true } as const;
 const NA = { id: 'na', x: 1.2, z: 0, facing: 0, solid: true } as const;
 const BAC_TU = { id: 'bac-tu', x: 20, z: 0, facing: FACING.west, solid: false } as const;
-const STAGE: AreaStory = { villagers: [TI, NA, BAC_TU], page: { x: -8, z: 0 } };
+const PAGE = { flag: 'page-found', x: -8, z: 0 } as const;
+const STAGE: AreaStory = { ...NO_STORY, villagers: [TI, NA, BAC_TU], things: [PAGE] };
 /** Far from everybody on the stage. */
 const AWAY = { x: 0, y: 0, z: 40 };
+
+/** The flags of whatever lies about to be found now. */
+const lying = ({ things }: StorySystem): string[] =>
+  things.filter(({ shown }) => shown).map(({ placement }) => placement.flag);
 
 function telling(stage: AreaStory = STAGE) {
   const progress = new ProgressSystem();
@@ -178,12 +183,8 @@ function telling(stage: AreaStory = STAGE) {
 describe('telling the story', () => {
   it('has the friends tell of the list, line by line, until the wind takes a page', () => {
     const { progress, story, events } = telling();
-    expect([story.active, story.dialogue, story.page, story.ready]).toEqual([
-      false,
-      null,
-      null,
-      true,
-    ]);
+    expect([story.active, story.dialogue, story.ready]).toEqual([false, null, true]);
+    expect(lying(story)).toEqual([]);
     expect(story.talkTo('ti')).toBe(true);
     expect(story.active).toBe(true);
     expect(story.dialogue).toEqual({
@@ -205,7 +206,8 @@ describe('telling the story', () => {
     expect([story.active, story.dialogue]).toEqual([false, null]);
     expect(progress.hasFlag('met-friends')).toBe(true);
     expect(events).toEqual(['wind']);
-    expect(story.page).toEqual({ x: -8, z: 0 });
+    expect(lying(story)).toEqual(['page-found']);
+    expect(story.spotOf('page-found')).toEqual(PAGE);
     // Going on when nobody speaks does nothing.
     story.advance();
     story.skip();
@@ -272,9 +274,11 @@ describe('telling the story', () => {
     expect(news()).toEqual(['ti', 'na']);
     expect(hear('ti')).toEqual(['page-back-1', 'page-back-2', 'page-back-3']);
     expect(progress.hasFlag('page-returned')).toBe(true);
-    expect(news()).toEqual([]);
+    // Tí just chats; Na has a plan, and that begins the next chapter.
+    expect(news()).toEqual(['na']);
     expect(hear('ti')).toEqual(['ti-chatter-1']);
-    expect(hear('na')).toEqual(['na-chatter-1']);
+    expect(hear('na')).toEqual(['shortcuts-1', 'shortcuts-2', 'shortcuts-3']);
+    expect(hear('na')).toEqual(['na-shortcuts-1']);
     expect(
       progress
         .getSnapshot()
@@ -285,12 +289,12 @@ describe('telling the story', () => {
 
   it('lets the page be picked up by walking over it, once it has been blown away', () => {
     const { progress, story, hear } = telling();
-    const [reach, { x, z }] = [STORY_CONFIG.pickupRadius, STAGE.page ?? AWAY];
+    const [reach, { x, z }] = [STORY_CONFIG.pickupRadius, PAGE];
     // Before the wind there is no page, wherever the player walks.
     story.update(DT, { x, y: 0, z });
     expect(progress.hasFlag('page-found')).toBe(false);
     hear('ti');
-    expect(story.page).toEqual({ x, z });
+    expect(lying(story)).toEqual(['page-found']);
     story.update(DT, { x: x + reach + 0.1, y: 0, z });
     expect(progress.hasFlag('page-found')).toBe(false);
     // Nobody snatches it in a leap over it, or while listening to somebody.
@@ -301,14 +305,15 @@ describe('telling the story', () => {
     story.skip();
     story.update(DT, { x: x + reach - 0.1, y: 0, z });
     expect(progress.hasFlag('page-found')).toBe(true);
-    expect(story.page).toBeNull();
+    expect(lying(story)).toEqual([]);
+    expect(story.spotOf('page-found')).toBeNull();
     expect(missionOf(progress, 'story-find-page')).toBe('completed');
   });
 
   it('has no page to find where the story does not reach', () => {
-    const { progress, story, hear } = telling({ villagers: [TI], page: null });
+    const { progress, story, hear } = telling({ ...NO_STORY, villagers: [TI] });
     hear('ti');
-    expect(story.page).toBeNull();
+    expect(story.spotOf('page-found')).toBeNull();
     story.update(DT, AWAY);
     expect(progress.hasFlag('page-found')).toBe(false);
     expect(new StorySystem(progress, NO_STORY).villagers).toEqual([]);
@@ -329,7 +334,12 @@ describe('telling the story', () => {
     const { story } = telling();
     const info: Record<string, number | string | boolean> = {};
     story.describe(info);
-    expect(info).toEqual({ dialogue: '', 'story.page': false, 'story.news': 'ti,na,bac-tu' });
+    expect(info).toEqual({
+      dialogue: '',
+      'story.dusk': 0,
+      'story.things': '',
+      'story.news': 'ti,na,bac-tu',
+    });
     story.talkTo('ti');
     story.describe(info);
     expect(info.dialogue).toBe('intro-1');
@@ -337,7 +347,11 @@ describe('telling the story', () => {
     story.talkTo('bac-tu');
     story.restart();
     story.describe(info);
-    expect(info).toEqual({ dialogue: '', 'story.page': true, 'story.news': 'bac-tu' });
+    expect(info).toMatchObject({
+      dialogue: '',
+      'story.things': 'page-found',
+      'story.news': 'bac-tu',
+    });
     expect(story.ready).toBe(true);
   });
 });
@@ -358,7 +372,11 @@ describe('what the story puts into the world', () => {
       if (!found) throw new Error(`No ${name}`);
       return found;
     };
-    const [signs, page, sheets] = [part('story-signs'), part('story-page'), part('story-sheets')];
+    const [signs, page, sheets] = [
+      part('story-signs'),
+      part('story-page-found'),
+      part('story-sheets'),
+    ];
     if (!(signs instanceof InstancedMesh)) throw new Error('The bubbles are not instanced');
     const bubbles = signs as InstancedMesh;
     const matrix = new Matrix4();
@@ -388,7 +406,7 @@ describe('what the story puts into the world', () => {
     view.update(0.2, 0);
     expect([signs.visible, page.visible, sheets.visible]).toEqual([true, true, true]);
     expect([0, 1, 2].map((index) => bubble(index).shown)).toEqual([false, false, true]);
-    expect([page.position.x, page.position.z]).toEqual([STAGE.page?.x, STAGE.page?.z]);
+    expect([page.position.x, page.position.z]).toEqual([PAGE.x, PAGE.z]);
     // The sheets are gone after a few seconds; the page waits.
     view.update(4, 0);
     expect([page.visible, sheets.visible]).toEqual([true, false]);
@@ -449,12 +467,20 @@ describe('somebody of the village', () => {
 describe('talking to somebody', () => {
   /** Somebody to talk to stands far from both dogs; a board is a little further on. */
   const PERSON = { id: 'ti', x: NOWHERE.x, z: NOWHERE.z + 4 };
+  /** And somebody else beside them, a little further from where the player comes. */
+  const FRIEND = { id: 'na', x: NOWHERE.x + 1.2, z: NOWHERE.z + 4.4 };
   const BOARD = { id: 'board', x: NOWHERE.x, z: NOWHERE.z + 7, radius: 2 };
   const reach = STORY_CONFIG.talkRange;
 
   function meeting() {
     const field = setupField();
-    const people = { villagers: [{ placement: PERSON }], active: false, ready: true };
+    const news = new Set<string>();
+    const people = {
+      villagers: [{ placement: PERSON }, { placement: FRIEND }],
+      active: false,
+      ready: true,
+      hasNews: (id: string) => news.has(id),
+    };
     const interactions = new InteractionSystem(
       field.dogs.dogs,
       [BOARD],
@@ -468,7 +494,7 @@ describe('talking to somebody', () => {
       interactions.update(DT, field.player.position);
       return [interactions.action, interactions.target];
     };
-    return { ...field, people, talk: interactions, look };
+    return { ...field, people, news, talk: interactions, look };
   }
 
   it('is offered within reach of them, and names them', () => {
@@ -488,9 +514,22 @@ describe('talking to somebody', () => {
     expect(look(BOARD.x, BOARD.z - 1.6)).toEqual(['talk', 'ti']);
   });
 
+  it('is offered by whoever has something new to say, also from behind somebody who has not', () => {
+    const { look, news } = meeting();
+    const before = [PERSON.x, PERSON.z - 1.5] as const;
+    expect(look(...before)).toEqual(['talk', 'ti']);
+    news.add('na');
+    expect(look(...before)).toEqual(['talk', 'na']);
+    news.add('ti');
+    expect(look(...before)).toEqual(['talk', 'ti']);
+    // Out of reach is out of reach, whatever they have to say.
+    news.delete('ti');
+    expect(look(PERSON.x - 1.6, PERSON.z - 1.5)).toEqual(['talk', 'ti']);
+  });
+
   it('is not offered from the saddle, in the middle of a talk, or right after one', () => {
     const { look, people, ride, talk } = meeting();
-    const beside = [PERSON.x + 1, PERSON.z] as const;
+    const beside = [PERSON.x - 1, PERSON.z] as const;
     ride.riding = true;
     expect(look(...beside)).toEqual([null, null]);
     ride.riding = false;
@@ -509,7 +548,12 @@ describe('talking to somebody', () => {
   it('is not offered while a dog is after the player', () => {
     const field = setupField();
     const person = { id: 'na', x: VANG_HOME.x + 8, z: VANG_HOME.z };
-    const people: People = { villagers: [{ placement: person }], active: false, ready: true };
+    const people: People = {
+      villagers: [{ placement: person }],
+      active: false,
+      ready: true,
+      hasNews: () => false,
+    };
     const talk = new InteractionSystem(field.dogs.dogs, [], field.encounters, field.ride, people);
     field.teaseVang();
     field.until('Vàng gives chase', () => field.encounters.kind === 'escape');
@@ -565,7 +609,10 @@ describe('the story in the hamlet', () => {
     return found;
   };
   const vang = NEIGHBORHOOD_DOGS.find(({ profile }) => profile.id === 'vang') ?? { x: 0, z: 0 };
-  const page = NEIGHBORHOOD_STORY.page ?? { x: 0, z: 0 };
+  const page = NEIGHBORHOOD_STORY.things.find(({ flag }) => flag === 'page-found') ?? {
+    x: 0,
+    z: 0,
+  };
   /** In the lane, in front of the friends; and in front of the shop's counter. */
   const BY_FRIENDS = { x: 1.9, z: -19.6 };
   const BY_COUNTER = { x: 2.2, z: -15.5 };
@@ -632,8 +679,8 @@ describe('the story in the hamlet', () => {
     const chapters = () => progress.getSnapshot().story.map(({ state }) => state);
     expect(info()).toMatchObject({
       dialogue: '',
-      'story.page': false,
-      'story.news': 'ti,na,bac-tu',
+      'story.things': '',
+      'story.news': 'ti,na,bac-tu,ba-sau',
     });
 
     goTo(0, -3);
@@ -655,7 +702,7 @@ describe('the story in the hamlet', () => {
     }
     step({ interactPressed: true });
     expect(hud().dialogue).toBeNull();
-    expect(info()).toMatchObject({ 'progress.story': 'met-friends', 'story.page': true });
+    expect(info()).toMatchObject({ 'progress.story': 'met-friends', 'story.things': 'page-found' });
     expect(info().encounter).toBe('none');
 
     // The page lies before Vàng's gate. Nobody teases anybody; whether Vàng barks is up to Vàng.
@@ -663,7 +710,7 @@ describe('the story in the hamlet', () => {
       'the page is picked up',
       () => {
         game.stepTo(page.x + 0.5, page.z, false);
-        return info()['story.page'] === false;
+        return info()['story.things'] === '';
       },
       40,
     );
@@ -707,19 +754,21 @@ describe('the story in the hamlet', () => {
     expect(chapters()[1]).toBe('completed');
     // The points of the story: 50 + 50 + 100 + 20, whatever else was found on the way.
     const story = progress.getSnapshot().missions.filter(({ id }) => id.startsWith('story-'));
-    expect(story.map(({ state }) => state)).toEqual(Array(4).fill('completed'));
+    expect(story.slice(0, 4).map(({ state }) => state)).toEqual(Array(4).fill('completed'));
+    // And Chapter 2 opens: Na has something to tell.
+    expect(chapters()[2]).toBe('active');
     scene.dispose();
 
-    // The next visit: everything is as it was left, and the friends just chat.
+    // The next visit: everything is as it was left, and Tí just chats.
     const again = new ProgressSystem({ store: new SaveStore(storage) });
     const next = playHamlet(nav, again);
-    expect(next.info()).toMatchObject({ 'story.page': false, 'story.news': '' });
+    expect(next.info()).toMatchObject({ 'story.things': '', 'story.news': 'na,ba-sau' });
     expect(again.getSnapshot().story).toEqual(progress.getSnapshot().story);
     next.goTo(0, -3);
     next.goTo(BY_FRIENDS.x, BY_FRIENDS.z, true, 0.4);
     next.run(0.2);
     next.step({ interactPressed: true });
-    expect(['ti-chatter-1', 'na-chatter-1']).toContain(next.hud().dialogue?.line);
+    expect(['ti-chatter-1', 'shortcuts-1']).toContain(next.hud().dialogue?.line);
     next.scene.dispose();
   }, 30_000);
 
@@ -735,7 +784,7 @@ describe('the story in the hamlet', () => {
     run(1);
     step({ resetPressed: true });
     expect(hud().dialogue).toBeNull();
-    expect(info()).toMatchObject({ 'progress.story': '', 'story.page': false, z: 5.5 });
+    expect(info()).toMatchObject({ 'progress.story': '', 'story.things': '', z: 5.5 });
     scene.dispose();
   });
 

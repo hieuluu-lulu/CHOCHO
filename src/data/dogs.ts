@@ -218,3 +218,4 @@ const BONG: DogProfile = {
 };
 
 export const DOG_PROFILES = { vang: VANG, muc: MUC, u: U, bong: BONG } as const;
+export type DogId = keyof typeof DOG_PROFILES;

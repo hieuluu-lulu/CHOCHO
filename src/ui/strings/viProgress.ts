@@ -11,7 +11,7 @@ interface Find {
 
 const KEEPSAKES = {
   'honeycomb-sandal': { name: 'Dép tổ ong', hint: 'Hình như Vàng tha về sân nhà nó.' },
-  'spinning-top': { name: 'Con quay gỗ', hint: 'Góc sân đình, chỗ khuất gần ngã tư phía tây.' },
+  'spinning-top': { name: 'Con quay gỗ', hint: 'Góc sân giếng, chỗ khuất gần ngã tư phía tây.' },
   marbles: { name: 'Bi ve', hint: 'Trong sân tạp hóa.' },
   'clay-pig': { name: 'Lợn đất', hint: 'Sân nhà đầu tiên bên trái cổng làng.' },
   pinwheel: { name: 'Chong chóng', hint: 'Vườn sau có cây rơm ở góc tây nam.' },
@@ -20,6 +20,12 @@ const KEEPSAKES = {
   'dough-rooster': { name: 'Tò he gà trống', hint: 'Dọc ngõ phía tây.' },
   'paper-drum': { name: 'Trống bỏi', hint: 'Vườn sau ở góc đông nam.' },
   'bamboo-dragonfly': { name: 'Chuồn chuồn tre', hint: 'Cạnh ao sen, dưới rặng cau.' },
+  'paper-mask': { name: 'Mặt nạ giấy bồi', hint: 'Sân đình, phía sau tấm bia đá.' },
+  'tin-boat': { name: 'Tàu thủy sắt tây', hint: 'Ở chợ, phía sau sạp đồ chơi.' },
+  'bamboo-flute': { name: 'Sáo trúc', hint: 'Vườn phía đông chợ, bên ngoài tường đình.' },
+  shuttlecock: { name: 'Quả cầu đá', hint: 'Bên sân bóng, gần gốc cây to cạnh đường đê.' },
+  'paper-boat': { name: 'Thuyền giấy', hint: 'Cuối cầu tre của bác câu cá, trên mặt sông.' },
+  'festival-ball': { name: 'Quả còn', hint: 'Góc xa của bãi sông, gần đống rơm.' },
 } as const satisfies Record<KeepsakeId, Find>;
 
 const PLACES = {
@@ -52,9 +58,59 @@ const MISSIONS = {
   },
   'story-return-page': { title: 'Đủ trang rồi nhé', hint: 'Mang trang giấy về cho Tí và Na.' },
   'story-meet-bac-tu': { title: 'Tạp hóa bác Tư', hint: 'Chào bác Tư ở quầy tạp hóa.' },
+  'story-plan': { title: 'Kế hoạch của Na', hint: 'Hỏi Na về mấy lối tắt trong xóm.' },
+  'story-shortcuts': {
+    title: 'Hai lối tắt',
+    hint: 'Đi qua hai mũi tên phấn: sau sân giếng và bên hông nhà ngói lớn.',
+  },
+  'story-den': {
+    title: 'Kho báu của Mực',
+    hint: 'Lần theo dấu chân từ gốc đa vào vườn rau.',
+  },
+  'story-keepsakes': { title: 'Ba món kỷ vật', hint: 'Nhặt đủ ba món đồ lấp lánh bất kỳ.' },
+  'story-run': {
+    title: 'Chạy một mạch',
+    hint: 'Ra cột cờ đuôi nheo ở ngã tư, chạy hết đường tắt trước khi hết giờ.',
+  },
+  'story-dare': { title: 'Lời thách của Tí', hint: 'Về gặp Tí ở ngã tư.' },
+  'story-follow-bong': {
+    title: 'Ai đuổi ai?',
+    hint: 'Ra bờ sông phía tây, chạy theo Bông hết một vòng sân bóng.',
+  },
+  'story-race-told': { title: 'Kể cho Tí nghe', hint: 'Về ngã tư kể lại cuộc chạy với Bông.' },
+  'story-parcel': { title: 'Bác Tư nhờ việc', hint: 'Ghé quầy tạp hóa gặp bác Tư.' },
+  'story-deliver': {
+    title: 'Gói chè cho cô Hạnh',
+    hint: 'Theo đường đê về phía đông, qua chợ, vào sân đình.',
+  },
+  'story-hats': { title: 'Ba cái nón bay', hint: 'Nhặt ba cái nón trong sân đình.' },
+  'story-ball': {
+    title: 'Quả bóng lăn ra chợ',
+    hint: 'Nhặt quả bóng giữa hai dãy sạp. Đi vòng, đừng làm Ú giật mình.',
+  },
+  'story-yard-calm': { title: 'Sân đình lại yên', hint: 'Mang nón và bóng về cho cô Hạnh.' },
+  'story-missing': { title: 'Thiếu một trang!', hint: 'Na đang tìm bạn ở ngã tư.' },
+  'story-clues': {
+    title: 'Lần theo dấu Tí',
+    hint: 'Hỏi cô Hạnh ở sân đình, chú Bảy cuối chợ và bác Tư ở tạp hóa.',
+  },
+  'story-last-page': { title: 'Trang cuối cùng', hint: 'Bảo Tí xem lại ba lô ở ngã tư.' },
+  'story-reunion': { title: 'Đủ trang, đủ trò', hint: 'Nói chuyện với Tí và Na.' },
+  'story-ending': {
+    title: 'Trước giờ loa xóm',
+    hint: 'Mang danh sách ra quầy nhờ bác Tư ghim lên.',
+  },
   'bike-and-sandals': { title: 'Xe đạp và dép tổ ong', hint: 'Thử đạp xe và ném dép.' },
   'look-around': { title: 'Dạo một vòng', hint: 'Ghé thăm các địa điểm trong xóm.' },
   keepsakes: { title: 'Kỷ vật tuổi thơ', hint: 'Nhặt những món đồ lấp lánh trong sân vườn.' },
+  'bell-ride': {
+    title: 'Thử chuông cho chú Bảy',
+    hint: 'Ở cột cờ trước cổng chợ: đạp dọc đường đê, tới dấu nào bấm chuông dấu ấy.',
+  },
+  'snack-delivery': {
+    title: 'Bữa quà vặt',
+    hint: 'Mang bánh rán của bà Sáu ở chợ ra bến đò cho ông Lái.',
+  },
   'escape-vang': { title: 'Chạy đâu cho thoát', hint: 'Chọc Vàng rồi chạy thoát khỏi nó.' },
   'follow-muc': { title: 'Theo dấu Mực', hint: 'Đuổi theo Mực qua hết các dấu chân vàng.' },
   'escape-u': { title: 'Náo loạn chợ quê', hint: 'Ra chợ phía đông, để Ú đuổi rồi chạy thoát.' },
@@ -68,6 +124,10 @@ const MISSIONS = {
   },
   'every-corner': { title: 'Thuộc từng ngõ ngách', hint: 'Khám phá hết các địa điểm trong xóm.' },
   collector: { title: 'Nhà sưu tầm nhí', hint: 'Tìm đủ mọi kỷ vật.' },
+  'best-friend': {
+    title: 'Bạn thân của xóm',
+    hint: 'Giúp hết mọi người, tìm đủ kỷ vật và đi khắp các địa điểm.',
+  },
 } as const satisfies Record<MissionId, MissionText>;
 
 /** The first mission says how, for the device in use. */
@@ -98,6 +158,8 @@ const OUTFITS = {
   lotus: 'Nón lá sen',
   harvest: 'Lúa chín',
   moonlight: 'Đêm trăng',
+  evening: 'Chiều cơm tối',
+  'best-friend': 'Bạn thân của xóm',
 } as const satisfies Record<OutfitId, string>;
 
 const RECORDS = {
@@ -105,6 +167,8 @@ const RECORDS = {
   muc: 'Theo kịp Mực',
   u: 'Thoát khỏi Ú',
   bong: 'Theo kịp Bông',
+  'shortcut-run': 'Chạy đường tắt',
+  'bell-ride': 'Thử chuông xe đạp',
 } as const satisfies Record<ChallengeId, string>;
 
 const SAVING = {

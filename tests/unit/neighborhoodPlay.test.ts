@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DOG_AI_CONFIG, DOG_PROFILES } from '../../src/data/dogs';
 import { BICYCLE_CONFIG } from '../../src/data/bicycle';
+import { KEEPSAKE_IDS } from '../../src/data/collectibles';
 import { ENCOUNTER_CONFIG } from '../../src/data/encounters';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { EMPTY_HUD } from '../../src/game/GameplayHud';
@@ -18,7 +19,13 @@ import {
   NEIGHBORHOOD_SAFE_ZONE,
   NOTICE_BOARD,
 } from '../../src/game/world/neighborhood/neighborhoodPlay';
-import { directionTo, ROUND_WITH_MUC, WAY_REACH, WAY_TO_MUC } from '../e2e/pursuitPath';
+import {
+  directionTo,
+  ROUND_WITH_MUC,
+  SHORTCUT_RUN,
+  WAY_REACH,
+  WAY_TO_MUC,
+} from '../e2e/pursuitPath';
 import { strings } from '../../src/ui/strings';
 import { DT, playHamlet } from './hamletPlay';
 import { createNeighborhoodNav } from './neighborhoodMap';
@@ -37,6 +44,27 @@ function wayLength(fromX: number, fromZ: number, toX: number, toZ: number): numb
     [x, z] = [route.aheadX(i), route.aheadZ(i)];
   }
   return length;
+}
+
+/**
+ * Plays with a keyboard: eight directions, as seen with the camera looking north, and a decision
+ * ten times a second.
+ */
+function atTheKeys({ read, step }: ReturnType<typeof play>) {
+  const hold = (toX: number, toZ: number, sprint: boolean): void => {
+    const { x, z } = directionTo({ x: read('x'), z: read('z') }, { x: toX, z: toZ });
+    const length = Math.hypot(x, z) || 1;
+    for (let i = 0; i < 6; i += 1) step({ moveX: x / length, moveY: -z / length, sprint });
+  };
+  const walk = (way: readonly { x: number; z: number }[], done: () => boolean): void => {
+    for (const spot of way) {
+      for (let i = 0; i < 300 && !done(); i += 1) {
+        if (Math.hypot(spot.x - read('x'), spot.z - read('z')) <= WAY_REACH) break;
+        hold(spot.x, spot.z, true);
+      }
+    }
+  };
+  return { hold, walk };
 }
 
 describe('where the hamlet is safe', () => {
@@ -144,7 +172,7 @@ describe('playing in the hamlet', () => {
     const { scene, info, hud, step } = play();
     expect(hud()).toEqual({
       ...EMPTY_HUD,
-      keepsakes: { found: 0, total: 10 },
+      keepsakes: { found: 0, total: KEEPSAKE_IDS.length },
       objective: { mission: 'first-steps', done: 0, total: 5, lesson: 'walk' },
       sandals: 2,
     });
@@ -368,21 +396,8 @@ describe('playing in the hamlet', () => {
 
   it('can be played with a keyboard: eight directions, a decision ten times a second', () => {
     const game = play();
-    const { scene, info, hud, read, step } = game;
-    /** Holds the keys for a direction, as seen with the camera looking north, for a tenth of a second. */
-    const hold = (toX: number, toZ: number, sprint: boolean): void => {
-      const { x, z } = directionTo({ x: read('x'), z: read('z') }, { x: toX, z: toZ });
-      const length = Math.hypot(x, z) || 1;
-      for (let i = 0; i < 6; i += 1) step({ moveX: x / length, moveY: -z / length, sprint });
-    };
-    const walk = (way: readonly { x: number; z: number }[], done: () => boolean): void => {
-      for (const spot of way) {
-        for (let i = 0; i < 300 && !done(); i += 1) {
-          if (Math.hypot(spot.x - read('x'), spot.z - read('z')) <= WAY_REACH) break;
-          hold(spot.x, spot.z, true);
-        }
-      }
-    };
+    const { scene, info, hud, read } = game;
+    const { hold, walk } = atTheKeys(game);
     const bolted = (): boolean => info().encounter === 'pursuit';
     walk(WAY_TO_MUC, bolted);
     for (let i = 0; i < 200 && !bolted(); i += 1) hold(read('muc.x'), read('muc.z'), false);
@@ -391,6 +406,27 @@ describe('playing in the hamlet', () => {
     walk(ROUND_WITH_MUC, () => hud().result !== null);
     expect(hud().result?.outcome).toBe('pursuit-complete');
     expect(hud().result?.points).toBeGreaterThan(ENCOUNTER_CONFIG.pursuitScore);
+    scene.dispose();
+  });
+
+  it('is not needed to run the shortcuts with a keyboard, with Mực looking on', () => {
+    const game = play();
+    const { scene, info, hud, step } = game;
+    const { walk } = atTheKeys(game);
+    const isOffered = (): boolean => hud().prompt?.action === 'run';
+    walk(
+      [
+        { x: 0, z: -4 },
+        { x: -1.1, z: -20.9 },
+      ],
+      isOffered,
+    );
+    expect(isOffered()).toBe(true);
+    step({ interactPressed: true });
+    walk(SHORTCUT_RUN, () => hud().result !== null);
+    expect(hud().result).toMatchObject({ outcome: 'run-complete', run: 'shortcut-run' });
+    expect(info().encounter).toBe('none');
+    expect([...game.ran]).toEqual([]);
     scene.dispose();
   });
 

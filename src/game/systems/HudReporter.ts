@@ -1,3 +1,4 @@
+import type { RunId } from '../../data/collectibles';
 import type {
   ActiveEncounter,
   DialogueView,
@@ -39,6 +40,7 @@ export class HudReporter {
   #warningTeased = false;
   #kind: EncounterKind = 'none';
   #dog: string | null = null;
+  #run: RunId | null = null;
   #secondsLeft = 0;
   #collected = 0;
   #result: EncounterResult | null = null;
@@ -64,6 +66,7 @@ export class HudReporter {
     const warning = encounters.warningDog?.profile.displayName ?? null;
     const warningTeased = encounters.warningIsPromise;
     const dog = encounters.dog?.profile.displayName ?? null;
+    const run = encounters.run?.id ?? null;
     const secondsLeft = kind === 'none' ? 0 : encounters.secondsLeft;
     const notice = interactions.openNotice;
     const sandals = this.#sources.sandals.worn;
@@ -80,6 +83,7 @@ export class HudReporter {
       warningTeased === this.#warningTeased &&
       kind === this.#kind &&
       dog === this.#dog &&
+      run === this.#run &&
       secondsLeft === this.#secondsLeft &&
       collected === this.#collected &&
       result === this.#result &&
@@ -98,6 +102,7 @@ export class HudReporter {
     this.#warningTeased = warningTeased;
     this.#kind = kind;
     this.#dog = dog;
+    this.#run = run;
     this.#secondsLeft = secondsLeft;
     this.#collected = collected;
     this.#result = result;
@@ -111,6 +116,8 @@ export class HudReporter {
       encounter = { kind, dog, secondsLeft };
     } else if (kind === 'pursuit' && dog !== null) {
       encounter = { kind, dog, secondsLeft, collected, total: encounters.markers.length };
+    } else if (kind === 'run' && run !== null) {
+      encounter = { kind, run, secondsLeft, collected, total: encounters.markers.length };
     }
     const alert: DogWarning | null =
       warning === null ? null : { dog: warning, teased: warningTeased };

@@ -2,10 +2,15 @@ import { viMenu } from './viMenu';
 import { viProgress } from './viProgress';
 import { viStory } from './viStory';
 
-/** A notice in the world, e.g. the hamlet's board: found by the id the game reports. */
+/**
+ * Something to read, found by the id the game reports: the hamlet's board as a list of rules, or
+ * a postcard, which has a picture and is signed.
+ */
 export interface NoticeText {
   readonly title: string;
   readonly lines: readonly string[];
+  /** Who wrote it; that makes it a postcard. */
+  readonly signed?: string;
 }
 
 const NOTICES: Readonly<Record<string, NoticeText | undefined>> = {
@@ -19,8 +24,18 @@ const NOTICES: Readonly<Record<string, NoticeText | undefined>> = {
       'Ném dép xuống đất cạnh chó để chọc nó. Dép chỉ rơi bên cạnh, không bao giờ trúng chó.',
       'Đang bị đuổi mà ném dép thì Vàng bỏ đuổi để ngửi dép. Mực thì tha luôn dép chạy mất!',
       'Xe đạp để ở cổng làng: lên xe rồi bấm chuông chọc chó. Chó đuổi xe hăng lắm đấy!',
-      'Chơi lại với cùng một chú chó chỉ được thêm điểm khi phá kỷ lục.',
+      'Thấy cột cờ đuôi nheo thì đứng cạnh rồi bấm nút tương tác để chạy tính giờ.',
+      'Chơi lại trò cũ chỉ được thêm điểm khi phá kỷ lục.',
     ],
+  },
+  postcard: {
+    title: 'Xóm Quẹo, một chiều hè',
+    lines: [
+      'Gửi bạn nhỏ của xóm,',
+      'Danh sách đủ trang, ai cũng cười, và mấy bạn chó đã ngủ yên.',
+      'Xóm mình có gì vui? Có bạn ghé chơi là vui nhất. Mai lại sang nhé!',
+    ],
+    signed: 'Bác Tư, Tí và Na',
   },
 };
 
@@ -49,6 +64,8 @@ const RESULTS = {
     title: 'Bỏ cuộc giữa chừng',
     detail: 'Bạn ra khỏi làng nên {name} thôi không chơi nữa.',
   },
+  'run-complete': { title: 'Về đích rồi!', detail: '{name}: qua đủ mọi dấu, còn dư thời gian.' },
+  'run-timeout': { title: 'Hết giờ mất rồi!', detail: 'Về lại cột cờ là chạy được lượt nữa.' },
   forfeit: { title: 'Về điểm an toàn', detail: 'Lần này không tính điểm.' },
 } as const satisfies Record<string, ResultText>;
 
@@ -95,6 +112,8 @@ export const vi = {
       mount: 'Lên xe',
       ring: 'Chuông',
       talk: 'Nói',
+      run: 'Xuất phát',
+      bell: 'Chuông',
     },
     /** What the keys do, for the corner of the screen. */
     kit: { throw: 'Ném dép', sandals: '×{count}', dismount: 'Xuống xe', bell: 'Chuông' },
@@ -128,7 +147,10 @@ export const vi = {
       [['Chuột'], 'Xoay camera'],
       [['Shift'], 'Chạy nhanh'],
       [['Space'], 'Nhảy; trên xe đạp là xuống xe'],
-      [['E'], 'Nói chuyện, chọc chó, đọc bảng tin, lên xe đạp, bấm chuông, vẫy tay chào'],
+      [
+        ['E'],
+        'Nói chuyện, chọc chó, đọc bảng tin, chạy tính giờ, lên xe đạp, bấm chuông, vẫy tay chào',
+      ],
       [['F'], 'Ném dép'],
       [['Q'], 'Bỏ qua lời thoại'],
       [['R'], 'Về điểm an toàn'],
@@ -139,7 +161,10 @@ export const vi = {
       [['Kéo màn hình'], 'Xoay camera'],
       [['Chạy'], 'Bật hoặc tắt chạy nhanh'],
       [['Nhảy'], 'Nhảy; trên xe đạp là xuống xe'],
-      [['Chào'], 'Nói chuyện, chọc chó, đọc bảng tin, lên xe đạp, bấm chuông, vẫy tay chào'],
+      [
+        ['Chào'],
+        'Nói chuyện, chọc chó, đọc bảng tin, chạy tính giờ, lên xe đạp, bấm chuông, vẫy tay chào',
+      ],
       [['Ném'], 'Ném dép'],
     ],
   },
@@ -152,7 +177,11 @@ export const vi = {
       mount: 'Lên xe đạp',
       ring: 'Bấm chuông chọc {name}',
       talk: 'Nói chuyện với {name}',
+      run: 'Xuất phát: {name}',
+      bell: 'Bấm chuông!',
     },
+    /** Instead of "close" for something that was handed over and is kept. */
+    keep: 'Cất vào sổ tay',
     warning: {
       title: '{name} đang gầm gừ…',
       hint: 'Lùi ra xa kẻo bị đuổi!',
@@ -167,6 +196,19 @@ export const vi = {
       title: 'Đuổi theo {name}!',
       hint: 'Chạy qua các dấu chân vàng theo thứ tự.',
       markers: 'Dấu chân {collected}/{total}',
+    },
+    /** The runs against the clock, with what to do on each. */
+    runs: {
+      'shortcut-run': {
+        title: 'Chạy đường tắt!',
+        hint: 'Chạy qua các lá cờ vàng theo thứ tự.',
+        markers: 'Cờ {collected}/{total}',
+      },
+      'bell-ride': {
+        title: 'Thử chuông xe đạp!',
+        hint: 'Đạp tới từng chiếc chuông vàng rồi bấm chuông.',
+        markers: 'Chuông {collected}/{total}',
+      },
     },
     secondsLeft: 'Còn {seconds} giây',
     results: RESULTS,

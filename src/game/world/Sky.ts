@@ -11,51 +11,79 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../../data/palette';
+import { SKY_ORDER } from '../entities/celShading';
 
-const RADIUS = 90;
+/** Just inside the camera's far plane, and so behind everything there is. */
+const RADIUS = 180;
 const CLOUD_COUNT = 10;
 /** Radians per second that the cloud layer turns around the world. */
 const CLOUD_DRIFT = 0.004;
+const WHITE = new Color('#FFFFFF');
+/** What the clouds are tinted with in the evening. */
+const CLOUDS_AT_DUSK = new Color('#FFCFA8');
 
-/** Gradient sky dome with slowly drifting low-poly clouds: two draw calls, no textures. */
+/**
+ * Gradient sky dome with slowly drifting low-poly clouds: two draw calls, no textures. It goes
+ * with whoever looks at it, so that nobody gets nearer to its edge, let alone past it.
+ */
 export class Sky {
   readonly object = new Group();
-  readonly #clouds: Mesh;
+  readonly #dome: SphereGeometry;
+  readonly #clouds: Mesh<BufferGeometry, MeshBasicMaterial>;
+  #dusk = 0;
 
   constructor(random: () => number) {
     const unlit = { vertexColors: true, fog: false } as const;
+    this.#dome = createDome();
     const dome = new Mesh(
-      createDome(),
+      this.#dome,
       new MeshBasicMaterial({ ...unlit, side: BackSide, depthWrite: false }),
     );
+    // After the scenery: only what it leaves of the picture has to be filled.
+    dome.renderOrder = SKY_ORDER;
     this.#clouds = new Mesh(createClouds(random), new MeshBasicMaterial(unlit));
     this.object.name = 'sky';
     this.object.add(dome, this.#clouds);
   }
 
-  /** Poses the clouds for a point in simulation time (seconds). */
-  pose(time: number): void {
+  /** Turns the sky from late morning, 0, to evening, 1. */
+  setDusk(dusk: number): void {
+    if (dusk === this.#dusk) return;
+    this.#dusk = dusk;
+    paintDome(this.#dome, dusk);
+    this.#clouds.material.color.lerpColors(WHITE, CLOUDS_AT_DUSK, dusk);
+  }
+
+  /** Poses the clouds for a point in simulation time (seconds), over someone at a place. */
+  pose(time: number, around: { readonly x: number; readonly z: number }): void {
+    this.object.position.set(around.x, 0, around.z);
     this.#clouds.rotation.y = time * CLOUD_DRIFT;
   }
 }
 
 function createDome(): SphereGeometry {
   const geometry = new SphereGeometry(RADIUS, 24, 14);
-  const horizon = new Color(PALETTE.skyHorizon);
-  const middle = new Color(PALETTE.skyHigh);
-  const zenith = new Color(PALETTE.skyZenith);
+  const { count } = geometry.getAttribute('position');
+  geometry.setAttribute('color', new Float32BufferAttribute(new Float32Array(count * 3), 3));
+  paintDome(geometry, 0);
+  return geometry;
+}
+
+/** Colours the dome from the horizon up, for a time between late morning and evening. */
+function paintDome(geometry: SphereGeometry, dusk: number): void {
+  const horizon = new Color(PALETTE.skyHorizon).lerp(new Color(PALETTE.duskHorizon), dusk);
+  const middle = new Color(PALETTE.skyHigh).lerp(new Color(PALETTE.duskHigh), dusk);
+  const zenith = new Color(PALETTE.skyZenith).lerp(new Color(PALETTE.duskZenith), dusk);
   const color = new Color();
   const positions = geometry.getAttribute('position');
-  const colors: number[] = [];
-
+  const colors = geometry.getAttribute('color');
   for (let i = 0; i < positions.count; i += 1) {
     const height = Math.max(positions.getY(i) / RADIUS, 0);
     if (height < 0.3) color.lerpColors(horizon, middle, Math.sqrt(height / 0.3));
     else color.lerpColors(middle, zenith, (height - 0.3) / 0.7);
-    colors.push(color.r, color.g, color.b);
+    colors.setXYZ(i, color.r, color.g, color.b);
   }
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
-  return geometry;
+  colors.needsUpdate = true;
 }
 
 /** Puffs of a few flattened blobs each, white on top and shaded underneath. */

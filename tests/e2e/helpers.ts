@@ -7,7 +7,12 @@ export function watchProblems(page: Page): string[] {
     if (message.type() === 'error') problems.push(`console: ${message.text()}`);
   });
   page.on('pageerror', (error) => problems.push(`exception: ${error.message}`));
-  page.on('requestfailed', (request) => problems.push(`request: ${request.url()}`));
+  page.on('requestfailed', (request) => {
+    // Chrome fetches the tab's icon at its leisure, and gives up on it when the page is left.
+    const isLeft = request.failure()?.errorText === 'net::ERR_ABORTED';
+    if (isLeft && request.url().endsWith('/favicon.svg')) return;
+    problems.push(`request: ${request.url()}`);
+  });
   page.on('response', (response) => {
     if (response.status() >= 400)
       problems.push(`http ${String(response.status())}: ${response.url()}`);
@@ -72,11 +77,11 @@ export interface Telemetry {
   /** Sandals on the feet, ready to throw. */
   readonly sandals: number;
   readonly score: number;
-  /** `none`, `escape` or `pursuit`. */
+  /** `none`, `escape`, `pursuit` or `run`. */
   readonly encounter: string;
   /**
-   * What interacting would do: `tease`, `read`, `close`, `mount`, `ring`, `talk`, or empty for
-   * a wave.
+   * What interacting would do: `tease`, `read`, `close`, `mount`, `ring`, `talk`, `run`, `bell`,
+   * or empty for a wave.
    */
   readonly prompt: string;
   /** Id of the line somebody is saying to the player; empty while nobody talks. */
@@ -93,7 +98,8 @@ export interface Telemetry {
    * `.nextX` and `.nextZ`, and `prompt.target`. Of the bicycle and the sandals: `bicycle.x`, `.z` and
    * `.speed`, `sandals.states`, `.x` and `.z`. Of the progress: `encounter.points` and
    * `progress.keepsakes`, `.places`, `.missions`, `.objective`, `.lesson`, `.outfit`, `.saving` and
-   * `.story` (the story's flags). Of the story: `story.page` and `story.news`. Of the sound:
+   * `.story` (the story's flags). Of the story: `story.things` (what of it lies about, by the flag
+   * that finding it sets), `story.news` (who has something new to say) and `story.dusk`. Of the sound:
    * `audio.state`, `.master`, `.music`, `.sfx` and `.ambience` (the gains; the last goes down
    * during a chase), `.played`, `.dropped`, `.voices` and `.level`. Of the feel of the play:
    * `feel.dust`, `.rush` and `.mark` (over a dog: `warn`, `chase` or `search`).
@@ -115,6 +121,14 @@ export async function startWithTelemetry(page: Page, arena: Arena = 'village'): 
 
 export async function readTelemetry(page: Page): Promise<Telemetry> {
   return JSON.parse((await page.locator('#debug-panel').textContent()) ?? '') as Telemetry;
+}
+
+/**
+ * Whether this browser can make a sound. Playwright's WebKit for Windows comes without Web Audio:
+ * there the game has to say so and go on in silence. Wherever there is Web Audio, sound has to run.
+ */
+export function hasWebAudio(page: Page): Promise<boolean> {
+  return page.evaluate(() => 'AudioContext' in window);
 }
 
 /** Waits until the live simulation values satisfy `condition` and returns them. */

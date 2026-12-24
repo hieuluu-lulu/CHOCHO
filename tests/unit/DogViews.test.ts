@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { DataTexture, Line, Points, SkinnedMesh, Sprite, type Object3D } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DOG_STATE_COLORS, DogDebugOverlay } from '../../src/game/debug/DogDebugOverlay';

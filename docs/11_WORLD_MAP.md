@@ -21,7 +21,10 @@ What the world is made of and how it is meant to be moved through. One section p
 - Three dog territories that do not touch. A dog never leaves its part.
 
 ## The hamlet (Xóm Quẹo)
-Unchanged; see the map in `layout.ts`. Vàng guards the yard at the crossroads, Mực leads its round through the back lanes.
+See the map in `layout.ts`. Vàng guards the yard at the crossroads, Mực leads its round through the back lanes.
+
+- **The shortcuts (Chapter 2, D-118):** two arrows of chalk mark them: the passage west of the village yard that leads to the back lane, and the gap beside the big house by the pond. The post for "Chạy đường tắt" stands where the main lane meets the village yard; its ten flags go out through the one and home through the other. Mực's den, a heap of sandals and odds and ends, is at the foot of the haystack in the north-west, and paw prints lead there from the yard. All of it passes Mực's bed within a step or two, so Mực lets the player pass until it is all done (D-119).
+- **The ending:** the list is pinned up at the corner of bác Tư's counter, in the light of the evening (D-123).
 
 - **People (the story, D-092):** Tí and Na stand in the cross lane at the shop's corner, 9 m from where Vàng lives; bác Tư stands behind the shop's counter and is spoken to from the main lane. The page of Chapter 1 comes down in the main lane before the gate of Vàng's yard. All of it is data in `neighborhoodStory.ts`.
 
@@ -32,7 +35,10 @@ Unchanged; see the map in `layout.ts`. Vàng guards the yard at the crossroads, 
 - **Optional paths:** behind the stalls; round the yard through the gardens (a loop of about 110 m that a dog has to take the long way); over the low front wall instead of through the arch.
 - **Encounter:** Ú, small and loud, dozes behind the stalls by the gate of the yard. It warns for 1.6 s, the longest of any dog, and chases slowly but for 11 s. The escape is the 17 m down the aisle to the road, or a hop onto a stall table.
 - **Pacing:** calm (road) → busy and colourful (stalls) → the warning → a short straight run → calm again on the road, or quiet in the yard, where Ú does not come unless it is led there.
-- **Narrative beats (v1.1 story):** the shared yard of Chapter 4 can be this yard; Chú Bảy's stall is the bicycle repair shop of Chapter 5 and of the side story about the bell.
+- **People:** bà Sáu behind her stall by the arch, chú Bảy beside his bicycles, cô Hạnh in the yard before the hall.
+- **Narrative beats:** Chapter 4 brings a parcel from bác Tư's shop to cô Hạnh; three hats lie on the steps of the hall, by the urn and under the banyan, and the ball has rolled among the stalls, well away from Ú. Chapter 5 asks chú Bảy and cô Hạnh for clues.
+- **The bell ride:** its post and the bicycle for it stand on the road in front of the arch. It goes the whole length of the dike road to the river, ten bells in 45 s.
+- **Keepsakes:** a paper mask west of the yard, a tin boat by the wall behind the stalls, a bamboo flute at the haystack in the east garden.
 
 ## The meadow by the river (west)
 - **Estimated play time:** 3–5 minutes on a first visit.
@@ -41,7 +47,12 @@ Unchanged; see the map in `layout.ts`. Vàng guards the yard at the crossroads, 
 - **Optional paths:** across the field instead of round it; out on either jetty; the corners behind the haystacks.
 - **Encounter:** Bông, who runs when approached and leads once round the loop: nine markers, about 95 m, 40 s. On the bicycle the loop can be ridden.
 - **Pacing:** the widest open ground of the world, after the narrow lanes of the hamlet: room to ride in circles, with one gentle game in it and nothing that chases.
-- **Narrative beats (v1.1 story):** Bông's round is the checkpoint chase of Chapter 3; the ball on the field is the one that rolls away in Chapter 4.
+- **People:** ông Lái on his landing at the end of the road; an errand beside the story brings him a snack from bà Sáu, from one end of the world to the other.
+- **Narrative beats:** Bông's round is the race of Chapter 3.
+- **Keepsakes:** a shuttlecock by the way in, a paper boat on the fisherman's jetty, a festival ball in the north-east corner.
+
+## To the horizon
+The land goes on for 100 m beyond wherever a player can stand (`LAND` in `layout.ts`): paddies in three directions, the river in the west. The haze ends before that at every quality (D-124, D-125). Only the plots within 16 m of the hamlet, the market and the meadow have rows of rice; the others are flat colour. Six other hamlets stand out there.
 
 ## Rules for adding a part
 - Fence it towards the paddies and open it only onto the dike road. Then the road stays the safe place of everything, and no dog needs a rule of its own.

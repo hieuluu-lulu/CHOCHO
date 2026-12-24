@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
   expectPhase,
+  hasWebAudio,
   pressPlay,
   readTelemetry,
   reloadGame,
@@ -84,15 +85,18 @@ test('the title leads to the game, the collection and the credits, and fits the 
   await press(button(page, 'Quay lại'), isMobile);
 
   await pressPlay(page);
+  const sound = await hasWebAudio(page);
   const playing = await waitForTelemetry(
     page,
     'the game is on and sound runs',
-    (t) => t.view === 'play' && t['audio.state'] === 'running',
+    (t) => t.view === 'play' && t['audio.state'] === (sound ? 'running' : 'unavailable'),
   );
   expect(playing).toMatchObject({ x: 0, z: 5.5 });
-  // The tune is heard: something comes out, and not too much of it.
-  const heard = await waitForTelemetry(page, 'the tune', (t) => Number(t['audio.level']) > 0.002);
-  expect(Number(heard['audio.level'])).toBeLessThan(0.3);
+  if (sound) {
+    // The tune is heard: something comes out, and not too much of it.
+    const heard = await waitForTelemetry(page, 'the tune', (t) => Number(t['audio.level']) > 0.002);
+    expect(Number(heard['audio.level'])).toBeLessThan(0.3);
+  }
   await expect(button(page, 'Tạm dừng')).toBeVisible();
   expect(problems).toEqual([]);
 });
@@ -119,7 +123,8 @@ test('settings take effect at once, survive a reload, and the pause menu leads b
   const before = await waitForTelemetry(page, 'standing', (t) => t.speed === 0);
   // A phone starts "auto" a level lower than a desk does.
   expect(before.quality).toBe(isMobile ? 'medium' : 'high');
-  expect(before['audio.music']).toBeCloseTo(0.36, 2);
+  const sound = await hasWebAudio(page);
+  if (sound) expect(before['audio.music']).toBeCloseTo(0.36, 2);
   const ratio = (): Promise<number> =>
     page.evaluate(() => {
       const canvas = document.querySelector('canvas');
@@ -155,7 +160,8 @@ test('settings take effect at once, survive a reload, and the pause menu leads b
   const after = await waitForTelemetry(
     page,
     'the settings hold',
-    (t) => t.quality === 'low' && Number(t['audio.music']) < 0.001 && t['audio.sfx'] === 1,
+    (t) =>
+      t.quality === 'low' && (!sound || (Number(t['audio.music']) < 0.001 && t['audio.sfx'] === 1)),
   );
   // Without shadows there is a whole pass less to draw.
   expect(after.drawCalls).toBeLessThan(before.drawCalls - 10);
@@ -171,7 +177,11 @@ test('settings take effect at once, survive a reload, and the pause menu leads b
   await reloadGame(page);
   const back = await waitForTelemetry(page, 'the settings are back', (t) => t.quality === 'low');
   expect(back['progress.places']).toBe(1);
-  await waitForTelemetry(page, 'the tune stays off', (t) => t['audio.state'] === 'running');
+  await waitForTelemetry(
+    page,
+    'the tune stays off',
+    (t) => t['audio.state'] === (sound ? 'running' : 'unavailable'),
+  );
   expect(Number((await readTelemetry(page))['audio.music'])).toBeLessThan(0.001);
 
   // Out to the title, where there is now something to continue, and back in.
@@ -211,11 +221,15 @@ test('the mouse turns the camera as fast, and the way up, that the settings say'
   }, SETTINGS_KEY);
   await openTitle(page);
   await pressPlay(page);
+  // From the middle of the window: that is where Firefox takes a captured mouse to be, so that the
+  // first move from anywhere else would be a leap.
+  const { width = 0, height = 0 } = page.viewportSize() ?? {};
+  const [x, y] = [width / 2, height / 2];
   /** Drags the mouse to the right and down, and says how far the camera turned. */
   const drag = async (): Promise<{ yaw: number; pitch: number }> => {
     // Once the mouse is captured every move turns the camera, also the one to where the drag
     // begins. Going back to the spawn afterwards puts the camera where it always starts.
-    await page.mouse.move(500, 300);
+    await page.mouse.move(x, y);
     // Going back is not offered twice within three seconds of play.
     await page.waitForTimeout(3300);
     await page.keyboard.press('KeyR');
@@ -225,7 +239,7 @@ test('the mouse turns the camera as fast, and the way up, that the settings say'
       (t) => t.cameraYaw === 0 && t.cameraPitch === 0.28,
     );
     await page.mouse.down();
-    await page.mouse.move(580, 330, { steps: 8 });
+    await page.mouse.move(x + 80, y + 30, { steps: 8 });
     await page.mouse.up();
     await page.waitForTimeout(300);
     const to = await readTelemetry(page);

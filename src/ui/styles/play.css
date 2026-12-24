@@ -246,6 +246,11 @@
   line-height: 1.35;
 }
 
+.notice-card--postcard {
+  width: min(38rem, calc(100% - 2rem));
+  padding: 0.9rem;
+}
+
 /*
  * With the on-screen controls: hung below the buttons' row and ending above the pill that names
  * what the interact button does, so that joystick and buttons never lie over the text.
@@ -321,6 +326,11 @@
     padding-left: 1.1rem;
     font-size: 0.85rem;
     line-height: 1.3;
+  }
+
+  .notice-card--touch.notice-card--postcard {
+    width: min(30rem, calc(100% - 23rem));
+    font-size: 0.85rem;
   }
 
   /* Closer to its button, so that on the shortest screens it stays below the pause button. */

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { Group, Mesh, Texture } from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { describe, expect, it, vi } from 'vitest';

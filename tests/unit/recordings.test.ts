@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { DOG_PROFILES } from '../../src/data/dogs';
+import { unpackAdpcm } from '../../src/game/audio/adpcm';
 import { AudioSystem } from '../../src/game/audio/AudioSystem';
 import { BARKS, isRecorded, loadRecordings, RECORDINGS } from '../../src/game/audio/recordings';
 import { SOUND_CUES } from '../../src/game/audio/soundCues';
@@ -8,13 +9,18 @@ import { FakeAudioEngine } from './fakeAudio';
 
 const NAMES = Object.keys(RECORDINGS).filter(isRecorded);
 
-/** The samples of a file as it is shipped: 16 bits, one channel. */
-function samplesOf(name: string): { rate: number; channels: number; samples: number[] } {
+/** A file as it is shipped. */
+function fileOf(name: string): ArrayBuffer {
   const file = readFileSync(`public/assets/audio/${name}.wav`);
   expect(file.toString('latin1', 0, 4) + file.toString('latin1', 8, 12)).toBe('RIFFWAVE');
-  const samples: number[] = [];
-  for (let at = 44; at < file.length; at += 2) samples.push(file.readInt16LE(at) / 32768);
-  return { rate: file.readUInt32LE(24), channels: file.readUInt16LE(22), samples };
+  return new Uint8Array(file).buffer;
+}
+
+/** The same file, but its header says that its blocks are nothing long. */
+function withoutBlocks(file: ArrayBuffer): ArrayBuffer {
+  const text = new TextDecoder('latin1').decode(file);
+  new DataView(file).setUint16(text.indexOf('fmt ') + 8 + 12, 0, true);
+  return file;
 }
 
 describe('the recordings of dogs', () => {
@@ -26,8 +32,8 @@ describe('the recordings of dogs', () => {
   });
 
   it.each(NAMES)('%s is short, even in loudness, and begins and ends in silence', (name) => {
-    const { rate, channels, samples } = samplesOf(name);
-    expect([rate, channels]).toEqual([24000, 1]);
+    const { rate, samples } = unpackAdpcm(fileOf(name));
+    expect(rate).toBe(24000);
     expect(samples.length / rate).toBeGreaterThan(0.2);
     expect(samples.length / rate).toBeLessThan(1.3);
     const peak = samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
@@ -38,8 +44,8 @@ describe('the recordings of dogs', () => {
   });
 
   it('are small enough to load beside the game', () => {
-    const bytes = NAMES.reduce((sum, name) => sum + samplesOf(name).samples.length * 2, 0);
-    expect(bytes).toBeLessThan(300_000);
+    const bytes = NAMES.reduce((sum, name) => sum + fileOf(name).byteLength, 0);
+    expect(bytes).toBeLessThan(75_000);
   });
 
   it('make a bark the loudest thing there is, without making it a bang', () => {
@@ -79,7 +85,6 @@ describe('loading the recordings', () => {
     expect([...files.keys()].sort()).toEqual(NAMES.filter((name) => name !== 'growl').sort());
   });
 
-  const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
   const start = () => {
     const engine = new FakeAudioEngine();
     const audio = new AudioSystem(() => engine);
@@ -91,18 +96,16 @@ describe('loading the recordings', () => {
     return { engine, audio, info };
   };
 
-  it.each(['before', 'after'])('plays them when they arrived %s the first press', async (when) => {
+  it.each(['before', 'after'])('plays them when they arrived %s the first press', (when) => {
     const { engine, audio, info } = start();
-    const files = new Map([['bark-big-1', new ArrayBuffer(8)]] as const);
+    const files = new Map([['bark-big-1', fileOf('bark-big-1')]] as const);
     if (when === 'before') audio.addRecordings(files);
     audio.unlock();
-    await settled();
     // Not there yet: nothing is heard, and nothing fails.
     if (when === 'after') {
       audio.play('bark-big-1');
       expect(info()).toMatchObject({ 'audio.played': 0, 'audio.dropped': 0 });
       audio.addRecordings(files);
-      await settled();
     }
     expect(info()['audio.recordings']).toBe(1);
     const before = engine.sources.length;
@@ -111,7 +114,9 @@ describe('loading the recordings', () => {
     if (!source) throw new Error('Nothing played');
     expect(source.playbackRate.value).toBe(1.1);
     expect(source.loop).toBe(false);
-    expect(source.buffer?.duration).toBeCloseTo(1 / 3);
+    expect(source.buffer?.duration).toBeCloseTo(0.32);
+    // It is the sound itself, not a buffer of silence.
+    expect(Math.max(...(source.buffer?.getChannelData(0) ?? []))).toBeGreaterThan(0.5);
     expect(engine.gains.some(({ gain }) => gain.value === RECORDINGS['bark-big-1'])).toBe(true);
     expect(engine.wayOut(source)).toContain(engine.panners.at(-1));
     expect(info()).toMatchObject({ 'audio.played': 1, 'audio.voices': 1 });
@@ -119,13 +124,21 @@ describe('loading the recordings', () => {
     expect(info()['audio.voices']).toBe(0);
   });
 
-  it('leaves out a file that is no sound', async () => {
+  it('leaves out a file that is no sound', () => {
     const { audio, info } = start();
     const warned = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     audio.unlock();
-    audio.addRecordings(new Map([['growl', new ArrayBuffer(0)]] as const));
-    await settled();
-    audio.play('growl');
+    // One that is empty, one that is a page of text, one that breaks off in its middle, and one
+    // whose blocks have no size, through which nobody would ever get.
+    const page = new TextEncoder().encode('<!doctype html><title>Not found</title>'.repeat(9));
+    const files = new Map([
+      ['growl', new ArrayBuffer(0)],
+      ['yip', page.buffer],
+      ['pant', fileOf('pant').slice(0, 900)],
+      ['bark-big-1', withoutBlocks(fileOf('bark-big-1'))],
+    ] as const);
+    audio.addRecordings(files);
+    for (const name of files.keys()) audio.play(name);
     expect(info()).toMatchObject({ 'audio.recordings': 0, 'audio.played': 0 });
     expect(warned).not.toHaveBeenCalled();
     warned.mockRestore();

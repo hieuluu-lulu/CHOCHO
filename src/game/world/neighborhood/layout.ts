@@ -101,6 +101,17 @@ export const NEIGHBORHOOD_SPAWN: SpawnPoint = { x: 0, y: 0, z: 5.5, yaw: 0 };
  */
 export const NEIGHBORHOOD_BOUNDS: Bounds = { minX: -88.5, maxX: 92, minZ: -47.5, maxZ: 13.5 };
 
+/** Farther off than this the haze has swallowed everything, however finely the game is drawn. */
+const SIGHT = 100;
+
+/** How far the land is laid out: as far as can be seen from wherever a player can stand. */
+export const LAND: Bounds = {
+  minX: NEIGHBORHOOD_BOUNDS.minX - SIGHT,
+  maxX: NEIGHBORHOOD_BOUNDS.maxX + SIGHT,
+  minZ: NEIGHBORHOOD_BOUNDS.minZ - SIGHT,
+  maxZ: NEIGHBORHOOD_BOUNDS.maxZ + SIGHT,
+};
+
 /** A fence given by the two ends of its centre line, which runs along X or along Z. */
 export function run(
   x1: number,

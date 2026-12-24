@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { KEEPSAKE_IDS } from '../../src/data/collectibles';
 import { ENCOUNTER_CONFIG } from '../../src/data/encounters';
+import { STORY_CONFIG } from '../../src/data/story';
 import { EMPTY_HUD, type GameplayHud } from '../../src/game/GameplayHud';
 import { HudReporter } from '../../src/game/systems/HudReporter';
 import { NewsFeed } from '../../src/game/systems/NewsFeed';
@@ -90,6 +92,25 @@ describe('what interacting does', () => {
     reset.interactions.trigger(reset.player.position);
     reset.interactions.reset();
     expect(reset.interactions.openNotice).toBeNull();
+  });
+
+  it('leaves what was handed over in the hand until it is put away on purpose', () => {
+    const { interactions, player, run, stand, step } = setup();
+    // The press that was meant for the last word does not cost anybody the postcard.
+    interactions.hand('postcard', player.position);
+    expect([interactions.action, interactions.target]).toEqual(['close', 'postcard']);
+    run(STORY_CONFIG.talkPause - 0.1);
+    expect(interactions.trigger(player.position)).toBe('close');
+    expect(interactions.openNotice).toBe('postcard');
+    run(noticeDuration + 5);
+    expect(interactions.openNotice).toBe('postcard');
+    expect(interactions.trigger(player.position)).toBe('close');
+    expect(interactions.openNotice).toBeNull();
+
+    interactions.hand('postcard', player.position);
+    stand(player.position.x + noticeRange + 0.2, player.position.z);
+    step();
+    expect(interactions.openNotice).toBeNull();
   });
 
   it('teases a dog that sees the player from within the tease range, not from beyond', () => {
@@ -270,7 +291,9 @@ describe('what the HUD is told', () => {
   it('starts with an empty snapshot and then keeps quiet while nothing changes', () => {
     const { published, reporter, run } = reporting();
     reporter.report();
-    expect(published).toEqual([{ ...EMPTY_HUD, keepsakes: { found: 0, total: 10 }, sandals: 2 }]);
+    expect(published).toEqual([
+      { ...EMPTY_HUD, keepsakes: { found: 0, total: KEEPSAKE_IDS.length }, sandals: 2 },
+    ]);
     run(5);
     expect(published).toHaveLength(1);
   });
@@ -335,7 +358,14 @@ describe('what the HUD is told', () => {
     expect(last()).toMatchObject({
       score,
       encounter: null,
-      result: { outcome: 'escaped-tired', dog: 'Vàng', score, points: score, best: score },
+      result: {
+        outcome: 'escaped-tired',
+        dog: 'Vàng',
+        run: null,
+        score,
+        points: score,
+        best: score,
+      },
     });
     run(ENCOUNTER_CONFIG.resultDuration + 0.2);
     expect(last()).toMatchObject({ score, result: null });
@@ -354,7 +384,7 @@ describe('what the HUD is told', () => {
     expect(last()).toMatchObject({
       result: { outcome: 'escaped-safe' },
       news: null,
-      keepsakes: { found: 1, total: 10 },
+      keepsakes: { found: 1, total: KEEPSAKE_IDS.length },
     });
     run(ENCOUNTER_CONFIG.resultDuration);
     expect(last()).toMatchObject({ result: null, news: { kind: 'keepsake', id: 'kite' } });

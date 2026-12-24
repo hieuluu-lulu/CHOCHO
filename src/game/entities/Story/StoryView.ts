@@ -8,37 +8,37 @@ import {
   MeshBasicMaterial,
   MeshToonMaterial,
   Object3D,
-  RingGeometry,
-  SphereGeometry,
-  type BufferGeometry,
+  type Camera,
   type DataTexture,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { PALETTE } from '../../../data/palette';
+import type { Spot } from '../../navigation/Spot';
 import type { StorySystem } from '../../systems/StorySystem';
-import { mergeColoredParts } from '../../../utils/mergeColoredParts';
-import { BODY_ORDER, CONTOUR_ORDER, createContour } from '../celShading';
+import { BODY_ORDER } from '../celShading';
+import { createBubble, createGroundPaw, createPage, PAPER } from './storyModels';
+import { StoryThings } from './StoryThings';
 
-const PAPER = '#FBF3DC';
-const INK = '#5B4A3A';
-/** How high the page floats over where it lies, and a speech bubble over what somebody stands on. */
-const PAGE_HEIGHT = 0.7;
+/** How high a speech bubble floats over what somebody stands on. */
 const SIGN_HEIGHT = 1.78;
 /** How many sheets the wind takes, and for how long they are seen. */
 const SHEETS = 6;
 const GUST = 2.6;
+/** Paw prints are this far apart along the trail, and this far to either side of it. */
+const STRIDE = 0.62;
+const STRADDLE = 0.13;
 
 /**
  * What the story puts into the world: a speech bubble over whoever has something new to say, the
- * lost page where it lies, and for a moment the sheets that a gust of wind carries off. It only
- * reads the `StorySystem`.
+ * things that lie about to be found, Mực's paw prints, the finished list on the shop's wall, and
+ * for a moment the sheets that a gust of wind carries off. It only reads the `StorySystem`.
  */
 export class StoryView {
   readonly object = new Group();
   readonly #story: StorySystem;
   readonly #signs: InstancedMesh;
-  readonly #page: Mesh;
-  readonly #ring: Mesh;
+  readonly #things: StoryThings;
+  readonly #trail: InstancedMesh;
+  readonly #pinned: Mesh;
   readonly #sheets: InstancedMesh;
   readonly #pose = new Object3D();
   /** Simulation time at which the wind got up; a long time ago if it never did. */
@@ -61,17 +61,16 @@ export class StoryView {
     this.#signs.renderOrder = BODY_ORDER;
     this.#signs.frustumCulled = false;
 
-    const page = createPage();
-    this.#page = new Mesh(page, toon);
-    this.#page.name = 'story-page';
-    this.#page.renderOrder = BODY_ORDER;
-    const contour = new Mesh(createContour(page, 0.012), outline);
-    contour.renderOrder = CONTOUR_ORDER;
-    this.#page.add(contour);
-    this.#ring = new Mesh(
-      new RingGeometry(0.4, 0.52, 28).rotateX(-Math.PI / 2),
-      new MeshBasicMaterial({ color: PALETTE.gold }),
-    );
+    this.#things = new StoryThings(story.things, toon, outline);
+    this.#trail = createTrail(story.trail);
+
+    this.#pinned = new Mesh(createPage(), toon);
+    this.#pinned.name = 'story-pinned-list';
+    if (story.board) {
+      const { x, y, z, yaw } = story.board;
+      this.#pinned.position.set(x, y, z);
+      this.#pinned.rotation.y = yaw;
+    }
 
     this.#sheets = new InstancedMesh(
       new RoundedBoxGeometry(0.34, 0.44, 0.006, 1, 0.003),
@@ -81,7 +80,7 @@ export class StoryView {
     this.#sheets.name = 'story-sheets';
     this.#sheets.frustumCulled = false;
     this.#sheets.visible = false;
-    this.object.add(this.#signs, this.#page, this.#ring, this.#sheets);
+    this.object.add(this.#signs, this.#things.object, this.#trail, this.#pinned, this.#sheets);
   }
 
   /** The wind gets up where somebody stands: the sheets of the list are off. */
@@ -98,35 +97,40 @@ export class StoryView {
     const story = this.#story;
     const pose = this.#pose;
     let signs = false;
-    story.villagers.forEach(({ placement }, index) => {
+    for (let index = 0; index < story.villagers.length; index += 1) {
+      const placement = story.villagers[index]?.placement;
+      if (!placement) continue;
       const shown = !story.active && story.hasNews(placement.id);
       signs ||= shown;
       const bob = Math.sin(time * 3 + index * 1.7) * 0.06;
-      const { x, y, z } = placement.sign ?? {
-        x: placement.x,
-        y: (placement.y ?? 0) + SIGN_HEIGHT,
-        z: placement.z,
-      };
-      pose.position.set(x, y + bob, z);
+      const { sign } = placement;
+      pose.position.set(
+        sign?.x ?? placement.x,
+        (sign?.y ?? (placement.y ?? 0) + SIGN_HEIGHT) + bob,
+        sign?.z ?? placement.z,
+      );
       pose.rotation.set(0, cameraYaw + Math.sin(time * 1.6 + index) * 0.3, 0);
       pose.scale.setScalar(shown ? 1 : 0);
       pose.updateMatrix();
       this.#signs.setMatrixAt(index, pose.matrix);
-    });
+    }
     this.#signs.visible = signs;
     this.#signs.instanceMatrix.needsUpdate = true;
 
-    const { page } = story;
-    this.#page.visible = page !== null;
-    this.#ring.visible = page !== null;
-    if (page) {
-      const lift = PAGE_HEIGHT + Math.sin(time * 2.2) * 0.07;
-      this.#page.position.set(page.x, lift, page.z);
-      this.#page.rotation.set(0.25, time * 1.3, Math.sin(time * 1.7) * 0.12);
-      this.#ring.position.set(page.x, 0.06, page.z);
-      this.#ring.scale.setScalar(1 + Math.sin(time * 3) * 0.07);
-    }
+    this.#things.update(time);
+    this.#trail.visible = story.trailShown;
+    this.#pinned.visible = story.board !== null && story.pinned;
     this.#poseSheets(time);
+  }
+
+  /** Things are drawn with their outline up to this far from the camera. */
+  setOutlineDistance(distance: number): void {
+    this.#things.setOutlineDistance(distance);
+  }
+
+  /** Leaves out what is too far off to be made out. Call after `update`. */
+  cull(camera: Camera): void {
+    this.#things.cull(camera);
   }
 
   /** Sheets whirled up from between the friends and carried off down the lane, towards the page. */
@@ -157,46 +161,45 @@ export class StoryView {
   }
 }
 
-/** A speech bubble with three dots: somebody has something to say. */
-function createBubble(): BufferGeometry {
-  return mergeColoredParts([
-    { geometry: new SphereGeometry(1, 14, 10).scale(0.26, 0.2, 0.09), color: PAPER },
-    {
-      geometry: new SphereGeometry(1, 8, 6).scale(0.07, 0.09, 0.05),
-      color: PAPER,
-      x: -0.12,
-      y: -0.2,
-    },
-    ...[-0.11, 0, 0.11].flatMap((x) =>
-      [-1, 1].map((face) => ({
-        geometry: new SphereGeometry(0.034, 8, 6),
-        color: INK,
-        x,
-        z: face * 0.075,
-      })),
-    ),
-  ]);
-}
-
-/** A page of the list: a sheet torn from an exercise book, ruled, with a title in red. */
-function createPage(): BufferGeometry {
-  const lines = [0.08, 0.01, -0.06, -0.13].flatMap((y) =>
-    [-1, 1].map((face) => ({
-      geometry: new RoundedBoxGeometry(0.26, 0.016, 0.004, 1, 0.002),
-      color: '#7BA7C9',
-      y,
-      z: face * 0.008,
-    })),
+/** Paw prints along a line of spots, left and right of it in turn: one draw call. */
+function createTrail(spots: readonly Spot[]): InstancedMesh {
+  const prints: { x: number; z: number; yaw: number }[] = [];
+  let side = 1;
+  for (let index = 1; index < spots.length; index += 1) {
+    const [from, to] = [spots[index - 1], spots[index]];
+    if (!from || !to) continue;
+    const [dx, dz] = [to.x - from.x, to.z - from.z];
+    const length = Math.hypot(dx, dz);
+    const steps = Math.max(Math.round(length / STRIDE), 1);
+    for (let step = 0; step < steps; step += 1) {
+      const share = (step + 0.5) / steps;
+      side = -side;
+      prints.push({
+        x: from.x + dx * share + (dz / length) * STRADDLE * side,
+        z: from.z + dz * share - (dx / length) * STRADDLE * side,
+        yaw: Math.atan2(-dx, -dz),
+      });
+    }
+  }
+  const trail = new InstancedMesh(
+    createGroundPaw(),
+    new MeshBasicMaterial({
+      color: '#3B2A22',
+      transparent: true,
+      opacity: 0.62,
+      depthWrite: false,
+    }),
+    Math.max(prints.length, 1),
   );
-  const title = [-1, 1].map((face) => ({
-    geometry: new RoundedBoxGeometry(0.2, 0.035, 0.004, 1, 0.002),
-    color: PALETTE.paperRed,
-    y: 0.16,
-    z: face * 0.008,
-  }));
-  return mergeColoredParts([
-    { geometry: new RoundedBoxGeometry(0.36, 0.48, 0.012, 2, 0.005), color: PAPER },
-    ...lines,
-    ...title,
-  ]);
+  trail.name = 'story-trail';
+  const pose = new Object3D();
+  prints.forEach(({ x, z, yaw }, index) => {
+    // Just above lanes, paving and curbs.
+    pose.position.set(x, 0.058, z);
+    pose.rotation.y = yaw;
+    pose.updateMatrix();
+    trail.setMatrixAt(index, pose.matrix);
+  });
+  trail.computeBoundingSphere();
+  return trail;
 }

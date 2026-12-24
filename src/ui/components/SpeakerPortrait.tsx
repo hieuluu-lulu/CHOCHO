@@ -38,7 +38,7 @@ interface PortraitProps {
  */
 export function SpeakerPortrait({ speaker, emotion }: PortraitProps) {
   const look = FIGURE_LOOKS[SPEAKER_LOOKS[speaker]];
-  const { skin, blush, hair, shirt, trim, mouth, tongue } = look.colors;
+  const { skin, blush, hair, shirt, trim, mouth, tongue, straw, strawShade } = look.colors;
   const mood = MOODS[emotion ?? 'happy'];
   const smiling = emotion === 'happy' || emotion === null;
   // Under a moustache the mouth sits lower.
@@ -65,6 +65,9 @@ export function SpeakerPortrait({ speaker, emotion }: PortraitProps) {
           <circle cx="48" cy="25.5" r="2.6" fill="#d8402f" {...LINE} strokeWidth="1.2" />
         </>
       )}
+      {look.hair === 'bun' && look.hat === 'none' && (
+        <circle cx="32" cy="9.5" r="6.5" fill={hair} {...LINE} />
+      )}
       <circle cx="14.5" cy="32" r="3.4" fill={skin} {...LINE} />
       <circle cx="49.5" cy="32" r="3.4" fill={skin} {...LINE} />
       <circle cx="32" cy="30" r="17.5" fill={skin} {...LINE} />
@@ -90,6 +93,12 @@ export function SpeakerPortrait({ speaker, emotion }: PortraitProps) {
           <path d={mood.mouth} {...STROKE} />
         )}
       </g>
+      {look.hat === 'leaf' && (
+        <>
+          <path d="M32 2l29 20.5c-14 5-44 5-58 0z" fill={straw} {...LINE} />
+          <path d="M19 12.5c7 3 19 3 26 0" {...STROKE} stroke={strawShade} strokeWidth="1.6" />
+        </>
+      )}
       {look.moustache && (
         <path
           d="M22.5 39.5c3-4 7-4 9.5-1.5c2.5-2.5 6.5-2.5 9.5 1.5c-3.5 1.5-7 1.3-9.5-.6c-2.5 1.9-6 2.1-9.5.6z"
@@ -102,11 +111,12 @@ export function SpeakerPortrait({ speaker, emotion }: PortraitProps) {
   );
 }
 
-/** Hair over the brow: a bowl cut, a crop with a tuft that will not lie down, a fringe. */
+/** Hair over the brow: a bowl cut, a crop with a tuft that will not lie down, a fringe, a parting. */
 const HAIR = {
   bowl: 'M14 30c-2-14 7-21.5 18-21.5s20 7.5 18 21.5c-2-5-4-7-6-8h-24c-2 1-4 3-6 8z',
   cropped:
     'M14.5 27c-1-12 7-18.5 17.5-18.5c1-3.5 4-5 6.5-4.5c-1.5 1.5-2 3-1.5 5c8 1.5 13.5 8 12.5 18c-3-5.5-8.5-8.5-17.5-8.5s-14.5 3-17.5 8.5z',
   pigtails:
     'M14 29c-2-13.5 7-20.5 18-20.5s20 7 18 20.5c-3-6-7-8.5-11-9.5c-2 2-4.5 3-7 3s-5-1-7-3c-4 1-8 3.5-11 9.5z',
+  bun: 'M14.5 29c-2.5-13 6.5-20.5 17.5-20.5s20 7.5 17.5 20.5c-2-6-7.5-11-17.5-14c-10 3-15.5 8-17.5 14z',
 } as const;

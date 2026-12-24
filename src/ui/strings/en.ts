@@ -41,6 +41,8 @@ export const en: UiStrings = {
       mount: 'Get on',
       ring: 'Bell',
       talk: 'Talk',
+      run: 'Start',
+      bell: 'Bell',
     },
     kit: { throw: 'Throw sandal', sandals: '×{count}', dismount: 'Get off', bell: 'Bell' },
     compass: {
@@ -71,7 +73,10 @@ export const en: UiStrings = {
       [['Mouse'], 'Turn the camera'],
       [['Shift'], 'Run'],
       [['Space'], 'Jump; on the bicycle, get off'],
-      [['E'], 'Talk, tease a dog, read the board, get on the bicycle, ring its bell, wave'],
+      [
+        ['E'],
+        'Talk, tease a dog, read the board, start a run, get on the bicycle, ring its bell, wave',
+      ],
       [['F'], 'Throw a sandal'],
       [['Q'], 'Skip a talk'],
       [['R'], 'Back to the safe spot'],
@@ -82,7 +87,10 @@ export const en: UiStrings = {
       [['Drag the screen'], 'Turn the camera'],
       [['Run'], 'Running on or off'],
       [['Jump'], 'Jump; on the bicycle, get off'],
-      [['Wave'], 'Talk, tease a dog, read the board, get on the bicycle, ring its bell, wave'],
+      [
+        ['Wave'],
+        'Talk, tease a dog, read the board, start a run, get on the bicycle, ring its bell, wave',
+      ],
       [['Throw'], 'Throw a sandal'],
     ],
   },
@@ -95,7 +103,10 @@ export const en: UiStrings = {
       mount: 'Get on the bicycle',
       ring: 'Ring the bell at {name}',
       talk: 'Talk to {name}',
+      run: 'Set off: {name}',
+      bell: 'Ring the bell!',
     },
+    keep: 'Keep it in the journal',
     warning: {
       title: '{name} is growling…',
       hint: 'Back away, or it will chase you!',
@@ -109,6 +120,18 @@ export const en: UiStrings = {
       title: 'After {name}!',
       hint: 'Run through the golden paw prints in order.',
       markers: 'Paw print {collected}/{total}',
+    },
+    runs: {
+      'shortcut-run': {
+        title: 'Run the shortcuts!',
+        hint: 'Run through the golden flags in order.',
+        markers: 'Flag {collected}/{total}',
+      },
+      'bell-ride': {
+        title: 'Try out the bell!',
+        hint: 'Ride up to each golden bell and ring yours.',
+        markers: 'Bell {collected}/{total}',
+      },
     },
     secondsLeft: '{seconds} seconds left',
     results: {
@@ -136,6 +159,14 @@ export const en: UiStrings = {
         title: 'Gave up half way',
         detail: 'You left the village, so {name} stopped playing.',
       },
+      'run-complete': {
+        title: 'Made it!',
+        detail: '{name}: past every mark, with time to spare.',
+      },
+      'run-timeout': {
+        title: 'Out of time!',
+        detail: 'Go back to the pennants for another try.',
+      },
       forfeit: { title: 'Back to the safe spot', detail: 'No points this time.' },
     },
     points: '+{points} points',
@@ -152,8 +183,18 @@ export const en: UiStrings = {
           'Throw a sandal on the ground near a dog to tease it. It lands beside the dog, never on it.',
           'A sandal thrown while Vàng chases you makes it stop and sniff. Mực just runs off with it!',
           'A bicycle stands at the gate: get on and ring the bell at a dog. Dogs love chasing bicycles!',
-          'Playing with the same dog again earns points only when you beat your record.',
+          'Where you see pennants on a post, stand by it and press interact to run against the clock.',
+          'Playing the same game again earns points only when you beat your record.',
         ],
+      },
+      postcard: {
+        title: 'Xóm Quẹo, a summer evening',
+        lines: [
+          'To the young friend of the hamlet,',
+          'The list has all its pages, everybody laughed, and the dogs are fast asleep.',
+          'What is fun in our hamlet? That you came to play. Come over again tomorrow!',
+        ],
+        signed: 'Uncle Tư, Tí and Na',
       },
     },
   },

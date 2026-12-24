@@ -92,6 +92,23 @@ export const SOUND_CUES = {
     { wave: 'triangle', frequency: 160, slideTo: 60, at: 0, duration: 0.2, level: 0.16 },
     { wave: 'sine', frequency: 1650, at: 0.05, duration: 0.25, level: 0.05 },
   ],
+  /** Something of the story is picked up, or a marker passed. */
+  pickup: [
+    { wave: 'triangle', frequency: 740, at: 0, duration: 0.1, level: 0.16 },
+    { wave: 'triangle', frequency: 1110, at: 0.06, duration: 0.16, level: 0.16 },
+  ],
+  /** A gust of wind that takes hats and paper with it. */
+  gust: [
+    { noise: 'bandpass', frequency: 320, slideTo: 1500, q: 0.6, at: 0, duration: 0.9, level: 0.28 },
+    { noise: 'bandpass', frequency: 1300, slideTo: 380, q: 0.6, at: 0.7, duration: 1, level: 0.22 },
+  ],
+  /** The hamlet's loudspeaker calls dinner time: four notes down through a tin horn. */
+  loudspeaker: [
+    { wave: 'square', frequency: 784, at: 0, duration: 0.5, level: 0.07 },
+    { wave: 'square', frequency: 659, at: 0.42, duration: 0.5, level: 0.07 },
+    { wave: 'square', frequency: 587, at: 0.84, duration: 0.5, level: 0.07 },
+    { wave: 'square', frequency: 392, at: 1.26, duration: 1.1, level: 0.08 },
+  ],
   /** Somebody begins a line of a talk. */
   blip: [{ wave: 'triangle', frequency: 520, slideTo: 600, at: 0, duration: 0.06, level: 0.1 }],
 

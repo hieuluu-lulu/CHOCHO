@@ -31,7 +31,9 @@ export type MissionGoal =
   /** Something that happens in the story: all of these flags are set. */
   | { readonly kind: 'flags'; readonly flags: readonly StoryFlag[] }
   /** Win the challenge once, with at least this score if one is given. */
-  | { readonly kind: 'challenge'; readonly challenge: ChallengeId; readonly score?: number };
+  | { readonly kind: 'challenge'; readonly challenge: ChallengeId; readonly score?: number }
+  /** Complete all of these other missions. */
+  | { readonly kind: 'missions'; readonly missions: readonly string[] };
 
 export interface MissionDefinition {
   /** Written into saves: never rename. */
@@ -39,9 +41,129 @@ export interface MissionDefinition {
   readonly goal: MissionGoal;
   /** Points, paid once. */
   readonly reward: number;
-  /** Stays locked until this mission is complete. */
-  readonly requires?: string;
+  /** Stays locked until this mission, or every one of these, is complete. */
+  readonly requires?: string | readonly string[];
 }
+
+/**
+ * Chapters 2 to 5 and the ending, in the order they are told. None of them asks to provoke a dog:
+ * Mực only leaves paw prints, and Bông runs ahead because it likes to.
+ */
+const STORY_MISSIONS = [
+  // Chapter 2: this lane leads to that one.
+  {
+    id: 'story-plan',
+    goal: { kind: 'flags', flags: ['shortcuts-told'] },
+    reward: 20,
+    requires: ['story-return-page', 'story-meet-bac-tu'],
+  },
+  {
+    id: 'story-shortcuts',
+    goal: { kind: 'flags', flags: ['shortcut-yard', 'shortcut-house'] },
+    reward: 80,
+    requires: 'story-plan',
+  },
+  {
+    id: 'story-den',
+    goal: { kind: 'flags', flags: ['den-found'] },
+    reward: 50,
+    requires: 'story-plan',
+  },
+  {
+    id: 'story-keepsakes',
+    goal: { kind: 'keepsakes', count: 3 },
+    reward: 50,
+    requires: 'story-plan',
+  },
+  {
+    id: 'story-run',
+    goal: { kind: 'challenge', challenge: 'shortcut-run' },
+    reward: 100,
+    requires: 'story-shortcuts',
+  },
+  // Chapter 3: who is chasing whom?
+  {
+    id: 'story-dare',
+    goal: { kind: 'flags', flags: ['race-agreed'] },
+    reward: 20,
+    requires: ['story-den', 'story-keepsakes', 'story-run'],
+  },
+  {
+    id: 'story-follow-bong',
+    goal: { kind: 'challenge', challenge: 'bong' },
+    reward: 100,
+    requires: 'story-dare',
+  },
+  {
+    id: 'story-race-told',
+    goal: { kind: 'flags', flags: ['race-told'] },
+    reward: 50,
+    requires: 'story-follow-bong',
+  },
+  // Chapter 4: uproar at the communal house.
+  {
+    id: 'story-parcel',
+    goal: { kind: 'flags', flags: ['parcel-taken'] },
+    reward: 20,
+    requires: 'story-race-told',
+  },
+  {
+    id: 'story-deliver',
+    goal: { kind: 'flags', flags: ['parcel-delivered'] },
+    reward: 50,
+    requires: 'story-parcel',
+  },
+  {
+    id: 'story-hats',
+    goal: { kind: 'flags', flags: ['hat-steps', 'hat-urn', 'hat-tree'] },
+    reward: 80,
+    requires: 'story-deliver',
+  },
+  {
+    id: 'story-ball',
+    goal: { kind: 'flags', flags: ['ball-found'] },
+    reward: 50,
+    requires: 'story-deliver',
+  },
+  {
+    id: 'story-yard-calm',
+    goal: { kind: 'flags', flags: ['yard-calm'] },
+    reward: 50,
+    requires: ['story-hats', 'story-ball'],
+  },
+  // Chapter 5: before dinner time.
+  {
+    id: 'story-missing',
+    goal: { kind: 'flags', flags: ['last-page-missing'] },
+    reward: 20,
+    requires: 'story-yard-calm',
+  },
+  {
+    id: 'story-clues',
+    goal: { kind: 'flags', flags: ['clue-yard', 'clue-repair', 'clue-shop'] },
+    reward: 80,
+    requires: 'story-missing',
+  },
+  {
+    id: 'story-last-page',
+    goal: { kind: 'flags', flags: ['page-fell', 'last-page-found'] },
+    reward: 80,
+    requires: 'story-clues',
+  },
+  {
+    id: 'story-reunion',
+    goal: { kind: 'flags', flags: ['list-complete'] },
+    reward: 50,
+    requires: 'story-last-page',
+  },
+  // The ending: tales at the corner of the lane.
+  {
+    id: 'story-ending',
+    goal: { kind: 'flags', flags: ['list-pinned'] },
+    reward: 200,
+    requires: 'story-reunion',
+  },
+] as const satisfies readonly MissionDefinition[];
 
 /** In the order in which the HUD suggests them; all that are not locked can be worked on at once. */
 export const MISSIONS = [
@@ -70,9 +192,18 @@ export const MISSIONS = [
     reward: 20,
     requires: 'story-meet-friends',
   },
+  // The way to the market and to the river is long: first the bicycle.
   { id: 'bike-and-sandals', goal: { kind: 'lessons', lessons: ['ride', 'throw'] }, reward: 50 },
+  ...STORY_MISSIONS,
+  // Beside the story, in any order.
   { id: 'look-around', goal: { kind: 'places', count: 4 }, reward: 50 },
   { id: 'keepsakes', goal: { kind: 'keepsakes', count: 5 }, reward: 100 },
+  { id: 'bell-ride', goal: { kind: 'challenge', challenge: 'bell-ride' }, reward: 100 },
+  {
+    id: 'snack-delivery',
+    goal: { kind: 'flags', flags: ['snack-taken', 'snack-delivered'] },
+    reward: 100,
+  },
   { id: 'escape-vang', goal: { kind: 'challenge', challenge: 'vang' }, reward: 100 },
   { id: 'follow-muc', goal: { kind: 'challenge', challenge: 'muc' }, reward: 100 },
   { id: 'escape-u', goal: { kind: 'challenge', challenge: 'u' }, reward: 100 },
@@ -91,9 +222,19 @@ export const MISSIONS = [
   },
   {
     id: 'collector',
-    goal: { kind: 'keepsakes', count: 10 },
+    goal: { kind: 'keepsakes', count: 16 },
     reward: 200,
     requires: 'keepsakes',
+  },
+  // The badge: every favour done, every keepsake and every place found. No dog need be teased.
+  {
+    id: 'best-friend',
+    goal: {
+      kind: 'missions',
+      missions: ['story-ending', 'bell-ride', 'snack-delivery', 'every-corner', 'collector'],
+    },
+    reward: 300,
+    requires: 'story-ending',
   },
 ] as const satisfies readonly MissionDefinition[];
 

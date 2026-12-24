@@ -7,7 +7,7 @@ import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { EMPTY_HUD } from '../../src/game/GameplayHud';
 import type { PlayerActions } from '../../src/game/input/PlayerActions';
 import { Route } from '../../src/game/navigation/Route';
-import { NEIGHBORHOOD_SPAWN } from '../../src/game/world/neighborhood/layout';
+import { NEIGHBORHOOD_SPAWN, ROAD_END } from '../../src/game/world/neighborhood/layout';
 import {
   NEIGHBORHOOD_DOG_AREA,
   NEIGHBORHOOD_DOGS,
@@ -265,7 +265,7 @@ describe('playing in the hamlet', () => {
     scene.dispose();
   });
 
-  it('has a visitor who stays in the yard caught: startled for a moment, unharmed, no points', () => {
+  it('has a visitor who stays in the yard caught by the shorts, unharmed, for no points', () => {
     const game = play();
     const { scene, info, hud, goTo, until, run, read } = game;
     goToVangsGate(game);
@@ -274,31 +274,40 @@ describe('playing in the hamlet', () => {
     expect(hud()).toMatchObject({
       result: { outcome: 'caught', dog: 'Vàng', score: 0, points: 0 },
     });
-    expect(info()).toMatchObject({ startled: true, 'vang.state': 'COOLDOWN' });
+    expect(info()).toMatchObject({ held: true, torn: 0, 'vang.state': 'TUG' });
 
-    // Startled, the player does not walk on; a moment later they do.
-    const [x, z] = [read('x'), read('z')];
-    run(ENCOUNTER_CONFIG.stumbleDuration - 0.1, { moveY: 1, sprint: true });
-    expect(Math.hypot(read('x') - x, read('z') - z)).toBeLessThan(0.3);
-    run(1, { moveY: 1, sprint: true });
+    // Held, the player gets no further than the cloth stretches, whatever they press.
+    const from = (): number => Math.hypot(read('x') - read('vang.x'), read('z') - read('vang.z'));
+    run(DOG_AI_CONFIG.tugDuration - 0.1, { moveY: 1, sprint: true, jumpPressed: true });
+    expect(info()).toMatchObject({ held: true, torn: 0, grounded: true });
+    expect(from()).toBeLessThan(DOG_PROFILES.vang.radius + PLAYER_CONFIG.radius + 0.5);
+
+    // Then it rips; they fly off and flail, and a moment later they walk on.
+    until('the rip', () => info().torn === 1, 0.3);
+    expect(info()).toMatchObject({ held: false, startled: true, 'vang.state': 'COOLDOWN' });
+    run(ENCOUNTER_CONFIG.stumbleDuration + 0.1, { moveY: 1, sprint: true });
     expect(info().startled).toBe(false);
+    const [x, z] = [read('x'), read('z')];
+    run(0.8, { moveY: 1, sprint: true });
     expect(Math.hypot(read('x') - x, read('z') - z)).toBeGreaterThan(1);
 
     // Vàng has had its run: standing next to it starts nothing, and there is nothing to tease.
-    run(8);
-    expect(info()).toMatchObject({ encounter: 'none', prompt: '' });
+    run(5);
+    expect(info().encounter).toBe('none');
+    expect(info().prompt).not.toBe('tease');
     scene.dispose();
   });
 
-  it('is over the fright at once when the player goes back to the spawn', () => {
+  it('is let go of at once, shorts and all, when the player goes back to the spawn', () => {
     const game = play();
     const { scene, info, hud, goTo, until, step, run, read } = game;
     goToVangsGate(game);
     goTo(-4.2, -13.8, false, 0.6);
     until('the end', () => hud().result !== null, 15);
-    expect(info().startled).toBe(true);
+    run(0.5);
+    expect(info().held).toBe(true);
     step({ resetPressed: true });
-    expect(info().startled).toBe(false);
+    expect(info()).toMatchObject({ held: false, startled: false, torn: 0 });
     expect([read('x'), read('z')]).toEqual([NEIGHBORHOOD_SPAWN.x, NEIGHBORHOOD_SPAWN.z]);
     // And walks on at once.
     run(0.4, { moveY: 1, sprint: true });
@@ -530,7 +539,8 @@ describe('the bicycle and the sandals in the hamlet', () => {
       if (scene.debugInfo().riding !== true) break;
       const [x, y, z] = [read('x'), read('y'), read('z')];
       expect(world.isOutOfBounds({ x, y, z })).toBe(false);
-      expect(y).toBeGreaterThanOrEqual(0);
+      // Down into a paddy, or the ditch beside it, at most.
+      expect(y).toBeGreaterThanOrEqual(-0.36);
       expect(y).toBeLessThan(1.2);
       expect(
         world.isCircleFree(x, z, radius, y + stepHeight, y + height),
@@ -569,7 +579,7 @@ describe('the bicycle and the sandals in the hamlet', () => {
     scene.dispose();
   });
 
-  it('is stopped dead when Vàng catches the rider, who is only startled', () => {
+  it('is stopped dead when Vàng gets hold of the rider, who keeps their seat but not that of the shorts', () => {
     const game = play();
     const { scene, info, hud, stepTo, read, run } = game;
     getOn(game);
@@ -577,9 +587,11 @@ describe('the bicycle and the sandals in the hamlet', () => {
     // Dawdling about in the middle of its yard.
     for (let i = 0; i < 20 / DT && hud().result === null; i += 1) stepTo(-4.4, -14.2, false);
     expect(hud().result).toMatchObject({ outcome: 'caught', points: 0 });
-    expect(info()).toMatchObject({ startled: true, riding: true, 'bicycle.speed': 0 });
+    expect(info()).toMatchObject({ held: true, riding: true, 'bicycle.speed': 0 });
     const [x, z] = [read('x'), read('z')];
-    run(ENCOUNTER_CONFIG.stumbleDuration - 0.1, { moveY: 1, sprint: true });
+    run(DOG_AI_CONFIG.tugDuration + 0.1, { moveY: 1, sprint: true });
+    expect(info()).toMatchObject({ held: false, torn: 1, startled: true, riding: true });
+    run(ENCOUNTER_CONFIG.stumbleDuration - 0.2, { moveY: 1, sprint: true });
     expect(Math.hypot(read('x') - x, read('z') - z)).toBeLessThan(0.05);
     scene.dispose();
   });
@@ -694,7 +706,13 @@ describe('beyond the hamlet', () => {
     for (let i = 0; i < 40 / DT && hud().encounter?.kind !== 'escape'; i += 1) {
       if (hud().warning?.dog === 'Ú') {
         warned = Math.min(warned, game.time());
-        game.step();
+        // Not from the very edge of its yard, where it leaves it at a bark.
+        const away = Math.hypot(
+          game.read('u.x') - game.read('x'),
+          game.read('u.z') - game.read('z'),
+        );
+        if (away > 2.8) game.stepTo(game.read('u.x'), game.read('u.z'), false);
+        else game.step();
       } else {
         game.stepTo(game.read('u.x'), game.read('u.z'), false);
       }
@@ -753,10 +771,10 @@ describe('beyond the hamlet', () => {
     west.scene.dispose();
 
     const east = play();
-    east.goTo(80, 6, true, 1, 60);
-    east.run(6, { moveX: 1, sprint: true, jumpPressed: false });
-    expect(east.read('x')).toBeLessThan(90);
-    expect(east.read('x')).toBeGreaterThan(87.5);
+    east.goTo(ROAD_END.east - 8, 6, true, 1, 60);
+    east.run(4, { moveX: 1, sprint: true, jumpPressed: false });
+    expect(east.read('x')).toBeLessThan(ROAD_END.east);
+    expect(east.read('x')).toBeGreaterThan(ROAD_END.east - 2.5);
     east.scene.dispose();
   });
 });

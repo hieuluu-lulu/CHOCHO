@@ -10,8 +10,10 @@ import { LessonSystem } from '../../src/game/systems/LessonSystem';
 import { NewsFeed } from '../../src/game/systems/NewsFeed';
 import { ExplorationSystem } from '../../src/game/systems/ExplorationSystem';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
+import { insideIslet, ISLET_SHALLOWS } from '../../src/game/world/countryside/isletLayout';
 import { NEIGHBORHOOD_SPAWN } from '../../src/game/world/neighborhood/layout';
 import { NEIGHBORHOOD_FINDS } from '../../src/game/world/neighborhood/neighborhoodFinds';
+import { NEIGHBORHOOD_PASTIMES } from '../../src/game/world/neighborhood/neighborhoodPastimes';
 import { NeighborhoodScene } from '../../src/scenes/NeighborhoodScene';
 import { actionsWith } from './actionsWith';
 import { createFakeAssets } from './fakeAssets';
@@ -23,6 +25,10 @@ const { pickupRadius, pickupHeight, newsDuration } = EXPLORATION_CONFIG;
 describe('what there is to find in the hamlet', () => {
   const { world } = createNeighborhoodNav();
   const walk = roam(world, PLAYER_CONFIG.stepHeight);
+  /** Over the river goes only the ferry: there one walks from its landing. */
+  const { ashore } = NEIGHBORHOOD_PASTIMES.ferry?.islet ?? { ashore: { x: 0, y: 0, z: 0 } };
+  const boards = world.groundHeight(ashore.x, ashore.z, PLAYER_CONFIG.radius, ashore.y + 0.1);
+  const overThere = roam(world, PLAYER_CONFIG.stepHeight, undefined, { ...ashore, y: boards });
   const { keepsakes, places } = NEIGHBORHOOD_FINDS;
 
   it('is all there, once each', () => {
@@ -40,9 +46,19 @@ describe('what there is to find in the hamlet', () => {
     ).toBe(true);
   });
 
-  it.each(places)('$id is entered on foot', ({ x, z, radius }) => {
-    const inside = walk.spots.filter((spot) => Math.hypot(spot.x - x, spot.z - z) < radius);
+  it.each(places)('$id is entered on foot', ({ id, x, z, radius }) => {
+    const { spots } = id === 'river-islet' ? overThere : walk;
+    const inside = spots.filter((spot) => Math.hypot(spot.x - x, spot.z - z) < radius);
     expect(inside.length).toBeGreaterThan(12);
+  });
+
+  it('leaves nobody stuck on the islet, or wading off into the river', () => {
+    expect(overThere.traps).toEqual([]);
+    const ashoreOnly = overThere.spots.filter(({ x }) => x < ashore.x - 6);
+    expect(ashoreOnly.length).toBeGreaterThan(5000);
+    // The water around it counts from the shorter half of the oval.
+    const farthest = Math.min(...ashoreOnly.map(({ x, z }) => insideIslet(x, z)));
+    expect(farthest).toBeGreaterThan(-ISLET_SHALLOWS - 1);
   });
 
   it('is spread out, and nothing is found by standing at the spawn', () => {

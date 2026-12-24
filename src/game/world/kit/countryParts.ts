@@ -1,11 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
-import { PALETTE } from '../../../data/palette';
-import type { Offset, PropBuilder } from '../WorldBuilder';
 import type { Point } from './shapes';
-
-/** How far the upper layer of a thatched roof is set back from the eaves, and lifted above them. */
-const THATCH_INSET = 0.28;
-const THATCH_LIFT = 0.13;
 
 /**
  * Flat-shaded shape from convex faces, each given by its corners in counter-clockwise order as
@@ -55,28 +49,4 @@ export function createPitchedRoof({ minX, maxX, halfZ, rise, ridge }: RoofPlan):
     [backLeft, left, frontLeft],
     [frontLeft, frontRight, backRight, backLeft],
   ]);
-}
-
-/**
- * Thatch in two shaggy layers: weathered straw along the eaves and a fresher layer above it, set
- * back from every eave but flush with a gable end. Returns the height of the ridge above `at`.
- */
-export function addThatch(prop: PropBuilder, plan: RoofPlan, at: Offset): number {
-  const { minX, maxX, halfZ, rise, ridge } = plan;
-  prop.shape(createPitchedRoof(plan), PALETTE.strawShade, at);
-
-  const pitch = rise / halfZ;
-  // A hip is set back by as much as keeps the upper layer parallel to the lower one.
-  const setBack = (eave: number, end: number): number =>
-    eave + ((end - eave) * THATCH_INSET) / halfZ;
-  const upper: RoofPlan = {
-    minX: setBack(minX, ridge[0]),
-    maxX: setBack(maxX, ridge[1]),
-    halfZ: halfZ - THATCH_INSET,
-    rise: pitch * (halfZ - THATCH_INSET),
-    ridge,
-  };
-  const lifted = { ...at, y: (at.y ?? 0) + pitch * THATCH_INSET + THATCH_LIFT };
-  prop.shape(createPitchedRoof(upper), PALETTE.thatch, lifted);
-  return rise + THATCH_LIFT;
 }

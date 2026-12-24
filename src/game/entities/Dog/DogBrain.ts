@@ -20,6 +20,8 @@ export interface DogSenses {
   riding: boolean;
   /** Whether the dog knows this player for now, and lets them pass without a look. */
   familiar: boolean;
+  /** Whether a dog already has the player by the shorts: one at a time is quite enough. */
+  held: boolean;
 }
 
 /** What a dog wants to do with its legs in one step. */
@@ -65,7 +67,8 @@ export const DOG_TRANSITIONS = {
   WANDER: ['IDLE', 'NOTICE_PLAYER', 'BARK_REACT', 'INSPECT_SANDAL'],
   NOTICE_PLAYER: ['BARK_REACT', 'IDLE', 'RETURN_HOME', 'INSPECT_SANDAL'],
   BARK_REACT: ['CHASE_PLAYER', 'FLEE_PLAYER', 'COOLDOWN', 'RETURN_HOME', 'INSPECT_SANDAL'],
-  CHASE_PLAYER: ['SEARCH', 'COOLDOWN', 'RETURN_HOME', 'INSPECT_SANDAL'],
+  CHASE_PLAYER: ['TUG', 'SEARCH', 'COOLDOWN', 'RETURN_HOME', 'INSPECT_SANDAL'],
+  TUG: ['COOLDOWN', 'RETURN_HOME'],
   FLEE_PLAYER: ['COOLDOWN', 'RETURN_HOME'],
   SEARCH: ['CHASE_PLAYER', 'RETURN_HOME', 'INSPECT_SANDAL'],
   INSPECT_SANDAL: ['COOLDOWN', 'FLEE_PLAYER', 'RETURN_HOME'],
@@ -86,6 +89,7 @@ export type TransitionReason =
   | 'provoked'
   | 'kept-distance'
   | 'caught'
+  | 'tore'
   | 'tired'
   | 'left-territory'
   | 'lost-sight'
@@ -116,6 +120,8 @@ const RETREAT_REACH = 0.6;
 const RETREAT_RETHINK = 0.5;
 /** A dog that leads the player along a route has passed a marker when it is this close to it. */
 const MARKER_REACH = 0.6;
+/** A rider who gets nearer more slowly than this, in meters per second, is as near as they get. */
+const APPROACH_RATE = 1;
 /** A dog stops this far from a sandal it has come to look at: nose over it, paws beside it. */
 const SANDAL_REACH = 0.55;
 
@@ -133,6 +139,9 @@ const SANDAL_REACH = 0.55;
  * A dog that has had its run takes no notice of the same player again until they have gone away:
  * someone who stays next to it cannot set it off over and over. Nor does it take notice of a
  * player who is `familiar`, until they tease it.
+ *
+ * A dog by the wayside with an `ambush` notices a rider from afar and barks for as long as they
+ * come nearer; when they have gone by, it is after them.
  *
  * Two things come from outside, for the chase games. `tease` sets off a dog that has not run
  * yet, wherever the player stands: after its bark it reacts as if they had come too close.
@@ -167,6 +176,9 @@ export class DogBrain {
   /** Where the player was when last seen. */
   readonly #lastSeen: Spot = { x: 0, z: 0 };
   #seesPlayer = false;
+  /** How far the player was a step ago, and whether they are coming nearer. */
+  #lastDistance = Infinity;
+  #approached = false;
   #unseenTime = Infinity;
   #refractory = 0;
   /** Time spent on the current pursuit, searching included. */
@@ -188,6 +200,8 @@ export class DogBrain {
   #teased = false;
   /** Whether it has chased or fled since it last rested at home. */
   #hasRun = false;
+  /** Whether it has a scrap of the player's shorts in its mouth. */
+  #trophy = false;
   /** The route to lead the player along while it flees, and the marker it runs to next. */
   #route: readonly Spot[] | null = null;
   #routeIndex = 0;
@@ -231,13 +245,24 @@ export class DogBrain {
   }
 
   /**
+   * Whether the dog has a scrap of cloth in its mouth, torn off the player's shorts. It keeps it
+   * while it calms down, carries it home and rests there with it; then it has better things to do.
+   */
+  get hasTrophy(): boolean {
+    return this.#trophy;
+  }
+
+  /**
    * One step. `x`, `z` is where the dog stands. `travel` is how the journey that the current state
    * asked for is going; `idle` if it has not started one.
    */
   update(dt: number, senses: DogSenses, x: number, z: number, travel: TravelStatus): void {
     this.#stateTime += dt;
     this.#refractory = Math.max(this.#refractory - dt, 0);
-    this.#seesPlayer = senses.visible && senses.distance <= this.#profile.loseSightRadius;
+    const range = this.#rangeFor(senses);
+    this.#seesPlayer = senses.visible && senses.distance <= range.loseSightRadius;
+    this.#approached = this.#lastDistance - senses.distance > APPROACH_RATE * dt;
+    this.#lastDistance = senses.distance;
     if (this.#seesPlayer) {
       this.#lastSeen.x = senses.playerX;
       this.#lastSeen.z = senses.playerZ;
@@ -245,10 +270,7 @@ export class DogBrain {
     } else {
       this.#unseenTime += dt;
     }
-    if (
-      senses.distance > this.#profile.detectionRadius ||
-      this.#unseenTime >= DOG_AI_CONFIG.sightMemory
-    )
+    if (senses.distance > range.detectionRadius || this.#unseenTime >= DOG_AI_CONFIG.sightMemory)
       this.#usedToPlayer = false;
     const before = this.#state;
     this.#decide(dt, senses, x, z, travel);
@@ -272,6 +294,7 @@ export class DogBrain {
       case 'RETURN_HOME':
         return !this.#hasRun;
       case 'CHASE_PLAYER':
+      case 'TUG':
       case 'FLEE_PLAYER':
       case 'SEARCH':
       case 'INSPECT_SANDAL':
@@ -345,6 +368,7 @@ export class DogBrain {
       case 'NOTICE_PLAYER':
       case 'BARK_REACT':
       case 'CHASE_PLAYER':
+      case 'TUG':
       case 'FLEE_PLAYER':
       case 'SEARCH':
       case 'INSPECT_SANDAL':
@@ -361,13 +385,14 @@ export class DogBrain {
   /** Changes state if a condition for it holds; at most once per step. */
   #decide(dt: number, senses: DogSenses, x: number, z: number, travel: TravelStatus): void {
     const profile = this.#profile;
+    const range = this.#rangeFor(senses);
     const time = this.#stateTime;
     const notices =
       this.#refractory === 0 &&
       !this.#usedToPlayer &&
       !senses.familiar &&
       senses.visible &&
-      senses.distance <= profile.detectionRadius;
+      senses.distance <= range.detectionRadius;
     const caught = senses.visible && senses.reachable && senses.distance <= this.#catchDistance;
 
     switch (this.#state) {
@@ -395,11 +420,13 @@ export class DogBrain {
       case 'BARK_REACT': {
         const provoked =
           this.#teased ||
-          (this.#seesPlayer && !senses.familiar && senses.distance <= profile.triggerRadius);
+          (this.#seesPlayer && !senses.familiar && senses.distance <= range.triggerRadius);
         // A dog that chases barks to the end, which is the player's warning. One that runs does
         // not wait for a player who is already too close.
         const bolts = provoked && profile.reaction === 'flee' && time >= STARTLED_BARK;
         if (time < profile.barkDuration && !bolts) break;
+        // Whoever lies in wait for a bicycle lets it come by first.
+        if (senses.riding && this.#approached && time < (profile.ambush?.patience ?? 0)) break;
         if (provoked) {
           this.#pursuitTime = 0;
           this.#enter(profile.reaction === 'chase' ? 'CHASE_PLAYER' : 'FLEE_PLAYER', 'provoked');
@@ -411,11 +438,19 @@ export class DogBrain {
 
       case 'CHASE_PLAYER':
         this.#pursuitTime += dt;
-        if (caught) this.#enter('COOLDOWN', 'caught');
+        // It takes the player by the seat of their shorts, unless another dog already has.
+        if (caught) this.#enter(senses.held ? 'COOLDOWN' : 'TUG', 'caught');
         else if (this.#pursuitTime >= profile.chaseDuration) this.#enter('COOLDOWN', 'tired');
         else if (Math.hypot(x - this.#home.x, z - this.#home.z) > profile.leashRadius)
           this.#enter('RETURN_HOME', 'left-territory');
         else if (this.#unseenTime >= DOG_AI_CONFIG.sightMemory) this.#enter('SEARCH', 'lost-sight');
+        break;
+
+      case 'TUG':
+        if (time < DOG_AI_CONFIG.tugDuration) break;
+        // Rrrip: off comes a scrap of cloth, and the dog could not be prouder.
+        this.#trophy = true;
+        this.#enter('COOLDOWN', 'tore');
         break;
 
       case 'FLEE_PLAYER':
@@ -432,7 +467,7 @@ export class DogBrain {
 
       case 'SEARCH':
         this.#pursuitTime += dt;
-        if (senses.visible && senses.distance <= profile.detectionRadius)
+        if (senses.visible && senses.distance <= range.detectionRadius)
           this.#enter('CHASE_PLAYER', 'found');
         else if (time >= profile.searchDuration || this.#pursuitTime >= profile.chaseDuration)
           this.#enter('RETURN_HOME', 'gave-up');
@@ -498,6 +533,11 @@ export class DogBrain {
         this.intent.leadSpeed = this.#seesPlayer ? senses.playerSpeed : 0;
         break;
 
+      case 'TUG':
+        // Digs its paws in where it is; the cloth gives, the dog does not.
+        this.#watch(this.#lastSeen);
+        break;
+
       case 'FLEE_PLAYER':
         if (this.#route) this.#lead(this.#route, senses, x, z, travel);
         else this.#flee(dt, senses, x, z, travel);
@@ -520,6 +560,15 @@ export class DogBrain {
         this.#go(this.#home, profile.walkSpeed * TROT, arriveDistance, 0);
         break;
     }
+  }
+
+  /** From how far it notices this player, minds them, and loses sight of them. */
+  #rangeFor(senses: DogSenses): {
+    readonly detectionRadius: number;
+    readonly triggerRadius: number;
+    readonly loseSightRadius: number;
+  } {
+    return (senses.riding ? this.#profile.ambush : undefined) ?? this.#profile;
   }
 
   /** How fast it runs after, or away from, this player. */
@@ -645,6 +694,7 @@ export class DogBrain {
     this.#teased = false;
     this.#route = null;
     this.#routeIndex = 0;
+    if (state !== 'COOLDOWN' && state !== 'RETURN_HOME' && state !== 'IDLE') this.#trophy = false;
     if (state === 'CHASE_PLAYER' || state === 'FLEE_PLAYER' || state === 'INSPECT_SANDAL') {
       this.#usedToPlayer = true;
       this.#hasRun = true;

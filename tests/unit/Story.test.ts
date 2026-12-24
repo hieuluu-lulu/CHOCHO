@@ -570,7 +570,16 @@ describe('what the HUD is told of a talk', () => {
     const story = new StorySystem(progress, STAGE);
     const published: GameplayHud[] = [];
     const reporter = new HudReporter(
-      { encounters, interactions, progress, news: new NewsFeed(progress), sandals, ride, story },
+      {
+        encounters,
+        interactions,
+        progress,
+        news: new NewsFeed(progress),
+        sandals,
+        ride,
+        story,
+        pastimes: { view: null },
+      },
       (hud) => published.push(hud),
     );
     reporter.report();

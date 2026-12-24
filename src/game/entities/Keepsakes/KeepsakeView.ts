@@ -26,7 +26,7 @@ const CONTOUR_WIDTH = 0.012;
 const PICKUP_TIME = 0.45;
 const PICKUP_LEAP = 1.1;
 /** Beyond this distance nobody makes them out. */
-const DRAW_DISTANCE = 55;
+const DRAW_DISTANCE = 42;
 /** Just above lanes, paving and curbs. */
 const RING_LIFT = 0.06;
 
@@ -128,7 +128,8 @@ export class KeepsakeView {
       if (!mesh.visible) continue;
       const away = mesh.position.distanceTo(camera.position);
       mesh.visible = away < DRAW_DISTANCE;
-      contour.visible = away < this.#outlineDistance;
+      // Something that small has lost its outline long before a person has.
+      contour.visible = away < this.#outlineDistance * 0.5;
     }
   }
 

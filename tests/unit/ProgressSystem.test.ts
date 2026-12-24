@@ -406,6 +406,24 @@ describe('saving', () => {
     expect(drain(progress)).toEqual([]);
   });
 
+  it('leaves "every corner" done for whoever had found the thirteen places there used to be', () => {
+    const { storage } = createFakeStorage();
+    const store = new SaveStore(storage);
+    store.write({
+      ...store.load(),
+      discoveredPlaceIds: PLACE_IDS.slice(0, 13),
+      completedMissionIds: ['look-around', 'every-corner'],
+    });
+    const progress = new ProgressSystem({ store: new SaveStore(storage) });
+    expect(PLACE_IDS.length).toBeGreaterThan(13);
+    expect(missionOf(progress, 'every-corner')?.state).toBe('completed');
+    const before = progress.score;
+    expect(before).toBeGreaterThanOrEqual(13 * placeScore + 100);
+    // What is new is still there to be found, and pays.
+    progress.discover('tea-hill');
+    expect(progress.score).toBe(before + placeScore);
+  });
+
   it('says when a save was damaged, and goes on from what could be read', () => {
     const { storage } = createFakeStorage({
       [SAVE_KEY]: JSON.stringify({

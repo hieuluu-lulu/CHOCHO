@@ -1,9 +1,9 @@
 /**
- * What dogs sound like is recorded, not synthesised: nothing drawn in tones passes for a dog.
- * Each is a file `public/assets/audio/<name>.wav`, cut from a CC0 recording that
- * `ASSET_CREDITS.md` names, with its peak at 0.9 of full scale, and packed (see `adpcm.ts`). The
- * number is how loud it is played, before the volume of its bus: a bark is the loudest thing in
- * the game.
+ * What dogs and people sound like is recorded, not synthesised: nothing drawn in tones passes for
+ * a dog, let alone for a monk at his prayers or a child whose shorts are being torn (`ow`: "Đau!").
+ * Each is a file `public/assets/audio/<name>.wav`, cut from a CC0 recording that `ASSET_CREDITS.md`
+ * names, with its peak at 0.9 of full scale at most, and packed (see `adpcm.ts`). The number is how
+ * loud it is played, before the volume of its bus: a bark is the loudest thing in the game.
  */
 export const RECORDINGS = {
   'bark-big-1': 0.6,
@@ -20,9 +20,17 @@ export const RECORDINGS = {
   growl: 0.42,
   yip: 0.28,
   pant: 0.16,
+  'ow-1': 0.42,
+  'ow-2': 0.4,
+  'ow-3': 0.38,
+  'ow-4': 0.38,
+  chant: 0.5,
 } as const satisfies Record<string, number>;
 
 export type RecordedCue = keyof typeof RECORDINGS;
+
+/** The monk's chanting: half a minute that goes round and round. */
+export const CHANT = 'chant' satisfies RecordedCue;
 
 /** The barks of a big and of a small dog: takes of one dog each, so that a dog stays itself. */
 export const BARKS = {
@@ -36,30 +44,41 @@ export function isRecorded(cue: string): cue is RecordedCue {
   return Object.hasOwn(RECORDINGS, cue);
 }
 
+const ALL = Object.keys(RECORDINGS).filter(isRecorded);
+
+/**
+ * What is fetched together: the dogs do not wait for the monk, who is far larger than all of
+ * them and far from where the game begins.
+ */
+export const BATCHES: readonly (readonly RecordedCue[])[] = [
+  ALL.filter((cue) => cue !== CHANT),
+  [CHANT],
+];
+
 /** A file fails at most this often before the game goes on without it. */
 const ATTEMPTS = 2;
 
 /**
- * Fetches the recordings. A file that cannot be had is left out: the game is played without
- * that sound rather than not at all. `read` gets a file's bytes, and throws if it cannot.
+ * Fetches recordings, all of them unless told which. A file that cannot be had is left out: the
+ * game is played without that sound rather than not at all. `read` gets a file's bytes, and throws
+ * if it cannot.
  */
 export async function loadRecordings(
   baseUrl: string,
   read: (url: string) => Promise<ArrayBuffer>,
+  cues: readonly RecordedCue[] = ALL,
 ): Promise<ReadonlyMap<RecordedCue, ArrayBuffer>> {
   const files = new Map<RecordedCue, ArrayBuffer>();
   await Promise.all(
-    Object.keys(RECORDINGS)
-      .filter(isRecorded)
-      .map(async (cue) => {
-        for (let attempt = 0; attempt < ATTEMPTS && !files.has(cue); attempt += 1) {
-          try {
-            files.set(cue, await read(`${baseUrl}audio/${cue}.wav`));
-          } catch {
-            // Tried again, then done without.
-          }
+    cues.map(async (cue) => {
+      for (let attempt = 0; attempt < ATTEMPTS && !files.has(cue); attempt += 1) {
+        try {
+          files.set(cue, await read(`${baseUrl}audio/${cue}.wav`));
+        } catch {
+          // Tried again, then done without.
         }
-      }),
+      }
+    }),
   );
   return files;
 }

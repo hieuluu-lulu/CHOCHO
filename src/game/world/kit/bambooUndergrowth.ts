@@ -1,11 +1,16 @@
+import { Vector3 } from 'three';
 import { PALETTE } from '../../../data/palette';
+import { CELLS } from '../foliage/atlas';
+import { Leaves } from '../foliage/Leaves';
 import type { PropBuilder } from '../WorldBuilder';
 import { Facets } from './facets';
 import type { Point } from './shapes';
 
 /** The skirt changes height and ridge line about this often. */
 const STATION = 0.6;
-const TONES = [PALETTE.deepFoliage, PALETTE.moss] as const;
+/** The dark ridge keeps this far inside the faces, and the leaves stand about this close. */
+const HEART = 0.8;
+const SPACING = 0.36;
 
 /**
  * The tangle at the foot of a bamboo hedge: a ridge of dark growth, 0.5 to 0.9 m high, that fills
@@ -20,6 +25,7 @@ export function addUndergrowth(
   alongX: boolean,
 ): void {
   const half = thickness / 2;
+  const deep = half * HEART;
   const spot = (along: number, y: number, across: number): Point =>
     alongX ? [along, y, across] : [across, y, along];
   const bays = Math.max(Math.round(length / STATION), 1);
@@ -28,27 +34,47 @@ export function addUndergrowth(
     const top = 0.5 + random() * 0.4;
     const ridge = (random() - 0.5) * thickness * 0.4;
     return [
-      spot(along, 0, -half),
-      spot(along, top * (0.5 + random() * 0.2), -half),
+      spot(along, 0, -deep),
+      spot(along, top * (0.4 + random() * 0.2), -deep),
       spot(along, top, ridge),
-      spot(along, top * (0.5 + random() * 0.2), half),
-      spot(along, 0, half),
+      spot(along, top * (0.4 + random() * 0.2), deep),
+      spot(along, 0, deep),
     ];
   });
 
-  const tones = TONES.map(() => new Facets());
+  const heart = new Facets();
   for (let bay = 0; bay < bays; bay += 1) {
-    // Mostly dark, with a mossy stretch here and there.
-    const [near, far, tone] = [sections[bay], sections[bay + 1], tones[random() < 0.65 ? 0 : 1]];
-    if (!near || !far || !tone) continue;
+    const [near, far] = [sections[bay], sections[bay + 1]];
+    if (!near || !far) continue;
     const inside = spot(-length / 2 + ((bay + 0.5) / bays) * length, 0.1, 0);
-    tone.band(near, far, inside, false);
+    heart.band(near, far, inside, false);
     for (const end of [bay === 0 ? near : undefined, bay === bays - 1 ? far : undefined]) {
       const [corner, ...rest] = end ?? [];
-      if (corner) tone.fan(corner, rest, inside, false);
+      if (corner) heart.fan(corner, rest, inside, false);
     }
   }
-  tones.forEach((tone, index) => {
-    if (!tone.isEmpty) prop.shape(tone.build(), TONES[index] ?? TONES[0]);
-  });
+  // Leaves stand out all along both faces, so that the ridge itself is only seen between them.
+  const leaves = new Leaves();
+  const cards = Math.max(Math.round(length / SPACING), 1);
+  for (const face of [-1, 1]) {
+    for (let card = 0; card < cards; card += 1) {
+      const along = Math.min(
+        Math.max(((card + random()) / cards - 0.5) * length, 0.36 - length / 2),
+        length / 2 - 0.36,
+      );
+      const tall = 0.3 + random() * 0.17;
+      const [x, , z] = spot(0, 0, face);
+      leaves.card(
+        CELLS.hedge,
+        new Vector3(...spot(along, tall, face * half * 0.94)),
+        new Vector3(...spot(0.36, 0, 0)),
+        new Vector3(0, tall, 0),
+        new Vector3(x * 0.7, 0.7, z * 0.7).normalize(),
+        { shade: 1.1 + random() * 0.35, warm: random() * 0.12 },
+        { shade: 0.55 },
+      );
+    }
+  }
+  prop.sheet(leaves.build(), PALETTE.moss);
+  prop.shape(heart.build(), PALETTE.hedgeHeart);
 }

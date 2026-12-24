@@ -9,6 +9,8 @@ import type { CollisionWorld } from '../physics/CollisionWorld';
 /** How far the camera is thrown by the hardest jolt, in meters, and how long a jolt lasts. */
 const JOLT_REACH = 0.07;
 const JOLT_TIME = 0.28;
+/** At so many places along its arm the camera makes sure that it is above the land. */
+const LAND_CHECKS = 8;
 
 export class ThirdPersonCamera {
   readonly #camera: PerspectiveCamera;
@@ -60,6 +62,11 @@ export class ThirdPersonCamera {
     return this.#distance >= this.#config.hidePlayerDistance;
   }
 
+  /** How long its arm could be if it looked along another heading from where it is. */
+  roomAlong(yaw: number): number {
+    return this.#freeDistance(yaw);
+  }
+
   /** Jumps straight behind the target, without easing. */
   snapTo(target: Vector3, yaw: number): void {
     this.#pivot.copy(target);
@@ -85,6 +92,13 @@ export class ThirdPersonCamera {
    */
   swingTowards(heading: number, rate: number): void {
     this.#yaw += Math.sin(heading - this.#yaw) * rate;
+  }
+
+  /** Raises or lowers the view towards a pitch, easing at `damping`. Call after `look`. */
+  tiltTowards(pitch: number, damping: number, dt: number): void {
+    const { minPitch, maxPitch } = this.#config;
+    const wanted = MathUtils.clamp(pitch, minPitch, maxPitch);
+    this.#pitch = MathUtils.damp(this.#pitch, wanted, damping, dt);
   }
 
   /**
@@ -120,9 +134,7 @@ export class ThirdPersonCamera {
       this.#distance,
     );
     this.#lookAt.lerpVectors(this.#previousPivot, this.#pivot, alpha);
-    this.#camera.position
-      .copy(this.#lookAt)
-      .addScaledVector(armDirection(this.#direction, yaw, pitch), distance);
+    this.#camera.position.copy(this.#lookAt).addScaledVector(this.#arm(yaw, pitch), distance);
     this.#camera.rotation.set(-pitch, yaw, 0, 'YXZ');
     if (this.#jolt <= 0) return;
     // Strongest at once and gone in a moment; two rates that never meet make it a rattle.
@@ -138,18 +150,40 @@ export class ThirdPersonCamera {
     this.#previousDistance = this.#distance;
   }
 
-  #freeDistance(): number {
-    return this.#world.castSphere(
-      this.#pivot,
-      armDirection(this.#direction, this.#yaw, this.#pitch),
-      this.#config.distance,
-      this.#config.clearance,
+  #freeDistance(yaw = this.#yaw): number {
+    const { distance, clearance } = this.#config;
+    const pivot = this.#pivot;
+    const arm = this.#arm(yaw, this.#pitch);
+    const free = this.#world.castSphere(pivot, arm, distance, clearance);
+    // A dyke or a mound behind the target stops it as a wall does.
+    const step = distance / LAND_CHECKS;
+    for (let check = 1; check <= LAND_CHECKS && check * step < free + step; check += 1) {
+      const reach = Math.min(check * step, free);
+      const land = this.#world.terrainHeight(pivot.x + arm.x * reach, pivot.z + arm.z * reach);
+      const over = pivot.y + arm.y * reach - land - clearance;
+      if (over >= 0 || land <= 0) continue;
+      const before = (check - 1) * step;
+      const landBefore = this.#world.terrainHeight(
+        pivot.x + arm.x * before,
+        pivot.z + arm.z * before,
+      );
+      const overBefore = Math.max(pivot.y + arm.y * before - landBefore - clearance, 0);
+      return before + ((reach - before) * overBefore) / Math.max(overBefore - over, 1e-6);
+    }
+    return free;
+  }
+
+  /**
+   * Unit vector from the look-at point back to the camera. Looking up at the sky, the camera stays
+   * where it is, just above the ground, and only turns.
+   */
+  #arm(yaw: number, pitch: number): Vector3 {
+    const slope = Math.max(pitch, this.#config.lowestArm);
+    const horizontal = Math.cos(slope);
+    return this.#direction.set(
+      Math.sin(yaw) * horizontal,
+      Math.sin(slope),
+      Math.cos(yaw) * horizontal,
     );
   }
-}
-
-/** Unit vector from the look-at point back to the camera. */
-function armDirection(out: Vector3, yaw: number, pitch: number): Vector3 {
-  const horizontal = Math.cos(pitch);
-  return out.set(Math.sin(yaw) * horizontal, Math.sin(pitch), Math.cos(yaw) * horizontal);
 }

@@ -1,16 +1,24 @@
-import { Group, type Camera, type DataTexture } from 'three';
+import { Group, type Camera, type DataTexture, type Vector3 } from 'three';
 import { FIGURE_LOOKS } from '../../../data/figureLooks';
 import { QUALITY_PRESETS } from '../../../data/settings';
 import { SPEAKER_LOOKS, type SpeakerId } from '../../../data/story';
 import { ViewCuller } from '../../rendering/ViewCuller';
 import { Figure } from '../Figure/Figure';
-import { PlayerAnimator } from '../Player/PlayerAnimator';
+import { PlayerAnimator, type PlayerPose } from '../Player/PlayerAnimator';
 import type { Villager } from './Villager';
 
 interface VillagerView {
   readonly villager: Villager;
   readonly figure: Figure;
   readonly animator: PlayerAnimator;
+}
+
+/** Where somebody is while they are away from their place, e.g. at the stern of a boat. */
+export interface Errand {
+  readonly position: Vector3;
+  readonly yaw: number;
+  /** What they are doing there; as they stand at home if null. */
+  readonly pose: PlayerPose | null;
 }
 
 /** Somebody who stands still, as the animator sees them. */
@@ -73,6 +81,21 @@ export class VillagersView {
       figure.object.rotation.y = villager.facingAt(alpha);
       animator.pose.headYaw = villager.headYaw;
       figure.applyPose(animator.pose);
+    }
+  }
+
+  /** Shows somebody elsewhere than at their place; null puts them back. Call after `interpolate`. */
+  send(id: SpeakerId, errand: Errand | null): void {
+    const view = this.#views.find(({ villager }) => villager.placement.id === id);
+    if (!view) return;
+    const { object } = view.figure;
+    if (errand) {
+      object.position.copy(errand.position);
+      object.rotation.y = errand.yaw;
+      if (errand.pose) view.figure.applyPose(errand.pose);
+    } else {
+      const { x, y = 0, z } = view.villager.placement;
+      object.position.set(x, y, z);
     }
   }
 

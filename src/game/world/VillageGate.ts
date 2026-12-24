@@ -2,10 +2,11 @@ import {
   CylinderGeometry,
   ExtrudeGeometry,
   Group,
+  InstancedMesh,
   LatheGeometry,
   MathUtils,
-  Mesh,
   MeshLambertMaterial,
+  Object3D,
   Shape,
   Vector2,
 } from 'three';
@@ -13,12 +14,13 @@ import { PALETTE } from '../../data/palette';
 import { mergeColoredParts, type ColoredPart } from '../../utils/mergeColoredParts';
 import type { Solid } from '../physics/Solid';
 import { applyRidgeUv, type SurfaceMaterials } from './surfaces';
-import { WorldBuilder } from './WorldBuilder';
+import { blank, WorldBuilder } from './WorldBuilder';
 
 const PILLAR_X = 2.3;
 const PILLAR_HEIGHT = 3.2;
 const BEAM_HEIGHT = 0.6;
-const LANTERN_X = 1.1;
+/** How far from the middle of the beam they hang. */
+const LANTERNS = [-1.1, 1.1] as const;
 const SWAY_AMPLITUDE = MathUtils.degToRad(9);
 const SWAY_SPEED = 1.7;
 
@@ -31,13 +33,18 @@ export const VILLAGE_GATE_SOLIDS: readonly Solid[] = [
   gateBox(0, 3.4, 0.9, PILLAR_HEIGHT, PILLAR_HEIGHT + 2),
 ];
 
+/** From further away than this nobody makes out the lanterns. */
+const LANTERNS_SEEN = 55;
+
 /**
  * Landmark: a village gate (cổng xóm) standing at the origin and spanning X. Its lanterns sway,
  * which makes a running or paused simulation visible.
  */
 export class VillageGate {
   readonly object = new Group();
-  readonly #lanterns: readonly Group[];
+  /** Paper and fittings of all the lanterns, one draw call each. */
+  readonly #lanterns: readonly InstancedMesh[];
+  readonly #hung = new Object3D();
 
   constructor(materials: SurfaceMaterials) {
     this.object.name = 'village-gate';
@@ -48,24 +55,40 @@ export class VillageGate {
       emissive: PALETTE.brick,
       emissiveIntensity: 0.6,
     });
-    const body = createLanternBody();
-    const fittings = mergeColoredParts(createLanternFittings());
-    this.#lanterns = [-LANTERN_X, LANTERN_X].map((x) => {
-      const lantern = new Group();
-      lantern.position.set(x, PILLAR_HEIGHT, 0);
-      const glow = lit(new Mesh(body, paper));
-      glow.position.y = -0.55;
-      lantern.add(glow, lit(new Mesh(fittings, materials.plain)));
-      this.object.add(lantern);
-      return lantern;
-    });
+    const glow = new InstancedMesh(
+      createLanternBody().translate(0, -0.55, 0),
+      paper,
+      LANTERNS.length,
+    );
+    glow.castShadow = true;
+    glow.receiveShadow = true;
+    const metal = mergeColoredParts(createLanternFittings());
+    blank(metal);
+    const fittings = new InstancedMesh(metal, materials.plain, LANTERNS.length);
+    this.#lanterns = [glow, fittings];
+    this.#hang(0);
+    for (const mesh of this.#lanterns) {
+      // Swaying takes them hardly anywhere: where they hang now is good enough to be seen by.
+      mesh.computeBoundingSphere();
+      this.object.add(mesh);
+    }
   }
 
-  /** Poses the lanterns for a point in simulation time (seconds). */
-  pose(time: number): void {
-    this.#lanterns.forEach((lantern, index) => {
-      lantern.rotation.z = Math.sin(time * SWAY_SPEED + index * 0.9) * SWAY_AMPLITUDE;
+  /** Poses the lanterns for a point in simulation time (seconds), seen from `away` meters. */
+  pose(time: number, away = 0): void {
+    const seen = away < LANTERNS_SEEN;
+    for (const mesh of this.#lanterns) mesh.visible = seen;
+    if (seen) this.#hang(time);
+  }
+
+  #hang(time: number): void {
+    LANTERNS.forEach((x, index) => {
+      this.#hung.position.set(x, PILLAR_HEIGHT, 0);
+      this.#hung.rotation.z = Math.sin(time * SWAY_SPEED + index * 0.9) * SWAY_AMPLITUDE;
+      this.#hung.updateMatrix();
+      for (const mesh of this.#lanterns) mesh.setMatrixAt(index, this.#hung.matrix);
     });
+    for (const mesh of this.#lanterns) mesh.instanceMatrix.needsUpdate = true;
   }
 }
 
@@ -107,12 +130,6 @@ function createLanternFittings(): ColoredPart[] {
     { geometry: cap(), color: PALETTE.gateCharcoal, y: -0.8 },
     { geometry: new CylinderGeometry(0.035, 0.02, 0.2, 8), color: PALETTE.plasticRed, y: -0.93 },
   ];
-}
-
-function lit(mesh: Mesh): Mesh {
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
 }
 
 function gateBox(x: number, halfX: number, halfZ: number, minY: number, maxY: number): Solid {

@@ -1,25 +1,29 @@
-import { addUtilityPole, addWires } from '../kit/utilities';
+import { addUtilityPole, addWires, UTILITY_POLE_RADIUS } from '../kit/utilities';
 import type { WorldBuilder } from '../WorldBuilder';
+import { SOUTH } from '../countryside/southLayout';
+import { POND } from './buildPondBlock';
 import { BACK, DITCH, MAIN, ROAD, VERGE } from './layout';
 
 type Spot = readonly [x: number, z: number];
 
 /** On the verge of the main lane, clear of its surface and of the fences. */
 const KERB = MAIN - VERGE / 2;
+/** Right up against the kerb of the pond: a gap between the two would be one to get wedged in. */
+const POND_EDGE = POND.x - POND.sizeX / 2 - UTILITY_POLE_RADIUS;
 
 /**
  * The line comes in across the paddies, crosses the dike road beside the village gate and runs up
- * the main lane. Poles stand clear of every gate and opening; those out in the fields are scenery.
+ * the main lane. Poles stand clear of every gate and opening; the one beyond the canal is scenery.
  */
-const POLES = {
+export const POLES = {
   farField: [4.6, 54],
   midField: [4.6, 37],
   nearField: [4.6, 21],
   road: [4.6, (ROAD.south + DITCH.north) / 2],
   gate: [4.6, 2.6],
-  laneSouth: [KERB, -9],
+  laneSouth: [KERB, -7.6],
   crossroads: [-KERB, -22.4],
-  pond: [KERB, -31],
+  pond: [POND_EDGE, -30],
   back: [KERB, BACK + 0.5],
 } as const satisfies Record<string, Spot>;
 
@@ -46,7 +50,7 @@ export function buildUtilities(world: WorldBuilder): void {
           [0, 1],
         ];
     const yaw = Math.atan2(-(to[1] - from[1]), to[0] - from[0]) + Math.PI / 2;
-    addUtilityPole(world, { x, z, yaw, solid: z < DITCH.north });
+    addUtilityPole(world, { x, z, yaw, solid: z < SOUTH.south });
   }
   for (const [from, to] of WIRES) addWires(world, POLES[from], POLES[to]);
 }

@@ -1,0 +1,161 @@
+/**
+ * What there is to do in the village besides teasing dogs. Lengths in meters, times in seconds,
+ * speeds in meters per second.
+ */
+export const PASTIME_IDS = [
+  'ferry',
+  'fishing',
+  'kite',
+  'drum',
+  'planting',
+  'buffalo',
+  'football',
+  'feast',
+  'worship',
+] as const;
+export type PastimeId = (typeof PASTIME_IDS)[number];
+
+/** What "interact" does for a pastime; the UI has the words for each. */
+export type PastimeAction =
+  | 'ferry'
+  | 'bail'
+  | 'cast'
+  | 'pull'
+  | 'launch'
+  | 'tug'
+  | 'stow'
+  | 'reel'
+  | 'beat'
+  | 'plant'
+  | 'perch'
+  | 'getOff'
+  | 'join'
+  | 'kick'
+  | 'feast'
+  | 'eat'
+  | 'incense'
+  | 'kneel'
+  | 'bow'
+  | 'offer';
+
+/** What may hang on the hook, and how often. Whatever it is, it goes back into the water. */
+export const CATCHES = [
+  { id: 'ro', weight: 5 },
+  { id: 'chep', weight: 3 },
+  { id: 'loc', weight: 2 },
+  { id: 'tre', weight: 2 },
+  { id: 'tom', weight: 2 },
+  { id: 'sandal', weight: 1 },
+] as const;
+export type CatchId = (typeof CATCHES)[number]['id'];
+
+export const FERRY_CONFIG = {
+  /** Fifty-odd meters of river take about a quarter of a minute. */
+  speed: 3.9,
+  /** The boat gathers way, and loses it again, over this share of the crossing. */
+  ramp: 0.12,
+  slowest: 0.16,
+  /** Height of its waterline, and of its boards above that. */
+  level: 0.05,
+  deck: 0.12,
+  /** The boards are this far from its middle, along it: passenger, bicycle and ferryman. */
+  passenger: -0.35,
+  bicycle: -1.95,
+  ferryman: 2.45,
+  bob: { height: 0.025, rate: 1.6 },
+  /**
+   * The strokes of the oars, in radians per second, a full turn to each. The blades are in the
+   * water for the half of it in which the boat surges by this share of its speed.
+   */
+  stroke: { rate: 2.9, surge: 0.22 },
+  /** The first time it leaks: from here to there, this fast, and one ladle takes out so much. */
+  leak: { from: 0.1, to: 0.84, rate: 0.085, ladle: 0.11, rest: 0.2, visible: 0.03 },
+  /** Full of water it goes at this much less; then the ferryman bails a good deal himself. */
+  drag: 0.4,
+  help: 0.4,
+  /** How long he has something to say about that. */
+  helpTime: 2.4,
+  /** At the landing it runs dry. */
+  drain: 0.4,
+} as const;
+
+/** Sitting on a stool, to fish or to eat: whoever wants to walk gets up. */
+export const SEAT_CONFIG = {
+  height: 0.3,
+  /** Sitting down takes a moment. */
+  sitDown: 0.28,
+  /** So much of a push, for so long, and they are up, so far behind the stool. */
+  push: 0.35,
+  patience: 0.16,
+  behind: 0.62,
+} as const;
+
+export const FISHING_CONFIG = {
+  reach: 1.7,
+  /** The float flies for so long; then it lies there for so long until something bites. */
+  flight: 0.55,
+  wait: { least: 2.6, spread: 4.4 },
+  /** Something nudges the float before it bites, for so long. Pulling now frightens it off. */
+  nibble: 1.1,
+  /** There is so much time to pull. */
+  bite: 1.15,
+  result: 2.6,
+} as const;
+
+export const KITE_CONFIG = {
+  reach: 1.7,
+  /** The way the wind blows: over the river, to the north-east. */
+  wind: { x: 0.52, z: -0.85 },
+  /**
+   * The line is let out up to this height, and the kite is this far downwind for each meter of it:
+   * far enough to be seen ahead in the sky, and not straight overhead where nobody looks.
+   */
+  highest: 34,
+  slant: 1.7,
+  /** Running lifts it so fast; from the wind's height on, the wind does. */
+  lift: 3.4,
+  runSpeed: 2.2,
+  windHeight: 9,
+  /** What holds it up there comes and goes: at best it climbs, at worst it sinks. */
+  gust: { climb: 0.7, sink: 1.5, period: 7.3 },
+  /** Without wind it comes down this fast. */
+  fall: 1.7,
+  tug: { lift: 2.3, rest: 0.45 },
+  /** Wound in, it comes down this fast, a pull at the line every so often, and closer behind. */
+  reel: { fall: 6.5, pull: 0.42, follow: 9 },
+  /** High is above this; it has to be held there for so long. */
+  goal: { height: 18, time: 12 },
+  /** The kite is wound in when its owner gets this far from where it belongs. */
+  leave: 42,
+} as const;
+
+export const DRUM_CONFIG = {
+  reach: 1.9,
+  /** A steady beat: no quicker and no slower than this from one stroke to the next. */
+  steady: [0.32, 1.15],
+  beats: 9,
+  /** Nobody goes on after so long: the round is over. */
+  pause: 2.6,
+  rest: 0.16,
+} as const;
+
+export const PLANTING_CONFIG = {
+  /** Hills of seedlings stand this far apart; one handful plants so many of them, side by side. */
+  spacing: 0.62,
+  handful: 3,
+  /** One plants what is within arm's length. */
+  reach: 1.15,
+  rest: 0.18,
+} as const;
+
+export const BUFFALO_RIDE_CONFIG = {
+  reach: 2,
+  /** A calf carries nobody. */
+  leastScale: 0.9,
+  /** Height of the back, at scale 1. */
+  back: 1.5,
+  walkSpeed: 1.35,
+  /** The herd boy plays his flute every so often; after this long it was a ride. */
+  tune: 7,
+  enough: 9,
+} as const;

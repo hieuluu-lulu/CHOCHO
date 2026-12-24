@@ -34,7 +34,7 @@ export function addSignpost(
       const [near, far] = [-side * 0.25, side * (ARM.length - 0.25)];
       const middle = (near + far) / 2;
       const board = { x: middle - side * 0.11, y, z: -0.09 };
-      prop.box(PALETTE.sunlitCream, ARM.length - 0.22, ARM.height, 0.05, board, 'wood');
+      prop.box(PALETTE.sunlitCream, ARM.length - 0.22, ARM.height, 0.05, board);
       // The point of the board.
       const point = new Facets();
       const [base, tip] = [far - side * 0.22, far + side * 0.02];

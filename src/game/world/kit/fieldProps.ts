@@ -1,5 +1,6 @@
-import { ConeGeometry, IcosahedronGeometry } from 'three';
+import { ConeGeometry, CylinderGeometry, IcosahedronGeometry } from 'three';
 import { PALETTE } from '../../../data/palette';
+import type { ColoredPart } from '../../../utils/mergeColoredParts';
 import type { Offset, WorldBuilder } from '../WorldBuilder';
 import { faceted, tube } from './shapes';
 
@@ -22,20 +23,35 @@ export function addScarecrow(world: WorldBuilder, origin: Offset): void {
   });
 }
 
-/**
- * White egret ("cò trắng") wading in a paddy, its head towards -Z. Scenery for the fields: it has
- * no collision.
- */
-export function addEgret(world: WorldBuilder, origin: Offset): void {
+/** A sheaf of cut rice, held before the chest or laid on the ground. */
+export function sheaf(y: number, z: number): ColoredPart[] {
+  const parts: ColoredPart[] = [
+    { geometry: tube([-0.36, y, z], [0.1, y + 0.02, z], 0.085, 7, 0.06), color: PALETTE.straw },
+    {
+      geometry: new CylinderGeometry(0.075, 0.075, 0.03, 7).rotateZ(Math.PI / 2),
+      color: PALETTE.strawShade,
+      x: -0.02,
+      y: y + 0.015,
+      z,
+    },
+  ];
+  for (const turn of [-0.5, 0, 0.5])
+    parts.push({
+      geometry: new ConeGeometry(0.075, 0.34, 5).rotateZ(-Math.PI / 2 - turn * 0.5),
+      color: PALETTE.riceGold,
+      x: 0.25,
+      y: y + turn * 0.12,
+      z,
+    });
+  return parts;
+}
+
+/** Sheaves left lying on the stubble, waiting to be carried home. */
+export function addSheaves(world: WorldBuilder, origin: Offset): void {
   world.place(origin, (prop) => {
-    const body = faceted(new IcosahedronGeometry(0.17, 0).scale(0.72, 0.78, 1.5));
-    prop.shape(body, PALETTE.cloud, { y: 0.56 });
-    prop.shape(tube([0, 0.6, -0.18], [0, 0.96, -0.3], 0.04, 5, 0.028), PALETTE.cloud);
-    prop.shape(faceted(new IcosahedronGeometry(0.06, 0)), PALETTE.cloud, { y: 0.98, z: -0.33 });
-    prop.shape(tube([0, 0.98, -0.36], [0, 0.93, -0.58], 0.02, 4, 0.004), PALETTE.gold);
-    for (const side of [-1, 1]) {
-      const leg = tube([side * 0.05, 0.48, 0.04], [side * 0.05, 0, 0.07], 0.012, 4);
-      prop.shape(leg, PALETTE.gateCharcoal);
-    }
+    for (const { geometry, color, x = 0, y = 0, z = 0 } of sheaf(0.1, 0))
+      prop.shape(geometry, color, { x, y, z });
+    for (const { geometry, color, x = 0, y = 0, z = 0 } of sheaf(0.1, 0.22))
+      prop.shape(geometry, color, { x: x + 0.08, y, z });
   });
 }

@@ -1,10 +1,16 @@
 import { MeshLambertMaterial, RepeatWrapping, type BufferGeometry, type Texture } from 'three';
+import { createSheetMaterial, type Breeze } from './foliage/sheetMaterial';
 
-/** What a piece of the world is made of. `plain` is flat colour; the others add a texture. */
+/**
+ * What a piece of the world is made of. `plain` is flat colour, and leaves and bark from a sheet
+ * they share; the others are a texture each.
+ */
 export type Surface = 'plain' | 'plaster' | 'brick' | 'roof' | 'wood';
 type TexturedSurface = Exclude<Surface, 'plain'>;
 
-export type SurfaceTextures = Readonly<Record<'plaster' | 'brick' | 'roofTiles' | 'wood', Texture>>;
+export type SurfaceTextures = Readonly<
+  Record<'plaster' | 'brick' | 'roofTiles' | 'wood' | 'foliage', Texture>
+>;
 export type SurfaceMaterials = Readonly<Record<Surface, MeshLambertMaterial>>;
 
 /** Meters covered by one repeat of each texture, along U and along V. */
@@ -18,9 +24,12 @@ const TILE_SIZE: Readonly<Record<TexturedSurface, readonly [u: number, v: number
 /**
  * One material per surface, shared by the whole world. All of them multiply their texture with the
  * mesh's vertex colours, so plaster and wood textures are pale and take any tint. Shading follows
- * the geometry's own normals: boxes are crisp, turned shapes are smooth.
+ * the geometry's own normals: boxes are crisp, turned shapes are smooth. `breeze` moves the leaves.
  */
-export function createSurfaceMaterials(textures: SurfaceTextures): SurfaceMaterials {
+export function createSurfaceMaterials(
+  textures: SurfaceTextures,
+  breeze: Breeze = { uTime: { value: 0 } },
+): SurfaceMaterials {
   const textured = (map: Texture): MeshLambertMaterial => {
     map.wrapS = RepeatWrapping;
     map.wrapT = RepeatWrapping;
@@ -28,7 +37,7 @@ export function createSurfaceMaterials(textures: SurfaceTextures): SurfaceMateri
     return new MeshLambertMaterial({ map, vertexColors: true });
   };
   return {
-    plain: new MeshLambertMaterial({ vertexColors: true }),
+    plain: createSheetMaterial(textures.foliage, breeze),
     plaster: textured(textures.plaster),
     brick: textured(textures.brick),
     roof: textured(textures.roofTiles),

@@ -1,6 +1,7 @@
 import { BoxGeometry } from 'three';
 import { PALETTE } from '../../../data/palette';
 import type { Offset, PropBuilder, WorldBuilder } from '../WorldBuilder';
+import { addCanvas } from './canvas';
 import { addKioskGoods } from './kioskGoods';
 import { addLettering } from './lettering';
 import { corrugated, tube } from './shapes';
@@ -31,7 +32,6 @@ const AWNING_STRIPES = 9;
 /** Height of the canvas at the wall and at its outer edge. */
 const AWNING_ATTACH = 2.66;
 const AWNING_EDGE = 2.46;
-const VALANCE = 0.12;
 /** Nothing of the awning hangs lower: a jumping player's head just touches it. */
 const AWNING_UNDERSIDE = 2.3;
 
@@ -127,20 +127,16 @@ function addSign(prop: PropBuilder, front: number): void {
 
 /** Striped canvas sloping down from the wall, with a valance along its outer edge. */
 function addAwning(prop: PropBuilder, front: number): void {
-  const drop = AWNING_ATTACH - AWNING_EDGE;
-  const slope = Math.atan2(drop, KIOSK_AWNING);
-  const length = Math.hypot(drop, KIOSK_AWNING);
-  const stripe = AWNING_WIDTH / AWNING_STRIPES;
-  const colors = [PALETTE.plasticRed, PALETTE.wallWhite];
-
-  for (let index = 0; index < AWNING_STRIPES; index += 1) {
-    const x = -AWNING_WIDTH / 2 + (index + 0.5) * stripe;
-    const canvas = new BoxGeometry(stripe, 0.03, length).rotateX(-slope);
-    const middle = { x, y: (AWNING_ATTACH + AWNING_EDGE) / 2, z: front - KIOSK_AWNING / 2 };
-    prop.shape(canvas, colors[index % 2] ?? PALETTE.wallWhite, middle);
-    const flap = { x, y: AWNING_EDGE - VALANCE - 0.01, z: front - KIOSK_AWNING + 0.01 };
-    prop.box(colors[(index + 1) % 2] ?? PALETTE.wallWhite, stripe, VALANCE, 0.02, flap);
-  }
+  addCanvas(prop, {
+    width: AWNING_WIDTH,
+    back: front,
+    edge: front - KIOSK_AWNING,
+    high: AWNING_ATTACH,
+    low: AWNING_EDGE,
+    color: PALETTE.plasticRed,
+    stripe: AWNING_WIDTH / AWNING_STRIPES,
+    valance: AWNING_EDGE - AWNING_UNDERSIDE - 0.01,
+  });
   for (const side of [-1, 1]) {
     const x = side * (AWNING_WIDTH / 2 - 0.2);
     const rod = tube([x, 2.36, front], [x, AWNING_EDGE - 0.02, front - KIOSK_AWNING + 0.1], 0.018);

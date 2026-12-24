@@ -67,25 +67,33 @@ export const FACING = {
 } as const;
 
 /**
- * Beyond the hamlet the dike road runs on between the paddies, 170 m from end to end:
+ * Beyond the hamlet the dike road runs on between the paddies, 330 m from end to end. Its middle:
  *
- *    x = -80          -42      -22   22        42                  88  90
+ *    x = -80          -42      -22   22        42                  88
  *        ~  +----------+        +-----+         +---+----------+---+
  *        r  | football |        |     |         | g | communal | g |
  *        i  |  field   | paddy  | the | paddy   | a |  house   | a |
  *        v  |  & loop  |        | ham |         | r +---gate---+ r |
  *        e  |  path    |        | let |         | market square    |
  *        r  +--hedge---+        +gate-+         +---+--arch----+---+
- *    jetty ==================== dike road ========================== | barrier
- *        ~~~~~~~~~~~~~~~~~~~~~~~~~ ditch ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ *    jetty ==================== dike road ============================ ... x = 250
+ *        ~~~~~~~~~~~~~~~~~~~~~~~~~ ditch ~~~~~~~~~~~~~~+--------+~~~~~
+ *           paddies, down to a canal at z = 40       | market |
+ *                                                    |  hall  |
  *
  * The road is the safe place of every part: no dog follows onto it.
  */
 
-/** How far the dike road can be followed: to the river in the west, to a barrier in the east. */
-export const ROAD_END = { west: -80, east: 90 } as const;
+/**
+ * How far the dike road can be followed: to the river in the west, to a barrier in the east. The
+ * way round the fields leaves it west of the hamlet and comes back to it east of the market; see
+ * `countryside/layout.ts`.
+ */
+export const ROAD_END = { west: -80, east: 250 } as const;
 /** The market and the communal house behind it, east of the hamlet across the paddies. */
 export const MARKET = { west: 42, east: 88, north: -40, south: -0.3 } as const;
+/** Its new quarter across the dike road, round the market hall. */
+export const MARKET_SOUTH: Bounds = { minX: 44, maxX: 86, minZ: DITCH.south, maxZ: 39.4 };
 /** The walled precinct of the communal house, at the back of the market. */
 export const PRECINCT = { west: 50, east: 80, north: -38.4, south: -20 } as const;
 /** The meadow by the river, west of the hamlet: the football field and the landing. */
@@ -97,9 +105,10 @@ export const ROADSIDE_FENCE = ROAD.north - 0.35;
 export const NEIGHBORHOOD_SPAWN: SpawnPoint = { x: 0, y: 0, z: 5.5, yaw: 0 };
 
 /**
- * Everything is fenced in, so nobody should get here. Whoever does is brought back to the spawn.
+ * Everything is fenced in, the fields in the north too, so nobody should get here. Whoever does is
+ * brought back to the spawn.
  */
-export const NEIGHBORHOOD_BOUNDS: Bounds = { minX: -88.5, maxX: 92, minZ: -47.5, maxZ: 13.5 };
+export const NEIGHBORHOOD_BOUNDS: Bounds = { minX: -272, maxX: 252, minZ: -173, maxZ: 74 };
 
 /** Farther off than this the haze has swallowed everything, however finely the game is drawn. */
 const SIGHT = 100;

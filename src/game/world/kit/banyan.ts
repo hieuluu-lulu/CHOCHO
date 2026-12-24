@@ -1,5 +1,6 @@
 import { PALETTE } from '../../../data/palette';
 import type { PropBuilder } from '../WorldBuilder';
+import { bough } from './bough';
 import { tube, type Point } from './shapes';
 
 /** Aerial roots: which limb each hangs from, how far along it, and where its end stays. */
@@ -34,7 +35,7 @@ export function addBanyanRoots(
     const z = fork[2] + (end[2] - fork[2]) * along;
     // A strand that sways a little on its way down, and a shorter one beside it.
     const sway = 0.12 * (limb % 2 === 0 ? 1 : -1);
-    prop.shape(tube([x, y, z], [x + sway, bottom, z - sway], 0.045, 4, 0.018), PALETTE.bark);
+    prop.shape(tube([x, y, z], [x + sway, bottom, z - sway], 0.04, 5, 0.012), PALETTE.bark);
     const short = bottom + (y - bottom) * 0.4;
     prop.shape(tube([x, y, z], [x - sway, short, z + sway * 0.6], 0.03, 3, 0.012), PALETTE.bark);
   }
@@ -58,7 +59,7 @@ export function addBanyanRoots(
         toY,
         Math.sin(start + toTurn) * toRadius,
       ];
-      prop.shape(tube(from, to, fromGirth, 5, toGirth), PALETTE.bark);
+      prop.sheet(bough([from, to], [fromGirth, toGirth], { sides: 6 }), PALETTE.bark);
     });
   }
 }

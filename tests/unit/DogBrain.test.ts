@@ -76,6 +76,7 @@ function setup(overrides: Partial<DogProfile> = {}, { random = () => 0.5 }: Opti
     reachable: true,
     riding: false,
     familiar: false,
+    held: false,
   };
   const self = { x: 0, z: 0, travel: 'idle' as TravelStatus };
   const step = (): void => {
@@ -381,7 +382,51 @@ describe('chasing', () => {
     expect(log.at(-1)).toBe('BARK_REACT>CHASE_PLAYER:provoked');
     show(CATCH_DISTANCE - 0.01);
     step();
+    expect(log.at(-1)).toBe('CHASE_PLAYER>TUG:caught');
+  });
+
+  it('holds on to their shorts until a scrap comes off, and takes that home', () => {
+    const { brain, self, log, show, step, until } = chasing();
+    show(CATCH_DISTANCE - 0.01);
+    until('TUG', 1);
+    expect([brain.intent.action, brain.hasTrophy, brain.canBeTeased]).toEqual([
+      'watch',
+      false,
+      false,
+    ]);
+    // However far the cloth stretches, and whether or not anything comes in between.
+    show(CATCH_DISTANCE + 0.6);
+    expect(until('COOLDOWN')).toBeCloseTo(DOG_AI_CONFIG.tugDuration, 1);
+    expect(log.at(-1)).toBe('TUG>COOLDOWN:tore');
+    expect(brain.hasTrophy).toBe(true);
+    until('RETURN_HOME');
+    expect(brain.hasTrophy).toBe(true);
+    self.travel = 'arrived';
+    step();
+    expect([brain.state, brain.hasTrophy]).toEqual(['IDLE', true]);
+    self.travel = 'idle';
+    // Rested, it has better things to do.
+    until('WANDER');
+    expect(brain.hasTrophy).toBe(false);
+  });
+
+  it('leaves a player alone whom another dog already has by the shorts', () => {
+    const { brain, log, senses, show, step } = chasing();
+    senses.held = true;
+    show(CATCH_DISTANCE - 0.01);
+    step();
     expect(log.at(-1)).toBe('CHASE_PLAYER>COOLDOWN:caught');
+    expect(brain.hasTrophy).toBe(false);
+  });
+
+  it('lets go, with nothing to show for it, of a player who is out of play', () => {
+    const { brain, log, show, until, run } = chasing();
+    show(CATCH_DISTANCE - 0.01);
+    until('TUG', 1);
+    run(0.5);
+    brain.releasePlayer();
+    expect(log.at(-1)).toBe('TUG>RETURN_HOME:player-safe');
+    expect(brain.hasTrophy).toBe(false);
   });
 
   it('is not set off again by a player who stays beside it, only by one who went away', () => {
@@ -1097,12 +1142,14 @@ describe('the state machine as a whole', () => {
       if (random() < 0.02) senses.visible = random() < 0.7;
       if (random() < 0.02) senses.distance = random() * 14;
       if (random() < 0.01) senses.reachable = random() < 0.8;
+      if (random() < 0.01) senses.held = random() < 0.2;
       if (random() < 0.03) {
         self.travel = (['moving', 'moving', 'arrived', 'blocked'] as const)[
           Math.floor(random() * 4)
         ] as TravelStatus;
       }
-      if (random() < 0.001) brain.releasePlayer();
+      // A dog that holds on is rarely seen, and has to be let go of now and then all the same.
+      if (random() < (brain.state === 'TUG' ? 0.004 : 0.001)) brain.releasePlayer();
       if (random() < 0.004) brain.tease(senses.playerX, 0);
       if (random() < 0.01) brain.leadAlong(FUZZ_ROUTE);
       if (random() < 0.004) brain.callOff();

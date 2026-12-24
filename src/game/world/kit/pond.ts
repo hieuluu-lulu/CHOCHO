@@ -4,16 +4,17 @@ import { createRandom } from '../../../utils/createRandom';
 import type { PropBuilder, WorldBuilder } from '../WorldBuilder';
 import { Facets, ringOf } from './facets';
 import { createPondFrame, type PondFrame, type PondSide } from './pondFrame';
-import { addPondPlants } from './pondPlants';
+import { addPondPlants, type ClearSpot } from './pondPlants';
 import type { Point } from './shapes';
 import { seedAt } from './variation';
 import type { WallFootprint } from './walls';
 
 /** Width of the kerb around a pond. Its top, 0.32 m up, is a place to stand. */
 export const POND_KERB = 0.3;
-const KERB_HEIGHT = 0.32;
+/** Height of the kerb, and of the jetty's planks, which are level with it. */
+export const KERB_HEIGHT = 0.32;
 const COPING = 0.07;
-const WATER_LEVEL = 0.14;
+export const WATER_LEVEL = 0.14;
 /** Nobody walks on water: it blocks the way up to here, like a wall. */
 const WATER_HEIGHT = 2.4;
 /**
@@ -40,7 +41,13 @@ export function addLotusPond(
     sizeZ,
     jetty,
     seed,
-  }: WallFootprint & { readonly jetty?: PondSide; readonly seed?: number },
+    clear = [],
+  }: WallFootprint & {
+    readonly jetty?: PondSide;
+    readonly seed?: number;
+    /** Where nothing is to grow, in the same coordinates as `x` and `z`. */
+    readonly clear?: readonly ClearSpot[];
+  },
 ): void {
   const frame = createPondFrame(sizeX, sizeZ, jetty ?? 'north');
   const { width, depth } = frame;
@@ -96,6 +103,7 @@ export function addLotusPond(
       frame,
       level: WATER_LEVEL,
       water: { left, right, front, back },
+      clear: clear.map((spot) => ({ ...spot, x: spot.x - x, z: spot.z - z })),
       ...(hasJetty ? { deck: { halfWidth: gap, end: deckEnd } } : {}),
     });
   });

@@ -36,6 +36,53 @@ The prologue and Chapter 1 were checked with Phase 06, Chapters 2 to 5 and the e
 - [x] The free world stays open. (Nothing is locked by the story; after the ending the player walks on, which `activities.spec.ts` does on the three profiles)
 - [ ] Warm, humorous, animal-respecting tone. (Written to be; not read by the owner or anybody else yet)
 
+## Village life acceptance (2026-12-24, D-133 to D-142)
+On a PC in Chromium only (D-132). "Played" means by a script through the running game, not by a person.
+- [x] The way round the fields can be ridden in both directions without getting off. (Unit test on the real map; the first half of it and the eastern road also in the browser)
+- [x] Nobody gets out of the world or stuck in it. (Unit tests flood the hamlet, the fields, the eastern land and the cồn; whoever is put back at the spawn on the cồn is back in the village)
+- [x] The ferry crosses with player and bicycle, leaks the first time, never sinks, and comes back. (Unit test through the whole scene; one crossing with bailing in the browser)
+- [x] Every pastime can be begun, done and left, with interact alone. (Unit tests of each; ferry in the browser; all six looked at in screenshots)
+- [x] Three wayside dogs chase a bicycle from behind and lose. (Unit tests ride past each of them)
+- [x] No animal can be hit, pushed or caught. (A test throws 90 sandals into a yard of 17 animals; none comes closer than 0.68 m. Hens, ducks and egrets make way at every speed of the player)
+- [x] Nobody shares a face. (A test compares every pair; the portraits and heads were looked at in screenshots)
+- [x] A save from before keeps its points and outfits. (Unit test)
+- [ ] It is fun. (The owner has not played it yet)
+
+## A village full of people: acceptance (2026-12-24, D-143 to D-154)
+On a PC in Chromium (D-132), on a Mac. Pictures were taken of every place and rite and looked at.
+- [x] Every place to fish can be reached, sat down at and left. (Unit tests; pictures of the pond and the lake)
+- [x] Nobody walks through the net of a goal; the ball goes in. (Unit tests)
+- [x] A game of football can be won and lost, and ends. (Unit tests)
+- [x] One wades into the paddies from the village gate. (In the browser, and by unit test)
+- [x] Nobody of the crowds walks through a wall or stands in the way of the chase or of a run. (Unit tests walk every route; the runs and the chase are played in the hamlet)
+- [x] The bell clears the way: nobody who can walk is left in front of the bicycle on five rides through the market and the cồn, where 2 to 4 stood in the way of a silent one. (Unit test on the real map, which also checks that nobody steps into anything; pictures of one ride)
+- [x] The feast: a free stool, six dishes, and up again. (Unit test)
+- [x] The three rites can be done in any order, broken off and done again. (Unit tests)
+- [x] The chanting is heard at the gate, clearly in the hall, loudest at prayer, and stops with the game. (Played by a unit test; measured at the output of a browser, see `IMPLEMENTATION_STATUS.md`)
+- [x] Every recording has its source and licence written down. (Unit test)
+- [ ] The chanting sounds right to somebody who knows it. (For the owner's ear)
+
+## A village that looks real: acceptance (2026-12-24, D-155 to D-161)
+On a PC in Chromium (D-132), on a Mac. Pictures were taken of every kind of plant, animal, dog and building, before and after, and looked at.
+- [x] The kite can be seen while it flies, wherever the player looks when it goes up. (Unit test projects it onto the picture; launch, climb and winding in were played and photographed)
+- [x] F winds the kite in from anywhere, a tug lets it up again, and the touch button does the same. (Unit tests)
+- [x] The camera looks up to the kite and comes down again, and leaves a player who looks around alone. (Unit tests)
+- [x] Buildings, kilns and huts keep the solids they had: nothing sticks out of them within reach, and every place can still be walked to. (Unit tests)
+- [x] Skins look outwards and are closed. (Unit test)
+- [x] The frames stay at 56 a second or more. (Measured at 15 places, see `IMPLEMENTATION_STATUS.md`; **not on a weak PC**)
+- [ ] The village looks real to its owner. (For the owner's eye)
+
+## A dog that bites, into the shorts: acceptance (2026-12-24, D-162)
+On a PC in Chromium (D-132), on a Mac. Pictures were taken of every moment of it, with four dogs, on foot and on the bicycle, and looked at.
+- [x] Whoever is caught is held by the shorts, whatever they press, and is free again after 1.8 s and a moment of flailing. (Unit test through the whole scene; in the browser)
+- [x] Nobody is hurt: only cloth is between the teeth, and no foot of the player comes near the dog. (Unit test measures the feet; pictures)
+- [x] The dog has the scrap, sits with it, carries it home and forgets it. (Unit tests)
+- [x] A patch for every tear, in three places; none after changing clothes or in a new game. (Unit tests)
+- [x] Going back to the spawn frees the player at once, with whole shorts. (Unit test)
+- [x] A second dog does not join in, and a dog that runs away does not bite. (Unit tests)
+- [x] The cries are as loud as a growl and quieter than a bark. (Measured at the output: peak 0.37 to 0.40, a bark 0.59)
+- [ ] It is funny. (For the owner's eye and ear)
+
 ## Device/browser matrix
 What to cover: desktop Chrome, Edge, Firefox and Safari (current stable), Android Chrome on a mid-range device, iOS Safari on a recent iPhone; mouse, trackpad, touch, keyboard and orientation change.
 

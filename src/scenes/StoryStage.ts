@@ -2,7 +2,7 @@ import { Group, type Camera } from 'three';
 import type { SpeakerId, StoryEvent } from '../data/story';
 import { createToneRamp } from '../game/entities/celShading';
 import { StoryView } from '../game/entities/Story/StoryView';
-import { VillagersView } from '../game/entities/Villager/VillagersView';
+import { VillagersView, type Errand } from '../game/entities/Villager/VillagersView';
 import type { PlayerActions } from '../game/input/PlayerActions';
 import type { Point3 } from '../game/physics/CollisionWorld';
 import type { ProgressSystem } from '../game/systems/ProgressSystem';
@@ -88,6 +88,11 @@ export class StoryStage {
   interpolate(alpha: number, time: number, cameraYaw: number): void {
     this.#villagers.interpolate(alpha);
     this.#view.update(time, cameraYaw);
+  }
+
+  /** Shows somebody elsewhere than at their place; null puts them back. Call after `interpolate`. */
+  send(id: SpeakerId, errand: Errand | null): void {
+    this.#villagers.send(id, errand);
   }
 
   /** Leaves out whoever the camera cannot see. Call after the camera has been placed. */

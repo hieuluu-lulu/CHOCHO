@@ -112,8 +112,8 @@ Use a finite-state machine with typed states and explicit transition conditions.
 ```ts
 type DogState =
   | "IDLE" | "WANDER" | "NOTICE_PLAYER" | "BARK_REACT"
-  | "CHASE_PLAYER" | "FLEE_PLAYER" | "SEARCH"
-  | "RETURN_HOME" | "COOLDOWN";
+  | "CHASE_PLAYER" | "TUG" | "FLEE_PLAYER" | "SEARCH"
+  | "INSPECT_SANDAL" | "RETURN_HOME" | "COOLDOWN";
 ```
 
 Dog config:

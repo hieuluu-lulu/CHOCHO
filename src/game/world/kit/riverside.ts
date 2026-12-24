@@ -68,6 +68,8 @@ export function addJetty(
 
 export interface BoatOptions extends Offset {
   readonly length?: number;
+  /** Half its width in the middle. */
+  readonly beam?: number;
   /** Whether it lies ashore and blocks the way; afloat, nobody gets to it. */
   readonly solid?: boolean;
 }
@@ -77,14 +79,14 @@ const BOAT_FLOOR = 0.09;
 
 /**
  * Thuyền nan: a small wooden boat, its bow towards -Z, floored with boards, with two thwarts and
- * a pole laid across them. The origin is at the waterline, or on the ground for a boat pulled ashore.
+ * a pole laid across them; a broad one is a ferry, with room for a bicycle instead of a thwart in front. The origin is at the waterline, or on the ground for a boat pulled ashore.
  */
 export function addBoat(
   world: WorldBuilder,
-  { length = 4.4, solid = false, ...origin }: BoatOptions,
+  { length = 4.4, beam = 0.62, solid = false, ...origin }: BoatOptions,
 ): void {
   world.place(origin, (prop) => {
-    const beam = 0.62;
+    const isFerry = beam > 0.8;
     const stations = 8;
     /** The hull at a station along its length: gunwale, chine, keel, chine, gunwale. */
     const section = (index: number): Point[] => {
@@ -142,13 +144,14 @@ export function addBoat(
         if (from && to) prop.shape(tube(from, to, 0.035, 4), PALETTE.soil);
       }
     }
-    for (const z of [-length * 0.2, length * 0.18]) {
+    for (const z of isFerry ? [length * 0.2] : [-length * 0.2, length * 0.18]) {
       prop.box(PALETTE.sunlitCream, beam * 1.58, 0.04, 0.22, { y: 0.26, z }, 'wood');
     }
-    prop.shape(
-      tube([0.2, 0.33, -length * 0.36], [-0.25, 0.4, length * 0.4], 0.03, 5),
-      PALETTE.bambooOld,
-    );
+    if (!isFerry)
+      prop.shape(
+        tube([0.2, 0.33, -length * 0.36], [-0.25, 0.4, length * 0.4], 0.03, 5),
+        PALETTE.bambooOld,
+      );
     if (solid) prop.solidBox(beam * 2, 0.5, length * 0.92);
   });
 }

@@ -1,7 +1,9 @@
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { CollisionWorld } from '../../src/game/physics/CollisionWorld';
+import type { Bounds, Point3 } from '../../src/game/physics/CollisionWorld';
 import type { Solid } from '../../src/game/physics/Solid';
 import type { NavigationSystem } from '../../src/game/systems/NavigationSystem';
+import { COUNTRY_LANDSCAPE } from '../../src/game/world/countryside/fields';
 import { buildNeighborhood } from '../../src/game/world/neighborhood/createNeighborhood';
 import { NEIGHBORHOOD_BOUNDS, NEIGHBORHOOD_SPAWN } from '../../src/game/world/neighborhood/layout';
 import { createNeighborhoodNavigation } from '../../src/game/world/neighborhood/neighborhoodDogs';
@@ -24,7 +26,7 @@ export function createNeighborhoodNav(): {
   nav: NavigationSystem;
 } {
   const { solids } = buildNeighborhood(createFakeMaterials());
-  const world = new CollisionWorld(solids, NEIGHBORHOOD_BOUNDS);
+  const world = new CollisionWorld(solids, NEIGHBORHOOD_BOUNDS, COUNTRY_LANDSCAPE);
   return { solids, world, nav: createNeighborhoodNavigation(world) };
 }
 
@@ -40,16 +42,22 @@ export interface Roaming {
 /**
  * Everywhere a player gets to from the spawn when ledges up to `climb` high can be taken: the step
  * height for walking, `HOP` for jumping. Works on a grid finer than the player is wide, and takes a
- * move only if the way from one cell to the next is clear, so nothing solid slips between two.
+ * move only if the way from one cell to the next is clear, so nothing solid slips between two. With
+ * `within` the player does not leave that part of the world, which is quicker.
  */
-export function roam(world: CollisionWorld, climb: number): Roaming {
+export function roam(
+  world: CollisionWorld,
+  climb: number,
+  within?: Bounds,
+  begin: Point3 = NEIGHBORHOOD_SPAWN,
+): Roaming {
   const { radius, height } = PLAYER_CONFIG;
   const key = (i: number, j: number, y: number): string =>
     `${String(i)}|${String(j)}|${String(Math.round(y * 20))}`;
   const start = {
-    i: Math.round(NEIGHBORHOOD_SPAWN.x / CELL),
-    j: Math.round(NEIGHBORHOOD_SPAWN.z / CELL),
-    y: 0,
+    i: Math.round(begin.x / CELL),
+    j: Math.round(begin.z / CELL),
+    y: begin.y,
   };
   const startKey = key(start.i, start.j, start.y);
   const seen = new Map([[startKey, start]]);
@@ -62,6 +70,8 @@ export function roam(world: CollisionWorld, climb: number): Roaming {
       const [i, j] = [from.i + di, from.j + dj];
       const [x, z] = [i * CELL, j * CELL];
       if (world.isOutOfBounds({ x, y: from.y, z })) continue;
+      if (within && (x < within.minX || x > within.maxX || z < within.minZ || z > within.maxZ))
+        continue;
       const y = world.groundHeight(x, z, radius, from.y + climb + 0.001);
       if (!world.isCircleFree(x, z, radius, y + 0.02, y + height)) continue;
       // Up a ledge the move is made at its top, down a ledge at the level it starts from.

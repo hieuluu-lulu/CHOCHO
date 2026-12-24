@@ -28,12 +28,15 @@ export class DustPuffs {
   #next = 0;
   #time = 0;
 
-  /** `random` scatters the puffs of a burst; a seeded one makes every burst repeatable. */
-  constructor(random: () => number) {
+  /**
+   * `random` scatters the puffs of a burst; a seeded one makes every burst repeatable. In another
+   * colour they are drops of water.
+   */
+  constructor(random: () => number, color = DUST) {
     this.#random = random;
     this.object = new InstancedMesh(
       new IcosahedronGeometry(1, 1),
-      new MeshBasicMaterial({ color: DUST }),
+      new MeshBasicMaterial({ color }),
       COUNT,
     );
     this.object.name = 'dust';

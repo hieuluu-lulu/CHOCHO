@@ -1,4 +1,4 @@
-import { Group, type Camera } from 'three';
+import { Group, type Camera, type Object3D } from 'three';
 import { DOG_LOOKS } from '../../../data/dogLooks';
 import { QUALITY_PRESETS } from '../../../data/settings';
 import { ViewCuller } from '../../rendering/ViewCuller';
@@ -58,8 +58,14 @@ export class DogPackView {
       motion.speed = dog.body.speed;
       motion.turnSpeed = dog.body.turnSpeed;
       motion.attention = dog.attention;
+      motion.trophy = dog.brain.hasTrophy;
       animator.step(dt, motion);
     }
+  }
+
+  /** Between the teeth of a dog, as last drawn. */
+  mouthOf(dog: Dog): Object3D | null {
+    return this.#views.find((view) => view.dog === dog)?.character.mouth ?? null;
   }
 
   /** Writes the dogs, interpolated by `alpha` between the last two steps, into the scene graph. */

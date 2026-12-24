@@ -192,3 +192,32 @@ test('the list is pinned up in the evening, and a postcard ends the story but no
   await expect(story.getByRole('heading', { name: 'Xóm Quẹo, một chiều hè' })).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test('the ferry takes one over the river, and has to be bailed out on the way', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'The game is made for the keyboard (D-132)');
+  const problems = watchProblems(page);
+  await startWithTelemetry(page);
+  const mover = keyboardMover(page);
+  await walkUpTo(page, mover, [{ x: -80.4, z: 6.2 }], (t) => t.prompt === 'ferry');
+  await expect(page.getByText('Đi đò sang cồn')).toBeVisible();
+  await mover.interact('Đi đò');
+  await waitForTelemetry(page, 'aboard', (t) => t.pastime === 'ferry');
+  await expect(page.getByText('Đò ông Lái')).toBeVisible();
+
+  await waitForTelemetry(page, 'a leak', (t) => t.prompt === 'bail', 20_000);
+  await expect(page.getByRole('meter', { name: 'Nước trong đò' })).toBeVisible();
+  const before = Number((await readTelemetry(page))['pastime.gauge']);
+  for (let ladle = 0; ladle < 4; ladle += 1) {
+    await mover.interact('Tát nước');
+    await page.waitForTimeout(260);
+  }
+  expect(Number((await readTelemetry(page))['pastime.gauge'])).toBeLessThanOrEqual(before + 0.05);
+
+  const ashore = await waitForTelemetry(page, 'ashore', (t) => t.pastime === '', 60_000);
+  expect(ashore.x).toBeLessThan(-140);
+  await expect(page.getByText('Xong nhiệm vụ: Sang sông')).toBeVisible();
+  expect(problems).toEqual([]);
+});

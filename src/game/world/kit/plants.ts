@@ -1,43 +1,31 @@
-import { BoxGeometry, CylinderGeometry, IcosahedronGeometry, type BufferGeometry } from 'three';
+import { CylinderGeometry, type BufferGeometry } from 'three';
 import { PALETTE } from '../../../data/palette';
+import { createRandom } from '../../../utils/createRandom';
+import { CELLS } from '../foliage/atlas';
+import { addClump } from '../foliage/clump';
 import { applyBoxUv } from '../surfaces';
-import type { Offset, PropBuilder, WorldBuilder } from '../WorldBuilder';
+import type { Offset, WorldBuilder } from '../WorldBuilder';
 import { addBanyanRoots } from './banyan';
-import { faceted, tube, turned, type Point } from './shapes';
-
-/**
- * Clump of leaves: a faceted ball whose corners are pushed in and out, so no two clumps are alike
- * and none is a perfect sphere. `seed` selects the irregularity.
- */
-export function createFoliage(radius: number, seed: number): BufferGeometry {
-  const clump = new IcosahedronGeometry(radius, 1);
-  const positions = clump.getAttribute('position');
-  for (let i = 0; i < positions.count; i += 1) {
-    const [x, y, z] = [positions.getX(i), positions.getY(i), positions.getZ(i)];
-    // Corners shared between faces are stored once per face; rounding gives them the same push.
-    const key = [x, y, z].map((value) => Math.round((value / radius) * 100));
-    const wave = Math.sin(
-      (key[0] ?? 0) * 12.9898 + (key[1] ?? 0) * 78.233 + (key[2] ?? 0) * 37.719 + seed,
-    );
-    const noise = wave * 43758.5453;
-    const push = 0.84 + (noise - Math.floor(noise)) * 0.32;
-    positions.setXYZ(i, x * push, y * push, z * push);
-  }
-  // The geometry has no shared vertices, so this yields one flat normal per facet.
-  clump.computeVertexNormals();
-  return clump;
-}
-
-/** Adds a clump of leaves to a prop. */
-export function addFoliage(prop: PropBuilder, color: string, radius: number, at: Offset): void {
-  const seed = (at.x ?? 0) * 7.1 + (at.y ?? 0) * 13.3 + (at.z ?? 0) * 17.7 + radius * 31;
-  prop.shape(createFoliage(radius, seed), color, at);
-}
+import { bough } from './bough';
+import { faceted, type Point } from './shapes';
+import { seedAt } from './variation';
 
 /** A tree within reach is pruned this much higher, in units of its scale. */
 const STREET_TREE_LIFT = 0.35;
 /** Anything that blocks the way is at least this tall, so that nobody ends up standing on it. */
 const MIN_BLOCKING_HEIGHT = 2.4;
+/** No leaf of a tree within reach hangs lower than this. */
+const CROWN_FLOOR = 2.25;
+/** Boughs of the crown at scale 1: `[colour, radius, x, y, z]`, dense below, lighter on top. */
+const CROWN: readonly (readonly [string, number, number, number, number])[] = [
+  [PALETTE.crownShade, 0.92, 0.05, 2.6, 0],
+  [PALETTE.leafGreen, 0.86, 0.95, 2.72, 0.3],
+  [PALETTE.leafGreen, 0.82, -0.9, 2.66, 0.42],
+  [PALETTE.crownShade, 0.8, 0.25, 2.62, -0.95],
+  [PALETTE.leafGreen, 0.72, -0.72, 2.95, -0.62],
+  [PALETTE.leafLight, 0.84, 0.12, 3.45, 0.12],
+  [PALETTE.leafLight, 0.6, 0.62, 3.25, -0.42],
+];
 
 /**
  * Broad-crowned tree, about 4.5 m tall at scale 1. Without `solid` it is decoration and has to
@@ -50,20 +38,45 @@ export function addTree(
   { scale, solid = false, ...origin }: Offset & { scale: number; solid?: boolean },
 ): void {
   const lift = solid ? STREET_TREE_LIFT : 0;
-  world.place(origin, (prop) => {
+  const random = createRandom(seedAt(origin.x ?? 0, origin.z ?? 0, scale));
+  world.place({ ...origin, yaw: (origin.yaw ?? 0) + random() * Math.PI * 2 }, (prop) => {
     const trunk = (2 + lift) * scale;
     if (solid) prop.solidCylinder(0.2 * scale, Math.max(trunk, MIN_BLOCKING_HEIGHT));
-    prop.cylinder(PALETTE.bark, 0.2 * scale, trunk, { topRadius: 0.11 * scale, sides: 8 });
-    const crown = [
-      [PALETTE.deepFoliage, 1.25, 0, 2.7, 0],
-      [PALETTE.leafGreen, 0.95, 0.75, 3.2, 0.3],
-      [PALETTE.leafGreen, 0.85, -0.8, 2.95, 0.25],
-      [PALETTE.leafLight, 0.75, -0.3, 3.6, -0.35],
-      [PALETTE.deepFoliage, 0.8, 0.2, 2.6, -0.85],
-    ] as const;
-    for (const [color, radius, x, y, z] of crown) {
-      const at = { x: x * scale, y: (y + lift) * scale, z: z * scale };
-      addFoliage(prop, color, radius * scale, at);
+    const at = (x: number, y: number, z: number): Point => [x * scale, y * scale, z * scale];
+    // It leans a little one way and back again, over roots that spread at its foot.
+    const lean = 0.03 + random() * 0.03;
+    const fork = at(0.02, 1.62 + lift, 0);
+    prop.sheet(
+      bough(
+        [at(0, 0, 0), at(lean * 0.4, 0.22, 0), at(lean, 0.9 + lift / 2, 0), fork],
+        [0.14, 0.13, 0.115, 0.11].map((girth) => girth * scale),
+        { roots: [5, 0.38], sides: 10 },
+      ),
+      PALETTE.bark,
+    );
+    const cell = random() < 0.5 ? CELLS.broad : CELLS.small;
+    const jitter = (reach: number): number => (random() - 0.5) * reach;
+    for (const [color, radius, x, y, z] of CROWN) {
+      const [toX, toY, toZ] = [x + jitter(0.3), y + lift + jitter(0.24), z + jitter(0.3)];
+      const size = radius * (0.92 + random() * 0.22);
+      const middle: Point = [
+        (toX * 0.45 + 0.02) * scale,
+        (fork[1] / scale + (toY - fork[1] / scale) * 0.62) * scale,
+        toZ * 0.45 * scale,
+      ];
+      prop.sheet(
+        bough([fork, middle, at(toX, toY, toZ)], [0.075 * scale, 0.05 * scale, 0.02 * scale], {
+          sides: 5,
+        }),
+        PALETTE.bark,
+      );
+      addClump(
+        prop,
+        color,
+        size * scale,
+        { x: toX * scale, y: toY * scale, z: toZ * scale },
+        { cell, flat: 0.86, floor: solid ? CROWN_FLOOR : 0.5 },
+      );
     }
   });
 }
@@ -88,11 +101,12 @@ const SHADE_LIMBS: readonly Point[] = [
 ];
 /** Clumps of the crown: `[colour, radius, x, y, z]`, dense below and lighter towards the top. */
 const SHADE_CROWN: readonly (readonly [string, number, number, number, number])[] = [
-  [PALETTE.leafGreen, 1.9, 0, 7.1, 0],
-  [PALETTE.leafLight, 1.3, 1.2, 7.85, -0.7],
-  [PALETTE.leafLight, 1.25, -1.1, 7.8, 0.9],
-  ...ring(5, 2.5, 6.3, 1.6, 0.3, [PALETTE.deepFoliage, PALETTE.leafGreen]),
-  ...ring(5, 3.25, 5.75, 1.25, 0.95, [PALETTE.leafGreen, PALETTE.deepFoliage]),
+  [PALETTE.leafGreen, 1.7, 0, 7.1, 0],
+  [PALETTE.leafLight, 1.25, 1.2, 7.75, -0.7],
+  [PALETTE.leafLight, 1.2, -1.1, 7.7, 0.9],
+  [PALETTE.leafLight, 1, 0.3, 8.1, 0.9],
+  ...ring(6, 2.4, 6.4, 1.5, 0.3, [PALETTE.crownShade, PALETTE.leafGreen]),
+  ...ring(7, 3.2, 5.7, 1.15, 0.95, [PALETTE.leafGreen, PALETTE.crownShade]),
 ];
 
 /**
@@ -123,25 +137,45 @@ export function addShadeTree(
     prop.shape(top, PALETTE.stone, { y: brickwork + coping / 2 }, 'plaster');
     prop.cylinder(PALETTE.soil, 1.1, 0.012, { y: SEAT_HEIGHT, sides: SEAT_SIDES });
 
-    const trunk = turned(
-      [
-        [0.56, SEAT_HEIGHT],
-        [0.47, 0.95],
-        [0.43, 1.8],
-        [0.41, 2.7],
-        [0.45, 3.3],
-        [0.36, 3.9],
-        [0, 4],
-      ],
-      9,
+    const [x, y, z] = SHADE_FORK;
+    prop.sheet(
+      bough(
+        [
+          [0, SEAT_HEIGHT, 0],
+          [0, 0.8, 0],
+          [0.02, 1.7, 0.02],
+          [-0.02, 2.7, 0],
+          [x, y + 0.25, z],
+        ],
+        [0.44, 0.42, 0.39, 0.38, 0.4],
+        { sides: 14, roots: [7, 0.3], times: 1 },
+      ),
+      PALETTE.bark,
     );
-    prop.shape(trunk, PALETTE.bark);
-    for (const limb of SHADE_LIMBS) prop.shape(tube(SHADE_FORK, limb, 0.27, 6, 0.12), PALETTE.bark);
+    for (const [toX, toY, toZ] of SHADE_LIMBS) {
+      // Limbs rise steeply out of the fork and then bend outwards.
+      const bend: Point = [toX * 0.42, y + (toY - y) * 0.6, toZ * 0.42];
+      // It ends in the bough of leaves that is nearest.
+      const end = SHADE_CROWN.map(([, , ...middle]): Point => middle).reduce((best, middle) =>
+        distance(middle, [toX, toY, toZ]) < distance(best, [toX, toY, toZ]) ? middle : best,
+      );
+      prop.sheet(
+        bough([[x, y - 0.35, z], bend, [toX, toY, toZ], end], [0.27, 0.2, 0.12, 0.03], {
+          sides: 7,
+        }),
+        PALETTE.bark,
+      );
+    }
     if (banyan) addBanyanRoots(prop, SHADE_FORK, SHADE_LIMBS, SEAT_HEIGHT, SHADE_TRUNK_RADIUS);
-    for (const [color, radius, x, y, z] of SHADE_CROWN)
-      addFoliage(prop, color, radius, { x, y, z });
+    SHADE_CROWN.forEach(([color, radius, atX, atY, atZ], index) => {
+      const cell = index % 3 === 0 ? CELLS.broad : CELLS.small;
+      const at = { x: atX, y: atY, z: atZ };
+      addClump(prop, color, radius, at, { cell, floor: SHADE_CROWN_UNDERSIDE, flat: 0.9 });
+    });
   });
 }
+
+const distance = (a: Point, b: Point): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 /** Clumps of one size in a circle around the trunk. */
 function ring(
@@ -165,45 +199,4 @@ function seatRing(radius: number, height: number): BufferGeometry {
   return faceted(
     new CylinderGeometry(corner, corner, height, SEAT_SIDES).rotateY(Math.PI / SEAT_SIDES),
   );
-}
-
-const LEAF_LENGTH = 1.7;
-
-/**
- * Banana plant with arching leaves, about 3 m tall at scale 1.6. With `solid` its stem blocks the
- * way; the soft leaves droop to head height and are brushed through.
- */
-export function addBananaPlant(
-  world: WorldBuilder,
-  { scale, solid = false, ...origin }: Offset & { scale: number; solid?: boolean },
-): void {
-  world.place(origin, (prop) => {
-    if (solid) prop.solidCylinder(0.14 * scale, MIN_BLOCKING_HEIGHT);
-    prop.cylinder(PALETTE.leafLight, 0.14 * scale, 1.5 * scale, {
-      topRadius: 0.09 * scale,
-      sides: 8,
-    });
-    for (let i = 0; i < 7; i += 1) {
-      const leaf = createLeaf(0.75 + (i % 3) * 0.2).scale(scale, scale, scale);
-      prop.shape(leaf, i % 2 === 0 ? PALETTE.banana : PALETTE.leafGreen, {
-        y: 1.42 * scale,
-        yaw: (i / 7) * Math.PI * 2,
-      });
-    }
-  });
-}
-
-/** Thin blade along +X that rises, then droops and tapers towards the tip. */
-function createLeaf(lift: number): BoxGeometry {
-  const leaf = new BoxGeometry(LEAF_LENGTH, 0.03, 0.42, 6, 1, 2);
-  leaf.translate(LEAF_LENGTH / 2, 0, 0);
-  const positions = leaf.getAttribute('position');
-  for (let i = 0; i < positions.count; i += 1) {
-    const t = positions.getX(i) / LEAF_LENGTH;
-    const fold = Math.abs(positions.getZ(i)) * 0.35;
-    positions.setY(i, positions.getY(i) + fold + LEAF_LENGTH * (lift * t - (lift + 0.25) * t * t));
-    positions.setZ(i, positions.getZ(i) * (1 - 0.7 * t * t));
-  }
-  leaf.computeVertexNormals();
-  return leaf;
 }

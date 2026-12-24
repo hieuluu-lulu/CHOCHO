@@ -3,6 +3,7 @@ import type {
   DogWarning,
   EncounterResult,
   InteractionPrompt as Prompt,
+  PastimeView,
 } from '../../game/GameplayHud';
 import type { ProgressNews } from '../../game/ProgressView';
 import { fill, lookUp, strings } from '../strings';
@@ -34,13 +35,17 @@ export function ScoreBadge({ score, keepsakes }: ScoreBadgeProps) {
 interface EncounterBannerProps {
   readonly warning: DogWarning | null;
   readonly encounter: ActiveEncounter | null;
+  /** Whoever sits on the bicycle is told to pedal instead of to run. */
+  readonly riding: boolean;
 }
 
 /** What the banner says of an encounter: a chase, a route behind a dog, or a run. */
-function bannerCopy(encounter: ActiveEncounter) {
+function bannerCopy(encounter: ActiveEncounter, riding: boolean) {
   switch (encounter.kind) {
-    case 'escape':
-      return { ...text.escape, markers: null };
+    case 'escape': {
+      const { title, hint, ridingHint } = text.escape;
+      return { title, hint: riding ? ridingHint : hint, markers: null };
+    }
     case 'pursuit':
       return text.pursuit;
     case 'run':
@@ -52,21 +57,22 @@ function bannerCopy(encounter: ActiveEncounter) {
  * Says what is going on while it is going on: a dog's warning, the chase, the route to follow, or
  * a run. Announced politely to screen readers; the countdown is not, or it would never stop.
  */
-export function EncounterBanner({ warning, encounter }: EncounterBannerProps) {
+export function EncounterBanner({ warning, encounter, riding }: EncounterBannerProps) {
   if (!encounter) {
+    const { title, hint, teasedHint, ridingHint } = text.warning;
     return (
       <div className="play-status" role="status">
         {warning !== null && (
           <p className="banner banner--warning">
-            <strong>{fill(text.warning.title, { name: warning.dog })}</strong>
-            <span>{warning.teased ? text.warning.teasedHint : text.warning.hint}</span>
+            <strong>{fill(title, { name: warning.dog })}</strong>
+            <span>{riding ? ridingHint : warning.teased ? teasedHint : hint}</span>
           </p>
         )}
       </div>
     );
   }
   const isEscape = encounter.kind === 'escape';
-  const copy = bannerCopy(encounter);
+  const copy = bannerCopy(encounter, riding);
   const dog = encounter.kind === 'run' ? '' : encounter.dog;
   return (
     <div className="play-status" role="status">
@@ -87,6 +93,55 @@ export function EncounterBanner({ warning, encounter }: EncounterBannerProps) {
           </span>
         </span>
       </p>
+    </div>
+  );
+}
+
+interface PastimePanelProps {
+  readonly pastime: PastimeView;
+  readonly touch: boolean;
+}
+
+/**
+ * How it stands with what the player is doing in the village: what to do next, how much of it is
+ * done, and how full the boat is. The line is read out, the numbers are not, or it would never stop.
+ * Where there is a keyboard it names the key for the other thing to do, like winding in the kite.
+ */
+export function PastimePanel({ pastime, touch }: PastimePanelProps) {
+  const { id, line, count, total, gauge, other } = pastime;
+  const copy = text.pastimes.about[id];
+  const label = copy.gauge ?? copy.title;
+  return (
+    <div className="play-status">
+      <div className={line === 'flood' || line === 'bite' ? 'banner banner--warning' : 'banner'}>
+        <strong>{copy.title}</strong>
+        <span role="status">{lookUp(copy.lines, line)}</span>
+        {(copy.count !== undefined || gauge !== null) && (
+          <span className="banner__meter">
+            {copy.count !== undefined && count !== null && (
+              <span>{fill(copy.count, { count, total: total ?? count })}</span>
+            )}
+            {gauge !== null && (
+              <span
+                className={id === 'ferry' ? 'gauge gauge--water' : 'gauge'}
+                role="meter"
+                aria-label={label}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(gauge * 100)}
+              >
+                <span style={{ width: `${String(Math.round(gauge * 100))}%` }} />
+              </span>
+            )}
+          </span>
+        )}
+        {other && !touch && (
+          <span className="banner__other">
+            <Keys keys={[strings.hud.throwKey]} />
+            {text.prompt[other]}
+          </span>
+        )}
+      </div>
     </div>
   );
 }
@@ -143,6 +198,7 @@ export function promptLabel({ action, target }: Prompt): string {
 function nameOf(action: Prompt['action'], target: string): string {
   if (action === 'talk') return lookUp(strings.story.speakers, target) ?? target;
   if (action === 'run') return lookUp(strings.progress.records, target) ?? target;
+  if (action === 'ferry') return lookUp(text.pastimes.ways, target) ?? target;
   return target;
 }
 

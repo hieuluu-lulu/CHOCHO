@@ -70,8 +70,11 @@ export interface Telemetry {
   readonly speed: number;
   readonly grounded: boolean;
   readonly waving: boolean;
-  /** Flailing on the spot after being caught, or after a crash on the bicycle. */
+  /** Flailing on the spot after a dog let go, or after a crash on the bicycle. */
   readonly startled: boolean;
+  /** A dog has the player by the shorts, and how often one has torn them. */
+  readonly held: boolean;
+  readonly torn: number;
   /** On the bicycle. */
   readonly riding: boolean;
   /** Sandals on the feet, ready to throw. */
@@ -84,6 +87,8 @@ export interface Telemetry {
    * or empty for a wave.
    */
   readonly prompt: string;
+  /** What the player is in the middle of besides, like a crossing on the ferry; empty if nothing. */
+  readonly pastime: string;
   /** Id of the line somebody is saying to the player; empty while nobody talks. */
   readonly dialogue: string;
   /** Id of the notice being read; empty if none. */

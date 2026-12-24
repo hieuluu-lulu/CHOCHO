@@ -28,6 +28,17 @@ export interface DogProfile {
   readonly detectionRadius: number;
   /** Still this close when the barking ends, the player has asked for it. */
   readonly triggerRadius: number;
+  /**
+   * Of a dog that lies in wait for bicycles by the wayside: these radii hold for a rider instead
+   * of its usual ones. It barks while they come nearer, up to so many seconds, and takes off
+   * after them once they are past it: a chase is one from behind, never head on.
+   */
+  readonly ambush?: {
+    readonly detectionRadius: number;
+    readonly triggerRadius: number;
+    readonly loseSightRadius: number;
+    readonly patience: number;
+  };
   /** Beyond this radius the player is lost even in plain view. Larger than `detectionRadius`. */
   readonly loseSightRadius: number;
   /** Time spent staring before the first bark. */
@@ -69,10 +80,14 @@ export const DOG_AI_CONFIG = {
   sightMemory: 1.2,
   /** Free space left between dog and player when a chase counts as won. */
   catchGap: 0.25,
+  /** A dog that has caught the player holds on to the seat of their shorts this long before it rips. */
+  tugDuration: 1.8,
   /** A player standing higher than this is out of reach: dogs stay on the ground. */
   reachHeight: 0.5,
   /** Ledges up to this height do not stop a dog. */
   stepHeight: 0.12,
+  /** Share of its speed that is left to a dog in mud and shallow water. */
+  wadingSpeed: 0.5,
   /** A fleeing dog stops to look back once the player is this far away… */
   fleeComfortDistance: 6.5,
   /** …and runs again when the player has closed in to this distance. */
@@ -217,5 +232,98 @@ const BONG: DogProfile = {
   restTime: [1.5, 4],
 };
 
-export const DOG_PROFILES = { vang: VANG, muc: MUC, u: U, bong: BONG } as const;
+/** How the dogs by the wayside lie in wait for a bicycle. */
+const WAYSIDE = {
+  detectionRadius: 19,
+  triggerRadius: 10.5,
+  loseSightRadius: 26,
+  patience: 6,
+} as const;
+
+/**
+ * Lu: the big dark dog of the brick kiln. Hears a bicycle from far off and runs after it as far
+ * as the bridge, for the joy of it. On foot people hardly interest it.
+ */
+const LU: DogProfile = {
+  id: 'lu',
+  displayName: 'Lu',
+  personality: 'balanced',
+  look: 'umber',
+  radius: 0.4,
+  height: 0.85,
+  eyeHeight: 0.66,
+  walkSpeed: 1.4,
+  runSpeed: 5.2,
+  bicycleRunSpeed: 8.3,
+  acceleration: 13,
+  turnRate: 6,
+  detectionRadius: 6.5,
+  triggerRadius: 3.6,
+  ambush: WAYSIDE,
+  loseSightRadius: 12,
+  reactionDelay: 0.3,
+  barkDuration: 0.9,
+  reaction: 'chase',
+  chaseDuration: 10,
+  fleeDuration: 6,
+  sniffDuration: 1.8,
+  searchDuration: 3,
+  cooldownDuration: 4,
+  homeRadius: 2.5,
+  leashRadius: 46,
+  voice: { bark: 'big', pitch: 0.86, loudness: 1 },
+  restTime: [3, 7],
+};
+
+/** Đốm: the spotted dog of xóm Đồng. The quickest off the mark, and the first to run out of breath. */
+const DOM: DogProfile = {
+  ...LU,
+  id: 'dom',
+  displayName: 'Đốm',
+  personality: 'sprinter',
+  look: 'spotted',
+  radius: 0.33,
+  height: 0.7,
+  eyeHeight: 0.54,
+  walkSpeed: 1.6,
+  runSpeed: 5.4,
+  bicycleRunSpeed: 8.6,
+  acceleration: 16,
+  turnRate: 7.5,
+  chaseDuration: 7,
+  leashRadius: 40,
+  voice: { bark: 'big', pitch: 1.08, loudness: 0.85 },
+  restTime: [1.5, 4],
+};
+
+/** Mít: the pup of the orchard on the islet. All bark; its short legs give up a good while before it does. */
+const MIT: DogProfile = {
+  ...LU,
+  id: 'mit',
+  displayName: 'Mít',
+  personality: 'curious',
+  look: 'tawny',
+  radius: 0.27,
+  height: 0.55,
+  eyeHeight: 0.42,
+  walkSpeed: 1.5,
+  runSpeed: 4.6,
+  bicycleRunSpeed: 7,
+  acceleration: 14,
+  turnRate: 8,
+  chaseDuration: 9,
+  leashRadius: 32,
+  voice: { bark: 'small', pitch: 1.18, loudness: 0.8 },
+  restTime: [1.5, 4.5],
+};
+
+export const DOG_PROFILES = {
+  vang: VANG,
+  muc: MUC,
+  u: U,
+  bong: BONG,
+  lu: LU,
+  dom: DOM,
+  mit: MIT,
+} as const;
 export type DogId = keyof typeof DOG_PROFILES;

@@ -67,6 +67,17 @@ export const enProgress: UiStrings['progress'] = {
     'football-field': 'Football field by the river',
     'river-landing': 'Ferry landing',
     'bike-repair': "Uncle Bảy's bicycle repairs",
+    'village-hall': 'Village hall',
+    school: 'Village school',
+    'brick-kiln': 'Old brick kiln',
+    'lonely-banyan': 'Banyan in the fields',
+    'bamboo-bridge': 'Bamboo bridge',
+    pasture: 'Buffalo pasture',
+    'dong-hamlet': 'Farms of xóm Đồng',
+    'tea-hill': 'Tea hill',
+    'lotus-lake': 'Lotus lake',
+    pagoda: 'Lotus Pagoda',
+    'river-islet': 'Market street of the islet',
   },
   missions: {
     'first-steps': { title: 'Getting to know the hamlet', hint: 'Try each of the controls.' },
@@ -135,6 +146,26 @@ export const enProgress: UiStrings['progress'] = {
       title: 'Bicycle and honeycomb sandals',
       hint: 'Try riding the bicycle and throwing a sandal.',
     },
+    'over-the-river': {
+      title: 'Over the river',
+      hint: 'Go to the landing at the west end of the dike road and take the ferry to the islet.',
+    },
+    'village-day': {
+      title: 'A day in the country',
+      hint: 'Catch a fish, fly a kite, beat the school drum, plant rice and ride a buffalo.',
+    },
+    'family-feast': {
+      title: 'A feast on the islet',
+      hint: "Go down the islet's market street and through the palm gate to Uncle Sáu's tables.",
+    },
+    football: {
+      title: 'Football with Tèo and Bờm',
+      hint: 'Go to the field by the river and score a goal against Bờm.',
+    },
+    'village-loop': {
+      title: 'Riding round the village',
+      hint: 'From the pennants west of the gate: over the dyke, by the kiln, the bridge and xóm Đồng.',
+    },
     'look-around': { title: 'A walk around', hint: 'Visit places in the hamlet.' },
     keepsakes: {
       title: 'Childhood keepsakes',
@@ -149,6 +180,10 @@ export const enProgress: UiStrings['progress'] = {
       hint: "Take Grandma Sáu's fried cakes from the market to Grandpa Lái at the landing.",
     },
     'escape-vang': { title: 'Nowhere to run', hint: 'Tease Vàng, then get away from it.' },
+    'pagoda-visit': {
+      title: 'A visit to the pagoda',
+      hint: 'Beyond the canal in the east: light incense, bow to the Buddha, make an offering.',
+    },
     'follow-muc': {
       title: 'On the trail of Mực',
       hint: 'Follow Mực past all the golden paw prints.',
@@ -203,6 +238,45 @@ export const enProgress: UiStrings['progress'] = {
       desktop: 'While Vàng chases you, press F to throw it a sandal to sniff.',
       touch: 'While Vàng chases you, press Throw to give it a sandal to sniff.',
     },
+    'cross-river': {
+      desktop: 'At the landing press E for the ferry. When it leaks, keep pressing E to bail.',
+      touch: 'At the landing press Cross. When the boat leaks, keep pressing Bail.',
+    },
+    'catch-fish': {
+      desktop: 'At the end of a jetty press E to cast. When the float goes under, press E to pull.',
+      touch: 'At the end of a jetty press Cast. When the float goes under, press Pull.',
+    },
+    'fly-kite': {
+      desktop:
+        'Take a kite from its stand, run to lift it, then tug with E to keep it high. F reels it in.',
+      touch:
+        'Take a kite from its stand, run to lift it, then press Tug to keep it high. Reel in brings it back.',
+    },
+    'beat-drum': {
+      desktop: 'Stand in front of the school drum and press E in a steady beat.',
+      touch: 'Stand in front of the school drum and press Beat in a steady beat.',
+    },
+    'plant-rice': {
+      desktop: 'In the roped-off plot behind the hamlet, wade and press E until it is full.',
+      touch: 'In the roped-off plot behind the hamlet, wade and press Plant until it is full.',
+    },
+    'ride-buffalo': {
+      desktop: 'Go up to a grown buffalo, press E to climb on and take it for a stroll.',
+      touch: 'Go up to a grown buffalo, press Climb on and take it for a stroll.',
+    },
+    'play-football': {
+      desktop: 'On the field press E to play. Run into the ball to dribble, press E to shoot.',
+      touch: 'On the field press Play. Run into the ball to dribble, press Kick to shoot.',
+    },
+    'visit-pagoda': {
+      desktop:
+        'At the Lotus Pagoda press E to light incense, bow to the Buddha and make an offering.',
+      touch: 'At the Lotus Pagoda light incense, bow to the Buddha and make an offering.',
+    },
+    'join-feast': {
+      desktop: 'Take a free stool at the feast and press E until you have tasted all six dishes.',
+      touch: 'Take a free stool at the feast and press Eat until you have tasted all six dishes.',
+    },
   },
   outfits: {
     football: 'Number 10 shirt',
@@ -218,8 +292,12 @@ export const enProgress: UiStrings['progress'] = {
     muc: 'Keeping up with Mực',
     u: 'Getting away from Ú',
     bong: 'Keeping up with Bông',
+    lu: 'Outriding Lu',
+    dom: 'Outriding Đốm',
+    mit: 'Getting away from Mít',
     'shortcut-run': 'Running the shortcuts',
     'bell-ride': 'Trying out the bell',
+    'village-loop': 'Riding round the village',
   },
   saving: {
     ok: 'Progress is saved in this browser and sent nowhere.',

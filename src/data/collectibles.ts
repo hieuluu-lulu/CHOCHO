@@ -38,15 +38,26 @@ export const PLACE_IDS = [
   'football-field',
   'river-landing',
   'bike-repair',
+  'village-hall',
+  'school',
+  'brick-kiln',
+  'lonely-banyan',
+  'bamboo-bridge',
+  'pasture',
+  'dong-hamlet',
+  'tea-hill',
+  'lotus-lake',
+  'pagoda',
+  'river-islet',
 ] as const;
 export type PlaceId = (typeof PLACE_IDS)[number];
 
-/** Runs against the clock, along markers and without a dog: one on foot, one on the bicycle. */
-export const RUN_IDS = ['shortcut-run', 'bell-ride'] as const;
+/** Runs against the clock, along markers and without a dog: one on foot, two on the bicycle. */
+export const RUN_IDS = ['shortcut-run', 'bell-ride', 'village-loop'] as const;
 export type RunId = (typeof RUN_IDS)[number];
 
 /** Challenges that keep a best score: by the id of the dog they are played with, and the runs. */
-export const CHALLENGE_IDS = ['vang', 'muc', 'u', 'bong', ...RUN_IDS] as const;
+export const CHALLENGE_IDS = ['vang', 'muc', 'u', 'bong', 'lu', 'dom', 'mit', ...RUN_IDS] as const;
 export type ChallengeId = (typeof CHALLENGE_IDS)[number];
 
 export const EXPLORATION_CONFIG = {

@@ -1,3 +1,4 @@
+import { BoxGeometry } from 'three';
 import { PALETTE } from '../../../data/palette';
 import type { Offset, PropBuilder, WorldBuilder } from '../WorldBuilder';
 import { addCountryAnnex } from './countryHouseAnnex';
@@ -11,6 +12,7 @@ import {
 } from './countryHouseFrame';
 import { addCountryFront } from './countryHouseFront';
 import { addCountryRoof } from './countryHouseRoof';
+import { turned } from './shapes';
 
 export { COUNTRY_HOUSE_ANNEX, COUNTRY_HOUSE_VERANDA } from './countryHouseFrame';
 
@@ -20,6 +22,22 @@ const COLUMNS = 4;
 const COLUMN_INSET = { side: 0.32, front: 0.16 };
 const COLUMN_RADIUS = 0.09;
 const COLUMN_SOLID = 0.2;
+/** Profiles from the ground up: radius and height; of the shaft as shares of its own. */
+const COLUMN_FOOT = [
+  [0.155, 0],
+  [0.12, 0.08],
+  [0.125, 0.13],
+  [0, 0.13],
+] as const;
+const COLUMN_SHAFT = [
+  [0.92, 0],
+  [1.06, 0.4],
+  [0.88, 0.93],
+  [1.2, 0.95],
+  [1.35, 1],
+] as const;
+/** Rafters show under the roof of the veranda about this often. */
+const RAFTER = { every: 0.62, width: 0.06, height: 0.07 } as const;
 const BEAM_HEIGHT = 0.14;
 
 export interface CountryHouseOptions extends Offset {
@@ -62,7 +80,7 @@ export function addCountryHouse(
     const frame = frameCountryHouse(width, depth);
     if (solid) prop.solidBox(width, frame.top, depth);
     prop.box(wall, width, frame.wallHeight, depth, {}, 'plaster');
-    prop.box(PALETTE.moss, width + 0.08, 0.4, depth + 0.08, {}, 'plaster');
+    prop.box(PALETTE.concrete, width + 0.08, 0.26, depth + 0.08, {}, 'plaster');
 
     addVeranda(prop, frame, solid);
     addCountryFront(prop, frame);
@@ -87,12 +105,20 @@ function addVeranda(prop: PropBuilder, frame: CountryHouseFrame, solid: boolean)
   for (let column = 0; column < COLUMNS; column += 1) {
     const x = -reach + (column / (COLUMNS - 1)) * reach * 2;
     if (solid) prop.solidBox(COLUMN_SOLID, eave, COLUMN_SOLID, { x, z });
-    prop.box(PALETTE.stone, 0.26, 0.12, 0.26, { x, y: VERANDA_FLOOR, z });
-    const foot = VERANDA_FLOOR + 0.12;
-    const shaft = { x, y: foot, z, sides: 8 };
-    prop.cylinder(PALETTE.woodDark, COLUMN_RADIUS, beam - 0.08 - foot, shaft);
-    prop.box(PALETTE.woodDark, 0.24, 0.08, 0.24, { x, y: beam - 0.08, z });
+    // A turned foot of stone, a shaft that swells a little, and a head that carries the beam.
+    prop.shape(turned(COLUMN_FOOT, 9), PALETTE.stone, { x, y: VERANDA_FLOOR, z });
+    const foot = VERANDA_FLOOR + 0.13;
+    const tall = beam - foot;
+    prop.shape(
+      turned(
+        COLUMN_SHAFT.map(([radius, share]) => [radius * COLUMN_RADIUS, share * tall] as const),
+        8,
+      ),
+      PALETTE.woodDark,
+      { x, y: foot, z },
+    );
   }
+  addRafters(prop, frame);
   prop.box(PALETTE.woodDark, width - 0.2, BEAM_HEIGHT, 0.14, { y: beam, z }, 'wood');
 
   if (!solid) return;
@@ -100,4 +126,22 @@ function addVeranda(prop: PropBuilder, frame: CountryHouseFrame, solid: boolean)
   const span = COUNTRY_HOUSE_VERANDA + OVERHANG.front;
   const slab = { y: EAVE_UNDERSIDE, z: front - span / 2 };
   prop.solidBox(width + OVERHANG.side * 2, frame.wallHeight + 0.25 - EAVE_UNDERSIDE, span, slab);
+}
+
+/** The rafters over the veranda, from the front wall to the eave. */
+function addRafters(prop: PropBuilder, { width, front, edge, under }: CountryHouseFrame): void {
+  const [inner, outer] = [front + 0.05, edge - 0.05];
+  const reach = width / 2 + OVERHANG.side - 0.3;
+  const count = Math.round((reach * 2) / RAFTER.every);
+  const run = Math.hypot(inner - outer, under(inner) - under(outer));
+  const slope = Math.atan2(under(inner) - under(outer), inner - outer);
+  for (let index = 0; index <= count; index += 1) {
+    const x = -reach + (index / count) * reach * 2;
+    const rafter = new BoxGeometry(RAFTER.width, RAFTER.height, run).rotateX(-slope);
+    prop.shape(rafter, PALETTE.wood, {
+      x,
+      y: (under(inner) + under(outer)) / 2 - RAFTER.height * 0.75,
+      z: (inner + outer) / 2,
+    });
+  }
 }

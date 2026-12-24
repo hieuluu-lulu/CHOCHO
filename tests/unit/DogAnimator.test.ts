@@ -223,6 +223,35 @@ describe('reactions', () => {
   });
 });
 
+describe('with the shorts of the player between its teeth', () => {
+  it('digs its paws in, chest low and rump high, shakes its head and heaves', () => {
+    const poses = animate(new DogAnimator(vang), 'TUG', 2).slice(30);
+    const deep = poses.at(-1);
+    expect(deep?.bodyPitch).toBeLessThan(-0.35);
+    // The body leans back from paws that stay where they are.
+    expect(Math.min(...values(poses, 'bodyBack'))).toBeGreaterThan(0.05);
+    expect(range(values(poses, 'bodyBack'))).toBeGreaterThan(0.04);
+    expect(range(values(poses, 'headYaw'))).toBeGreaterThan(0.6);
+    // It never lets go, and it has never been happier.
+    expect(Math.max(...values(poses, 'jaw'))).toBeLessThan(0.3);
+    expect(range(values(poses, 'tailWag'))).toBeGreaterThan(1.2);
+    expect(Math.min(...values(poses, 'tailLift'))).toBeGreaterThan(0.8);
+  });
+
+  it('sits there with its scrap, head high, instead of panting; and trots home the same way', () => {
+    const panting = settled(vang, 'COOLDOWN');
+    const proud = settled(vang, 'COOLDOWN', { trophy: true });
+    expect(proud.bodyPitch).toBeCloseTo(panting.bodyPitch, 1);
+    expect(proud.jaw).toBeLessThan(0.2);
+    expect(panting.jaw).toBeGreaterThan(0.4);
+    expect(proud.headPitch).toBeGreaterThan(panting.headPitch + 0.2);
+    const homeward = settled(vang, 'RETURN_HOME', { speed: vang.walkSpeed });
+    const parade = settled(vang, 'RETURN_HOME', { speed: vang.walkSpeed, trophy: true });
+    expect(parade.tailLift).toBeGreaterThan(homeward.tailLift + 0.5);
+    expect(parade.headPitch).toBeGreaterThan(homeward.headPitch + 0.2);
+  });
+});
+
 describe('blending', () => {
   const speedIn = (state: DogState): number => {
     if (state === 'CHASE_PLAYER' || state === 'FLEE_PLAYER') return vang.runSpeed;

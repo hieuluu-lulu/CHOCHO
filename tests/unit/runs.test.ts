@@ -27,6 +27,7 @@ const RIDE: RunRoute = {
   id: 'bell-ride',
   start: { x: 0, z: 20 },
   bicycle: { x: 1, z: 20, yaw: 0 },
+  bell: true,
 };
 
 /** The open field with two runs in it. */
@@ -213,17 +214,30 @@ describe('the runs of the hamlet', () => {
 
   it('are all there, on open ground, with markers that cannot be taken two at once', () => {
     expect(runs.map(({ id }) => id).sort()).toEqual([...RUN_IDS].sort());
-    for (const { id, start, markers, bicycle } of runs) {
-      const reach = bicycle ? bellRadius : ENCOUNTER_CONFIG.markerRadius;
+    for (const { id, start, markers, bicycle, bell } of runs) {
+      const { markerRadius, rideRadius } = ENCOUNTER_CONFIG;
+      const reach = bell ? bellRadius : bicycle ? rideRadius : markerRadius;
       for (const [index, spot] of [start, ...markers].entries()) {
         const at = `${id} ${String(index)}`;
-        expect(world.isCircleFree(spot.x, spot.z, radius, 0.1, height), at).toBe(true);
-        expect(world.groundHeight(spot.x, spot.z, radius, 0.5), at).toBe(0);
+        const land = Math.max(world.terrainHeight(spot.x, spot.z), 0);
+        expect(world.isCircleFree(spot.x, spot.z, radius, land + 0.1, land + height), at).toBe(
+          true,
+        );
+        expect(world.groundHeight(spot.x, spot.z, radius, land + 0.5), at).toBeCloseTo(land, 2);
         const before = markers[index - 2];
         if (before)
           expect(Math.hypot(spot.x - before.x, spot.z - before.z), at).toBeGreaterThan(reach);
       }
     }
+  });
+
+  it('lead home along the pond with nothing in the way, once out of the big house’s gate', () => {
+    const [from, corner, home] = routeOf('shortcut-run').markers.slice(-3);
+    if (!from || !corner || !home) throw new Error('The run is too short');
+    // Some room to spare: nobody runs along a line.
+    const room = radius + 0.05;
+    expect(world.isSegmentClear(from.x, from.z, corner.x, corner.z, room, 0.02, height)).toBe(true);
+    expect(world.isSegmentClear(corner.x, corner.z, home.x, home.z, room, 0.02, height)).toBe(true);
   });
 
   it('leave time to spare for a sprint, and none for dawdling', () => {
@@ -232,6 +246,10 @@ describe('the runs of the hamlet', () => {
     expect(lengthOf(foot) / (walkSpeed * 0.6)).toBeGreaterThan(foot.timeLimit);
     const ride = routeOf('bell-ride');
     expect(lengthOf(ride) / BICYCLE_CONFIG.sprintSpeed).toBeLessThan(ride.timeLimit * 0.55);
+    // Round the village the climb up the dyke and two dogs take their share.
+    const loop = routeOf('village-loop');
+    expect(lengthOf(loop) / BICYCLE_CONFIG.sprintSpeed).toBeLessThan(loop.timeLimit * 0.65);
+    expect(lengthOf(loop) / BICYCLE_CONFIG.cruiseSpeed).toBeLessThan(loop.timeLimit);
   });
 
   it('keep the ride on the dike road, where no dog comes', () => {

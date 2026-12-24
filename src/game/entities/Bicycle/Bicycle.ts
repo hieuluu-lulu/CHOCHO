@@ -17,6 +17,7 @@ const { radius: RADIUS, height: HEIGHT, stepHeight: STEP_HEIGHT } = PLAYER_CONFI
 /** As on foot: almost the full width carries, so that it cannot drop into a gap. */
 const SUPPORT_RADIUS = RADIUS - 0.01;
 const LEAN_DAMPING = 7;
+const PITCH_DAMPING = 10;
 
 /**
  * A bicycle that the player can ride. It is steered like the player walks, towards a direction
@@ -38,10 +39,12 @@ export class Bicycle {
   /** -1 to 1, positive to the left. */
   #steering = 0;
   #lean = 0;
+  #pitch = 0;
   #rolled = 0;
   #previousRolled = 0;
   #crank = 0;
   #ridden = false;
+  #loaded = false;
   #crashed = false;
 
   constructor(world: CollisionWorld, home: BicyclePlacement) {
@@ -52,6 +55,11 @@ export class Bicycle {
 
   get ridden(): boolean {
     return this.#ridden;
+  }
+
+  /** Whether it lies in a boat, where nobody gets onto it. */
+  get loaded(): boolean {
+    return this.#loaded;
   }
 
   get facing(): number {
@@ -70,6 +78,11 @@ export class Bicycle {
   /** Roll around its own forward axis, positive onto its left side. */
   get lean(): number {
     return this.#lean;
+  }
+
+  /** How far its nose points up on a slope, in radians. */
+  get pitch(): number {
+    return this.#pitch;
   }
 
   /** Angle of the pedals; the right one is up at 0. */
@@ -98,10 +111,12 @@ export class Bicycle {
 
   /** Puts it somewhere else, without a rider. Its own place stays where it is. */
   standAt({ x, z, yaw }: BicyclePlacement): void {
-    this.position.set(x, 0, z);
+    this.position.set(x, this.#world.terrainHeight(x, z), z);
     this.#facing = yaw;
     this.#ridden = false;
+    this.#loaded = false;
     this.#stop();
+    this.#pitch = Math.atan(this.#slope());
     this.#settle();
   }
 
@@ -130,6 +145,21 @@ export class Bicycle {
     }
   }
 
+  /** It is taken on board a boat, from under whoever sits on it. */
+  load(): void {
+    this.#ridden = false;
+    this.#loaded = true;
+    this.#pitch = 0;
+    this.#stop();
+  }
+
+  /** Taken along by the boat, for this step. */
+  carry(position: Vector3, facing: number): void {
+    // Not all the way round, when the boat has turned past south.
+    this.#facing = moveTowardsAngle(this.#facing, facing, Math.PI);
+    this.position.copy(position);
+  }
+
   /** One step with nobody on it. */
   rest(): void {
     this.#settle();
@@ -144,6 +174,7 @@ export class Bicycle {
     this.#fall(dt);
     const lean = this.#steering * CONFIG.lean * Math.min(this.#speed / CONFIG.sprintSpeed, 1);
     this.#lean = MathUtils.damp(this.#lean, lean, LEAN_DAMPING, dt);
+    this.#pitch = MathUtils.damp(this.#pitch, Math.atan(this.#slope()), PITCH_DAMPING, dt);
   }
 
   /** The rider is stopped dead, e.g. by a dog in the way. */
@@ -158,6 +189,17 @@ export class Bicycle {
     this.#lean = 0;
     this.#crashed = false;
     this.velocity.set(0, 0, 0);
+  }
+
+  /** How steeply the land rises ahead, in meters per meter; on a bridge or a step it is level. */
+  #slope(): number {
+    const { x, y, z } = this.position;
+    if (y > this.#world.terrainHeight(x, z) + STEP_HEIGHT / 2) return 0;
+    const [aheadX, aheadZ] = [-Math.sin(this.#facing), -Math.cos(this.#facing)];
+    const half = CONFIG.halfWheelbase;
+    const front = this.#world.terrainHeight(x + aheadX * half, z + aheadZ * half);
+    const rear = this.#world.terrainHeight(x - aheadX * half, z - aheadZ * half);
+    return (front - rear) / (2 * half);
   }
 
   #settle(): void {
@@ -188,8 +230,21 @@ export class Bicycle {
     }
     this.#steering = MathUtils.damp(this.#steering, turned, 12, dt);
 
+    const slope = this.#slope();
     let rate: number = CONFIG.acceleration;
-    if (wanted < this.#speed) rate = amount > 0 ? CONFIG.braking : CONFIG.coasting;
+    if (amount > 0) {
+      // A hill is climbed slowly and flown down; the slowest climb is no faster than asked for.
+      const helped = wanted - slope * CONFIG.slopeSpeed * amount;
+      const least = Math.min(wanted, CONFIG.climbSpeed);
+      wanted = MathUtils.clamp(helped, least, CONFIG.topSpeed);
+      if (wanted < this.#speed) rate = CONFIG.braking;
+    } else if (slope < -CONFIG.rollingSlope) {
+      wanted = Math.min(-slope * CONFIG.slopeSpeed * 2, CONFIG.freeWheelSpeed);
+      rate = CONFIG.freeWheelRate;
+    } else {
+      rate = CONFIG.coasting;
+    }
+    if (this.#world.isMire(this.position)) wanted *= CONFIG.mireSpeed;
     const change = MathUtils.clamp(wanted - this.#speed, -rate * dt, rate * dt);
     this.#speed += change;
     if (amount > 0) this.#crank += this.#speed * CONFIG.pedalRatio * dt;

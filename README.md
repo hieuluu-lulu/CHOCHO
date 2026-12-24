@@ -6,7 +6,7 @@ A humorous, low-poly, third-person 3D browser sandbox set in a fictional Vietnam
 ## Product decisions
 - Visual style: 3D low-poly, colorful, readable silhouettes.
 - World: Open neighborhood map, expandable by zones.
-- Platforms: Desktop and mobile browsers from the beginning.
+- Platforms: Desktop browsers (since 2026-12-23, D-132; the touch controls made before that are still there).
 - Tone: Comedy, nostalgia, playful chaos; never animal cruelty.
 - Initial release: Single-player, client-side simulation, local save.
 - Engine: Three.js + TypeScript + Vite; React for menus/HUD; Rapier for physics where useful.
@@ -56,15 +56,19 @@ The compass in the top left corner turns with the camera. Its golden pointer sho
 
 It is the first day of the summer holidays. Tí and Na wait at the crossroads by the village shop with a list, "Xóm Mình Có Gì Vui?", to be done before the loudspeaker calls everybody home for dinner. Walk up to them and press interact. A gust of wind takes a page of the list and drops it before the gate of Vàng's yard: fetch it, and if Vàng barks, run for the village gate. Bring the page back, and say hello to bác Tư behind his counter. That is the prologue and Chapter 1. Four more chapters lead through the shortcuts of the hamlet, round the football field behind Bông, to the market and the communal house with a parcel, and, as the evening comes, after the last page of the list; then it is pinned up at the shop, and there is a postcard to keep in the journal. The village stays open after that. A speech bubble hangs over whoever has something new to say. Every talk can be skipped, and nothing in the story asks you to tease a dog.
 
-Two runs against the clock start at posts with pennants: through the shortcuts on foot, from the main lane by the village yard, and along the whole dike road on a bicycle that stands ready in front of the market, ringing its bell at every mark. Both pay more the more time is left, and running out of time costs nothing. Bà Sáu at the market has a snack to be taken to the ferryman by the river.
+Three runs against the clock start at posts with pennants: through the shortcuts on foot, from the main lane by the village yard; along the dike road from the market to the river, on a bicycle that stands ready there, ringing its bell at every mark; and once round the whole village, also on a bicycle, from the post west of the village gate. All pay more the more time is left, and running out of time costs nothing. Bà Sáu at the market has a snack to be taken to the ferryman by the river.
 
-Teasing dogs is a game of its own, and the notice board beside the village gate says how. Walk up to a dog and press interact to tease it. Vàng growls and then chases: get out through the gate, onto something high, or out of its sight before it reaches you, for 100 points and 5 more for every second of the chase. Mực runs away instead: follow it past all eight golden paw prints in 40 seconds for 150 points and 5 more for every second left. Being caught only startles you. Playing with the same dog again adds points only when you beat your record.
+Teasing dogs is a game of its own, and the notice board beside the village gate says how. Walk up to a dog and press interact to tease it. Vàng growls and then chases: get out through the gate, onto something high, or out of its sight before it reaches you, for 100 points and 5 more for every second of the chase. Mực runs away instead: follow it past all eight golden paw prints in 40 seconds for 150 points and 5 more for every second left. If it does reach you, it gets you by the seat of your shorts and does not let go until a scrap comes off, which it carries home with pride; nobody is hurt, but the shorts are patched until you change them. Playing with the same dog again adds points only when you beat your record.
 
-A child's bicycle stands in front of the gate. It is faster than running and cannot jump a fence; its bell sets off a dog from further away, and dogs run faster after a bicycle. Space gets you off.
+A child's bicycle stands in front of the gate. It is faster than running and cannot jump a fence; its bell makes people step aside, and sets off a dog from further away, and dogs run faster after a bicycle. Space gets you off. Downhill it rolls by itself, uphill it is hard work, and in a paddy it gets stuck.
+
+The village is wide enough to cycle for a while. North of the hamlet a way leads round the fields: over the river's dyke, past the brick kiln, across a bamboo bridge, by the buffaloes' pasture and through xóm Đồng. The village hall stands between the hamlet and the market; the market has a second quarter across the road, and beyond it come a school, a pagoda, a lotus lake and a tea hill to fly down from. Three dogs along the way lie in wait for bicycles and give up behind whoever pedals hard. At the end of the dike road in the west waits the ferry of ông Lái, which takes you and your bicycle over to the cồn, a busy little town with a street of shops; the first time, keep bailing.
+
+There is more to do than teasing dogs, all of it with interact: sit down and fish at the pond, the lotus lake or the river (pull when the float goes under), play football two against two by the river, fly a kite (run to lift it, then tug; F winds it in), beat the school's drum, plant a corner of a paddy, sit on a buffalo's back, be a guest at a family's feast across the river, and burn incense, bow and leave an offering at the pagoda, where a monk chants. Hens, ducks and egrets make way for you.
 
 You have two sandals to throw. A sandal lands beside a dog, never on it: Vàng takes it as a tease, Mực runs off with it and gives it back to whoever wins its round, and a Vàng that is chasing you turns off to sniff at one, which gets you away. Walk over a sandal to put it back on; one that is left lying comes back by itself.
 
-Sixteen childhood keepsakes lie in the yards and lanes, at the market and by the river, and thirteen places are waiting to be discovered. The line at the top of the screen names the current mission. The journal (pause menu, Sổ tay; "Bộ sưu tập" on the title) shows the story's chapters, missions, keepsakes with a hint for each one missing, records and outfits; missions unlock six outfits.
+Sixteen childhood keepsakes lie in the yards and lanes, at the market and by the river, and twenty-four places in the whole country are waiting to be discovered. The line at the top of the screen names the current mission. The journal (pause menu, Sổ tay; "Bộ sưu tập" on the title) shows the story's chapters, missions, keepsakes with a hint for each one missing, records and outfits; missions unlock six outfits.
 
 Progress is saved in this browser only, as ids and numbers. "Xóa tiến trình" in the settings erases it.
 
@@ -79,7 +83,7 @@ Add `?debug` to the URL for live values such as FPS, position, draw calls and th
 - `docs/02_TDD.md` — architecture, systems, data contracts, performance.
 - `docs/03_ART_BIBLE.md` — art direction and asset rules.
 - `docs/04_UI_UX.md` — screen and input specifications.
-- `docs/05_AUDIO_DESIGN.md` — audio direction and event map. Sounds are synthesised in `src/game/audio/soundCues.ts`; the dogs' voices are CC0 recordings in `public/assets/audio/`, credited in `public/assets/ASSET_CREDITS.md`.
+- `docs/05_AUDIO_DESIGN.md` — audio direction and event map. Sounds are synthesised in `src/game/audio/soundCues.ts`; the voices of the dogs and of the monk are CC0 recordings in `public/assets/audio/`, credited in `public/assets/ASSET_CREDITS.md`.
 - `docs/06_QA_ACCEPTANCE.md` — test strategy and acceptance criteria.
 - `docs/07_DEPLOYMENT.md` — web deployment and release checklist.
 - `docs/08_ROADMAP.md` — 10 implementation phases and gates.

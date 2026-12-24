@@ -8,7 +8,9 @@ A cheerful, stylized low-poly Vietnamese neighborhood. Warm daylight, saturated 
 
 - Recognizably Vietnamese: metal gates, tiled roofs, narrow alleys, red/grey brick, concrete walls, plastic stools, small grocery kiosks, utility wires, potted plants, banana trees and bicycles.
 - Low-poly, not primitive-looking: use designed silhouettes, bevelled edges where possible, layered shapes, coherent proportions and intentional color blocking.
+- Comedy through cloth, not through pain: a dog that catches the player tears a scrap off their shorts and shows it off, and the shorts are patched in red gingham (D-162). Never a wound, never skin or underwear.
 - Comedy through poses: dogs have expressive ears, tails, head tilts and readable anticipation; player has exaggerated but believable run/jump poses.
+- Nothing may look put together from blocks (D-155 to D-160): plants, animals and earthen things are smooth skins, leaves and straw are drawn, and whatever stands outdoors shows weather, moss at the foot and dust in the hollows.
 - Keep the scene uncluttered enough for chase navigation.
 
 ## Palette (guidance)

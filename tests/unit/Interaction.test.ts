@@ -262,7 +262,16 @@ describe('what the HUD is told', () => {
     const { encounters, interactions, progress, sandals, ride } = field;
     const news = new NewsFeed(progress);
     const reporter = new HudReporter(
-      { encounters, interactions, progress, news, sandals, ride, story: { dialogue: null } },
+      {
+        encounters,
+        interactions,
+        progress,
+        news,
+        sandals,
+        ride,
+        story: { dialogue: null },
+        pastimes: { view: null },
+      },
       (hud) => published.push(hud),
     );
     const step = (): void => {

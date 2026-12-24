@@ -119,6 +119,13 @@ export class PlayerController {
     this.#facing = facing;
   }
 
+  /** Let go of all of a sudden while pulling: off they fly, the way they face, and up a little. */
+  launch(speed: number, lift: number): void {
+    this.velocity.set(-Math.sin(this.#facing) * speed, lift, -Math.cos(this.#facing) * speed);
+    this.#grounded = false;
+    this.#coyoteTimer = 0;
+  }
+
   /** Player-requested respawn with a cooldown. Returns whether it happened. */
   tryReset(): boolean {
     if (this.#resetTimer > 0) return false;
@@ -148,7 +155,8 @@ export class PlayerController {
     const directionX = moveX * cos - moveY * sin;
     const directionZ = -moveX * sin - moveY * cos;
     const amount = Math.hypot(directionX, directionZ);
-    const speed = sprint ? config.sprintSpeed : config.walkSpeed;
+    const wading = this.#grounded && this.#world.isMire(this.position) ? config.wadingSpeed : 1;
+    const speed = (sprint ? config.sprintSpeed : config.walkSpeed) * wading;
 
     const rate = amount > 0 ? config.acceleration : config.deceleration;
     const maxChange = rate * (this.#grounded ? 1 : config.airControl) * dt;

@@ -2,6 +2,7 @@ import { Color, DirectionalLight, Group, HemisphereLight, MathUtils, Vector3 } f
 import { QUALITY_PRESETS } from '../../data/settings';
 import { GAME_CONFIG } from '../GameConfig';
 import type { Bounds } from '../physics/CollisionWorld';
+import { SHADOW_LAYER } from '../rendering/shadowLayer';
 
 /** The part of the world that receives shadows: a stretch of ground and how tall things on it are. */
 export interface LitVolume extends Bounds {
@@ -76,6 +77,7 @@ function createSunlight(lit: LitVolume): {
   // As fine as the best quality draws them, until somebody asks for less.
   sun.shadow.mapSize.setScalar(QUALITY_PRESETS.high.shadowMapSize);
   sun.shadow.normalBias = 0.03;
+  sun.shadow.camera.layers.enable(SHADOW_LAYER);
   sun.shadow.radius = GAME_CONFIG.rendering.shadowSoftness;
   fitShadow(sun, lit);
 

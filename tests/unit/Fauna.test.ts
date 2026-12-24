@@ -1,0 +1,362 @@
+import { InstancedMesh, PerspectiveCamera } from 'three';
+import { describe, expect, it } from 'vitest';
+import { ANIMAL_CONFIG, type AnimalPlacement } from '../../src/data/animals';
+import { PLAYER_CONFIG } from '../../src/data/playerConfig';
+import type { AnimalCall, Visitor } from '../../src/game/entities/Fauna/AnimalBody';
+import { duckRoute } from '../../src/game/entities/Fauna/DuckLine';
+import { FaunaView } from '../../src/game/entities/Fauna/FaunaView';
+import { CollisionWorld } from '../../src/game/physics/CollisionWorld';
+import type { Solid } from '../../src/game/physics/Solid';
+import { FaunaSystem } from '../../src/game/systems/FaunaSystem';
+import { NEIGHBORHOOD_ANIMALS } from '../../src/game/world/neighborhood/neighborhoodAnimals';
+import { NEIGHBORHOOD_BOUNDS } from '../../src/game/world/neighborhood/layout';
+import { COUNTRY_LANDSCAPE } from '../../src/game/world/countryside/fields';
+import { createNeighborhoodNav } from './neighborhoodMap';
+
+const DT = 1 / 60;
+const FIELD = { minX: -20, maxX: 20, minZ: -20, maxZ: 20 };
+const NOBODY: Visitor = { x: 60, z: 0, facing: 0, speed: 0, riding: false };
+
+function field(placements: readonly AnimalPlacement[], solids: readonly Solid[] = []) {
+  const world = new CollisionWorld(solids, { minX: -99, maxX: 99, minZ: -99, maxZ: 99 });
+  const calls: AnimalCall[] = [];
+  const fauna = new FaunaSystem(world, placements, (call) => calls.push(call));
+  const run = (seconds: number, visitor: Visitor | ((time: number) => Visitor) = NOBODY): void => {
+    for (let i = 0; i < seconds / DT; i += 1)
+      fauna.update(DT, typeof visitor === 'function' ? visitor(i * DT) : visitor);
+  };
+  return { world, fauna, calls, run };
+}
+
+/** How near an animal of a kind came to somebody who moves straight along X through the origin. */
+function closest(
+  { fauna, run }: ReturnType<typeof field>,
+  kind: 'chicken' | 'duck',
+  speed: number,
+  riding: boolean,
+): number {
+  let least = Infinity;
+  run(16 / speed, (time) => {
+    const visitor = { x: -8 + time * speed, z: 0, facing: -Math.PI / 2, speed, riding };
+    for (const body of fauna.of(kind)) least = Math.min(least, body.distanceTo(visitor.x, 0));
+    return visitor;
+  });
+  return least;
+}
+
+describe('buffaloes', () => {
+  const HERD: AnimalPlacement = {
+    kind: 'buffalo',
+    range: { minX: -14, maxX: 14, minZ: -11, maxZ: 11 },
+    members: [
+      { x: -8, z: 0, scale: 1 },
+      { x: 8, z: 4, scale: 1 },
+      { x: 0, z: -8, scale: 0.6 },
+    ],
+  };
+
+  it('graze, move on and never walk into each other or out of their pasture', () => {
+    const { fauna, run } = field([HERD]);
+    const herd = fauna.of('buffalo');
+    const from = herd.map(({ x, z }) => ({ x, z }));
+    const farthest = herd.map(() => 0);
+    for (let second = 0; second < 180; second += 1) {
+      run(1);
+      herd.forEach((body, index) => {
+        const start = from[index] ?? body;
+        farthest[index] = Math.max(farthest[index] ?? 0, body.distanceTo(start.x, start.z));
+        expect(Math.abs(body.x)).toBeLessThanOrEqual(14);
+        expect(Math.abs(body.z)).toBeLessThanOrEqual(11);
+        for (const other of herd)
+          if (other !== body) expect(body.distanceTo(other.x, other.z)).toBeGreaterThan(1.8);
+      });
+    }
+    for (const distance of farthest) expect(distance).toBeGreaterThan(3);
+  });
+
+  it('are solid wherever they have got to, and stand still with somebody close by', () => {
+    const { fauna, run, world } = field([HERD]);
+    run(60);
+    const [body] = fauna.of('buffalo');
+    if (!body) throw new Error('No buffalo');
+    const { radius, height } = PLAYER_CONFIG;
+    expect(world.isCircleFree(body.x, body.z, radius, 0, height)).toBe(false);
+    expect(world.isCircleFree(body.x + 2.6, body.z + 2.6, radius, 0, height)).toBe(true);
+    const [x, z] = [body.x, body.z];
+    run(40, { x: x + 2, z, facing: 0, speed: 0, riding: false });
+    expect(body.distanceTo(x, z)).toBeLessThan(1e-6);
+    // It looked up at whoever came.
+    expect(Math.abs(body.look)).toBeLessThan(0.9);
+    run(40);
+    expect(body.distanceTo(x, z)).toBeGreaterThan(0.5);
+  });
+});
+
+describe('hens', () => {
+  const YARD: AnimalPlacement = { kind: 'chicken', range: FIELD, count: 40, rooster: true };
+
+  it('peck and strut about their yard, and stay in it', () => {
+    const { fauna, run, calls } = field([{ ...YARD, range: { ...FIELD, maxX: -8 }, count: 12 }]);
+    const hens = fauna.of('chicken');
+    const from = hens.map(({ x, z }) => ({ x, z }));
+    let bowed = false;
+    for (let second = 0; second < 60; second += 1) {
+      run(1);
+      for (const { x, z, bow } of hens) {
+        expect(x).toBeLessThanOrEqual(-8);
+        expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThanOrEqual(20);
+        bowed ||= bow > 0.6;
+      }
+    }
+    expect(bowed).toBe(true);
+    const moved = hens.filter(({ x, z }, index) => {
+      const start = from[index] ?? { x, z };
+      return Math.hypot(x - start.x, z - start.z) > 1;
+    });
+    expect(moved.length).toBeGreaterThan(8);
+    expect(calls).toContain('cluck');
+    expect(calls).toContain('crow');
+    expect(calls).not.toContain('cackle');
+  });
+
+  it.each([
+    ['walks', 3, false],
+    ['runs', 6, false],
+    ['rides a bicycle', 9, true],
+  ])('get out from under whoever %s through them', (_how, speed, riding) => {
+    const yard = field([YARD]);
+    expect(closest(yard, 'chicken', speed, riding)).toBeGreaterThanOrEqual(0.4);
+    expect(yard.calls).toContain('cackle');
+  });
+});
+
+describe('ducks', () => {
+  const LINE: AnimalPlacement = {
+    kind: 'duck',
+    route: [
+      [6, 0],
+      [0, 5],
+      [-6, 0],
+      [0, -5],
+    ],
+    count: 7,
+  };
+
+  it('go round their route one behind the other', () => {
+    const { fauna, run } = field([LINE]);
+    const ducks = fauna.of('duck');
+    const quarters = new Set<string>();
+    for (let second = 0; second < 90; second += 1) {
+      run(1);
+      const [first] = ducks;
+      if (first) quarters.add(`${String(first.x > 0)}${String(first.z > 0)}`);
+      ducks.slice(1).forEach((body, index) => {
+        const before = ducks[index] ?? body;
+        const apart = body.distanceTo(before.x, before.z);
+        expect(apart).toBeGreaterThan(0.4);
+        expect(apart).toBeLessThan(0.8);
+      });
+    }
+    expect(quarters.size).toBe(4);
+  });
+
+  it.each([
+    ['walks', 3, false],
+    ['rides a bicycle', 9, true],
+  ])('make way for whoever %s across their line', (_how, speed, riding) => {
+    expect(closest(field([LINE]), 'duck', speed, riding)).toBeGreaterThanOrEqual(0.4);
+  });
+});
+
+describe('egrets', () => {
+  const EGRET: AnimalPlacement = {
+    kind: 'egret',
+    spots: [
+      [0, 0],
+      [30, 0],
+      [-30, 10],
+    ],
+  };
+
+  it('fly up when somebody comes too close, and land well away from them', () => {
+    const { fauna, run, calls } = field([EGRET]);
+    const [body] = fauna.of('egret');
+    if (!body) throw new Error('No egret');
+    run(1, { ...NOBODY, x: 12 });
+    expect([body.x, body.y, body.z]).toEqual([0, 0, 0]);
+    const visitor = { ...NOBODY, x: 6, speed: 3 };
+    run(1.5, visitor);
+    expect(calls).toEqual(['flap']);
+    expect(body.y).toBeGreaterThan(2);
+    expect(body.wings).toBeGreaterThan(0.8);
+    run(10, visitor);
+    expect([body.x, body.y, body.z]).toEqual([-30, 0, 10]);
+    expect(body.wings).toBeLessThan(0.1);
+  });
+
+  it('may ride on the back of a buffalo until they are disturbed', () => {
+    const { fauna, run } = field([
+      {
+        kind: 'buffalo',
+        range: { minX: -10, maxX: 10, minZ: -10, maxZ: 10 },
+        members: [{ x: 0, z: 0, scale: 1 }],
+      },
+      { ...EGRET, riding: 0 },
+    ]);
+    run(70);
+    const [mount] = fauna.of('buffalo');
+    const [body] = fauna.of('egret');
+    if (!body || !mount) throw new Error('Nobody there');
+    expect(body.distanceTo(mount.x, mount.z)).toBeLessThan(0.05);
+    expect(body.y).toBeGreaterThan(1.2);
+    run(9, { ...NOBODY, x: mount.x + 4, z: mount.z });
+    expect(body.y).toBeLessThan(0.1);
+  });
+});
+
+describe('egrets that keep together', () => {
+  const FLOCK: AnimalPlacement = {
+    kind: 'egret',
+    count: 5,
+    spots: [
+      [0, 0],
+      [40, 0],
+    ],
+  };
+
+  it('wade about their place on slow steps, and never far from it', () => {
+    const { fauna, run } = field([{ ...FLOCK, spots: [[0, 0]] }]);
+    const before = fauna.of('egret').map(({ x, z }) => [x, z]);
+    let steps = 0;
+    for (let second = 0; second < 30; second += 1) {
+      run(1);
+      for (const body of fauna.of('egret')) {
+        expect(body.y).toBe(0);
+        expect(body.distanceTo(0, 0)).toBeLessThan(9);
+        if (body.pace > 0.3) steps += 1;
+      }
+    }
+    expect(steps).toBeGreaterThan(20);
+    const moved = fauna.of('egret').filter((body, index) => {
+      const [x = 0, z = 0] = before[index] ?? [];
+      return body.distanceTo(x, z) > 0.4;
+    });
+    expect(moved.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('move on by themselves within half a minute, all of them, in wide bows', () => {
+    const { fauna, run, calls } = field([FLOCK]);
+    let widest = 0;
+    let gliding = 0;
+    for (let tick = 0; tick < 36 * 4; tick += 1) {
+      run(0.25);
+      for (const body of fauna.of('egret')) {
+        if (body.y > 1) widest = Math.max(widest, Math.abs(body.z));
+        if (body.y > 1 && body.glide > 0.8) gliding += 1;
+      }
+    }
+    expect(calls.length).toBeGreaterThanOrEqual(5);
+    expect(widest).toBeGreaterThan(4);
+    expect(gliding).toBeGreaterThan(5);
+  });
+
+  it('all fly up when somebody comes near one of them', () => {
+    const { fauna, run } = field([FLOCK]);
+    run(3, { ...NOBODY, x: 6, speed: 3 });
+    for (const body of fauna.of('egret')) expect(body.y).toBeGreaterThan(1);
+    run(14, { ...NOBODY, x: 6, speed: 3 });
+    for (const body of fauna.of('egret')) expect(body.distanceTo(40, 0)).toBeLessThan(9);
+  });
+});
+
+describe('a skein of egrets', () => {
+  it('crosses the sky in a V, however far off the player is', () => {
+    const { fauna, run } = field([
+      {
+        kind: 'skein',
+        count: 7,
+        height: 16,
+        route: [
+          [-300, -200],
+          [300, -200],
+          [300, 200],
+          [-300, 200],
+        ],
+      },
+    ]);
+    const [leader, ...others] = fauna.of('egret');
+    if (!leader) throw new Error('No egret');
+    const { x, z } = leader;
+    run(5, { ...NOBODY, x: 900 });
+    expect(leader.distanceTo(x, z)).toBeGreaterThan(25);
+    others.forEach((body, index) => {
+      const rank = Math.ceil((index + 1) / 2);
+      expect(body.y).toBeGreaterThan(15);
+      const away = body.distanceTo(leader.x, leader.z);
+      expect(away).toBeGreaterThan(rank * 1.5);
+      expect(away).toBeLessThan(rank * 2.4);
+    });
+  });
+});
+
+describe('the animals of the hamlet', () => {
+  const { solids } = createNeighborhoodNav();
+  const world = new CollisionWorld(solids, NEIGHBORHOOD_BOUNDS, COUNTRY_LANDSCAPE);
+
+  it('have ways that lead through nothing solid', () => {
+    const blocked = NEIGHBORHOOD_ANIMALS.flatMap((placement) => {
+      if (placement.kind !== 'duck') return [];
+      return duckRoute(placement.route).flatMap(({ x, z }) => {
+        const y = placement.water ?? Math.max(world.terrainHeight(x, z), 0);
+        const free = world.isCircleFree(x, z, 0.18, y + 0.05, y + 0.4);
+        // Over the pond nobody but a duck gets: its barrier is not in their way.
+        return free || placement.afloat === true ? [] : [`${x.toFixed(1)},${z.toFixed(1)}`];
+      });
+    });
+    expect(blocked).toEqual([]);
+  });
+
+  it('all find room, keep to their places for a minute, and cost little to draw', () => {
+    const fauna = new FaunaSystem(world, NEIGHBORHOOD_ANIMALS, () => undefined);
+    expect(fauna.of('buffalo')).toHaveLength(4);
+    expect(fauna.of('chicken').length).toBeGreaterThan(30);
+    expect(fauna.of('duck').length).toBeGreaterThan(20);
+    expect(fauna.of('egret').length).toBeGreaterThan(12);
+    for (const [x, z] of [
+      [-7, -28],
+      [92, -80],
+      [210, -30],
+    ] as const) {
+      for (let i = 0; i < 20 / DT; i += 1) fauna.update(DT, { ...NOBODY, x, z });
+    }
+    for (const kind of ['buffalo', 'chicken'] as const) {
+      for (const { x, z } of fauna.of(kind)) {
+        const y = world.terrainHeight(x, z);
+        if (kind === 'chicken')
+          expect(
+            world.isCircleFree(x, z, ANIMAL_CONFIG.chicken.radius - 0.03, y + 0.05, y + 0.4),
+          ).toBe(true);
+        expect(world.isMire({ x, y, z })).toBe(false);
+      }
+    }
+    const view = new FaunaView(fauna);
+    const camera = new PerspectiveCamera(50, 16 / 9, 0.1, 200);
+    camera.position.set(92, 3, -66);
+    camera.lookAt(92, 0, -80);
+    view.update(1, 1, camera);
+    const meshes = view.object.children.filter(
+      (child): child is InstancedMesh => child instanceof InstancedMesh,
+    );
+    const drawn = meshes.filter(({ visible }) => visible);
+    // At most eight parts to a kind; a wing is drawn either folded or spread.
+    expect(meshes.length).toBeLessThanOrEqual(22);
+    expect(drawn.length).toBeLessThanOrEqual(18);
+    expect(drawn.length).toBeGreaterThan(3);
+    const triangles = drawn.reduce(
+      (sum, { count, geometry }) => sum + (count * geometry.getAttribute('position').count) / 3,
+      0,
+    );
+    expect(triangles).toBeLessThan(60_000);
+    view.dispose();
+  });
+});

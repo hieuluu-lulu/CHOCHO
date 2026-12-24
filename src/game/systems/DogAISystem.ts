@@ -39,7 +39,8 @@ export class DogAISystem {
   ) {
     this.dogs = placements.map((placement) => {
       const random = createRandom(seed ^ hashString(placement.profile.id));
-      const dog: Dog = new Dog(world, nav, placement, random, (from, to, reason) => {
+      const way = placement.nav ?? nav;
+      const dog: Dog = new Dog(world, way, placement, random, (from, to, reason) => {
         onTransition?.(dog, from, to, reason);
       });
       return dog;
@@ -92,7 +93,7 @@ export class DogAISystem {
       const dog = dogs[index];
       if (!dog) continue;
       const { position } = dog.body;
-      if (player.position.y < dog.profile.height) {
+      if (player.position.y < position.y + dog.profile.height) {
         const gap = dog.profile.radius + PLAYER_CONFIG.radius;
         const offsetX = position.x - player.position.x;
         const offsetZ = position.z - player.position.z;

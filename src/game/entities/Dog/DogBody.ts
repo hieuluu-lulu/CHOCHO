@@ -12,7 +12,7 @@ const SLOW_TURN_SPEED = 0.15;
 const MAX_NUDGE = 0.1;
 
 /**
- * Kinematic body of a dog on the ground plane. It always moves the way it faces, turns at a
+ * Kinematic body of a dog on the bare land: it climbs nothing that stands there. It always moves the way it faces, turns at a
  * limited rate and changes speed with a limited acceleration, so it neither teleports nor spins.
  * Solids push it out like the player. Pure simulation with a fixed step.
  */
@@ -31,7 +31,7 @@ export class DogBody {
   constructor(world: CollisionWorld, profile: DogProfile, x: number, z: number, facing: number) {
     this.#world = world;
     this.#profile = profile;
-    this.position.set(x, 0, z);
+    this.position.set(x, world.terrainHeight(x, z), z);
     this.previousPosition.copy(this.position);
     this.#facing = facing;
     this.#previousFacing = facing;
@@ -116,16 +116,19 @@ export class DogBody {
    * Stays where it is if there is no room.
    */
   nudge(offsetX: number, offsetZ: number): void {
-    const { x, z } = this.position;
+    const { x, y, z } = this.position;
     const scale = Math.min(MAX_NUDGE / Math.max(Math.hypot(offsetX, offsetZ), 1e-6), 1);
     this.position.x += offsetX * scale;
     this.position.z += offsetZ * scale;
     this.#velocity.set(0, 0, 0);
-    if (!this.#leaveSolids()) this.position.set(x, 0, z);
+    if (this.#leaveSolids()) this.#standOnGround();
+    else this.position.set(x, y, z);
   }
 
-  #step(dt: number, heading: number | null, targetSpeed: number): void {
+  #step(dt: number, heading: number | null, wantedSpeed: number): void {
     const { acceleration, turnRate } = this.#profile;
+    const wading = this.#world.isMire(this.position) ? DOG_AI_CONFIG.wadingSpeed : 1;
+    const targetSpeed = wantedSpeed * wading;
     this.previousPosition.copy(this.position);
     this.#previousFacing = this.#facing;
 
@@ -141,7 +144,7 @@ export class DogBody {
 
     const directionX = -Math.sin(this.#facing);
     const directionZ = -Math.cos(this.#facing);
-    const { x, z } = this.position;
+    const { x, y, z } = this.position;
     this.#velocity.set(directionX * this.#speed, 0, directionZ * this.#speed);
     this.position.x += this.#velocity.x * dt;
     this.position.z += this.#velocity.z * dt;
@@ -149,22 +152,28 @@ export class DogBody {
       // What a wall took away is gone; the rest still points the way the dog faces.
       const kept = this.#velocity.x * directionX + this.#velocity.z * directionZ;
       this.#speed = MathUtils.clamp(kept, 0, this.#speed);
+      this.#standOnGround();
     } else {
       // Wedged into a gap that is too narrow: staying put is always safe.
-      this.position.set(x, 0, z);
+      this.position.set(x, y, z);
       this.#speed = 0;
     }
+  }
+
+  #standOnGround(): void {
+    this.position.y = this.#world.terrainHeight(this.position.x, this.position.z);
   }
 
   /** Pushes the body out of anything it overlaps. Returns false if there is no room. */
   #leaveSolids(): boolean {
     const { radius, height } = this.#profile;
+    const { y } = this.position;
     return this.#world.resolveCircle(
       this.position,
       this.#velocity,
       radius,
-      DOG_AI_CONFIG.stepHeight,
-      height,
+      y + DOG_AI_CONFIG.stepHeight,
+      y + height,
     );
   }
 }

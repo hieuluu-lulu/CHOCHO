@@ -112,6 +112,7 @@ export const NEIGHBORHOOD_ENCOUNTERS: EncounterRules = {
     // About 140 m: 18 s flat out and 28 s at an easy pace.
     {
       id: 'bell-ride',
+      bell: true,
       start: { x: 62, z: 4.4 },
       bicycle: { x: 60, z: 5.9, yaw: FACING.west },
       markers: [
@@ -127,6 +128,31 @@ export const NEIGHBORHOOD_ENCOUNTERS: EncounterRules = {
         { x: -77, z: 5.9 },
       ],
       timeLimit: 45,
+    },
+    // Once round the whole village: up onto the river's dyke, past the kiln, over the bamboo
+    // bridge, by the pasture and xóm Đồng and home along the dike road. About 640 m: 75 s flat
+    // out, two minutes at an easy pace. Two dogs along the way love bicycles.
+    {
+      id: 'village-loop',
+      start: { x: -27, z: 4.3 },
+      bicycle: { x: -28.6, z: 5.9, yaw: FACING.west },
+      markers: [
+        { x: -34.4, z: -34 },
+        { x: -56.5, z: -63 },
+        { x: -70, z: -99 },
+        { x: -65, z: -147 },
+        { x: -31, z: -151.6 },
+        { x: 6, z: -150.4 },
+        { x: 46, z: -134.4 },
+        { x: 84, z: -129 },
+        { x: 102, z: -92 },
+        { x: 98.4, z: -48 },
+        { x: 100.6, z: -4 },
+        { x: 65, z: 6 },
+        { x: 20, z: 6 },
+        { x: -24, z: 6 },
+      ],
+      timeLimit: 130,
     },
   ],
 };

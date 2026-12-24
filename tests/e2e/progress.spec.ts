@@ -63,7 +63,7 @@ test('what was found survives a reload, and erasing it is asked about and final'
   await expect(page.getByText('Kỷ vật: 1 trên 16', { exact: true })).toBeAttached();
   await openJournal(page);
   await expect(page.getByRole('region', { name: 'Kỷ vật (1/16)' })).toContainText('Lợn đất');
-  await expect(page.getByRole('region', { name: 'Địa điểm (1/13)' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Địa điểm (1/24)' })).toBeVisible();
 
   // Erasing is in the settings. Asked first; saying no changes nothing.
   await button(page, 'Quay lại').click();

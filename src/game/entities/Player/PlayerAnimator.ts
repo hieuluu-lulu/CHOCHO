@@ -1,6 +1,8 @@
 import { MathUtils } from 'three';
 import { PLAYER_CONFIG } from '../../../data/playerConfig';
 import { BICYCLE_SHAPE } from '../Bicycle/bicycleShape';
+import { holdInPrayer, kneelInPrayer, reachInPrayer, standInPrayer } from '../Figure/prayerPoses';
+import { coverUp, scramble } from '../Figure/tugPoses';
 import {
   FOOT_FORWARD,
   HAND_DROP,
@@ -13,6 +15,14 @@ import {
   UPPER_ARM_LENGTH,
 } from './playerRig';
 
+/**
+ * Sitting on something: broad, like the back of a buffalo, with dangling legs; or on a stool,
+ * with a fishing rod in both hands or with a bowl and chopsticks. At the pagoda: the palms together,
+ * on one's feet or knees, or both hands around something that is offered and then put down.
+ */
+export type Posture = 'perched' | 'angling' | 'dining' | DevoutPosture;
+export type DevoutPosture = 'praying' | 'kneeling' | 'offering' | 'reaching';
+
 /** What the animation is derived from; a `PlayerController` provides the first two. */
 export interface PlayerMotion {
   readonly horizontalSpeed: number;
@@ -21,6 +31,9 @@ export interface PlayerMotion {
   readonly riding?: boolean;
   readonly crank?: number;
   readonly steering?: number;
+  readonly posture?: Posture | null;
+  /** At the pagoda: how deep the bow is, or how high something is raised, 0 to 1. */
+  readonly gesture?: number;
 }
 
 /** Joint angles in radians and offsets in meters. Limbs swing forward for positive angles. */
@@ -59,9 +72,19 @@ const HEAD_TURN = 1.1;
 const HEAD_DAMPING = 7;
 /** How fast the arms flail while startled, in radians per second. */
 const FLAIL_RATE = 26;
+const DEVOUT: Readonly<Record<DevoutPosture, (pose: PlayerPose, share: number) => void>> = {
+  praying: standInPrayer,
+  kneeling: kneelInPrayer,
+  offering: holdInPrayer,
+  reaching: reachInPrayer,
+};
+const DEVOUT_POSTURES = ['praying', 'kneeling', 'offering', 'reaching'] as const;
+const DEVOUT_DAMPING = 7;
 const BLEND_DAMPING = 14;
 const LANDING_DAMPING = 11;
 const THROW_DURATION = 0.36;
+const KICK_DURATION = 0.34;
+const BITE_DURATION = 0.42;
 /**
  * Getting on and off is quick, in seconds: nobody hovers between the ground and the saddle. It
  * is eased at both ends, so that no joint snaps in the step in which it begins.
@@ -71,6 +94,57 @@ const RIDE_TIME = 0.2;
 const RIDE_LEAN = [0.16, 0.3] as const;
 /** The hips sit this high above where the player is, on the saddle. */
 const SEATED_HIPS = BICYCLE_SHAPE.saddle.y + SEAT_DEPTH;
+
+function createPose(): PlayerPose {
+  return {
+    leftLeg: 0,
+    rightLeg: 0,
+    leftKnee: 0,
+    rightKnee: 0,
+    leftArm: 0,
+    rightArm: 0,
+    leftElbow: 0,
+    rightElbow: 0,
+    leftArmSpread: 0,
+    rightArmSpread: 0,
+    lean: 0,
+    twist: 0,
+    headYaw: 0,
+    bob: 0,
+    offsetZ: 0,
+    squash: 0,
+  };
+}
+/** What a posture of prayer has a say in; the head still turns, and feet still land. */
+const DEVOUT_JOINTS = [
+  'leftLeg',
+  'rightLeg',
+  'leftKnee',
+  'rightKnee',
+  'leftArm',
+  'rightArm',
+  'leftElbow',
+  'rightElbow',
+  'leftArmSpread',
+  'rightArmSpread',
+  'lean',
+  'twist',
+  'bob',
+  'offsetZ',
+] as const satisfies readonly (keyof PlayerPose)[];
+
+/** What hands behind the back have a say in, and what being held by the shorts does. */
+const COVER_JOINTS = [
+  'leftArm',
+  'rightArm',
+  'leftElbow',
+  'rightElbow',
+  'leftArmSpread',
+  'rightArmSpread',
+] as const satisfies readonly (keyof PlayerPose)[];
+const SCRAMBLE_JOINTS = [...DEVOUT_JOINTS, 'headYaw'] as const;
+/** In the saddle only the upper half of somebody can struggle. */
+const RIDER_JOINTS = [...COVER_JOINTS, 'lean', 'twist', 'headYaw'] as const;
 
 /** Result of `solveLimb`: reused, so that posing does not allocate. */
 const limb = { root: 0, bend: 0 };
@@ -99,28 +173,13 @@ function solveLimb(
 }
 
 /**
- * Procedural idle, walk, run, jump, land, wave, throw, startle and riding a bicycle, derived from
+ * Procedural idle, walk, run, jump, land, wave, throw, kick, startle and riding a bicycle, derived from
  * the controller's motion.
  */
 export class PlayerAnimator {
-  readonly pose: PlayerPose = {
-    leftLeg: 0,
-    rightLeg: 0,
-    leftKnee: 0,
-    rightKnee: 0,
-    leftArm: 0,
-    rightArm: 0,
-    leftElbow: 0,
-    rightElbow: 0,
-    leftArmSpread: 0,
-    rightArmSpread: 0,
-    lean: 0,
-    twist: 0,
-    headYaw: 0,
-    bob: 0,
-    offsetZ: 0,
-    squash: 0,
-  };
+  readonly pose = createPose();
+  readonly #devout = createPose();
+  readonly #plight = createPose();
   #time = 0;
   #stride = 0;
   /** 0 standing, 1 sprinting. */
@@ -132,13 +191,35 @@ export class PlayerAnimator {
   #wave = 0;
   #startleTimer = 0;
   #startle = 0;
+  /** Whether a dog holds on to the shorts, for how long it has, and how much of that shows. */
+  #held = false;
+  #heldTime = 0;
+  #struggle = 0;
+  #coverTimer = 0;
+  #cover = 0;
   #throwTimer = 0;
   #throw = 0;
+  #kickTimer = 0;
+  #kick = 0;
   /** 0 on foot, 1 in the saddle: how far along, and the same eased. */
   #seating = 0;
   #ride = 0;
   #crank = 0;
   #steering = 0;
+  /** 0 on their own feet, 1 on a seat; and how much of that is with a rod, or at a table. */
+  #perch = 0;
+  #rod = 0;
+  #dine = 0;
+  /** How much of each posture of prayer there is, and how far that goes. */
+  readonly #prayer: Record<DevoutPosture, number> = {
+    praying: 0,
+    kneeling: 0,
+    offering: 0,
+    reaching: 0,
+  };
+  #gesture = 0;
+  #biteTimer = 0;
+  #bite = 0;
   #wasGrounded = true;
   #look = 0;
   #headYaw = 0;
@@ -178,6 +259,17 @@ export class PlayerAnimator {
     this.#waveTimer = 0;
   }
 
+  /** Swings the right leg through a ball. */
+  startKick(): void {
+    this.#kickTimer = KICK_DURATION;
+    this.#waveTimer = 0;
+  }
+
+  /** Takes a mouthful: the chopsticks go up from the bowl. */
+  startBite(): void {
+    this.#biteTimer = BITE_DURATION;
+  }
+
   /** Caught by a dog: leans back with both arms flailing in the air for the given time. */
   startStartle(duration: number): void {
     this.#startleTimer = duration;
@@ -187,6 +279,20 @@ export class PlayerAnimator {
   /** The fright is over before its time, e.g. because the player was put back at the spawn. */
   cancelStartle(): void {
     this.#startleTimer = 0;
+    this.#coverTimer = 0;
+    this.#held = false;
+  }
+
+  /** Whether a dog has the player by the seat of their shorts: they run and get nowhere. */
+  set held(held: boolean) {
+    if (held && !this.#held) this.#heldTime = 0;
+    this.#held = held;
+    this.#waveTimer = 0;
+  }
+
+  /** Once any fright is over, both hands go behind the back until this many seconds from now. */
+  startCover(duration: number): void {
+    this.#coverTimer = duration;
   }
 
   step(dt: number, player: PlayerMotion): void {
@@ -201,7 +307,26 @@ export class PlayerAnimator {
     this.#ride = MathUtils.smoothstep(this.#seating, 0, 1);
     this.#crank = player.crank ?? 0;
     this.#steering = player.steering ?? 0;
+    const { posture = null } = player;
+    const held = (what: number, which: Posture): number =>
+      MathUtils.damp(what, posture === which ? 1 : 0, 16, dt);
+    const devout = posture !== null && posture in DEVOUT;
+    this.#perch = MathUtils.damp(this.#perch, posture && !devout ? 1 : 0, 16, dt);
+    this.#gesture = player.gesture ?? 0;
+    for (const which of DEVOUT_POSTURES)
+      this.#prayer[which] = MathUtils.damp(
+        this.#prayer[which],
+        posture === which ? 1 : 0,
+        DEVOUT_DAMPING,
+        dt,
+      );
+    this.#rod = held(this.#rod, 'angling');
+    this.#dine = held(this.#dine, 'dining');
+    this.#biteTimer = Math.max(this.#biteTimer - dt, 0);
+    this.#bite = MathUtils.damp(this.#bite, this.#biteTimer > 0 ? 1 : 0, 18, dt);
     this.#throw = MathUtils.damp(this.#throw, this.#throwTimer > 0 ? 1 : 0, 26, dt);
+    this.#kickTimer = Math.max(this.#kickTimer - dt, 0);
+    this.#kick = MathUtils.damp(this.#kick, this.#kickTimer > 0 ? 1 : 0, 30, dt);
     if (player.grounded && !this.#wasGrounded) this.#squash = 0.16;
     this.#wasGrounded = player.grounded;
 
@@ -210,6 +335,11 @@ export class PlayerAnimator {
     this.#air = MathUtils.damp(this.#air, player.grounded ? 0 : 1, BLEND_DAMPING, dt);
     this.#wave = MathUtils.damp(this.#wave, this.waving ? 1 : 0, BLEND_DAMPING, dt);
     this.#startle = MathUtils.damp(this.#startle, this.startled ? 1 : 0, BLEND_DAMPING, dt);
+    this.#heldTime += dt;
+    this.#struggle = MathUtils.damp(this.#struggle, this.#held ? 1 : 0, BLEND_DAMPING, dt);
+    this.#coverTimer = Math.max(this.#coverTimer - dt, 0);
+    const covers = this.#coverTimer > 0 && !this.startled && !this.waving && !riding;
+    this.#cover = MathUtils.damp(this.#cover, covers ? 1 : 0, BLEND_DAMPING, dt);
     this.#squash = MathUtils.damp(this.#squash, 0, LANDING_DAMPING, dt);
     this.#headYaw = MathUtils.damp(this.#headYaw, this.#look, HEAD_DAMPING, dt);
     this.#updatePose();
@@ -251,6 +381,8 @@ export class PlayerAnimator {
     pose.offsetZ = 0;
     pose.squash = this.#squash;
     if (this.#ride > 1e-3) this.#sit(effort);
+    if (this.#perch > 1e-3) this.#dangle();
+    this.#pray();
 
     // Waves out to the side, where the hat does not hide the hand from the camera behind.
     const waveSpread = 2 + Math.sin(this.#time * 16) * 0.3;
@@ -266,6 +398,17 @@ export class PlayerAnimator {
     pose.lean += 0.16 * fling * this.#throw;
     pose.twist += lerp(-0.25, 0.3, fling) * this.#throw;
 
+    // Kicks: the leg comes from far behind, straightens through the ball and ends up high.
+    const through = MathUtils.smoothstep(1 - this.#kickTimer / KICK_DURATION, 0.08, 0.62);
+    pose.rightLeg = lerp(pose.rightLeg, lerp(-0.95, 1.35, through), this.#kick);
+    pose.rightKnee = lerp(pose.rightKnee, lerp(1.35, 0.08, through), this.#kick);
+    pose.leftLeg = lerp(pose.leftLeg, -0.12, this.#kick);
+    pose.leftKnee = lerp(pose.leftKnee, 0.3, this.#kick);
+    pose.leftArmSpread = lerp(pose.leftArmSpread, 1.15, this.#kick);
+    pose.rightArmSpread = lerp(pose.rightArmSpread, 0.9, this.#kick);
+    pose.lean += lerp(0.2, -0.16, through) * this.#kick;
+    pose.twist += lerp(0.3, -0.35, through) * this.#kick;
+
     // Startled: rocks back on bent knees, both hands up and flapping.
     const startle = this.#startle;
     const flail = Math.sin(this.#time * FLAIL_RATE) * 0.35;
@@ -278,6 +421,92 @@ export class PlayerAnimator {
     pose.rightElbow = lerp(pose.rightElbow, 0.4, startle);
     pose.leftArmSpread = lerp(pose.leftArmSpread, 2.1 + flail, startle);
     pose.rightArmSpread = lerp(pose.rightArmSpread, 2.1 - flail, startle);
+    this.#suffer();
+  }
+
+  /** What a dog does to the dignity of somebody in shorts, over whatever they were doing. */
+  #suffer(): void {
+    const plight = this.#plight;
+    if (this.#cover > 1e-3) {
+      coverUp(plight);
+      this.#blend(plight, COVER_JOINTS, this.#cover);
+    }
+    if (this.#struggle > 1e-3) {
+      scramble(plight, this.#heldTime);
+      this.#blend(plight, this.#ride > 0.5 ? RIDER_JOINTS : SCRAMBLE_JOINTS, this.#struggle);
+    }
+  }
+
+  #blend(from: PlayerPose, joints: readonly (keyof PlayerPose)[], share: number): void {
+    const { pose } = this;
+    for (const joint of joints) pose[joint] += (from[joint] - pose[joint]) * share;
+  }
+
+  /** Blends in how somebody stands or kneels in prayer, over whatever they were doing. */
+  #pray(): void {
+    const devout = this.#devout;
+    for (const which of DEVOUT_POSTURES) {
+      const share = this.#prayer[which];
+      if (share < 1e-3) continue;
+      DEVOUT[which](devout, this.#gesture);
+      this.#blend(devout, DEVOUT_JOINTS, share);
+    }
+  }
+
+  /** Sits where the player is, thighs forward, shins swinging, a hand on either side. */
+  #dangle(): void {
+    const { pose } = this;
+    const { lerp } = MathUtils;
+    const perch = this.#perch;
+    const swing = Math.sin(this.#time * 2.6) * 0.16;
+    pose.bob = lerp(pose.bob, SEAT_DEPTH - HIP_HEIGHT, perch);
+    pose.lean = lerp(pose.lean, -0.06, perch);
+    pose.leftLeg = lerp(pose.leftLeg, 1.32, perch);
+    pose.rightLeg = lerp(pose.rightLeg, 1.32, perch);
+    pose.leftKnee = lerp(pose.leftKnee, 1.2 + swing, perch);
+    pose.rightKnee = lerp(pose.rightKnee, 1.2 - swing, perch);
+    pose.leftArm = lerp(pose.leftArm, -0.25, perch);
+    pose.rightArm = lerp(pose.rightArm, -0.25, perch);
+    pose.leftElbow = lerp(pose.leftElbow, 0.1, perch);
+    pose.rightElbow = lerp(pose.rightElbow, 0.1, perch);
+    pose.leftArmSpread = lerp(pose.leftArmSpread, 0.55, perch);
+    pose.rightArmSpread = lerp(pose.rightArmSpread, 0.55, perch);
+    if (this.#rod > 1e-3) this.#angle();
+    if (this.#dine > 1e-3) this.#eat();
+  }
+
+  /** Feet on the ground before the stool, both hands on the rod. */
+  #angle(): void {
+    const { pose } = this;
+    const { lerp } = MathUtils;
+    const rod = this.#rod;
+    const sway = Math.sin(this.#time * 1.3) * 0.03;
+    pose.lean = lerp(pose.lean, 0.1 + sway, rod);
+    pose.leftKnee = lerp(pose.leftKnee, 1.3, rod);
+    pose.rightKnee = lerp(pose.rightKnee, 1.05, rod);
+    pose.rightArm = lerp(pose.rightArm, 1.02 + sway, rod);
+    pose.rightElbow = lerp(pose.rightElbow, 0.55, rod);
+    pose.rightArmSpread = lerp(pose.rightArmSpread, -0.16, rod);
+    pose.leftArm = lerp(pose.leftArm, 0.86 + sway, rod);
+    pose.leftElbow = lerp(pose.leftElbow, 0.8, rod);
+    pose.leftArmSpread = lerp(pose.leftArmSpread, -0.42, rod);
+  }
+
+  /** The bowl in the left hand at the chin, the chopsticks in the right, up and down. */
+  #eat(): void {
+    const { pose } = this;
+    const { lerp } = MathUtils;
+    const dine = this.#dine;
+    const bite = this.#bite;
+    pose.lean = lerp(pose.lean, 0.12 + bite * 0.1, dine);
+    pose.leftKnee = lerp(pose.leftKnee, 1.35, dine);
+    pose.rightKnee = lerp(pose.rightKnee, 1.35, dine);
+    pose.leftArm = lerp(pose.leftArm, 0.95 + bite * 0.2, dine);
+    pose.leftElbow = lerp(pose.leftElbow, 1.2 + bite * 0.3, dine);
+    pose.leftArmSpread = lerp(pose.leftArmSpread, -0.22, dine);
+    pose.rightArm = lerp(pose.rightArm, 0.75 + bite * 0.6, dine);
+    pose.rightElbow = lerp(pose.rightElbow, 0.95 + bite * 0.95, dine);
+    pose.rightArmSpread = lerp(pose.rightArmSpread, -0.12, dine);
   }
 
   /**

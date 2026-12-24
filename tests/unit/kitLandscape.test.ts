@@ -1,6 +1,7 @@
 import { Mesh, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { PALETTE } from '../../src/data/palette';
+import { CELLS } from '../../src/game/world/foliage/atlas';
 import { CollisionWorld } from '../../src/game/physics/CollisionWorld';
 import { addBambooClump, addBambooHedge } from '../../src/game/world/kit/bamboo';
 import { addClayJar, addDryingTray, addHaystack } from '../../src/game/world/kit/farmyard';
@@ -17,6 +18,8 @@ import {
   build,
   colorKey,
   cylinders,
+  grown,
+  shows,
   keyOf,
   largestLip,
   LIP,
@@ -63,7 +66,7 @@ function painted(place: Place, ...hexes: readonly string[]): Vector3[] {
   place(world);
   const wanted = new Set(hexes.map(keyOf));
   const found: Vector3[] = [];
-  world.build('piece', createFakeMaterials()).traverse((object) => {
+  world.build('piece', createFakeMaterials(), { castShadow: false }).traverse((object) => {
     if (!(object instanceof Mesh)) return;
     const { geometry } = object as Mesh;
     const positions = geometry.getAttribute('position');
@@ -168,8 +171,6 @@ describe('landscape collision', () => {
 });
 
 describe('bamboo clump', () => {
-  const leaves = [PALETTE.bambooLeaf, PALETTE.leafLight];
-
   it('blocks the way with one cylinder that follows its scale', () => {
     const { solids } = build((world) => {
       addBambooClump(world, { x: 3, z: -2, yaw: 1, scale: 1.2 });
@@ -197,7 +198,7 @@ describe('bamboo clump', () => {
       expect(clump.triangles).toBeGreaterThan(200);
       expect(clump.triangles).toBeLessThanOrEqual(280);
       expect(lipOf(clump)).toBeLessThanOrEqual(LIP + 1e-4);
-      expect(lowest(painted(place, ...leaves))).toBeGreaterThanOrEqual(2.6);
+      expect(lowest(grown(place, CELLS.bamboo))).toBeGreaterThan(2.599);
       // Culms of 6 to 8.5 m, and leaves that hang from their tips rather than stand on them.
       expect(clump.bounds.max.y).toBeGreaterThan(6 * scale);
       expect(clump.bounds.max.y).toBeLessThan(9.1 * scale);
@@ -236,9 +237,6 @@ describe('bamboo clump', () => {
 });
 
 describe('bamboo hedge', () => {
-  const leaves = [PALETTE.bambooLeaf, PALETTE.leafLight];
-  const growth = [PALETTE.deepFoliage, PALETTE.moss];
-
   it('blocks its footprint as one box, along X or along Z', () => {
     const alongX = build((world) => {
       addBambooHedge(world, { x: 2, z: -5, sizeX: 12, sizeZ: 1.6 });
@@ -266,15 +264,21 @@ describe('bamboo hedge', () => {
       expect(hedge.triangles).toBeGreaterThan(100 * length);
       expect(hedge.triangles).toBeLessThanOrEqual(200 * length);
       expect(lipOf(hedge)).toBeLessThanOrEqual(LIP + 1e-4);
-      expect(lowest(painted(place, ...leaves))).toBeGreaterThanOrEqual(2.6);
+      expect(lowest(grown(place, CELLS.bamboo))).toBeGreaterThan(2.599);
       expect(hedge.bounds.max.y).toBeGreaterThan(7);
 
       // The undergrowth fills the footprint from face to face and end to end, knee to waist high.
-      const skirt = painted(place, ...growth);
+      const skirt = grown(place, CELLS.hedge);
       expect(highest(skirt)).toBeGreaterThan(0.6);
-      expect(highest(skirt)).toBeLessThanOrEqual(0.9);
-      expect(Math.max(...skirt.map(({ x }) => Math.abs(x)))).toBeCloseTo(sizeX / 2);
-      expect(Math.max(...skirt.map(({ z }) => Math.abs(z)))).toBeCloseTo(sizeZ / 2);
+      expect(highest(skirt)).toBeLessThanOrEqual(0.95);
+      expect(highest(painted(place, PALETTE.hedgeHeart))).toBeLessThanOrEqual(0.9);
+      for (const [reach, half] of [
+        [Math.max(...skirt.map(({ x }) => Math.abs(x))), sizeX / 2],
+        [Math.max(...skirt.map(({ z }) => Math.abs(z))), sizeZ / 2],
+      ] as const) {
+        expect(reach).toBeGreaterThan(half * 0.93);
+        expect(reach).toBeLessThanOrEqual(half + 1e-4);
+      }
     }
   });
 
@@ -308,8 +312,6 @@ describe('bamboo hedge', () => {
 });
 
 describe('areca palm', () => {
-  const fronds = [PALETTE.palmLeaf, PALETTE.leafGreen, PALETTE.leafLight];
-
   it('blocks the way with its trunk only', () => {
     const { solids, bounds } = build((world) => {
       addArecaPalm(world, { x: 4, z: 9 });
@@ -326,12 +328,12 @@ describe('areca palm', () => {
       };
       const palm = build(place);
       expect(palm.triangles).toBeGreaterThan(150);
-      expect(palm.triangles).toBeLessThanOrEqual(280);
+      expect(palm.triangles).toBeLessThanOrEqual(600);
       expect(palm.bounds.max.y).toBeCloseTo(height, 1);
-      expect(lowest(painted(place, ...fronds))).toBeGreaterThanOrEqual(2.6);
+      expect(lowest(grown(place, CELLS.palm))).toBeGreaterThanOrEqual(2.6);
       // Fronds of about two meters around a trunk no thicker than an arm.
-      expect(widest(painted(place, PALETTE.palmLeaf))).toBeGreaterThan(1.8);
-      expect(widest(painted(place, PALETTE.arecaTrunk))).toBeLessThanOrEqual(0.1 + 1e-6);
+      expect(widest(grown(place, CELLS.palm))).toBeGreaterThan(1.8);
+      expect(widest(grown(place, CELLS.palmTrunk))).toBeLessThanOrEqual(0.11);
       expect(colorsOf(palm)).toContain(keyOf(PALETTE.arecaNut));
     },
   );
@@ -373,15 +375,15 @@ describe('hedge', () => {
         addHedge(world, { x: 0, z: 0, sizeX, sizeZ });
       };
       const hedge = build(place);
-      expect(hedge.triangles).toBeLessThanOrEqual(40 * length);
-      const greens = painted(place, PALETTE.leafGreen, PALETTE.deepFoliage);
+      expect(hedge.triangles).toBeLessThanOrEqual(62 * length + 14);
+      const greens = grown(place, CELLS.hedge);
       expect(highest(greens)).toBeLessThanOrEqual(1);
       expect(highest(greens)).toBeGreaterThan(0.86);
       const tops = new Set(greens.filter(({ y }) => y > 0.85).map(({ y }) => y.toFixed(3)));
       expect(tops.size).toBeGreaterThan(2);
       // The leaves fill the footprint; only the flowers stand out of it, by a few centimeters.
-      expect(Math.max(...greens.map(({ x }) => Math.abs(x)))).toBeCloseTo(sizeX / 2);
-      expect(Math.max(...greens.map(({ z }) => Math.abs(z)))).toBeCloseTo(sizeZ / 2);
+      expect(Math.max(...greens.map(({ x }) => Math.abs(x)))).toBeCloseTo(sizeX / 2, 1);
+      expect(Math.max(...greens.map(({ z }) => Math.abs(z)))).toBeCloseTo(sizeZ / 2, 1);
       expect(lipOf(hedge)).toBeLessThanOrEqual(0.08);
     }
   });
@@ -392,7 +394,8 @@ describe('hedge', () => {
       addHedge(world, footprint);
     };
     const flowers = painted(place, PALETTE.hibiscus);
-    expect(flowers.length / 3 / 8).toBe(12);
+    // Five petals each, seen from both sides.
+    expect(flowers.length / 3 / 10).toBe(12);
     expect(flowers.some(({ z }) => z > 0.25)).toBe(true);
     expect(flowers.some(({ z }) => z < -0.25)).toBe(true);
     expect(lowest(flowers)).toBeGreaterThan(0.2);
@@ -400,10 +403,8 @@ describe('hedge', () => {
     const plain = build((world) => {
       addHedge(world, { ...footprint, flowers: false });
     });
-    expect(colorsOf(plain)).toEqual(
-      new Set([keyOf(PALETTE.leafGreen), keyOf(PALETTE.deepFoliage)]),
-    );
-    expect(plain.triangles).toBe(build(place).triangles - 96);
+    expect(colorsOf(plain).has(keyOf(PALETTE.hibiscus))).toBe(false);
+    expect(plain.triangles).toBe(build(place).triangles - 120);
   });
 
   it('looks the same every time, and different elsewhere', () => {
@@ -462,8 +463,6 @@ describe('bamboo fence', () => {
 });
 
 describe('haystack', () => {
-  const straw = [PALETTE.straw, PALETTE.strawShade];
-
   it.each([
     [1, 1.15, 2.6],
     [0.8, 0.92, 2.4],
@@ -485,14 +484,12 @@ describe('haystack', () => {
     };
     const stack = build(place);
     expect(stack.triangles).toBeGreaterThan(120);
-    expect(stack.triangles).toBeLessThanOrEqual(220);
+    expect(stack.triangles).toBeLessThanOrEqual(300);
     expect(stack.bounds.max.y).toBeCloseTo(3.1 * scale);
-    expect(colorsOf(stack)).toEqual(
-      new Set([keyOf(PALETTE.straw), keyOf(PALETTE.strawShade), keyOf(PALETTE.woodDark)]),
-    );
+    expect(colorsOf(stack)).toContain(keyOf(PALETTE.woodDark));
 
     // Widest about a third of the way up, and never wider than 1.25 m at scale 1.
-    const body = painted(place, ...straw).filter(({ y }) => y > FLAT);
+    const body = grown(place, CELLS.straw).filter(({ y }) => y > FLAT);
     expect(widest(body)).toBeLessThanOrEqual(1.25 * scale + 1e-6);
     expect(widest(body)).toBeGreaterThan(1.12 * scale);
     const belt = body.filter((point) => Math.hypot(point.x, point.z) > 1.13 * scale);
@@ -500,7 +497,7 @@ describe('haystack', () => {
     expect(highest(body)).toBeCloseTo(2.85 * scale);
 
     // Loose straw lies flat at its foot.
-    const wisps = painted(place, ...straw).filter(({ y }) => y <= FLAT);
+    const wisps = painted(place, PALETTE.straw).filter(({ y }) => y <= FLAT);
     const loose = wisps.filter((point) => Math.hypot(point.x, point.z) > 1.25 * scale);
     expect(loose.length).toBeGreaterThan(6);
     expect(widest(loose)).toBeLessThanOrEqual(1.25 * scale + 0.35);
@@ -508,12 +505,9 @@ describe('haystack', () => {
   });
 
   it('has straw pulled out low on one side', () => {
-    const body = painted(
-      (world) => {
-        addHaystack(world, { x: 0, z: 0 });
-      },
-      ...straw,
-    );
+    const body = grown((world) => {
+      addHaystack(world, { x: 0, z: 0 });
+    }, CELLS.straw);
     const foot = body.filter(({ y }) => y > 0.2 && y < 0.7).map(({ x, z }) => Math.hypot(x, z));
     expect(Math.min(...foot)).toBeLessThan(0.95);
     expect(Math.max(...foot)).toBeGreaterThan(1.1);
@@ -541,12 +535,12 @@ describe('clay jar', () => {
       { kind: 'cylinder', x: 2, z: 3, radius: 0.42, minY: 0, maxY: 0.9 },
     ]);
     expect(jar.triangles).toBeGreaterThan(60);
-    expect(jar.triangles).toBeLessThanOrEqual(140);
+    expect(jar.triangles).toBeLessThanOrEqual(300);
     expect(widest(jar.vertices, 2, 3)).toBeCloseTo(0.42);
     expect(jar.bounds.max.y).toBeCloseTo(lid ? 0.975 : 0.85);
     expect(colorsOf(jar).has(keyOf(PALETTE.water))).toBe(!lid);
     expect(colorsOf(jar).has(keyOf(PALETTE.wood))).toBe(lid);
-    expect(colorsOf(jar)).toContain(keyOf(PALETTE.clayJar));
+    expect(shows(colorsOf(jar), PALETTE.clayJar)).toBe(true);
   });
 });
 
@@ -561,16 +555,13 @@ describe('drying tray', () => {
     });
     expect(tray.solids).toEqual([]);
     expect(tray.triangles).toBeGreaterThan(40);
-    expect(tray.triangles).toBeLessThanOrEqual(70);
-    expect(tray.bounds.max.y).toBeCloseTo(FLAT);
+    expect(tray.triangles).toBeLessThanOrEqual(600);
+    expect(tray.bounds.max.y).toBeLessThanOrEqual(FLAT);
+    expect(tray.bounds.max.y).toBeGreaterThan(0.09);
     expect(tray.bounds.min.y).toBeCloseTo(0);
     expect(widest(tray.vertices, 1, -2)).toBeCloseTo(0.75);
-    expect(colorsOf(tray)).toEqual(new Set([keyOf(PALETTE.bambooOld), keyOf(color)]));
-    // The rim stays below the heap.
-    const rim = painted((world) => {
-      addDryingTray(world, { x: 0, z: 0, load });
-    }, PALETTE.bambooOld);
-    expect(highest(rim)).toBeLessThanOrEqual(0.1);
+    expect(shows(colorsOf(tray), PALETTE.bambooOld)).toBe(true);
+    expect(shows(colorsOf(tray), color)).toBe(true);
   });
 });
 

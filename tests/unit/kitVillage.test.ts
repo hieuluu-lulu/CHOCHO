@@ -1,9 +1,13 @@
-import { Box3, Mesh, Texture, Vector3 } from 'three';
+import { Box3, Mesh, Texture, Vector3, PerspectiveCamera } from 'three';
 import { describe, expect, it } from 'vitest';
 import { CollisionWorld } from '../../src/game/physics/CollisionWorld';
 import { createGround, type GroundPlan } from '../../src/game/world/createGround';
 import { createPaddies, type PaddyPlan } from '../../src/game/world/createPaddies';
-import { addEgret, addScarecrow } from '../../src/game/world/kit/fieldProps';
+import { cutPlots, putToWork, type PaddyPlot } from '../../src/game/world/paddy/paddyPlots';
+import { RiceStand } from '../../src/game/world/paddy/RiceStand';
+import { createRiceUniforms } from '../../src/game/world/paddy/riceShader';
+import { CROPS } from '../../src/data/crops';
+import { addScarecrow } from '../../src/game/world/kit/fieldProps';
 import { addNoticeBoard, NOTICE_BOARD_WIDTH } from '../../src/game/world/kit/noticeBoard';
 import { addPoleBarrier } from '../../src/game/world/kit/poleBarrier';
 import { WorldBuilder } from '../../src/game/world/WorldBuilder';
@@ -83,15 +87,9 @@ describe('field scenery', () => {
     const scarecrow = build((world) => {
       addScarecrow(world, { x: 0, z: 0 });
     });
-    const egret = build((world) => {
-      addEgret(world, { x: 0, z: 0 });
-    });
     expect(scarecrow.solids).toHaveLength(0);
-    expect(egret.solids).toHaveLength(0);
     expect(scarecrow.triangles).toBeLessThan(160);
-    expect(egret.triangles).toBeLessThan(120);
     expect(scarecrow.bounds.max.y).toBeGreaterThan(1.7);
-    expect(egret.bounds.max.y).toBeLessThan(1.1);
   });
 });
 
@@ -104,7 +102,7 @@ describe('invisible barriers', () => {
 
   it('add no geometry', () => {
     let triangles = 0;
-    world.build('barrier', createFakeMaterials()).traverse((object) => {
+    world.build('barrier', createFakeMaterials(), { castShadow: false }).traverse((object) => {
       if (object instanceof Mesh) triangles += verticesOf(object as Mesh).length / 3;
     });
     expect(triangles).toBe(0);
@@ -117,40 +115,84 @@ describe('invisible barriers', () => {
 });
 
 describe('paddies', () => {
-  const plan: PaddyPlan = {
-    regions: [
-      { minX: -30, maxX: 30, minZ: 0, maxZ: 40, rows: 'z' },
-      { minX: 40, maxX: 80, minZ: 0, maxZ: 40, rows: 'x' },
-    ],
-    detailed: { minX: -30, maxX: 30, minZ: 0, maxZ: 12 },
-    water: [{ minX: -30, maxX: 80, minZ: -2, maxZ: -1 }],
+  const REGION = { minX: -30, maxX: 30, minZ: 0, maxZ: 40, rows: 'z' } as const;
+  const plots = cutPlots(REGION, createRandom(3));
+  const meshOf = (plan: Partial<PaddyPlan>, id = 'test'): Mesh => {
+    const paddies = createPaddies({ water: [], fields: [{ id: 'test', plots }], ...plan });
+    return paddies.getObjectByName(`paddies-${id}`) as Mesh;
   };
-  const paddies = createPaddies(createRandom(3), plan);
-  const vertices = verticesOf(paddies);
+  const vertices = verticesOf(meshOf({}));
 
-  it('stay inside their regions, just above the grass', () => {
+  it('stay inside their region, from just above the grass to the height of the crop', () => {
     const bounds = new Box3().setFromPoints(vertices);
     expect(bounds.min.x).toBeGreaterThanOrEqual(-30);
-    expect(bounds.max.x).toBeLessThanOrEqual(80);
-    expect(bounds.min.z).toBeGreaterThanOrEqual(-2);
+    expect(bounds.max.x).toBeLessThanOrEqual(30);
+    expect(bounds.min.z).toBeGreaterThanOrEqual(0);
     expect(bounds.max.z).toBeLessThanOrEqual(40);
     expect(bounds.min.y).toBeGreaterThan(0);
-    // Nothing lies between the two regions: the grass shows there.
-    expect(vertices.some(({ x }) => x > 30.01 && x < 39.99)).toBe(false);
+    expect(bounds.max.y).toBeLessThan(0.7);
   });
 
-  it('comb only the plots near the onlooker with rows of rice', () => {
-    const raised = vertices.filter(({ y }) => y > 0.1);
-    expect(raised.length).toBeGreaterThan(0);
-    expect(raised.every(({ x }) => x <= 30)).toBe(true);
-    expect(Math.max(...raised.map(({ y }) => y))).toBeLessThan(0.5);
+  it('are a patchwork of plots that do not overlap, cut the same way for the same seed', () => {
+    expect(plots.length).toBeGreaterThan(9);
+    expect(new Set(plots.map(({ crop }) => crop)).size).toBeGreaterThanOrEqual(3);
+    expect(cutPlots(REGION, createRandom(3))).toEqual(plots);
+    for (const plot of plots) {
+      const others = plots.filter(
+        (other) =>
+          other !== plot &&
+          other.minX < plot.maxX &&
+          other.maxX > plot.minX &&
+          other.minZ < plot.maxZ &&
+          other.maxZ > plot.minZ,
+      );
+      expect(others).toEqual([]);
+    }
+    expect(vertices.length / 3).toBeLessThan(plots.length * 20);
   });
 
-  it('are the same every time for the same seed, within a budget', () => {
-    const again = verticesOf(createPaddies(createRandom(3), plan));
-    expect(again).toHaveLength(vertices.length);
-    expect(again[again.length - 1]).toEqual(vertices[vertices.length - 1]);
-    expect(vertices.length / 3).toBeLessThan(6000);
+  it('are divided where work is going on into what is done and what is left', () => {
+    const [first] = plots;
+    if (!first) throw new Error('No plots');
+    const spot = { x: first.minX + 1, z: first.minZ + 1 };
+    const work = { ...spot, done: 'seedling', left: 'bare', share: 0.25 } as const;
+    const divided = putToWork(plots, [work]);
+    expect(divided).toHaveLength(plots.length + 1);
+    const front = first.minX + (first.maxX - first.minX) * 0.25;
+    expect(divided[0]).toEqual({ ...first, maxX: front, crop: 'seedling' });
+    expect(divided[1]).toEqual({ ...first, minX: front, crop: 'bare' });
+  });
+
+  const CROSSED: PaddyPlot = { minX: 0, maxX: 10, minZ: 0, maxZ: 10, rows: 'z', crop: 'green' };
+  const isOpen = (_x: number, z: number): boolean => z < 4 || z > 6;
+
+  it('leave their crop out where something crosses a plot', () => {
+    const field = meshOf({ fields: [{ id: 'crossed', plots: [CROSSED] }], isOpen }, 'crossed');
+    const rice = verticesOf(field).filter(({ y }) => y > 0.1);
+    expect(rice.some(({ z }) => z > 4.01 && z < 5.99)).toBe(false);
+    expect(rice.some(({ z }) => z < 1)).toBe(true);
+    expect(rice.some(({ z }) => z > 9)).toBe(true);
+  });
+
+  it('stand clump by clump round the player: in rows, not on the way, and only what is in view', () => {
+    const wind = createRiceUniforms();
+    const rice = new RiceStand([CROSSED], isOpen, wind);
+    const camera = new PerspectiveCamera(60, 1.5, 0.1, 100);
+    camera.position.set(5, 3, 18);
+    camera.lookAt(5, 0, 4);
+    for (let frame = 0; frame < 20; frame += 1) rice.tend(5, 5);
+    rice.cull(camera);
+    const { pitch } = CROPS.green;
+    const expected = (10 / pitch) * (8 / pitch);
+    expect(rice.count).toBeGreaterThan(expected * 0.9);
+    expect(rice.count).toBeLessThan(expected * 1.1);
+    const spots = rice.object.geometry.getAttribute('spot');
+    for (let index = 0; index < rice.count; index += 1)
+      expect(isOpen(spots.getX(index), spots.getZ(index))).toBe(true);
+    camera.lookAt(5, 0, 40);
+    rice.cull(camera);
+    expect(rice.count).toBe(0);
+    rice.dispose();
   });
 });
 
@@ -165,12 +207,16 @@ describe('earth lanes', () => {
     curbs: [],
     dirt: [],
   };
-  const ground = createGround(new Texture(), createRandom(5), createFakeMaterials(), plan);
-  const earth = ground.getObjectByName('earth');
+  const ground = createGround(new Texture(), createFakeMaterials(), plan);
+  const soil = ground.getObjectByName('soil') as Mesh;
+  /** Corners of bare earth: `lay` begins with how far in from its edge they are. */
+  const bare = (): Vector3[] => {
+    const lay = soil.geometry.getAttribute('lay');
+    return verticesOf(soil).filter((_, index) => lay.getX(index) >= 0);
+  };
 
-  it('are one mesh that covers exactly the strips of the plan', () => {
-    expect(earth).toBeInstanceOf(Mesh);
-    const vertices = verticesOf(earth as Mesh);
+  it('are painted on the ground exactly along the strips of the plan', () => {
+    const vertices = bare();
     const inside = ({ x, z }: Vector3): boolean =>
       plan.earth.some(
         (strip) =>
@@ -187,9 +233,9 @@ describe('earth lanes', () => {
   });
 
   it('lie between the grass and the paving, flat enough to walk over unnoticed', () => {
-    const heights = verticesOf(earth as Mesh).map(({ y }) => y);
+    const heights = bare().map(({ y }) => y);
     expect(Math.min(...heights)).toBeGreaterThan(0);
     expect(Math.max(...heights)).toBeLessThan(0.03);
-    expect((earth as Mesh).receiveShadow).toBe(true);
+    expect(soil.receiveShadow).toBe(true);
   });
 });

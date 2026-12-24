@@ -1,4 +1,5 @@
 import { viMenu } from './viMenu';
+import { viPastimes } from './viPastimes';
 import { viProgress } from './viProgress';
 import { viStory } from './viStory';
 
@@ -17,7 +18,7 @@ const NOTICES: Readonly<Record<string, NoticeText | undefined>> = {
   'village-board': {
     title: 'Bảng tin Xóm Quẹo',
     lines: [
-      'Chó trong xóm chỉ dọa thôi, không cắn ai bao giờ.',
+      'Chó trong xóm không cắn ai đau, nhưng khoái đớp quần người chạy chậm.',
       'Lại gần chó rồi bấm nút tương tác để chọc nó.',
       'Bị đuổi thì chạy ra khỏi cổng làng, trèo lên chỗ cao hoặc cắt đuôi nó.',
       'Thấy Mực bỏ chạy thì đuổi theo các dấu chân vàng trước khi hết giờ.',
@@ -26,6 +27,9 @@ const NOTICES: Readonly<Record<string, NoticeText | undefined>> = {
       'Xe đạp để ở cổng làng: lên xe rồi bấm chuông chọc chó. Chó đuổi xe hăng lắm đấy!',
       'Thấy cột cờ đuôi nheo thì đứng cạnh rồi bấm nút tương tác để chạy tính giờ.',
       'Chơi lại trò cũ chỉ được thêm điểm khi phá kỷ lục.',
+      'Đò ông Lái chở cả người lẫn xe đạp sang cồn. Lần đầu nhớ cầm gáo tát nước!',
+      'Bên cồn có phố chợ, và nhà bác Sáu đang có đám giỗ. Khách ghé là có chỗ ngồi, cứ vào mâm!',
+      'Ở cầu nào nhìn ra nước cũng ngồi câu được. Ngoài đồng có trâu hiền, ruộng chờ cấy, gió thả diều.',
     ],
   },
   postcard: {
@@ -54,7 +58,10 @@ const RESULTS = {
     title: 'Dép bay cứu nguy!',
     detail: '{name} mải ngửi chiếc dép, quên cả đuổi.',
   },
-  caught: { title: 'Bị {name} tóm rồi!', detail: 'Nó chỉ dọa thôi. Lần sau chạy nhanh hơn nhé!' },
+  caught: {
+    title: 'Bị {name} đớp rách quần rồi!',
+    detail: 'La oai oái thế thôi chứ nó chỉ đớp cái quần. Lần sau chạy nhanh hơn nhé!',
+  },
   'pursuit-complete': { title: 'Theo kịp {name} rồi!', detail: 'Bạn đã chạy hết đường dấu chân.' },
   'pursuit-timeout': {
     title: 'Hết giờ mất rồi!',
@@ -114,6 +121,26 @@ export const vi = {
       talk: 'Nói',
       run: 'Xuất phát',
       bell: 'Chuông',
+      ferry: 'Đi đò',
+      bail: 'Tát nước',
+      cast: 'Thả câu',
+      pull: 'Giật cần',
+      launch: 'Thả diều',
+      tug: 'Giật dây',
+      stow: 'Cất diều',
+      reel: 'Thu diều',
+      beat: 'Đánh trống',
+      plant: 'Cấy lúa',
+      perch: 'Cưỡi trâu',
+      getOff: 'Xuống',
+      join: 'Đá banh',
+      kick: 'Sút',
+      feast: 'Vào mâm',
+      eat: 'Gắp ăn',
+      incense: 'Thắp hương',
+      kneel: 'Quỳ lạy',
+      bow: 'Lạy',
+      offer: 'Cúng dường',
     },
     /** What the keys do, for the corner of the screen. */
     kit: { throw: 'Ném dép', sandals: '×{count}', dismount: 'Xuống xe', bell: 'Chuông' },
@@ -149,7 +176,7 @@ export const vi = {
       [['Space'], 'Nhảy; trên xe đạp là xuống xe'],
       [
         ['E'],
-        'Nói chuyện, chọc chó, đọc bảng tin, chạy tính giờ, lên xe đạp, bấm chuông, vẫy tay chào',
+        'Nói chuyện, chọc chó, đọc bảng tin, lên xe đạp, bấm chuông, vẫy tay chào; đi đò, câu cá, thả diều, đánh trống, cấy lúa, cưỡi trâu, lễ chùa',
       ],
       [['F'], 'Ném dép'],
       [['Q'], 'Bỏ qua lời thoại'],
@@ -179,6 +206,26 @@ export const vi = {
       talk: 'Nói chuyện với {name}',
       run: 'Xuất phát: {name}',
       bell: 'Bấm chuông!',
+      ferry: 'Đi đò {name}',
+      bail: 'Tát nước ra!',
+      cast: 'Thả câu',
+      pull: 'Giật cần',
+      launch: 'Lấy diều ra thả',
+      tug: 'Giật dây diều',
+      stow: 'Cất diều',
+      reel: 'Cuốn dây thu diều về',
+      beat: 'Đánh trống trường',
+      plant: 'Cấy một nắm mạ',
+      perch: 'Leo lên lưng trâu',
+      getOff: 'Xuống đất',
+      join: 'Vào đá banh',
+      kick: 'Sút!',
+      feast: 'Ngồi vào mâm giỗ',
+      eat: 'Gắp ăn',
+      incense: 'Thắp hương',
+      kneel: 'Quỳ lạy Phật',
+      bow: 'Lạy',
+      offer: 'Dâng mâm cúng dường',
     },
     /** Instead of "close" for something that was handed over and is kept. */
     keep: 'Cất vào sổ tay',
@@ -187,10 +234,13 @@ export const vi = {
       hint: 'Lùi ra xa kẻo bị đuổi!',
       /** After a tease, backing off no longer helps. */
       teasedHint: 'Nó sắp đuổi đấy, chạy ngay đi!',
+      /** To somebody on the bicycle. */
+      ridingHint: 'Nó mê đuổi xe đạp lắm. Đạp nhanh qua thôi!',
     },
     escape: {
       title: '{name} đuổi kìa! Chạy đi!',
       hint: 'Ra khỏi cổng làng, trèo lên chỗ cao hoặc cắt đuôi nó.',
+      ridingHint: 'Giữ Shift đạp hết sức, đừng để nó bắt kịp!',
     },
     pursuit: {
       title: 'Đuổi theo {name}!',
@@ -209,6 +259,11 @@ export const vi = {
         hint: 'Đạp tới từng chiếc chuông vàng rồi bấm chuông.',
         markers: 'Chuông {collected}/{total}',
       },
+      'village-loop': {
+        title: 'Đạp xe quanh làng!',
+        hint: 'Đạp qua các lá cờ vàng. Nghe chó sủa thì giữ Shift mà phóng!',
+        markers: 'Cờ {collected}/{total}',
+      },
     },
     secondsLeft: 'Còn {seconds} giây',
     results: RESULTS,
@@ -216,6 +271,7 @@ export const vi = {
     newRecord: 'Kỷ lục mới: {score} điểm!',
     noRecord: 'Được {score} điểm. Kỷ lục của bạn vẫn là {best}.',
     notices: NOTICES,
+    pastimes: viPastimes,
   },
   progress: viProgress,
   story: viStory,

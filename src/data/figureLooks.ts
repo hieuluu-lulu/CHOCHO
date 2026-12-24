@@ -1,3 +1,4 @@
+import { FACE_LOOKS, type FaceLook } from './faceLooks';
 import { PLAYER_COLORS } from './playerColors';
 
 /** The colours of a person. Clothes can be dyed by an outfit; the rest is the person's own. */
@@ -29,12 +30,12 @@ export interface FigureLook {
   readonly hat: 'leaf' | 'none';
   /**
    * `bowl`: a bowl cut. `cropped`: short, with a tuft that will not lie down. `pigtails`: two
-   * bunches. `bun`: combed back into a knot.
+   * bunches. `bun`: combed back into a knot. `crew`: short all over. `receding`: what is left of it.
    */
-  readonly hair: 'bowl' | 'cropped' | 'pigtails' | 'bun';
+  readonly hair: 'bowl' | 'cropped' | 'pigtails' | 'bun' | 'crew' | 'receding';
+  readonly face: FaceLook;
   /** A big 10 on the back of the shirt. */
   readonly number: boolean;
-  readonly moustache: boolean;
   /** Colour of an apron worn over the shirt; null for none. */
   readonly apron: string | null;
   /** Long trousers instead of shorts. */
@@ -46,7 +47,6 @@ const CHILD = {
   scale: 1,
   headScale: 1,
   number: false,
-  moustache: false,
   apron: null,
   trousers: false,
 } as const;
@@ -56,20 +56,27 @@ const GROWN_UP = {
   headScale: 0.82,
   hat: 'none',
   number: false,
-  moustache: false,
   apron: null,
   trousers: true,
 } as const;
 
 export const FIGURE_LOOKS = {
   /** The player: bowl cut under a leaf hat, football shirt number 10. */
-  player: { ...CHILD, hat: 'leaf', hair: 'bowl', number: true, colors: PLAYER_COLORS },
+  player: {
+    ...CHILD,
+    hat: 'leaf',
+    hair: 'bowl',
+    face: FACE_LOOKS.player,
+    number: true,
+    colors: PLAYER_COLORS,
+  },
   /** Tí: all energy. Cropped hair with a tuft, an orange shirt, green shorts. */
   ti: {
     ...CHILD,
     scale: 1.04,
     hat: 'none',
     hair: 'cropped',
+    face: FACE_LOOKS.ti,
     colors: {
       ...PLAYER_COLORS,
       skin: '#E9B184',
@@ -86,6 +93,7 @@ export const FIGURE_LOOKS = {
     scale: 0.98,
     hat: 'none',
     hair: 'pigtails',
+    face: FACE_LOOKS.na,
     colors: {
       ...PLAYER_COLORS,
       skin: '#F4C7A1',
@@ -102,9 +110,9 @@ export const FIGURE_LOOKS = {
     scale: 1.24,
     headScale: 0.82,
     hat: 'none',
-    hair: 'cropped',
+    hair: 'receding',
+    face: FACE_LOOKS.bacTu,
     number: false,
-    moustache: true,
     apron: '#2F6F68',
     trousers: true,
     colors: {
@@ -123,6 +131,7 @@ export const FIGURE_LOOKS = {
     ...GROWN_UP,
     scale: 1.18,
     hair: 'bun',
+    face: FACE_LOOKS.coHanh,
     colors: {
       ...PLAYER_COLORS,
       skin: '#F0C09A',
@@ -138,7 +147,8 @@ export const FIGURE_LOOKS = {
   chuBay: {
     ...GROWN_UP,
     scale: 1.27,
-    hair: 'cropped',
+    hair: 'crew',
+    face: FACE_LOOKS.chuBay,
     apron: '#3B3F46',
     colors: {
       ...PLAYER_COLORS,
@@ -158,6 +168,7 @@ export const FIGURE_LOOKS = {
     scale: 1.1,
     hat: 'leaf',
     hair: 'bun',
+    face: FACE_LOOKS.baSau,
     colors: {
       ...PLAYER_COLORS,
       skin: '#DDA880',
@@ -175,7 +186,7 @@ export const FIGURE_LOOKS = {
     scale: 1.2,
     hat: 'leaf',
     hair: 'cropped',
-    moustache: true,
+    face: FACE_LOOKS.ongLai,
     colors: {
       ...PLAYER_COLORS,
       skin: '#B97F55',
@@ -186,6 +197,60 @@ export const FIGURE_LOOKS = {
       shorts: '#6A5A48',
       trim: '#D9DFE6',
       sandal: '#4A3A30',
+    },
+  },
+  /** Tèo: plays up front against the player. A red shirt, white shorts, hair cut at home. */
+  teo: {
+    ...CHILD,
+    scale: 1.05,
+    hat: 'none',
+    hair: 'crew',
+    face: FACE_LOOKS.teo,
+    colors: {
+      ...PLAYER_COLORS,
+      skin: '#D79B6C',
+      skinShade: '#C28657',
+      hair: '#1E1816',
+      shirt: '#C93A32',
+      shorts: '#F1ECE0',
+      trim: '#FFE9A8',
+      sandal: '#4A6FA0',
+    },
+  },
+  /** Bờm: in Tèo's goal. A yellow shirt that can be seen from the road, and a tuft of hair. */
+  bom: {
+    ...CHILD,
+    scale: 1.08,
+    hat: 'none',
+    hair: 'cropped',
+    face: FACE_LOOKS.bom,
+    colors: {
+      ...PLAYER_COLORS,
+      skin: '#EDB98C',
+      skinShade: '#DBA274',
+      hair: '#3A2A20',
+      shirt: '#F2C52F',
+      shorts: '#3A3F4B',
+      trim: '#2F6F68',
+      sandal: '#8A4C9B',
+    },
+  },
+  /** Nô: in the goal behind the player, in the same blue. A bowl cut like a coconut shell. */
+  no: {
+    ...CHILD,
+    scale: 0.96,
+    hat: 'none',
+    hair: 'bowl',
+    face: FACE_LOOKS.no,
+    colors: {
+      ...PLAYER_COLORS,
+      skin: '#F0C49C',
+      skinShade: '#DFAC83',
+      hair: '#17120F',
+      shirt: '#3FA0C9',
+      shorts: '#22304F',
+      trim: '#FFFFFF',
+      sandal: '#C8402F',
     },
   },
 } as const satisfies Record<string, FigureLook>;

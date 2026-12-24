@@ -10,8 +10,9 @@ export interface ColoredPart {
 }
 
 /**
- * Bakes several positioned, single-colour shapes into one geometry with vertex colours, so that a
- * rigid object costs one draw call. The source geometries are consumed.
+ * Bakes several positioned shapes into one geometry with vertex colours, so that a rigid object
+ * costs one draw call. A shape that has tones of its own keeps them, in the colour of its part.
+ * The source geometries are consumed.
  */
 export function mergeColoredParts(parts: readonly ColoredPart[]): BufferGeometry {
   const color = new Color();
@@ -21,7 +22,13 @@ export function mergeColoredParts(parts: readonly ColoredPart[]): BufferGeometry
     geometry.translate(part.x ?? 0, part.y ?? 0, part.z ?? 0);
     color.set(part.color);
     const count = geometry.getAttribute('position').count;
-    const colors = Array.from({ length: count }, () => [color.r, color.g, color.b]).flat();
+    const tones = geometry.hasAttribute('color') ? geometry.getAttribute('color') : null;
+    const colors = new Float32Array(count * 3);
+    for (let corner = 0; corner < count; corner += 1) {
+      colors[corner * 3] = color.r * (tones?.getX(corner) ?? 1);
+      colors[corner * 3 + 1] = color.g * (tones?.getY(corner) ?? 1);
+      colors[corner * 3 + 2] = color.b * (tones?.getZ(corner) ?? 1);
+    }
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
     return geometry;
   });

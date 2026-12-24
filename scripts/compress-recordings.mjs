@@ -1,7 +1,8 @@
 /**
- * Compresses the recordings of dogs to a quarter: from 16 bits a sample to 4, as IMA ADPCM in a
- * WAV file. The game unpacks them itself (`src/game/audio/adpcm.ts`), so that no browser has to
- * know the format, and any sound editor opens them too. Output is deterministic.
+ * Compresses the recordings, of dogs and of a chanting monk, to a quarter: from 16 bits a sample
+ * to 4, as IMA ADPCM in a WAV file. The game unpacks them itself (`src/game/audio/adpcm.ts`), so
+ * that no browser has to know the format, and any sound editor opens them too. Output is
+ * deterministic.
  *
  * Usage: node scripts/compress-recordings.mjs <folder with 16-bit, one-channel WAV files>
  */

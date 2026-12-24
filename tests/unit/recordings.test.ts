@@ -3,11 +3,19 @@ import { describe, expect, it, vi } from 'vitest';
 import { DOG_PROFILES } from '../../src/data/dogs';
 import { unpackAdpcm } from '../../src/game/audio/adpcm';
 import { AudioSystem } from '../../src/game/audio/AudioSystem';
-import { BARKS, isRecorded, loadRecordings, RECORDINGS } from '../../src/game/audio/recordings';
+import {
+  BARKS,
+  BATCHES,
+  CHANT,
+  isRecorded,
+  loadRecordings,
+  RECORDINGS,
+} from '../../src/game/audio/recordings';
 import { SOUND_CUES } from '../../src/game/audio/soundCues';
 import { FakeAudioEngine } from './fakeAudio';
 
 const NAMES = Object.keys(RECORDINGS).filter(isRecorded);
+const DOGS = NAMES.filter((name) => name !== CHANT);
 
 /** A file as it is shipped. */
 function fileOf(name: string): ArrayBuffer {
@@ -23,7 +31,7 @@ function withoutBlocks(file: ArrayBuffer): ArrayBuffer {
   return file;
 }
 
-describe('the recordings of dogs', () => {
+describe('the recordings of the dogs, and of the player crying out', () => {
   it('are there, each with a source and a licence written down, and nothing else is', () => {
     const files = readdirSync('public/assets/audio').map((file) => file.replace('.wav', ''));
     expect(files.sort()).toEqual([...NAMES].sort());
@@ -31,7 +39,7 @@ describe('the recordings of dogs', () => {
     for (const name of NAMES) expect(credits, name).toContain(`\`${name}\``);
   });
 
-  it.each(NAMES)('%s is short, even in loudness, and begins and ends in silence', (name) => {
+  it.each(DOGS)('%s is short, even in loudness, and begins and ends in silence', (name) => {
     const { rate, samples } = unpackAdpcm(fileOf(name));
     expect(rate).toBe(24000);
     expect(samples.length / rate).toBeGreaterThan(0.2);
@@ -44,8 +52,8 @@ describe('the recordings of dogs', () => {
   });
 
   it('are small enough to load beside the game', () => {
-    const bytes = NAMES.reduce((sum, name) => sum + fileOf(name).byteLength, 0);
-    expect(bytes).toBeLessThan(75_000);
+    const bytes = DOGS.reduce((sum, name) => sum + fileOf(name).byteLength, 0);
+    expect(bytes).toBeLessThan(90_000);
   });
 
   it('make a bark the loudest thing there is, without making it a bang', () => {
@@ -55,7 +63,7 @@ describe('the recordings of dogs', () => {
       expect(RECORDINGS[bark] * 0.9, bark).toBeGreaterThan(loudest * 1.5);
       expect(RECORDINGS[bark], bark).toBeLessThanOrEqual(0.7);
     }
-    for (const softer of ['growl', 'yip', 'pant'] as const)
+    for (const softer of ['growl', 'yip', 'pant', 'ow-1', 'ow-2', 'ow-3', 'ow-4'] as const)
       expect(RECORDINGS[softer]).toBeLessThan(RECORDINGS['bark-big-4']);
   });
 
@@ -67,6 +75,37 @@ describe('the recordings of dogs', () => {
     }
     expect(DOG_PROFILES.u.voice.bark).toBe('small');
     expect(DOG_PROFILES.vang.voice.bark).toBe('big');
+  });
+});
+
+describe('the recording of the monk', () => {
+  const { rate, samples } = unpackAdpcm(fileOf(CHANT));
+  /** How loud a stretch of it is, as a root mean square; times in seconds. */
+  const loudness = (from: number, to: number): number => {
+    const part = samples.subarray(from * rate, to * rate);
+    return Math.sqrt(part.reduce((sum, sample) => sum + sample * sample, 0) / part.length);
+  };
+  const length = samples.length / rate;
+
+  it('goes on for half a minute, and can go round without a click or a jump', () => {
+    expect(length).toBeGreaterThan(30);
+    expect(length).toBeLessThan(45);
+    expect(Math.abs(samples[0] ?? 1)).toBeLessThan(0.01);
+    expect(Math.abs(samples.at(-1) ?? 1)).toBeLessThan(0.01);
+    // It ends where he draws breath, and not in the middle of a word.
+    expect(loudness(length - 0.15, length)).toBeLessThan(loudness(0, length) / 4);
+  });
+
+  it('is loud throughout, and quieter than a bark', () => {
+    for (let at = 1; at + 2 < length; at += 2)
+      expect(loudness(at, at + 2), `at ${String(at)} s`).toBeGreaterThan(0.06);
+    expect(RECORDINGS[CHANT]).toBeLessThan(RECORDINGS['bark-big-4']);
+  });
+
+  it('comes by itself, so that the dogs do not wait for it', () => {
+    expect(fileOf(CHANT).byteLength).toBeLessThan(320_000);
+    expect(BATCHES).toContainEqual([CHANT]);
+    expect(BATCHES.flat().sort()).toEqual([...NAMES].sort());
   });
 });
 
@@ -122,6 +161,16 @@ describe('loading the recordings', () => {
     expect(info()).toMatchObject({ 'audio.played': 1, 'audio.voices': 1 });
     engine.currentTime += 0.4;
     expect(info()['audio.voices']).toBe(0);
+  });
+
+  it('keeps what came first when more arrives, before the first press and after it', () => {
+    const { audio, info } = start();
+    audio.addRecordings(new Map([['yip', fileOf('yip')]] as const));
+    audio.addRecordings(new Map([['pant', fileOf('pant')]] as const));
+    audio.unlock();
+    expect(info()['audio.recordings']).toBe(2);
+    audio.addRecordings(new Map([['growl', fileOf('growl')]] as const));
+    expect(info()['audio.recordings']).toBe(3);
   });
 
   it('leaves out a file that is no sound', () => {

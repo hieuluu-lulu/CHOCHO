@@ -2,7 +2,7 @@ import { createElement, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AssetManager } from '../game/assets/AssetManager';
 import { AudioSystem } from '../game/audio/AudioSystem';
-import { loadRecordings } from '../game/audio/recordings';
+import { BATCHES, loadRecordings } from '../game/audio/recordings';
 import { createAssetLoaders } from '../game/assets/createAssetLoaders';
 import { DebugPanel } from '../game/debug/DebugPanel';
 import { Game } from '../game/Game';
@@ -57,14 +57,17 @@ export function bootstrap(): void {
     () => (typeof AudioContext === 'undefined' ? null : new AudioContext()),
     createRandom(AMBIENCE_SEED),
   );
-  // The dogs' voices come while the game loads, and nobody waits for them.
-  void loadRecordings(ASSETS_URL, async (url) => {
+  // The recorded voices come while the game loads, and nobody waits for them.
+  const read = async (url: string): Promise<ArrayBuffer> => {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`${url}: ${String(response.status)}`);
     return response.arrayBuffer();
-  }).then((files) => {
-    audio.addRecordings(files);
-  });
+  };
+  for (const cues of BATCHES) {
+    void loadRecordings(ASSETS_URL, read, cues).then((files) => {
+      audio.addRecordings(files);
+    });
+  }
   // Whoever asked their device for less motion gets no camera jolts and no widening view.
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // `auto` starts lower on a phone or a tablet than at a desk.

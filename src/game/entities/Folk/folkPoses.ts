@@ -1,0 +1,351 @@
+import { MathUtils } from 'three';
+import { FOLK_CONFIG, type FolkTask } from '../../../data/folk';
+import { chantInPrayer, kneelInPrayer, standInPrayer } from '../Figure/prayerPoses';
+import type { PlayerPose } from '../Player/PlayerAnimator';
+import type { Folk } from './Folk';
+
+/** The pose of a figure whose head can also be tipped: up for positive, down for negative. */
+export interface FolkPose extends PlayerPose {
+  nod: number;
+}
+
+export function createFolkPose(): FolkPose {
+  return {
+    leftLeg: 0,
+    rightLeg: 0,
+    leftKnee: 0,
+    rightKnee: 0,
+    leftArm: 0,
+    rightArm: 0,
+    leftElbow: 0,
+    rightElbow: 0,
+    leftArmSpread: 0,
+    rightArmSpread: 0,
+    lean: 0,
+    twist: 0,
+    headYaw: 0,
+    bob: 0,
+    offsetZ: 0,
+    squash: 0,
+    nod: 0,
+  };
+}
+
+const { sin, cos, max, abs, PI } = Math;
+const { lerp, smoothstep } = MathUtils;
+/** Hip height and how far below the hips one sits. */
+const HIPS = 0.4;
+const SEAT = 0.07;
+
+/** Up from work for a breather: 1 for so long, once in every so many seconds. */
+function breather(clock: number, every: number, long: number): number {
+  const at = clock % every;
+  return smoothstep(at, 0, 0.5) * (1 - smoothstep(at, long - 0.6, long));
+}
+
+/** Poses somebody for what they are doing. */
+export function poseFolk(folk: Folk, pose: FolkPose): void {
+  const { task } = folk.placement;
+  Object.assign(pose, REST);
+  pose.leftArmSpread = 0.14;
+  pose.rightArmSpread = 0.14;
+  // Everybody breathes.
+  const breath = sin(folk.clock * 1.9);
+  pose.bob = breath * 0.004;
+  POSES[task](folk, pose, folk.clock);
+  if (folk.astir > 0.01) blend(pose, folk);
+  pose.headYaw += folk.headYaw * (task === 'plant' || task === 'reap' ? 0.4 : 1);
+  if (folk.wave > 0.01) wave(folk, pose);
+}
+
+const REST = createFolkPose();
+const WALK = createFolkPose();
+const PARTS = Object.keys(REST) as (keyof FolkPose)[];
+
+/** From what they are doing to walking, for whoever steps aside. */
+function blend(pose: FolkPose, folk: Folk): void {
+  Object.assign(WALK, REST);
+  WALK.leftArmSpread = WALK.rightArmSpread = 0.2;
+  stride(folk, WALK);
+  for (const part of PARTS) pose[part] = lerp(pose[part], WALK[part], folk.astir);
+}
+
+function wave({ wave: share, clock }: Folk, pose: FolkPose): void {
+  // Whoever is bent over straightens up for it.
+  pose.lean = lerp(pose.lean, 0.02, share);
+  pose.nod = lerp(pose.nod, 0, share);
+  pose.rightArm = lerp(pose.rightArm, 0.25, share);
+  pose.rightArmSpread = lerp(pose.rightArmSpread, 2.5 + sin(clock * 11) * 0.28, share);
+  pose.rightElbow = lerp(pose.rightElbow, 0.35, share);
+}
+
+function stride({ stride: at, pace }: Folk, pose: FolkPose, swing = 1): void {
+  const step = sin(at);
+  pose.leftLeg = step * 0.62 * pace;
+  pose.rightLeg = -step * 0.62 * pace;
+  pose.leftKnee = max(0, -cos(at)) * 0.75 * pace;
+  pose.rightKnee = max(0, cos(at)) * 0.75 * pace;
+  pose.leftArm = -step * 0.55 * pace * swing;
+  pose.rightArm = step * 0.55 * pace * swing;
+  pose.leftElbow = 0.25 * pace;
+  pose.rightElbow = 0.25 * pace;
+  pose.twist = step * 0.09 * pace;
+  pose.bob += abs(cos(at)) * 0.022 * pace;
+  pose.lean = 0.05 * pace;
+}
+
+type Poser = (folk: Folk, pose: FolkPose, clock: number) => void;
+
+const POSES: Readonly<Record<FolkTask, Poser>> = {
+  /** Bent from the hips: the left hand holds the seedlings, the right one sets them, one by one. */
+  plant(folk, pose, clock) {
+    const up = breather(clock, 17, 3.4);
+    const beat = (clock * 1.05) % 1;
+    const dip = sin(beat * PI) ** 2;
+    const down = 1 - up;
+    pose.lean = lerp(1.28 + dip * 0.1, -0.08, up);
+    pose.nod = lerp(-0.35, 0, up);
+    pose.leftLeg = 0.12 * down + sin(folk.stride) * 0.12;
+    pose.rightLeg = 0.12 * down - sin(folk.stride) * 0.12;
+    pose.leftKnee = 0.24 * down;
+    pose.rightKnee = 0.24 * down;
+    pose.leftArm = lerp(1.35, 0.3, up);
+    pose.leftElbow = lerp(1.15, 0.5, up);
+    // Over to the bunch, take a few, and down into the mud.
+    pose.rightArm = lerp(1.15 + dip * 0.45, -0.35, up);
+    pose.rightElbow = lerp(1.05 - dip * 0.95, 0.9, up);
+    pose.rightArmSpread = lerp(-0.18 + dip * 0.3, 0.5, up);
+    pose.twist = (dip - 0.5) * 0.14 * down;
+    pose.offsetZ = 0.06 * down;
+  },
+  /** The left hand takes hold of a bunch, the right one draws the sickle through it. */
+  reap(folk, pose, clock) {
+    const up = breather(clock + 6, 19, 3.6);
+    const beat = (clock * 0.8) % 1;
+    const cut = smoothstep(beat, 0.32, 0.58) * (1 - smoothstep(beat, 0.74, 1));
+    const down = 1 - up;
+    pose.lean = lerp(1.02 + cut * 0.08, -0.05, up);
+    pose.nod = lerp(-0.4, 0, up);
+    pose.leftLeg = lerp(0.42, 0, up) + sin(folk.stride) * 0.1;
+    pose.rightLeg = lerp(-0.12, 0, up);
+    pose.leftKnee = lerp(0.62, 0, up);
+    pose.rightKnee = lerp(0.3, 0, up);
+    pose.leftArm = lerp(1.75 - cut * 0.4, 0.1, up);
+    pose.leftElbow = lerp(0.2 + cut * 0.5, 0.2, up);
+    pose.leftArmSpread = lerp(-0.1, 0.15, up);
+    // A breather is for wiping one's brow.
+    pose.rightArm = lerp(1.35 - cut * 0.35, 2.35, up);
+    pose.rightElbow = lerp(0.3 + cut * 0.75, 1.75, up);
+    pose.rightArmSpread = lerp(0.95 - cut * 1.05, -0.1 + sin(clock * 5) * 0.12, up);
+    pose.twist = lerp(cut * 0.4 - 0.2, 0, up);
+    pose.offsetZ = 0.05 * down;
+  },
+  /** Lifts a sheaf, turns with it and knocks the ends even. */
+  bundle(_folk, pose, clock) {
+    const beat = sin(clock * 1.5);
+    pose.lean = 0.22 + max(beat, 0) * 0.55;
+    pose.nod = -0.1;
+    pose.leftArm = 0.95 + max(beat, 0) * 0.3;
+    pose.rightArm = 0.95 + max(beat, 0) * 0.3;
+    pose.leftElbow = 0.95;
+    pose.rightElbow = 0.95;
+    pose.leftArmSpread = -0.05;
+    pose.rightArmSpread = -0.05;
+    pose.twist = sin(clock * 0.75) * 0.5;
+    pose.leftLeg = 0.1;
+    pose.rightLeg = -0.1;
+  },
+  /** Short springy steps under the pole, one hand on it. */
+  carry(folk, pose) {
+    stride(folk, pose, 0.8);
+    pose.bob += abs(sin(folk.stride)) * 0.03 * folk.pace;
+    pose.rightArm = 1.55;
+    pose.rightElbow = 1.75;
+    pose.rightArmSpread = 0.1;
+    pose.lean = 0.1;
+  },
+  stroll(folk, pose, clock) {
+    stride(folk, pose);
+    const still = 1 - Math.min(folk.pace, 1);
+    // Stopped at a corner they look about.
+    pose.headYaw = sin(clock * 0.8) * 0.5 * still;
+  },
+  /** Behind a stall: calls out what there is, holds something up, waves the flies away. */
+  sell(folk, pose, clock) {
+    const turn = Math.floor(clock / 4.2) % 3;
+    const at = (clock % 4.2) / 4.2;
+    const share = smoothstep(at, 0, 0.14) * (1 - smoothstep(at, 0.84, 1));
+    pose.twist = sin(clock * 0.9) * 0.14;
+    pose.headYaw = sin(clock * 0.7) * 0.45;
+    if (turn === 0) {
+      // A hand beside the mouth, to be heard farther.
+      pose.leftArm = lerp(0.2, 2.1, share);
+      pose.leftElbow = lerp(0.3, 1.75, share);
+      pose.leftArmSpread = lerp(0.14, 0.32, share);
+      pose.lean = 0.12 * share;
+      pose.bob += max(sin(clock * 9), 0) * 0.012 * share;
+    } else if (turn === 1) {
+      pose.rightArm = lerp(0.2, 1.7 + sin(clock * 4) * 0.12, share);
+      pose.rightElbow = 0.4;
+      pose.leftArm = lerp(0.2, 0.95, share);
+      pose.leftElbow = 0.9;
+    } else {
+      pose.lean = 0.3 * share;
+      pose.leftArm = lerp(0.2, 1.1 + sin(clock * 5) * 0.2, share);
+      pose.rightArm = lerp(0.2, 1.1 - sin(clock * 5) * 0.2, share);
+      pose.leftElbow = 0.55;
+      pose.rightElbow = 0.55;
+    }
+    if (folk.placement.hold === 'fan') {
+      pose.rightArm = 1.5;
+      pose.rightElbow = 1.3;
+      pose.rightArmSpread = 0.35 + sin(clock * 7) * 0.32;
+    }
+  },
+  /** Two people and the news of the day: one talks with both hands, then listens and nods. */
+  chat(folk, pose, clock) {
+    const talking = smoothstep(sin(clock * 0.55 + folk.placement.seed * PI), -0.15, 0.25);
+    const [a, b] = [sin(clock * 3.3), sin(clock * 2.5 + 1)];
+    pose.leftArm = lerp(0.12, 0.85 + a * 0.35, talking);
+    pose.leftElbow = lerp(0.2, 1.05 + b * 0.25, talking);
+    pose.rightArm = lerp(0.12, 0.8 + b * 0.4, talking);
+    pose.rightElbow = lerp(0.2, 1.1 - a * 0.25, talking);
+    pose.nod = (1 - talking) * max(sin(clock * 4.4), 0) * -0.2;
+    pose.headYaw = sin(clock * 0.9) * 0.14;
+    pose.twist = a * 0.05 * talking;
+    pose.leftLeg = 0.05;
+    pose.rightLeg = -0.05;
+  },
+  /** On a low stool, with a bowl of something hot. */
+  sit(folk, pose, clock) {
+    const seat = (folk.placement.seat ?? 0.3) / 1.2;
+    pose.bob = seat + SEAT - HIPS;
+    pose.leftLeg = 1.42;
+    pose.rightLeg = 1.42;
+    pose.leftKnee = 1.5;
+    pose.rightKnee = 1.5;
+    pose.lean = 0.12;
+    pose.leftArm = 0.85;
+    pose.leftElbow = 1.15;
+    // Every so often a spoonful.
+    const spoon = max(sin(clock * 1.25), 0) ** 2;
+    pose.rightArm = 0.8 + spoon * 0.55;
+    pose.rightElbow = 1 + spoon * 0.95;
+    pose.rightArmSpread = -0.08;
+    pose.nod = -0.12 - spoon * 0.12;
+    pose.headYaw = sin(clock * 0.45) * 0.4 * (1 - spoon);
+  },
+  sweep(folk, pose, clock) {
+    stride(folk, pose, 0);
+    const swing = sin(clock * 2.7);
+    pose.lean = 0.24;
+    pose.twist = swing * 0.42;
+    pose.rightArm = 0.85;
+    pose.rightElbow = 0.35;
+    pose.leftArm = 1.15;
+    pose.leftElbow = 0.75;
+    pose.leftArmSpread = -0.3;
+    pose.nod = -0.2;
+  },
+  /** At the oar, standing: falls forward onto it and draws back. */
+  row(_folk, pose, clock) {
+    rowing(pose, clock * 1.9);
+  },
+  play(folk, pose, clock) {
+    stride(folk, pose);
+    const joy = max(sin(clock * 0.6), 0) * folk.pace;
+    pose.leftArmSpread = lerp(0.14, 1.5 + sin(clock * 9) * 0.2, joy);
+    pose.rightArmSpread = lerp(0.14, 1.5 - sin(clock * 9) * 0.2, joy);
+    pose.lean = 0.12;
+  },
+  /** Round and round in the great pot, one hand on the hip; now and then a taste. */
+  cook(_folk, pose, clock) {
+    const taste = breather(clock, 11, 2.2);
+    const [a, b] = [sin(clock * 2.6), cos(clock * 2.6)];
+    pose.lean = lerp(0.3 + b * 0.06, 0.04, taste);
+    pose.twist = a * 0.16 * (1 - taste);
+    pose.nod = lerp(-0.25, 0.08, taste);
+    pose.rightArm = lerp(1.05 + b * 0.2, 1.35, taste);
+    pose.rightElbow = lerp(0.5 - b * 0.2, 1.8, taste);
+    pose.rightArmSpread = lerp(a * 0.22, -0.1, taste);
+    pose.leftArm = -0.25;
+    pose.leftElbow = 1.5;
+    pose.leftArmSpread = 0.75;
+    pose.leftLeg = 0.12;
+    pose.rightLeg = -0.12;
+  },
+  /** Quick steps with a full tray held out in front. */
+  serve(folk, pose) {
+    stride(folk, pose, 0);
+    pose.twist *= 0.3;
+    pose.leftArm = 0.72;
+    pose.rightArm = 0.72;
+    pose.leftElbow = 0.95;
+    pose.rightElbow = 0.95;
+    pose.leftArmSpread = 0.04;
+    pose.rightArmSpread = 0.04;
+    pose.lean = -0.05;
+  },
+  /** Karaoke: from the bottom of the heart, one hand on the microphone and the other in the air. */
+  sing(_folk, pose, clock) {
+    const high = max(sin(clock * 0.7), 0) ** 2;
+    pose.lean = 0.05 - high * 0.26;
+    pose.nod = high * 0.3;
+    pose.twist = sin(clock * 1.4) * 0.2;
+    pose.headYaw = sin(clock * 0.7 + 1) * 0.3;
+    pose.rightArm = 1.35 + high * 0.25;
+    pose.rightElbow = 1.95;
+    pose.rightArmSpread = -0.12;
+    pose.leftArm = lerp(0.7 + sin(clock * 1.4) * 0.3, 1.2, high);
+    pose.leftElbow = lerp(0.7, 0.15, high);
+    pose.leftArmSpread = lerp(0.3, 1.5 + sin(clock * 8) * 0.06, high);
+    pose.leftLeg = 0.08 + sin(clock * 2.8) * 0.06;
+    pose.rightLeg = -0.08;
+    pose.leftKnee = 0.12 + max(sin(clock * 2.8), 0) * 0.3;
+    pose.bob += abs(sin(clock * 1.4)) * 0.014;
+  },
+  /** Incense between the palms: three bows, and a while of standing still. */
+  pray(_folk, pose, clock) {
+    const at = clock % 12;
+    standInPrayer(pose, at < 5.4 ? sin((at / 1.8) * PI) ** 2 : 0);
+  },
+  /** On a cushion with folded hands; every so often all the way down. */
+  kneel(_folk, pose, clock) {
+    const at = clock % 13;
+    kneelInPrayer(pose, smoothstep(at, 0, 1.1) * (1 - smoothstep(at, 2, 3.1)));
+    pose.bob += CUSHION;
+  },
+  /** The mallet comes down on the wooden fish, beat after beat. */
+  chant(_folk, pose, clock) {
+    chantInPrayer(pose, sin(((clock * FOLK_CONFIG.knock) % 1) * PI));
+    pose.bob += CUSHION;
+  },
+};
+/** Height of a cushion. */
+const CUSHION = 0.06;
+
+/**
+ * Standing at a pair of long oars: the weight goes onto the front foot and both arms push the
+ * handles out, high, so that the blades are down in the water; then the body draws back with the
+ * hands low, and the blades come round above it. `at` runs through a stroke in a full turn, and
+ * the blades are in while its cosine is positive. Ông Lái rows like this too.
+ */
+export function rowing(pose: PlayerPose, at: number): void {
+  const push = sin(at);
+  const lift = cos(at);
+  pose.lean = 0.16 + push * 0.24;
+  pose.twist = 0;
+  pose.leftLeg = 0.42 + push * 0.12;
+  pose.rightLeg = -0.34 + push * 0.12;
+  pose.leftKnee = 0.12 + max(push, 0) * 0.42;
+  pose.rightKnee = 0.12 + max(-push, 0) * 0.42;
+  pose.leftArm = 1.2 + push * 0.5 + lift * 0.3;
+  pose.rightArm = pose.leftArm;
+  pose.leftElbow = 0.95 - push * 0.7;
+  pose.rightElbow = pose.leftElbow;
+  pose.leftArmSpread = 0.05;
+  pose.rightArmSpread = 0.05;
+  pose.headYaw = 0;
+  pose.bob = -0.015 - abs(push) * 0.02;
+  pose.offsetZ = -push * 0.07;
+}

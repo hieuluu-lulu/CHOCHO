@@ -1,7 +1,8 @@
 import { PALETTE } from '../../../data/palette';
 import type { Offset, WorldBuilder } from '../WorldBuilder';
-import { addThatch, type RoofPlan } from './countryParts';
+import type { RoofPlan } from './countryParts';
 import { tube } from './shapes';
+import { addThatch } from './thatch';
 
 const FLOOR = 0.9;
 const EAVE = 2.75;
@@ -21,7 +22,7 @@ export function addFieldHut(world: WorldBuilder, origin: Offset): void {
       rise: 0.95,
       ridge: [-0.8, 0.8],
     };
-    const top = EAVE + addThatch(prop, plan, { y: EAVE });
+    const top = EAVE + addThatch(prop, plan, { y: EAVE }, { hang: 0.2 });
     prop.solidBox(HALF.x * 2 + 0.9, top - EAVE, HALF.z * 2 + 0.9, { y: EAVE });
     for (const x of [-HALF.x + 0.06, HALF.x - 0.06]) {
       for (const z of [-HALF.z + 0.06, HALF.z - 0.06]) {

@@ -17,7 +17,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:browsers": "playwright test --config playwright.browsers.config.ts",
-    "assets:generate": "node scripts/generate-textures.mjs",
+    "assets:generate": "node scripts/generate-textures.mjs && node scripts/generate-foliage.mjs",
     "measure": "node scripts/measure-performance.mjs",
     "build": "vite build",
     "preview": "vite preview"

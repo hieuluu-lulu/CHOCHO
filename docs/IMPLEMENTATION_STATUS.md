@@ -1,6 +1,6 @@
 # Implementation Status
 
-- Current phase: Phase 09 complete, and after it "Village life" (below): a wide country to cycle through, a ferry, six pastimes, animals, a face for everybody
+- Current phase: Phase 09 complete, and after it "Village life", "A village full of people", "A village that looks real" and "A dog that bites, into the shorts" (all below): nine pastimes, 341 people, a second market quarter, a town across the river, a pagoda
 - Current build status: Passing
 - Last updated: 2026-12-24
 
@@ -15,6 +15,41 @@
 - [x] Phase 08 — Audio/polish
 - [x] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
+
+## A dog that bites, into the shorts (2026-12-24, owner request after a village that looks real)
+Not a roadmap phase. The owner: teasing a dog that only ever runs after you is half a joke. Decision D-162.
+- [x] A dog that catches the player holds on to the seat of their shorts, tugs, and tears a scrap off, which it shows off, carries home and rests with
+- [x] The player runs on the spot, cries out, flies off when the cloth gives and covers up; the shorts get a patch, up to three of them
+- [x] The same on the bicycle, where the rider keeps their seat
+- [x] Four cries of "Đau!" from a CC0 recording made in Viet Nam, cloth that creaks and rips, dust from the feet, a camera that comes round to the side
+- [x] The notice board and the outcome say what happens now, in both languages
+- [x] On the owner's word a quarter fewer people in the market on the cồn, so that there is room to walk; the feast and the lanes are as they were (D-163)
+- [x] Two utility poles moved out of the way: the one by the pond could hold a runner fast
+- [x] Tests: the dog's states, its moods, the scene from the bite to the scrap at home, the sounds in their order, the patches
+
+## A village that looks real (2026-12-24, owner requests after a village full of people)
+Not a roadmap phase. Four requests of the owner; decisions D-155 to D-161.
+- [x] Trees, palms, bamboo, banana plants, hedges and bushes with leaves, bark and straw drawn on one sheet, moving in the wind (D-155)
+- [x] Earth lanes with ruts, stones and frayed edges, and grass that stands tuft by tuft round the player (D-156)
+- [x] Buffaloes, hens, ducks, egrets and all dogs redrawn as smooth bodies with fur, feathers, knees and wings that fold (D-157)
+- [x] A kite that is seen in the sky, a camera that looks up to it, three kites flying at each stand (D-158), and F to wind it in from anywhere (D-159)
+- [x] Brick kilns, stacks of bricks, clay huts, thatch, tiled roofs, the stilt houses, the shops of the cồn and the walls of every house, worn by the weather (D-160)
+- [x] Tests of the new shapes, the kite, the camera and the key
+
+## A village full of people (2026-12-24, owner requests after village life)
+Not a roadmap phase. Nine requests of the owner, in the order they came; decisions D-143 to D-154.
+- [x] Egrets that walk in the paddies, take off and fly in a skein; fish that swim and jump in the pond, the lake and the river (D-143)
+- [x] A larger village pond; twelve places to sit down and fish, four of them at the lotus lake (D-143)
+- [x] Paddies in every state of the season, people who plant, weed and harvest in them, and a strip south of the road to wade into from the gate (D-144)
+- [x] Football on the meadow's field, two against two; nobody walks through the net any more (D-150)
+- [x] Ông Lái rows, with two oars (D-149)
+- [x] The cồn as a busy town with a street of shops, and a family's feast to be a guest at (D-147, D-148)
+- [x] The market with a second quarter across the road, and crowds in both (D-145, D-146)
+- [x] The pagoda with a great hall to enter: incense, three bows, an offering (D-151)
+- [x] A monk who chants, heard from the gate on and loudest while one prays (D-152)
+- [x] The crowd makes way for a bicycle that rings (D-154)
+- [x] Three more missions (`football`, `family-feast`, `pagoda-visit`; 42 in all) and lessons; the save format did not change
+- [x] Tests of all of it (72 more than before), and the draw calls at the spawn back at 150 (D-153)
 
 ## Village life (2026-12-23 and 24, owner request after Phase 09)
 Not a roadmap phase. The owner found the game dull and the map small: they want to explore a village by bicycle, ride the ferry, see animals move, find a school and a village hall, tell faces apart, and do more than tease dogs. Several players together come later (D-142). Decisions D-133 to D-142; the parts of the world are described in `docs/11_WORLD_MAP.md`.
@@ -136,7 +171,7 @@ Not a roadmap phase (D-075). The owner found teasing a dog by waving at it too p
 - [x] Following Mực (D-059): eight paw-print markers round the hamlet in 40 s; the dog leads, waits for a player who falls behind, and is never caught
 - [x] Outcomes: a result panel for each of the nine ways a game ends, with the points or the reason there are none
 - [x] Cooldowns and anti-farming (D-061): a dog pays once a minute and cannot be teased for 10 s after an encounter
-- [x] Being caught is a fright (D-062): the player flails for 0.9 s; no contact, no harm
+- [x] Being caught is a fright (D-062): the player flails for 0.9 s; no contact, no harm (since D-162 the dog tears a scrap off the shorts first)
 - [x] Notice board by the gate with the rules in five lines (D-064), readable and closable with interact
 - [x] Score badge in the HUD; `GameplayHud` as the second contract between game and UI (D-063)
 - [x] Same play on touch: the interact button changes to Chọc, Đọc or Đóng, and the panels fit portrait and landscape phones
@@ -192,6 +227,41 @@ Requested by the owner; not a roadmap phase. Layout, collisions and controls of 
 - [x] Toolchain, responsive canvas, boot/loading/error screens, pause on hidden tab, WebGL recovery, fixed-step loop, asset manager
 
 ## Latest verification
+Run on 2026-12-24 after "A dog that bites, into the shorts", on a MacBook with an Apple M4 (macOS 26.5, Node 26.12), display at 60 Hz.
+
+| Command | Result | Notes |
+|---|---|---|
+| `npm run typecheck` | Pass | 0 errors, strict mode |
+| `npm run lint` | Pass | 0 errors, 0 warnings |
+| `npm run format:check` | Pass | |
+| `npm run test` | Pass | 1542 tests in 56 files, in three parts side by side |
+| `npm run build` | Pass | Scripts 519 kB gzipped; the voices of the dogs and of the player 86 kB; the chant is another 302 kB, fetched by itself |
+| `npx playwright test` | Pass | 123 passed, 57 skipped (made for the other kind of device), 0 failed. The three profiles, in two halves of two workers each, side by side: 5.9 and 5.3 minutes. With three workers each, three tests ran out of time that pass with two |
+
+Frames, high level, 1280×720, Chromium, standing still for 2.5 s at each spot: 56 to 60 FPS, 95 % of frames within 16.8 ms, at the spawn, both markets, the paddies, the lake, the ferry, four spots on the cồn, the lane to the north and four at the pagoda. The most draw calls are 147, at the spawn, the most triangles 1.36 million in the middle of the cồn's street. The levels low and medium, 2560×1440 and the memory over many visits (`npm run measure`) were not measured again.
+
+How loud the chanting is, as the root mean square at the output of a browser with the volumes the game starts with:
+
+| Where | Level | Peak |
+|---|---|---|
+| On the road: tune, wind and birds | 0.022 | 0.13 |
+| At the pagoda's gate | 0.021 | 0.12 |
+| At the burner | 0.027 | 0.15 |
+| In the great hall | 0.035 | 0.15 |
+| Praying | 0.066 | 0.30 |
+| Game paused | 0.022 | 0.13 |
+| A bark at the player's side, over the chanting | 0.096 | 0.65 |
+
+How loud a bite is, each sound rendered on its own through the game's audio graph with sounds at 80 % (peak): a bark 0.59, the growl 0.39, the four cries 0.37 to 0.40, the rip 0.26, the creak of the cloth, which repeats, 0.05.
+
+Found on the way, and fixed:
+- Between the utility pole and the corner of the pond there was a gap narrower than the player, right on the way home of the run over the shortcuts: whoever ran into it stood still until they turned back, and the run was lost. The browser suite found it on WebKit. The pole stands up against the kerb of the pond now, and the one by the first compound on the right no longer stands in its gateway. Two tests keep it so.
+- A dog that went from its play bow straight into sitting folded all four legs in one step. It gets up in between now, which the new tug made plain to see.
+- The crowd shared one stream of chance, so that adding the pagoda's visitors changed what people at the market did and failed a played chapter of the story. Each group has its own now (D-145).
+- The first view of the game had grown to 160 draw calls (D-153).
+- The files of recordings that arrived in two parts replaced each other if nothing had been pressed in between; they add up now.
+
+### Verification of village life
 Run on 2026-12-24 after village life, on the same laptop as Phase 09 (Windows 11, Core i5-12500H, Iris Xe, Node 22.20). On the PC only (D-132): the phone profiles, Firefox, Edge and WebKit were not run again.
 
 | Command | Result | Notes |
@@ -529,7 +599,7 @@ Not changed: on a mouse-driven window narrower than about 560 px the control hin
 | Following a dog through route markers | Met | In the hamlet's simulation a sprinting player finishes Mực's round in about 13.5 s of the 40 s, steered by the waypoints and again by eight-direction keyboard input; the dog stays within about 6.6 m, which is the 6.5 m at which it stops to wait plus its braking. Marker order, timeout, leaving and giving up are tested |
 | Success, failure and result feedback | Met | Nine outcomes, each with its own text; points or the seconds until the dog pays again |
 | Cooldown | Met | 10 s before a dog can be teased again, 60 s before it pays again |
-| No attack or harmful capture | Met | D-062; the caught pose was looked at in screenshots: the dog stands in front of the player |
+| No attack or harmful capture | Met | D-062, since then D-162: only cloth is ever bitten; looked at in screenshots |
 | No score farming by repeated triggers | Met | Unit test: three wins in a row against one dog pay once; in the hamlet a second escape inside the minute pays nothing; Mực does not offer its round again while it owes no points |
 | Both loops can be started and completed reliably | Met | `tests/e2e/chase.spec.ts` plays both from start to finish: with the keyboard on Chromium, and with joystick and buttons on the Pixel 7 and iPhone 15 emulations. Run twice in a row before the layout changes (20 passed) and in the full suite after them and after the review fixes |
 | All state transitions and UI feedback are verified | Met | Dog transitions: `DogBrain.test.ts`. Game transitions: `EncounterSystem.test.ts`. What the HUD shows for each: `Interaction.test.ts` (reporter) and `App.test.tsx` (panels) |
@@ -642,7 +712,9 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - There are two dogs' voices for seven dogs, at pitches of their own: Ú and Mít share the small one, the others the big one. The growl is a phone recording of 0.6 s and the roughest of the files.
 - A sound has a side and a distance, not a front and a back: a dog behind the camera sounds like one in front of it (D-107).
 - There is one tune of four bars, ten seconds long. It goes quieter in a chase; it does not change.
-- People make no sound but the blip at the start of a line. The voices of buffaloes, hens, ducks and the flute are synthesised like the other sounds, set by measurement and not judged by anybody by ear. The loudspeaker is heard once, at the ending.
+- People make no sound but the blip at the start of a line, the monk apart: the crowds of the market, the cồn and the feast are seen and not heard.
+- The eight people of the story do not make way for a bicycle: they stand beside the ways, not on them.
+- The monk's chanting was recorded in Fuzhou, China, and is sung in Chinese: the one free recording from Viet Nam has drums over the voice. It was chosen by its spectrum and set by measurement, not by ear; whether it sounds right is for the owner to say. The monk's lips do not move with it, and the beats of his wooden fish keep their own time. The voices of buffaloes, hens, ducks and the flute are synthesised like the other sounds, set by measurement and not judged by anybody by ear. The loudspeaker is heard once, at the ending.
 - Sounds have no captions (D-100). What a dog is about to do is always shown as well, by the mark over it and the banner; steps, the bell and the village are heard only.
 - Dust rises from bare earth, at a landing, a crash and a sandal's landing only, and is the same at every quality level. Paving and grass raise none.
 - The question mark is shown over the dog of the running game only; a second dog that searches has none.
@@ -674,14 +746,15 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - The words were written by the developer. No Vietnamese reader other than the developer has read them, and the owner has not; tone is the owner's to judge.
 - Talks have no voice: a line begins with a blip at the speaker's pitch and appears at once, without a typewriter effect.
 - A person costs about 10,000 triangles and two draw calls, the player included. With all three in view by the shop that is 30,000 triangles more than before; it was measured on desktop only.
-- The market has two people in it, bà Sáu and chú Bảy, and is bare between its stalls. Seven people live in the whole world, all of them in the old parts: nobody is met in xóm Đồng, at the school, in the hall or on the cồn. The new land has animals and dogs, and no talks.
-- The paddies south and west of the hamlet stay behind the fence along the road; those in the north and east can be waded into.
+- The 341 people of the crowds wave back, wait for whoever stands in their way and make way for the bell, and that is all: they do not talk or trade, and a chase passes them unnoticed. Nobody is met in xóm Đồng or at the school.
+- Football has one opponent who runs and two keepers. Nobody passes the ball, and there is no way to choose a side.
+- A guest at the feast eats what is put into the bowl. Hosts and guests do not speak.
 - Bông is white on green grass and reads well; Ú is sandy on red brick and small. Neither was looked at in motion.
 - Vàng keeps its name where the v1.1 story says Vện; that is the owner's decision (D-086).
 - The owner has seen the first, rejected build only. The hamlet was checked in screenshots by the developer and has not been confirmed by the owner.
 - The player can hop every fence into every yard (D-047). That is intended, and it makes yards a way out of a chase; whether it is too easy has not been playtested.
 - The phase's "several minutes of exploring" was simulated and walked by script, not played by hand.
-- Houses cannot be entered, and gates do not open or close: every gate stands open.
+- Houses cannot be entered, the great hall of the pagoda and the market's halls apart, and gates do not open or close: every gate stands open.
 - The roofs and the bamboo hedge hide the player from the camera in a few corners between a house and a fence; the camera moves in there as it does along any wall.
 - One shadow map covers the whole hamlet, so shadow edges are coarser than they were in the small yard.
 - One game runs at a time. A second dog that reacts during a game behaves as in Phase 04 and counts for nothing.
@@ -715,8 +788,8 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - WebKit multi-touch is tested with synthetic pointer events, because Playwright offers no real ones.
 - Mouse capture is verified in Chromium and Firefox. Playwright's WebKit does not grant it, so desktop Safari is only verified with the drag fallback.
 - Pausing on a hidden tab is still tested by overriding `document.hidden`; automated Chromium never reports a hidden page.
-- At the medium and high level the hamlet and the market take up to 198 draw calls, over the 150 that `docs/02_TDD.md` aims for in the initial zone. The frame rate does not suffer on this laptop; a weaker one was not tried, and "auto" or the low level (107) is what it has.
-- Village life was played by scripts and looked at in screenshots, not played by a person. Whether it is fun, whether the slopes, the bite of a fish and the pull of a kite feel right, and whether three dogs along the way are too many or too few, is for the owner to say.
+- At the medium and high level the hamlet and the market took up to 198 draw calls in the last full measurement (village life), over the 150 that `docs/02_TDD.md` aims for in the initial zone; the spots measured since take 152 at most. The frame rate does not suffer on this laptop; a weaker one was not tried, and "auto" or the low level (107) is what it has.
+- Village life, and the people and places added after it, were played by scripts and looked at in screenshots, not played by a person. Whether it is fun, whether the slopes, the bite of a fish and the pull of a kite feel right, and whether three dogs along the way are too many or too few, is for the owner to say.
 - The ferry goes when the player boards it, one way over; there is no timetable and nobody else on it. A bicycle that was left farther than 9 m from the landing stays behind.
 - The kite cannot be steered to the side, a fish cannot be kept, the rice does not grow: it is planted anew on every visit. Pastimes keep no records.
 - Buffaloes carry a rider where they want to go.

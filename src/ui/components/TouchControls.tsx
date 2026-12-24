@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { InteractionAction } from '../../game/GameplayHud';
+import type { InteractionAction, PastimeView } from '../../game/GameplayHud';
 import type { VirtualControls } from '../../game/input/VirtualControls';
 import { fill, strings } from '../strings';
 import type { IconName } from './Icon';
@@ -10,6 +10,8 @@ interface TouchControlsProps {
   readonly controls: VirtualControls;
   /** What interacting would do right now; null when it is a wave, or a ring of the bell. */
   readonly action: InteractionAction | null;
+  /** What the button that throws sandals does instead, in the middle of something. */
+  readonly other: PastimeView['other'];
   /** On the bicycle the buttons do other things, and say so. */
   readonly riding: boolean;
   /** How many sandals are left to throw. */
@@ -36,10 +38,19 @@ const ACTION_ICONS: Readonly<Record<InteractionAction, IconName>> = {
   launch: 'kite',
   tug: 'kite',
   stow: 'kite',
+  reel: 'kite',
   beat: 'drum',
   plant: 'sprout',
   perch: 'paw',
   getOff: 'dismount',
+  join: 'flag',
+  kick: 'flag',
+  feast: 'bowl',
+  eat: 'bowl',
+  incense: 'lotus',
+  kneel: 'lotus',
+  bow: 'lotus',
+  offer: 'lotus',
 };
 
 /**
@@ -49,6 +60,7 @@ const ACTION_ICONS: Readonly<Record<InteractionAction, IconName>> = {
 export function TouchControls({
   controls,
   action,
+  other,
   riding,
   sandals,
   hidden,
@@ -77,18 +89,29 @@ export function TouchControls({
     >
       <Joystick label={text.joystick} controls={controls} scale={joystickScale} />
       <div className="touch-buttons">
-        <TouchButton
-          label={text.throw}
-          name={fill(text.throwCount, { count: sandals })}
-          icon="sandal"
-          badge={sandals}
-          className={
-            sandals > 0 ? 'touch-button--throw' : 'touch-button--throw touch-button--empty'
-          }
-          onPress={() => {
-            controls.press('throw');
-          }}
-        />
+        {other ? (
+          <TouchButton
+            label={text.interactShort[other]}
+            icon={ACTION_ICONS[other]}
+            className="touch-button--throw touch-button--ready"
+            onPress={() => {
+              controls.press('throw');
+            }}
+          />
+        ) : (
+          <TouchButton
+            label={text.throw}
+            name={fill(text.throwCount, { count: sandals })}
+            icon="sandal"
+            badge={sandals}
+            className={
+              sandals > 0 ? 'touch-button--throw' : 'touch-button--throw touch-button--empty'
+            }
+            onPress={() => {
+              controls.press('throw');
+            }}
+          />
+        )}
         <TouchButton
           label={action ? text.interactShort[action] : idle}
           icon={action ? ACTION_ICONS[action] : idleIcon}

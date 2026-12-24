@@ -192,13 +192,16 @@ describe('Vàng, who chases', () => {
 
     const chase = until('done chasing', () => state('vang') !== 'CHASE_PLAYER', 10);
     expect(chase).toBeLessThan(2);
-    // Right in front of the player, not inside.
+    // Right behind the player, not inside, and with the seat of their shorts between its teeth.
+    expect(state('vang')).toBe('TUG');
     expect(distance('vang')).toBeLessThanOrEqual(CATCH);
     expect(distance('vang')).toBeGreaterThan(VANG.radius + PLAYER_CONFIG.radius - 0.01);
     expect(Math.abs(dog('vang').body.bearingTo(player.position.x, player.position.z))).toBeLessThan(
       0.5,
     );
 
+    until('torn', () => state('vang') === 'COOLDOWN', 3);
+    expect(dog('vang').brain.hasTrophy).toBe(true);
     until('calm', () => state('vang') === 'RETURN_HOME', 5);
     // The player is still there; on its way home the dog does not care.
     until('home', () => state('vang') === 'IDLE', 15);
@@ -207,7 +210,8 @@ describe('Vàng, who chases', () => {
       'IDLE>NOTICE_PLAYER:noticed-player',
       'NOTICE_PLAYER>BARK_REACT:alerted',
       'BARK_REACT>CHASE_PLAYER:provoked',
-      'CHASE_PLAYER>COOLDOWN:caught',
+      'CHASE_PLAYER>TUG:caught',
+      'TUG>COOLDOWN:tore',
       'COOLDOWN>RETURN_HOME:calmed',
       'RETURN_HOME>IDLE:arrived',
     ]);
@@ -461,7 +465,7 @@ describe('dogs and a player who runs about at random', () => {
   it('show both ways of reacting, and get home afterwards', () => {
     const all = games.flatMap(({ game }) => game.log);
     expect(all).toContain('vang BARK_REACT>CHASE_PLAYER:provoked');
-    expect(all).toContain('vang CHASE_PLAYER>COOLDOWN:caught');
+    expect(all).toContain('vang CHASE_PLAYER>TUG:caught');
     expect(all).toContain('muc BARK_REACT>FLEE_PLAYER:provoked');
     expect(all).toContain('vang RETURN_HOME>IDLE:arrived');
     expect(all).toContain('muc RETURN_HOME>IDLE:arrived');

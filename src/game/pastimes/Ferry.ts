@@ -40,6 +40,8 @@ export interface Cargo {
 /** A bicycle this close to the landing is taken along, also when its owner walked the last bit. */
 const BICYCLE_NEAR = 9;
 const STILL = new Vector3();
+/** Hands drawn back, and the blades just over the water: where a stroke begins. */
+const SHIPPED = -Math.PI / 2;
 
 /**
  * The ferry of ông Lái: takes the player over to the islet and back, with the bicycle if it is at
@@ -62,6 +64,9 @@ export class Ferry implements Pastime {
   #previousHeading = 0;
   #side: FerrySide = 'village';
   #crossing = false;
+  /** Where the oars are in their stroke, in radians; see `strokeAt`. */
+  #stroke = SHIPPED;
+  #previousStroke = SHIPPED;
   /** Share of the way across that lies behind. */
   #gone = 0;
   #time = 0;
@@ -123,6 +128,11 @@ export class Ferry implements Pastime {
     return MathUtils.lerp(this.#previousHeading, this.#heading, alpha);
   }
 
+  /** Where the oars are in their stroke: the blades are in the water while its cosine is positive. */
+  strokeAt(alpha: number): number {
+    return MathUtils.lerp(this.#previousStroke, this.#stroke, alpha);
+  }
+
   distanceFrom(player: Point3): number {
     const { board } = this.#placement[this.#side];
     const distance = away(player, board);
@@ -142,6 +152,7 @@ export class Ferry implements Pastime {
     this.#time += dt;
     this.previousPosition.copy(this.position);
     this.#previousHeading = this.#heading;
+    this.#previousStroke = this.#stroke;
     this.#rest = Math.max(this.#rest - dt, 0);
     this.#helping = Math.max(this.#helping - dt, 0);
     if (!this.#crossing) {
@@ -151,9 +162,12 @@ export class Ferry implements Pastime {
     }
     const { village, islet } = this.#placement;
     const length = away(village.boat, islet.boat);
-    const { ramp, slowest, drag, speed } = CONFIG;
+    const { ramp, slowest, drag, speed, stroke } = CONFIG;
     const way = MathUtils.clamp(Math.min(this.#gone, 1 - this.#gone) / ramp, slowest, 1);
-    this.#gone = Math.min(this.#gone + (speed * way * (1 - drag * this.#water) * dt) / length, 1);
+    this.#row(dt);
+    const surge = 1 + Math.cos(this.#stroke) * stroke.surge;
+    const pace = speed * way * surge * (1 - drag * this.#water);
+    this.#gone = Math.min(this.#gone + (pace * dt) / length, 1);
     this.#leak(dt);
     this.#place();
     if (this.#gone >= 1) {
@@ -209,6 +223,8 @@ export class Ferry implements Pastime {
     if (this.#loaded) cargo.load();
     this.#crossing = true;
     this.#gone = 0;
+    this.#stroke = SHIPPED;
+    this.#previousStroke = SHIPPED;
     this.#water = 0;
     this.#leaks = this.#side === 'village' && !this.#isTight();
     this.#place();
@@ -223,6 +239,8 @@ export class Ferry implements Pastime {
   #moor(player: Performer): void {
     this.#side = this.#side === 'village' ? 'islet' : 'village';
     this.#crossing = false;
+    this.#stroke = SHIPPED;
+    this.#previousStroke = SHIPPED;
     this.#gone = 0;
     const { ashore, bicycle } = this.#placement[this.#side];
     this.#spot.set(ashore.x, ashore.y, ashore.z);
@@ -232,6 +250,15 @@ export class Ferry implements Pastime {
     this.#loaded = false;
     this.#emit('moored', this.id);
     if (this.#side === 'islet') this.#emit('done', this.id);
+  }
+
+  /** One stroke after another; each is heard, and seen, as the blades go in. */
+  #row(dt: number): void {
+    this.#stroke += CONFIG.stroke.rate * dt;
+    if (this.#stroke < SHIPPED + Math.PI * 2) return;
+    this.#stroke -= Math.PI * 2;
+    this.#previousStroke -= Math.PI * 2;
+    this.#emit('stroke', this.id);
   }
 
   #leak(dt: number): void {

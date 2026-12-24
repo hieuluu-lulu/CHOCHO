@@ -2,7 +2,7 @@ import { MathUtils } from 'three';
 import { DOG_LOOKS } from '../../../data/dogLooks';
 import type { DogProfile } from '../../../data/dogs';
 import { hashString } from '../../../utils/hashString';
-import { DOG_LEGS } from './dogModel';
+import { DOG_LEGS } from './dogRig';
 import type { DogState } from './DogState';
 
 /** What the animation is derived from; a dog's simulation provides it. */
@@ -17,6 +17,8 @@ export interface DogMotion {
    * its left. Null when there is nothing to look at.
    */
   readonly attention: number | null;
+  /** Whether it has a scrap of cloth in its mouth, and is very pleased with itself. */
+  readonly trophy?: boolean;
 }
 
 /**
@@ -26,6 +28,8 @@ export interface DogMotion {
 export interface DogPose {
   /** Height of the body above its standing height; negative crouches or sits. */
   bodyLift: number;
+  /** How far the body leans back from where the paws are planted, in meters. */
+  bodyBack: number;
   /** Pitch of the whole body, nose up for positive. */
   bodyPitch: number;
   /** Lean of the body, onto its left side for positive: a left turn leans left. */
@@ -64,6 +68,8 @@ interface Mood {
   readonly bow: number;
   readonly bark: number;
   readonly pant: number;
+  /** Hauling at something with its teeth: leaning back, shaking its head. */
+  readonly tug: number;
   /** Nose to the ground; `sometimes` lowers it only now and then. */
   readonly sniff: 'never' | 'sometimes' | 'always';
   /** Head swinging from side to side, looking for something. */
@@ -89,6 +95,7 @@ const CALM: Mood = {
   bow: 0,
   bark: 0,
   pant: 0,
+  tug: 0,
   sniff: 'never',
   sweep: 0,
   gaze: 0,
@@ -119,6 +126,41 @@ const MOODS = {
     wagRate: 5,
   },
   running: { ...CALM, gaze: 0.3, ears: -0.8, tailLift: 0.3, wag: 0.08, wagRate: 4, jaw: 0.45 },
+  // Teeth in a pair of shorts, chest low, rump high, and the best game there is.
+  tugging: {
+    ...CALM,
+    bow: 0.95,
+    tug: 1,
+    headPitch: -0.12,
+    ears: -0.7,
+    tailLift: 1,
+    wag: 0.75,
+    wagRate: 6.5,
+    jaw: 0.2,
+  },
+  // Look what I have got: sitting tall with the scrap in its mouth, for all to see.
+  proud: {
+    ...CALM,
+    sit: 1,
+    gaze: 0.8,
+    headPitch: 0.35,
+    tilt: 0.12,
+    ears: 0.9,
+    tailLift: 0.7,
+    wag: 0.8,
+    wagRate: 5,
+    jaw: 0.16,
+  },
+  // And home with it, head high.
+  parading: {
+    ...CALM,
+    headPitch: 0.3,
+    ears: 0.8,
+    tailLift: 1,
+    wag: 0.55,
+    wagRate: 4,
+    jaw: 0.16,
+  },
   fleeing: { ...CALM, ears: -1, tailLift: -0.8, wag: 0, jaw: 0.25 },
   bowing: {
     ...CALM,
@@ -161,6 +203,11 @@ const LEAN_DAMPING = 8;
 /** Changing between trot and gallop takes a few strides, or the legs would jump to their new beat. */
 const GALLOP_DAMPING = 5;
 const BARKS_PER_SECOND = 3;
+/** How quickly the head shakes at a tug, in radians per second, and how often the dog heaves. */
+const SHAKE_RATE = 24;
+const HEAVES_PER_SECOND = 1.7;
+/** How far it leans back from its paws while it hauls, and how much more with every heave. */
+const HAUL = [0.07, 0.06] as const;
 const PANTS_PER_SECOND = 4.5;
 /** Ground covered by one cycle of the legs of a medium dog, walking and at full speed. */
 const STRIDE_LENGTH = [0.7, 1.8] as const;
@@ -170,6 +217,8 @@ const GALLOP_RANGE = [0.55, 0.85] as const;
 const GALLOP_SPLIT = 0.3;
 /** How far the body tips back to sit, rump on the ground. */
 const SIT_PITCH = 0.5;
+/** Less of a posture than this is as good as none: from here on it may go over into the other. */
+const UPRIGHT = 0.25;
 /** How far it tips forward into a play bow, chest on the ground and rump in the air. */
 const BOW_PITCH = -0.45;
 
@@ -180,6 +229,7 @@ const BOW_PITCH = -0.45;
 export class DogAnimator {
   readonly pose: DogPose = {
     bodyLift: 0,
+    bodyBack: 0,
     bodyPitch: 0,
     bodyRoll: 0,
     headYaw: 0,
@@ -221,6 +271,8 @@ export class DogAnimator {
   #bow = 0;
   #bark = 0;
   #pant = 0;
+  #tug = 0;
+  #tugTime = 0;
   #sniff = 0;
   #fidget: number;
   #headYaw = 0;
@@ -260,7 +312,7 @@ export class DogAnimator {
   step(dt: number, motion: DogMotion): void {
     const { damp, clamp, lerp, smoothstep } = MathUtils;
     const { speed, turnSpeed } = motion;
-    const mood = this.#moodFor(motion.state, speed < STANDING_SPEED);
+    const mood = this.#moodFor(motion.state, speed < STANDING_SPEED, motion.trophy === true);
     const effort = clamp(speed / this.#runSpeed, 0, 1);
     this.#time += dt;
 
@@ -273,14 +325,19 @@ export class DogAnimator {
     // Every bout of barking starts with its wind-up; nothing shows of the jump back to it.
     if (mood.bark > 0 && this.#bark < 0.05) this.#barkPhase = 0;
     this.#barkPhase += BARKS_PER_SECOND * dt;
+    if (mood.tug > 0 && this.#tug < 0.05) this.#tugTime = 0;
+    this.#tugTime += dt;
     this.#pantPhase += PANTS_PER_SECOND * TAU * dt;
     this.#wagRate = damp(this.#wagRate, mood.wagRate, BLEND_DAMPING, dt);
     this.#wagPhase += this.#wagRate * TAU * dt;
 
-    this.#sit = damp(this.#sit, mood.sit, BLEND_DAMPING, dt);
-    this.#bow = damp(this.#bow, mood.bow, BLEND_DAMPING, dt);
+    // Up from one before down into the other: on the way through, all four legs would fold at once.
+    const [sits, bows] = [this.#sit > UPRIGHT, this.#bow > UPRIGHT];
+    this.#sit = damp(this.#sit, bows ? 0 : mood.sit, BLEND_DAMPING, dt);
+    this.#bow = damp(this.#bow, sits ? 0 : mood.bow, BLEND_DAMPING, dt);
     this.#bark = damp(this.#bark, mood.bark, BLEND_DAMPING, dt);
     this.#pant = damp(this.#pant, mood.pant, BLEND_DAMPING, dt);
+    this.#tug = damp(this.#tug, mood.tug, BLEND_DAMPING, dt);
     this.#fidget = damp(this.#fidget, mood.fidget, BLEND_DAMPING, dt);
     this.#headPitch = damp(this.#headPitch, mood.headPitch, BLEND_DAMPING, dt);
     this.#ears = damp(this.#ears, mood.ears, BLEND_DAMPING, dt);
@@ -308,10 +365,10 @@ export class DogAnimator {
     this.#updatePose();
   }
 
-  #moodFor(state: DogState, standing: boolean): Mood {
+  #moodFor(state: DogState, standing: boolean, trophy: boolean): Mood {
     switch (state) {
       case 'IDLE':
-        return this.#idle;
+        return trophy ? MOODS.proud : this.#idle;
       case 'WANDER':
         return MOODS.strolling;
       case 'NOTICE_PLAYER':
@@ -321,6 +378,8 @@ export class DogAnimator {
       case 'CHASE_PLAYER':
         // Brought to a stop, the player is out of reach: it bays from below.
         return standing ? MOODS.barking : MOODS.running;
+      case 'TUG':
+        return MOODS.tugging;
       case 'FLEE_PLAYER':
         // Far enough away it turns round and invites the player to try again.
         return standing ? MOODS.bowing : MOODS.fleeing;
@@ -329,9 +388,9 @@ export class DogAnimator {
       case 'INSPECT_SANDAL':
         return standing ? MOODS.sniffing : MOODS.running;
       case 'RETURN_HOME':
-        return MOODS.homing;
+        return trophy ? MOODS.parading : MOODS.homing;
       case 'COOLDOWN':
-        return MOODS.panting;
+        return trophy ? MOODS.proud : MOODS.panting;
     }
   }
 
@@ -350,6 +409,10 @@ export class DogAnimator {
     const heave = Math.sin(this.#pantPhase) * this.#pant;
     const breathing = Math.sin(this.#time * 1.8 + this.#offset) * (1 - gait);
     const rock = Math.cos(stride) * 0.14 * gallop * gait;
+    // A heave, then the head shakes what it has got hold of, then the next heave.
+    const pull = Math.max(Math.sin(this.#tugTime * TAU * HEAVES_PER_SECOND), 0) * this.#tug;
+    const shake = Math.sin(this.#tugTime * SHAKE_RATE) * (1 - pull) * this.#tug;
+    const back = HAUL[0] * this.#tug + HAUL[1] * pull;
 
     // Sitting tips the body back and a bow tips it forward. The end that stays up keeps its legs
     // straight below it; the end that comes down folds its legs, thigh forward and paw flat on the
@@ -372,8 +435,9 @@ export class DogAnimator {
       snap * 0.045 -
       crouch * 0.03 +
       Math.abs(Math.sin(this.#time * 5)) * 0.008 * this.#fidget * (1 - gait);
+    pose.bodyBack = back;
     pose.bodyPitch = posture + rock + snap * 0.1 - this.#sniff * 0.05;
-    pose.bodyRoll = this.#roll;
+    pose.bodyRoll = this.#roll + shake * 0.09;
 
     // Diagonal pairs move together at a trot; at a gallop the front pair, then the hind pair.
     const reach = lerp(0.3, 0.85, effort) * gait;
@@ -384,8 +448,10 @@ export class DogAnimator {
     const hindRight = stride + (Math.PI - GALLOP_SPLIT) * gallop;
     const frontFold = seated ? 0 : fold;
     const hindFold = seated ? fold : 0;
-    const frontRest = frontFold - posture;
-    const hindRest = hindFold - posture;
+    // Paws that are dug in stay where they are while the body leans back from them.
+    const dug = Math.asin(back / (DOG_LEGS.segment * 2));
+    const frontRest = frontFold - posture + dug;
+    const hindRest = hindFold - posture + dug;
     // The forepaws tuck up as a bark lifts the chest.
     const tuck = frontFold + snap * 0.5;
     pose.frontLeftLeg = frontRest + Math.sin(frontLeft) * reach;
@@ -398,7 +464,7 @@ export class DogAnimator {
     pose.hindLeftKnee = hindFold + (0.5 + 0.5 * Math.cos(hindLeft)) * bend;
     pose.hindRightKnee = hindFold + (0.5 + 0.5 * Math.cos(hindRight)) * bend;
 
-    pose.headYaw = this.#headYaw;
+    pose.headYaw = this.#headYaw + shake * 0.42;
     // The head stays level while the body tips back to sit, bows or rocks along.
     pose.headPitch =
       this.#headPitch -
@@ -407,8 +473,9 @@ export class DogAnimator {
       this.#sniff * 0.75 +
       snap * 0.4 -
       crouch * 0.1 +
-      heave * 0.03;
-    pose.headTilt = this.#tilt;
+      heave * 0.03 +
+      pull * 0.18;
+    pose.headTilt = this.#tilt + shake * 0.3;
     pose.jaw = clamp(
       Math.max(
         this.#jaw + Math.sin(stride * 2) * 0.08 * gait * this.#jaw,

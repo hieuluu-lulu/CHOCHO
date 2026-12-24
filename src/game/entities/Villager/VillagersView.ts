@@ -4,7 +4,7 @@ import { QUALITY_PRESETS } from '../../../data/settings';
 import { SPEAKER_LOOKS, type SpeakerId } from '../../../data/story';
 import { ViewCuller } from '../../rendering/ViewCuller';
 import { Figure } from '../Figure/Figure';
-import { PlayerAnimator } from '../Player/PlayerAnimator';
+import { PlayerAnimator, type PlayerPose } from '../Player/PlayerAnimator';
 import type { Villager } from './Villager';
 
 interface VillagerView {
@@ -17,8 +17,8 @@ interface VillagerView {
 export interface Errand {
   readonly position: Vector3;
   readonly yaw: number;
-  /** How far they lean, forward if negative. */
-  readonly lean: number;
+  /** What they are doing there; as they stand at home if null. */
+  readonly pose: PlayerPose | null;
 }
 
 /** Somebody who stands still, as the animator sees them. */
@@ -91,11 +91,11 @@ export class VillagersView {
     const { object } = view.figure;
     if (errand) {
       object.position.copy(errand.position);
-      object.rotation.set(errand.lean, errand.yaw, 0, 'YXZ');
+      object.rotation.y = errand.yaw;
+      if (errand.pose) view.figure.applyPose(errand.pose);
     } else {
       const { x, y = 0, z } = view.villager.placement;
       object.position.set(x, y, z);
-      object.rotation.x = 0;
     }
   }
 

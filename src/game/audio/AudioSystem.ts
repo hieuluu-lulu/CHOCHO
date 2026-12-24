@@ -9,6 +9,7 @@ import {
   type BufferLike,
   type GainLike,
 } from './audioEngine';
+import { HeldSounds } from './HeldSounds';
 import { isRecorded, RECORDINGS, type RecordedCue } from './recordings';
 import { AMBIENCE, MUSIC, SOUND_CUES, type SoundCue } from './soundCues';
 
@@ -27,6 +28,8 @@ export interface SoundOptions {
   readonly gain?: number;
   /** Its pitch against the one it is written in: above 1 is higher. */
   readonly rate?: number;
+  /** A recording that goes on for as long as this is asked for, a few times a second. */
+  readonly held?: boolean;
 }
 
 /** How far ahead of the clock the tune and the village are scheduled, in seconds. */
@@ -91,6 +94,9 @@ export class AudioSystem {
   #played = 0;
   #dropped = 0;
   #tension = 0;
+  /** What goes on for as long as it is asked for, and how far the tune stands back for it. */
+  readonly #held = new HeldSounds();
+  #hush = 0;
 
   /**
    * `createEngine` returns null where the browser has no Web Audio. `random` decides when birds
@@ -111,9 +117,9 @@ export class AudioSystem {
     this.#applyVolumes(false);
   }
 
-  /** Hands over the recordings' files, whenever they have arrived. Until then they are not heard. */
+  /** Hands over some of the recordings' files, as they arrive. Until then they are not heard. */
   addRecordings(files: ReadonlyMap<RecordedCue, ArrayBuffer>): void {
-    this.#files = files;
+    this.#files = new Map([...this.#files, ...files]);
     if (this.#engine) this.#unpack(this.#engine);
   }
 
@@ -140,11 +146,7 @@ export class AudioSystem {
   setTension(tension: number): void {
     if (tension === this.#tension) return;
     this.#tension = tension;
-    const engine = this.#engine;
-    if (!engine) return;
-    const level = 1 - (1 - AMBIENCE.ducked) * tension;
-    for (const bus of [this.#tune, this.#village])
-      bus?.gain.setTargetAtTime(level, engine.currentTime, DUCK_GLIDE);
+    this.#standBack();
   }
 
   /** Plays one of the short sounds, if sound has been let start and there is room for it. */
@@ -153,6 +155,12 @@ export class AudioSystem {
     if (!engine || !sfx || !this.running) return;
     const gain = options.gain ?? 1;
     if (gain < INAUDIBLE) return;
+    if (options.held && isRecorded(cue)) {
+      const buffer = this.#recorded.get(cue);
+      const recording = buffer && { buffer, level: RECORDINGS[cue] };
+      if (recording) this.#held.ask(cue, recording, engine, sfx, { gain, pan: options.pan ?? 0 });
+      return;
+    }
     this.#sound(cue, sfx, engine.currentTime + 0.01, { ...options, gain });
   }
 
@@ -163,6 +171,11 @@ export class AudioSystem {
     const now = engine.currentTime;
     this.#scheduleTune(engine, now);
     this.#scheduleVillage(now);
+    this.#held.update(now);
+    if (Math.abs(this.#held.presence - this.#hush) > 0.02) {
+      this.#hush = this.#held.presence;
+      this.#standBack();
+    }
   }
 
   /** For the debug panel: whether sound runs, the three gains, and how loud it is right now. */
@@ -176,6 +189,7 @@ export class AudioSystem {
     info['audio.played'] = this.#played;
     info['audio.dropped'] = this.#dropped;
     info['audio.voices'] = this.#sounding();
+    info['audio.held'] = this.#held.presence;
     info['audio.level'] = this.#level();
   }
 
@@ -187,6 +201,17 @@ export class AudioSystem {
     this.#noise = null;
     this.#meter = null;
     this.#voices = [];
+    this.#held.clear();
+  }
+
+  /** The tune and the village make room for a dog; the tune nearly falls silent for a held sound. */
+  #standBack(): void {
+    const engine = this.#engine;
+    if (!engine) return;
+    const level = 1 - (1 - AMBIENCE.ducked) * this.#tension;
+    const hushed = 1 - (1 - AMBIENCE.hushed) * this.#hush;
+    this.#village?.gain.setTargetAtTime(level, engine.currentTime, DUCK_GLIDE);
+    this.#tune?.gain.setTargetAtTime(Math.min(level, hushed), engine.currentTime, DUCK_GLIDE);
   }
 
   #start(): void {

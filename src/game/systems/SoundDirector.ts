@@ -11,6 +11,8 @@ export interface SoundRequest {
   readonly gain: number;
   /** Its pitch against the one it is written in. */
   readonly rate: number;
+  /** It goes on for as long as it is asked for, a few times a second. */
+  readonly held?: boolean;
 }
 
 /** How a sound is varied, and how often it may come. */
@@ -20,6 +22,8 @@ export interface SoundChoice {
   /** Nothing with the same key sounds again within `every` seconds. */
   readonly key?: string;
   readonly every?: number;
+  /** A recording that goes on for as long as this is asked for, a few times a second. */
+  readonly held?: boolean;
 }
 
 /** Who barks: a dog's id and its voice. */
@@ -104,6 +108,7 @@ export class SoundDirector {
       pan,
       gain: (choice.gain ?? 1) * closeness * closeness,
       rate: choice.rate ?? 1,
+      ...(choice.held && { held: true }),
     });
     return true;
   }

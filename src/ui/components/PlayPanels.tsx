@@ -97,12 +97,18 @@ export function EncounterBanner({ warning, encounter, riding }: EncounterBannerP
   );
 }
 
+interface PastimePanelProps {
+  readonly pastime: PastimeView;
+  readonly touch: boolean;
+}
+
 /**
  * How it stands with what the player is doing in the village: what to do next, how much of it is
  * done, and how full the boat is. The line is read out, the numbers are not, or it would never stop.
+ * Where there is a keyboard it names the key for the other thing to do, like winding in the kite.
  */
-export function PastimePanel({ pastime }: { readonly pastime: PastimeView }) {
-  const { id, line, count, total, gauge } = pastime;
+export function PastimePanel({ pastime, touch }: PastimePanelProps) {
+  const { id, line, count, total, gauge, other } = pastime;
   const copy = text.pastimes.about[id];
   const label = copy.gauge ?? copy.title;
   return (
@@ -127,6 +133,12 @@ export function PastimePanel({ pastime }: { readonly pastime: PastimeView }) {
                 <span style={{ width: `${String(Math.round(gauge * 100))}%` }} />
               </span>
             )}
+          </span>
+        )}
+        {other && !touch && (
+          <span className="banner__other">
+            <Keys keys={[strings.hud.throwKey]} />
+            {text.prompt[other]}
           </span>
         )}
       </div>

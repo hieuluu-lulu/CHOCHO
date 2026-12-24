@@ -20,6 +20,8 @@ export interface DogSenses {
   riding: boolean;
   /** Whether the dog knows this player for now, and lets them pass without a look. */
   familiar: boolean;
+  /** Whether a dog already has the player by the shorts: one at a time is quite enough. */
+  held: boolean;
 }
 
 /** What a dog wants to do with its legs in one step. */
@@ -65,7 +67,8 @@ export const DOG_TRANSITIONS = {
   WANDER: ['IDLE', 'NOTICE_PLAYER', 'BARK_REACT', 'INSPECT_SANDAL'],
   NOTICE_PLAYER: ['BARK_REACT', 'IDLE', 'RETURN_HOME', 'INSPECT_SANDAL'],
   BARK_REACT: ['CHASE_PLAYER', 'FLEE_PLAYER', 'COOLDOWN', 'RETURN_HOME', 'INSPECT_SANDAL'],
-  CHASE_PLAYER: ['SEARCH', 'COOLDOWN', 'RETURN_HOME', 'INSPECT_SANDAL'],
+  CHASE_PLAYER: ['TUG', 'SEARCH', 'COOLDOWN', 'RETURN_HOME', 'INSPECT_SANDAL'],
+  TUG: ['COOLDOWN', 'RETURN_HOME'],
   FLEE_PLAYER: ['COOLDOWN', 'RETURN_HOME'],
   SEARCH: ['CHASE_PLAYER', 'RETURN_HOME', 'INSPECT_SANDAL'],
   INSPECT_SANDAL: ['COOLDOWN', 'FLEE_PLAYER', 'RETURN_HOME'],
@@ -86,6 +89,7 @@ export type TransitionReason =
   | 'provoked'
   | 'kept-distance'
   | 'caught'
+  | 'tore'
   | 'tired'
   | 'left-territory'
   | 'lost-sight'
@@ -196,6 +200,8 @@ export class DogBrain {
   #teased = false;
   /** Whether it has chased or fled since it last rested at home. */
   #hasRun = false;
+  /** Whether it has a scrap of the player's shorts in its mouth. */
+  #trophy = false;
   /** The route to lead the player along while it flees, and the marker it runs to next. */
   #route: readonly Spot[] | null = null;
   #routeIndex = 0;
@@ -236,6 +242,14 @@ export class DogBrain {
   /** Whether the dog has the player in sight: in range, with nothing solid in between. */
   get seesPlayer(): boolean {
     return this.#seesPlayer;
+  }
+
+  /**
+   * Whether the dog has a scrap of cloth in its mouth, torn off the player's shorts. It keeps it
+   * while it calms down, carries it home and rests there with it; then it has better things to do.
+   */
+  get hasTrophy(): boolean {
+    return this.#trophy;
   }
 
   /**
@@ -280,6 +294,7 @@ export class DogBrain {
       case 'RETURN_HOME':
         return !this.#hasRun;
       case 'CHASE_PLAYER':
+      case 'TUG':
       case 'FLEE_PLAYER':
       case 'SEARCH':
       case 'INSPECT_SANDAL':
@@ -353,6 +368,7 @@ export class DogBrain {
       case 'NOTICE_PLAYER':
       case 'BARK_REACT':
       case 'CHASE_PLAYER':
+      case 'TUG':
       case 'FLEE_PLAYER':
       case 'SEARCH':
       case 'INSPECT_SANDAL':
@@ -422,11 +438,19 @@ export class DogBrain {
 
       case 'CHASE_PLAYER':
         this.#pursuitTime += dt;
-        if (caught) this.#enter('COOLDOWN', 'caught');
+        // It takes the player by the seat of their shorts, unless another dog already has.
+        if (caught) this.#enter(senses.held ? 'COOLDOWN' : 'TUG', 'caught');
         else if (this.#pursuitTime >= profile.chaseDuration) this.#enter('COOLDOWN', 'tired');
         else if (Math.hypot(x - this.#home.x, z - this.#home.z) > profile.leashRadius)
           this.#enter('RETURN_HOME', 'left-territory');
         else if (this.#unseenTime >= DOG_AI_CONFIG.sightMemory) this.#enter('SEARCH', 'lost-sight');
+        break;
+
+      case 'TUG':
+        if (time < DOG_AI_CONFIG.tugDuration) break;
+        // Rrrip: off comes a scrap of cloth, and the dog could not be prouder.
+        this.#trophy = true;
+        this.#enter('COOLDOWN', 'tore');
         break;
 
       case 'FLEE_PLAYER':
@@ -507,6 +531,11 @@ export class DogBrain {
           this.#catchDistance - CATCH_OVERLAP,
         );
         this.intent.leadSpeed = this.#seesPlayer ? senses.playerSpeed : 0;
+        break;
+
+      case 'TUG':
+        // Digs its paws in where it is; the cloth gives, the dog does not.
+        this.#watch(this.#lastSeen);
         break;
 
       case 'FLEE_PLAYER':
@@ -665,6 +694,7 @@ export class DogBrain {
     this.#teased = false;
     this.#route = null;
     this.#routeIndex = 0;
+    if (state !== 'COOLDOWN' && state !== 'RETURN_HOME' && state !== 'IDLE') this.#trophy = false;
     if (state === 'CHASE_PLAYER' || state === 'FLEE_PLAYER' || state === 'INSPECT_SANDAL') {
       this.#usedToPlayer = true;
       this.#hasRun = true;

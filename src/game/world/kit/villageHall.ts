@@ -125,6 +125,8 @@ export function addVolleyballNet(world: WorldBuilder, origin: Offset): void {
       prop.solidCylinder(0.09, 2.5, { x });
       prop.shape(tube([x, 0, 0], [x, 2.5, 0], 0.05, 6), PALETTE.bambooOld);
     }
+    // Nobody walks through the net. It hangs low enough for a child to have to go round it.
+    prop.barrierBox(half * 2, 1.9, 0.12, { y: bottom - 0.02 });
     for (const [y, thick] of [
       [top, 0.05],
       [bottom, 0.025],

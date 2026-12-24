@@ -21,6 +21,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.banner__other {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+}
+
 .score-badge .icon {
   width: 22px;
   height: 22px;

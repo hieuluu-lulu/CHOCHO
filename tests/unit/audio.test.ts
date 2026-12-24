@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createGameStore, createHudStore } from '../../src/app/gameStore';
 import { wireSounds } from '../../src/app/wireSounds';
 import { AudioSystem } from '../../src/game/audio/AudioSystem';
 import type { Voice } from '../../src/game/audio/audioEngine';
+import { RECORDINGS } from '../../src/game/audio/recordings';
 import { AMBIENCE, MUSIC, SOUND_CUES, type SynthesisedCue } from '../../src/game/audio/soundCues';
 import { EMPTY_HUD } from '../../src/game/GameplayHud';
 import { createRandom } from '../../src/utils/createRandom';
-import { FakeAudioEngine, FakeGain } from './fakeAudio';
+import { FakeAudioEngine, FakeGain, FakePanner } from './fakeAudio';
 
 function listening() {
   const engine = new FakeAudioEngine();
@@ -249,6 +251,54 @@ describe('what is heard', () => {
     expect(tune.gain.events.at(-1)?.slice(0, 2)).toEqual(['target', 1]);
   });
 
+  it('has a sound go on for as long as it is asked for, while the tune falls back for it', () => {
+    const { engine, audio, buses, info } = listening();
+    audio.unlock();
+    const file = new Uint8Array(readFileSync('public/assets/audio/pant.wav')).buffer;
+    audio.addRecordings(new Map([['pant', file]] as const));
+    const { tune, village, sfx } = buses();
+    const before = engine.sources.length;
+    /** Asks as the play does, ten times a second; the game's own clock runs on with it. */
+    const pass = (seconds: number, gain: number | null, pan = 0): void => {
+      for (let i = 0; i < seconds * 10; i += 1) {
+        engine.currentTime += 0.1;
+        if (gain !== null) audio.play('pant', { gain, pan, held: true });
+        audio.update();
+      }
+    };
+    const held = () => engine.sources.filter(({ buffer }) => buffer?.duration !== 1).slice(-1)[0];
+    pass(4, 0.5, -0.4);
+    // One source that goes round, however often it is asked for, on its side and under effects.
+    const source = held();
+    if (!source) throw new Error('Nothing is held');
+    expect(engine.sources.slice(before).filter(({ loop }) => loop)).toContain(source);
+    expect(engine.sources.filter(({ buffer }) => buffer === source.buffer)).toHaveLength(1);
+    expect(source.loop).toBe(true);
+    const [loudness, panner, bus] = engine.wayOut(source);
+    expect(bus).toBe(sfx);
+    if (!(loudness instanceof FakeGain) || !(panner instanceof FakePanner))
+      throw new Error('No way');
+    expect(loudness.gain.value).toBeCloseTo(0.5 * RECORDINGS.pant);
+    expect(panner.pan.value).toBeCloseTo(-0.4);
+    expect(info()['audio.held']).toBeCloseTo(0.5);
+    // The nearer it is, the further the tune falls back; the wind and the birds stay.
+    pass(1, 1);
+    expect(tune.gain.value).toBeCloseTo(AMBIENCE.hushed);
+    expect(village.gain.value).toBe(1);
+    // Nobody asks any more, e.g. because the game is paused: it fades, and the tune comes back.
+    pass(1, null);
+    expect(loudness.gain.events.at(-1)?.slice(0, 2)).toEqual(['target', 0]);
+    expect(tune.gain.value).toBeCloseTo(1);
+    expect(source.stoppedAt).toBeNull();
+    // Asked for again soon, it is where it was; after a long while it has been given up.
+    pass(1, 1);
+    expect(engine.sources.filter(({ buffer }) => buffer === source.buffer)).toHaveLength(1);
+    pass(25, null);
+    expect(source.stoppedAt).not.toBeNull();
+    pass(0.2, 1);
+    expect(engine.sources.filter(({ buffer }) => buffer === source.buffer)).toHaveLength(2);
+  });
+
   it('stops with the page: nothing plays into a hidden tab, and the tune goes on from now', () => {
     const { engine, audio } = listening();
     audio.unlock();
@@ -320,8 +370,8 @@ describe('the sounds themselves', () => {
 
   it('are short and soft: no sound is a bang, whatever the volume is set to', () => {
     expect(cues.length).toBeGreaterThanOrEqual(20);
-    // The story's wind and loudspeaker are heard once, and nobody hurries a flute.
-    const slow = ['gust', 'loudspeaker', 'flute'];
+    // The story's wind and loudspeaker are heard once, and nobody hurries a flute or a temple bell.
+    const slow = ['gust', 'loudspeaker', 'flute', 'temple-bell'];
     for (const [name, voices] of cues) {
       expect(voices.length, name).toBeGreaterThanOrEqual(1);
       expect(voices.length, name).toBeLessThanOrEqual(4);

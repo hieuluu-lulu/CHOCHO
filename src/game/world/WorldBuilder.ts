@@ -1,7 +1,17 @@
-import { BoxGeometry, CylinderGeometry, Group, Mesh, type BufferGeometry } from 'three';
+import {
+  BoxGeometry,
+  BufferGeometry,
+  CylinderGeometry,
+  Float32BufferAttribute,
+  Group,
+  Mesh,
+} from 'three';
 import { mergeColoredParts, type ColoredPart } from '../../utils/mergeColoredParts';
 import type { Solid } from '../physics/Solid';
+import { SHADOW_LAYER } from '../rendering/shadowLayer';
+import { BLANK } from './foliage/atlas';
 import { applyBoxUv, type Surface, type SurfaceMaterials } from './surfaces';
+import { createWornWalls, weathers } from './weathering';
 
 /** Position in meters and rotation around Y in radians. For boxes and cylinders `y` is the underside. */
 export interface Offset {
@@ -10,6 +20,9 @@ export interface Offset {
   readonly z?: number;
   readonly yaw?: number;
 }
+
+/** Marks the geometry whose coordinates are those of the sheet of leaves. */
+const ON_SHEET = 'on-sheet';
 
 interface SurfacePart extends ColoredPart {
   readonly surface: Surface;
@@ -20,7 +33,10 @@ export class PropBuilder {
   readonly parts: SurfacePart[] = [];
   readonly solids: Solid[] = [];
 
-  /** Visible box without collision. A textured surface is projected onto it at real-world scale. */
+  /**
+   * Visible box without collision. A textured surface is projected onto it at real-world scale; as
+   * high as a wall, plaster and brick show the weather.
+   */
   box(
     color: string,
     width: number,
@@ -29,7 +45,11 @@ export class PropBuilder {
     at: Offset = {},
     surface: Surface = 'plain',
   ): this {
-    const geometry = new BoxGeometry(width, height, depth);
+    const worn = surface === 'plaster' || surface === 'brick';
+    const geometry =
+      worn && weathers(width, height, depth)
+        ? createWornWalls(width, height, depth, (at.y ?? 0) < 0.3)
+        : new BoxGeometry(width, height, depth);
     if (surface !== 'plain') applyBoxUv(geometry, surface);
     return this.shape(geometry, color, { ...at, y: (at.y ?? 0) + height / 2 }, surface);
   }
@@ -55,10 +75,17 @@ export class PropBuilder {
     { x = 0, y = 0, z = 0, yaw = 0 }: Offset = {},
     surface: Surface = 'plain',
   ): this {
-    if (yaw !== 0) geometry.rotateY(yaw);
-    geometry.translate(x, y, z);
-    this.parts.push({ geometry, color, surface });
-    return this;
+    // Flat colour lies on the blank corner of the sheet of leaves, see `createSheetMaterial`.
+    if (surface === 'plain') blank(geometry);
+    return this.#add(geometry, color, { x, y, z, yaw }, surface);
+  }
+
+  /**
+   * Leaves, bark or cane: a visible geometry without collision that is laid out on the sheet of
+   * leaves, see `foliage/atlas.ts`. The geometry is consumed.
+   */
+  sheet(geometry: BufferGeometry, color: string, at: Offset = {}): this {
+    return this.#add(geometry, color, at, 'plain');
   }
 
   /** Invisible box that blocks movement and the camera. */
@@ -103,6 +130,24 @@ export class PropBuilder {
     this.solids.push({ kind: 'cylinder', x, z, radius, minY: y, maxY: y + height });
     return this;
   }
+
+  #add(
+    geometry: BufferGeometry,
+    color: string,
+    { x = 0, y = 0, z = 0, yaw = 0 }: Offset,
+    surface: Surface,
+  ): this {
+    if (yaw !== 0) geometry.rotateY(yaw);
+    geometry.translate(x, y, z);
+    this.parts.push({ geometry, color, surface });
+    return this;
+  }
+}
+
+/** Lays a whole geometry on the white corner of the sheet of leaves. */
+export function blank(geometry: BufferGeometry): void {
+  const uvs = geometry.getAttribute('uv');
+  for (let corner = 0; corner < uvs.count; corner += 1) uvs.setXY(corner, BLANK, BLANK);
 }
 
 /**
@@ -170,11 +215,12 @@ export class WorldBuilder {
     area.name = name;
     for (const [surface, parts] of this.#parts) {
       const mesh = new Mesh(mergeColoredParts(parts), materials[surface]);
+      if (surface === 'plain') mesh.geometry.name = ON_SHEET;
       mesh.name = `${name}-${surface}`;
-      mesh.castShadow = castShadow;
       mesh.receiveShadow = true;
       area.add(mesh);
     }
+    if (castShadow) area.add(createStandIn(name, area, materials));
     this.#parts.clear();
     return area;
   }
@@ -191,4 +237,32 @@ export class WorldBuilder {
       yaw: frame.yaw + yaw,
     };
   }
+}
+
+/**
+ * The shape of everything that was built, as one mesh that nobody sees and that casts its shadow.
+ * Leaves let the sun through between them, so it knows where they lie on their sheet.
+ */
+function createStandIn(name: string, area: Group, materials: SurfaceMaterials): Mesh {
+  const shapes = area.children.flatMap((child) =>
+    child instanceof Mesh ? [(child as Mesh).geometry] : [],
+  );
+  const count = shapes.reduce((sum, shape) => sum + shape.getAttribute('position').count, 0);
+  const corners = new Float32Array(count * 3);
+  const spots = new Float32Array(count * 2);
+  let at = 0;
+  for (const shape of shapes) {
+    const positions = shape.getAttribute('position');
+    corners.set(positions.array, at * 3);
+    if (shape.name === ON_SHEET) spots.set(shape.getAttribute('uv').array, at * 2);
+    at += positions.count;
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(corners, 3));
+  geometry.setAttribute('uv', new Float32BufferAttribute(spots, 2));
+  const mesh = new Mesh(geometry, materials.plain);
+  mesh.name = `${name}-shadow`;
+  mesh.castShadow = true;
+  mesh.layers.set(SHADOW_LAYER);
+  return mesh;
 }

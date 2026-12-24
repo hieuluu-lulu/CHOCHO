@@ -1,91 +1,43 @@
-import {
-  BufferGeometry,
-  DoubleSide,
-  Float32BufferAttribute,
-  Group,
-  Mesh,
-  MeshLambertMaterial,
-  Vector3,
-} from 'three';
+import { Euler, Group, InstancedMesh, MathUtils, Matrix4, Mesh, Quaternion, Vector3 } from 'three';
 import { PALETTE } from '../../../data/palette';
-import { mergeColoredParts } from '../../../utils/mergeColoredParts';
 import type { KiteFlying } from '../../pastimes/KiteFlying';
-import { tube } from '../../world/kit/shapes';
 import { Cord } from './Cord';
+import { createKiteGeometry, createKiteMaterial, createRibbonGeometry } from './kiteModel';
 
 /** Bigger than life, so that it can be made out up there. */
-const SCALE = 1.9;
-const RIBBONS = 7;
+const SCALE = 2.5;
+/** In the hand it is as small as the ones on the stand; it is full-grown at this height. */
+const SMALL = { share: 0.32, until: 8 } as const;
+const RIBBONS = 9;
+/** The first ribbon hangs so far below the middle of the kite, the others at such steps. */
+const TAIL = { from: 1.75, step: 0.52 } as const;
 const HAND = { right: 0.2, up: 0.85, ahead: 0.25 } as const;
-
-function sail(corners: readonly (readonly [number, number, number])[]): BufferGeometry {
-  const geometry = new BufferGeometry();
-  const [top, left, bottom, right] = corners;
-  const positions = [top, left, bottom, top, bottom, right].flatMap((corner) => corner ?? []);
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  // Never used, but whatever it is merged with has it.
-  geometry.setAttribute('uv', new Float32BufferAttribute(new Float32Array(12), 2));
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-/** The kite lies in its own XY plane, nose up, and is flown with its face to whoever holds it. */
-function createKiteGeometry(): BufferGeometry {
-  return mergeColoredParts([
-    {
-      geometry: sail([
-        [0, 0.62, 0],
-        [-0.5, 0.16, 0],
-        [0, -0.6, 0],
-        [0.5, 0.16, 0],
-      ]),
-      color: PALETTE.plasticRed,
-    },
-    {
-      geometry: sail([
-        [0, 0.34, 0.01],
-        [-0.24, 0.12, 0.01],
-        [0, -0.26, 0.01],
-        [0.24, 0.12, 0.01],
-      ]),
-      color: PALETTE.gold,
-    },
-    { geometry: tube([0, 0.62, -0.01], [0, -0.6, -0.01], 0.014, 4), color: PALETTE.bambooOld },
-    { geometry: tube([-0.5, 0.16, -0.01], [0.5, 0.16, -0.01], 0.014, 4), color: PALETTE.bambooOld },
-  ]);
-}
 
 /** Shows the kite that somebody flies, with its line and a tail of ribbons that trails behind. */
 export class KiteView {
   readonly object = new Group();
   readonly #flying: KiteFlying;
   readonly #kite: Mesh;
-  readonly #ribbons: readonly Mesh[];
+  readonly #ribbons: InstancedMesh;
   readonly #cord = new Cord(PALETTE.wallWhite, 16);
   readonly #hand = new Vector3();
+  // Reused for every ribbon.
+  readonly #matrix = new Matrix4();
+  readonly #spot = new Vector3();
+  readonly #size = new Vector3();
+  readonly #turn = new Quaternion();
+  readonly #angles = new Euler(0, 0, 0, 'YXZ');
 
   constructor(flying: KiteFlying) {
     this.#flying = flying;
     this.object.name = 'kite-flying';
-    const material = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
-    this.#kite = new Mesh(createKiteGeometry(), material);
-    this.#kite.scale.setScalar(SCALE);
+    const material = createKiteMaterial();
+    this.#kite = new Mesh(createKiteGeometry(PALETTE.plasticRed, PALETTE.gold), material);
     this.#kite.castShadow = true;
-    const ribbon = sail([
-      [0, 0.2, 0],
-      [-0.09, 0, 0],
-      [0, -0.2, 0],
-      [0.09, 0, 0],
-    ]);
-    const tones = [PALETTE.gold, PALETTE.plasticRed].map((color) =>
-      mergeColoredParts([{ geometry: ribbon.clone(), color }]),
-    );
-    this.#ribbons = Array.from({ length: RIBBONS }, (_, index) => {
-      const mesh = new Mesh(tones[index % 2], material);
-      mesh.scale.setScalar(SCALE * (1 - index * 0.07));
-      return mesh;
-    });
-    this.object.add(this.#kite, ...this.#ribbons, this.#cord.object);
+    this.#ribbons = new InstancedMesh(createRibbonGeometry(PALETTE.gold), material, RIBBONS);
+    // They follow the kite, which is only drawn while somebody looks after it.
+    this.#ribbons.frustumCulled = false;
+    this.object.add(this.#kite, this.#ribbons, this.#cord.object);
     this.object.visible = false;
   }
 
@@ -103,21 +55,31 @@ export class KiteView {
     const kite = this.#kite;
     kite.position.lerpVectors(flying.previousPosition, flying.position, alpha);
     const { x, y, z } = kite.position;
+    const grown = MathUtils.lerp(SMALL.share, 1, MathUtils.smoothstep(y - hand.y, 0, SMALL.until));
+    const size = SCALE * grown;
+    kite.scale.setScalar(size);
     // Its face, along +Z, looks down the line at whoever holds it.
     const towards = Math.atan2(hand.x - x, hand.z - z);
     const roll = Math.sin(time * 1.9) * 0.16;
     kite.rotation.set(0.5, towards, roll, 'YXZ');
     const [backX, backZ] = [-Math.sin(towards), -Math.cos(towards)];
-    this.#ribbons.forEach((ribbon, index) => {
-      const along = 1.35 + index * 0.52;
-      const wave = Math.sin(time * 5 - index * 0.9) * (0.08 + index * 0.045);
-      ribbon.position.set(
+    for (let index = 0; index < RIBBONS; index += 1) {
+      const along = (TAIL.from + index * TAIL.step) * grown;
+      const wave = Math.sin(time * 5 - index * 0.9) * (0.08 + index * 0.05) * grown;
+      this.#spot.set(
         x + backX * along * 0.35 + backZ * wave,
         y - along * 0.86,
         z + backZ * along * 0.35 - backX * wave,
       );
-      ribbon.rotation.set(0.3, towards + wave * 2, wave * 1.4, 'YXZ');
-    });
-    this.#cord.span(hand, kite.position, Math.min(y - hand.y, 20) * 0.09);
+      this.#turn.setFromEuler(this.#angles.set(0.3, towards + wave * 2, wave * 1.4));
+      this.#size.setScalar(size * (1 - index * 0.05));
+      this.#ribbons.setMatrixAt(index, this.#matrix.compose(this.#spot, this.#turn, this.#size));
+    }
+    this.#ribbons.instanceMatrix.needsUpdate = true;
+    this.#cord.span(hand, kite.position, hand.distanceTo(kite.position) * 0.055);
+  }
+
+  dispose(): void {
+    this.#ribbons.dispose();
   }
 }

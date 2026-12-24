@@ -3,7 +3,8 @@ import { createRandom } from '../../utils/createRandom';
 import type { AnimalBody, OnCall, Visitor } from '../entities/Fauna/AnimalBody';
 import { Buffalo } from '../entities/Fauna/Buffalo';
 import { DuckLine } from '../entities/Fauna/DuckLine';
-import { Egret } from '../entities/Fauna/Egret';
+import { EgretFlock } from '../entities/Fauna/EgretFlock';
+import { Skein } from '../entities/Fauna/Skein';
 import { Hen } from '../entities/Fauna/Hen';
 import { RoamMap } from '../entities/Fauna/RoamMap';
 import type { CollisionWorld } from '../physics/CollisionWorld';
@@ -18,6 +19,8 @@ const COATS = 4;
 /** An animal with whoever moves it, and how far off it may be and still be worth moving. */
 interface Mover {
   readonly bodies: readonly AnimalBody[];
+  /** Moves however far off the player is: it comes round to them again. */
+  readonly roving?: boolean;
   update(dt: number, visitor: Visitor): void;
 }
 
@@ -87,17 +90,15 @@ export class FaunaSystem {
         bodies.duck.push(...line.bodies);
         movers.push(line);
       } else if (placement.kind === 'egret') {
-        const spots = placement.spots.map(([x, z]) => ({ x, z }));
         const mount =
           placement.riding === undefined ? null : (bodies.buffalo[placement.riding] ?? null);
-        const egret = new Egret(spots, mount, world, random, call);
-        bodies.egret.push(egret.body);
-        movers.push({
-          bodies: [egret.body],
-          update: (dt, visitor) => {
-            egret.update(dt, visitor);
-          },
-        });
+        const flock = new EgretFlock(placement, mount, world, random, call);
+        bodies.egret.push(...flock.bodies);
+        movers.push(flock);
+      } else if (placement.kind === 'skein') {
+        const skein = new Skein(placement, random);
+        bodies.egret.push(...skein.bodies);
+        movers.push(skein);
       }
     }
     this.buffaloes = buffaloes;
@@ -122,7 +123,9 @@ export class FaunaSystem {
     for (const mover of this.#movers) {
       for (const body of mover.bodies) body.remember();
       const first = mover.bodies[0];
-      if (!first || first.distanceTo(visitor.x, visitor.z) > ANIMAL_CONFIG.reach) continue;
+      if (!first) continue;
+      const far = first.distanceTo(visitor.x, visitor.z) > ANIMAL_CONFIG.reach;
+      if (far && mover.roving !== true) continue;
       mover.update(dt, visitor);
     }
   }

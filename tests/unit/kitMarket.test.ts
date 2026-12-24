@@ -8,7 +8,7 @@ import {
   MARKET_STALL_WIDTH,
   type StallGoods,
 } from '../../src/game/world/kit/marketStall';
-import { addBambooGoal, addFootball } from '../../src/game/world/kit/playground';
+import { addBambooGoal, addPitchLines } from '../../src/game/world/kit/playground';
 import {
   addBoat,
   addFishRack,
@@ -37,7 +37,7 @@ const PIECES: Readonly<Record<string, readonly [(world: WorldBuilder) => void, n
     (world) => {
       addCommunalHouse(world, {});
     },
-    1600,
+    2100,
   ],
   'the festival flag': [
     (world) => {
@@ -80,12 +80,6 @@ const PIECES: Readonly<Record<string, readonly [(world: WorldBuilder) => void, n
       addBambooGoal(world, {});
     },
     400,
-  ],
-  'the football': [
-    (world) => {
-      addFootball(world, {});
-    },
-    200,
   ],
   'the signpost': [
     (world) => {
@@ -135,6 +129,17 @@ describe.each(Object.entries(PIECES))('%s', (_name, [place, budget]) => {
     expect(piece.triangles).toBeLessThanOrEqual(budget);
     expect(piece.bounds.min.y).toBeGreaterThan(-0.5);
     expect(piece.bounds.min.y).toBeLessThan(0.05);
+  });
+});
+
+describe('the lines of the field', () => {
+  it('lie flat on the grass and are in nobody’s way', () => {
+    const { solids, bounds, triangles } = build((world) => {
+      addPitchLines(world, { x: 0, north: -10, south: 10, halfWidth: 5 });
+    });
+    expect(solids).toHaveLength(0);
+    expect(bounds.max.y).toBeLessThan(0.1);
+    expect(triangles).toBeLessThanOrEqual(500);
   });
 });
 
@@ -247,7 +252,8 @@ describe('signs', () => {
         addMarketArch(world, { width: 5, text });
       });
     expect(arch('CHỢ').triangles).toBeGreaterThan(arch('').triangles);
-    expect(() => arch('CHỢ QUÊ')).toThrow(/No letter shape/);
+    expect(arch('CHỢ QUÊ').triangles).toBeGreaterThan(arch('CHỢ').triangles);
+    expect(() => arch('CHỢ ♥')).toThrow(/No letter shape/);
   });
 
   it('hang their boards above the head of whoever jumps past', () => {

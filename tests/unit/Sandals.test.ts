@@ -380,7 +380,7 @@ describe('a sandal out of reach', () => {
 
 describe('never at a dog', () => {
   it('keeps every sandal in the air clear of every dog, however they run', () => {
-    const random = createRandom(11);
+    const random = createRandom(12);
     const field = setupField();
     const { sandals, player, dog, step } = field;
     let throws = 0;

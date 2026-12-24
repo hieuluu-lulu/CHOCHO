@@ -7,4 +7,5 @@ export const BOOT_ASSETS = {
   brick: { kind: 'texture', path: 'textures/brick.png' },
   roofTiles: { kind: 'texture', path: 'textures/roof-tiles.png' },
   wood: { kind: 'texture', path: 'textures/wood.png' },
+  foliage: { kind: 'texture', path: 'textures/foliage.png' },
 } as const satisfies AssetManifest;

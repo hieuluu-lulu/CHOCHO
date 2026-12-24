@@ -1,9 +1,11 @@
-import { BoxGeometry, ConeGeometry } from 'three';
+import { BoxGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { PALETTE } from '../../../data/palette';
+import { CELLS } from '../foliage/atlas';
+import { addClump } from '../foliage/clump';
+import { Leaves, type Stretch } from '../foliage/Leaves';
 import { applyBoxUv } from '../surfaces';
 import type { Offset, WorldBuilder } from '../WorldBuilder';
-import { addFoliage } from './plants';
 import { faceted, turned } from './shapes';
 
 const BEAM = 0.1;
@@ -106,18 +108,29 @@ export function addPottedPlant(
     prop.cylinder(PALETTE.soil, 0.22, 0.02, { y: 0.35 });
 
     if (kind === 'bush') {
-      addFoliage(prop, PALETTE.leafGreen, 0.27, { y: 0.62 });
-      addFoliage(prop, PALETTE.deepFoliage, 0.2, { x: 0.14, y: 0.52, z: 0.08 });
-      addFoliage(prop, PALETTE.leafLight, 0.17, { x: -0.1, y: 0.8, z: -0.05 });
+      addClump(prop, PALETTE.leafGreen, 0.27, { y: 0.62 });
+      addClump(prop, PALETTE.deepFoliage, 0.2, { x: 0.14, y: 0.52, z: 0.08 });
+      addClump(prop, PALETTE.leafLight, 0.17, { x: -0.1, y: 0.8, z: -0.05 });
       return;
     }
-    for (let i = 0; i < 7; i += 1) {
-      const yaw = (i / 7) * Math.PI * 2;
-      const lean = i % 2 === 0 ? 0.34 : 0.14;
-      const leaf = new ConeGeometry(0.06, 0.66, 5).scale(1, 1, 0.4).translate(0, 0.33, 0);
-      leaf.rotateX(lean);
-      prop.shape(leaf, i % 2 === 0 ? PALETTE.leafGreen : PALETTE.leafLight, { y: 0.36, yaw });
+    // A fern: fronds that arch out of the pot all round.
+    const fern = new Leaves();
+    for (let i = 0; i < 9; i += 1) {
+      const angle = (i / 9) * Math.PI * 2;
+      const [length, rise] = i % 2 === 0 ? [0.58, 0.72] : [0.42, 1.25];
+      const stretches = [0, 0.35, 0.7, 1].map((along): Stretch => {
+        const out = length * along * (1 - 0.1 * along);
+        const y = 0.36 + length * (rise * along - (rise * 0.55 + 0.25) * along * along);
+        return {
+          at: [Math.cos(angle) * out, y, Math.sin(angle) * out],
+          wide: 0.1,
+          sag: 0.03 * along,
+          tint: { shade: 1 + along * 0.4 },
+        };
+      });
+      fern.ribbon(CELLS.palm, stretches);
     }
+    prop.sheet(fern.build(), PALETTE.leafGreen);
   });
 }
 
@@ -155,7 +168,7 @@ export function addStoneBench(world: WorldBuilder, origin: Offset): void {
     prop.solidBox(1.5, 0.95, 0.1, { z: 0.22 });
 
     const stone = (width: number, height: number, depth: number, at: Offset): void => {
-      const slab = new RoundedBoxGeometry(width, height, depth, 2, 0.025);
+      const slab = new RoundedBoxGeometry(width, height, depth, 1, 0.025);
       applyBoxUv(slab, 'plaster');
       prop.shape(slab, PALETTE.stone, { ...at, y: (at.y ?? 0) + height / 2 }, 'plaster');
     };
@@ -179,7 +192,7 @@ export function addHedgePlanter(world: WorldBuilder, origin: Offset): void {
     const colors = [PALETTE.leafGreen, PALETTE.deepFoliage, PALETTE.leafLight];
     for (let i = 0; i < 6; i += 1) {
       const x = -0.92 + i * 0.37;
-      addFoliage(prop, colors[i % 3] ?? PALETTE.leafGreen, 0.36 + (i % 2) * 0.05, {
+      addClump(prop, colors[i % 3] ?? PALETTE.leafGreen, 0.36 + (i % 2) * 0.05, {
         x,
         y: 0.9 + (i % 3) * 0.05,
         z: (i % 2) * 0.08 - 0.04,

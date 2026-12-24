@@ -58,7 +58,8 @@ test.describe('with the keyboard', () => {
     await page.keyboard.up('KeyA');
     await waitForVang(page, 'CHASE_PLAYER');
     const caught = await waitForTelemetry(page, 'caught', (t) => t['vang.reason'] === 'caught');
-    expect(caught['vang.state']).toBe('COOLDOWN');
+    // It has the visitor by the shorts, at arm's length, and hangs on.
+    expect(caught['vang.state']).toBe('TUG');
     expect(caught['vang.distance']).toBeGreaterThan(0.6);
 
     // The road outside the gate is out of its reach: it gives up and goes home.
@@ -70,7 +71,7 @@ test.describe('with the keyboard', () => {
     expect(problems).toEqual([]);
   });
 
-  test('follows the dike road past the market and the school, and cannot cross the ditch', async ({
+  test('follows the dike road past the market and the school, and wades into the paddies', async ({
     page,
   }) => {
     test.setTimeout(90_000);
@@ -85,14 +86,16 @@ test.describe('with the keyboard', () => {
     await page.keyboard.up('KeyD');
 
     await page.keyboard.down('KeyS');
+    // Down from the road into the mud, where nobody runs, and no farther than the paddies go.
+    const mud = await waitForTelemetry(page, 'in the mud', ({ y }) => y < -0.2, PATIENCE);
+    expect(mud.z).toBeGreaterThan(8);
     const south = await waitForTelemetry(
       page,
-      'stopped at the ditch',
-      ({ z, speed }) => z > 8 && speed < 0.1,
+      'at the end of the paddies',
+      ({ z, speed }) => z > 12 && speed < 0.1,
       PATIENCE,
     );
-    expect(south.z).toBeLessThan(10.5);
-    expect(south.y).toBe(0);
+    expect(south.z).toBeLessThan(42);
   });
 });
 

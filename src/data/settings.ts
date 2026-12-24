@@ -73,6 +73,10 @@ export interface QualityPreset {
   readonly outlineDistance: number;
   /** The share of the grass and flowers that is drawn. */
   readonly grass: number;
+  /** Up to here round the player every clump of rice stands by itself, in meters. */
+  readonly rice: number;
+  /** Up to here round the player grass stands blade by blade, in meters; 0 for none. */
+  readonly lawn: number;
 }
 
 export const QUALITY_PRESETS: Readonly<Record<QualityLevel, QualityPreset>> = {
@@ -83,6 +87,8 @@ export const QUALITY_PRESETS: Readonly<Record<QualityLevel, QualityPreset>> = {
     viewDistance: 72,
     outlineDistance: 12,
     grass: 0.4,
+    rice: 9,
+    lawn: 0,
   },
   medium: {
     level: 'medium',
@@ -91,6 +97,8 @@ export const QUALITY_PRESETS: Readonly<Record<QualityLevel, QualityPreset>> = {
     viewDistance: 88,
     outlineDistance: 22,
     grass: 0.75,
+    rice: 14,
+    lawn: 10,
   },
   high: {
     level: 'high',
@@ -99,6 +107,8 @@ export const QUALITY_PRESETS: Readonly<Record<QualityLevel, QualityPreset>> = {
     viewDistance: 104,
     outlineDistance: 36,
     grass: 1,
+    rice: 20,
+    lawn: 16,
   },
 };
 

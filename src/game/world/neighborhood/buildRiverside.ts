@@ -1,13 +1,16 @@
 import { addHaystack } from '../kit/farmyard';
 import { addArecaPalm } from '../kit/palms';
-import { addBananaPlant, addShadeTree } from '../kit/plants';
-import { addBambooGoal, addFootball } from '../kit/playground';
-import { addBoat, addFishRack, addJetty, addReeds } from '../kit/riverside';
+import { addBananaPlant } from '../kit/banana';
+import { addShadeTree } from '../kit/plants';
+import { addBambooGoal, addPitchLines } from '../kit/playground';
+import { addFishingPlace } from '../kit/fishingPlace';
+import { addBoat, addFishRack, addJetty, addReeds, JETTY_HEIGHT } from '../kit/riverside';
 import { addShed } from '../kit/sheds';
+import { SOUTH } from '../countryside/southLayout';
 import type { WorldBuilder } from '../WorldBuilder';
 import { sealBank, viewFence } from './barriers';
 import { addFence } from './compounds';
-import { DITCH, FACING, FENCE, HEDGE, MEADOW, ROAD, ROADSIDE_FENCE, run } from './layout';
+import { FACING, FENCE, HEDGE, MEADOW, ROAD, ROADSIDE_FENCE, run } from './layout';
 
 /** The river's near bank. */
 const BANK = MEADOW.west;
@@ -15,7 +18,7 @@ const BANK = MEADOW.west;
 export const LANDING = { z: (ROAD.north + ROAD.south) / 2, length: 6, width: 2.4 } as const;
 export const FISHING_JETTY = { z: -24, length: 4.5, width: 1.8 } as const;
 /** The football field: a goal at either end, north and south. */
-export const FIELD = { x: -61, north: -30.6, south: -11.4 } as const;
+export const FIELD = { x: -61, north: -30.6, south: -11.4, halfWidth: 5.6 } as const;
 /** The hedge along the front of the meadow stands on this line. */
 const FRONT = MEADOW.south - HEDGE / 2;
 
@@ -48,7 +51,7 @@ function addRiver(world: WorldBuilder): void {
   const gaps = [FISHING_JETTY, LANDING].map(
     ({ z, width }) => [z - width / 2, z + width / 2] as const,
   );
-  sealBank(world, BANK - FENCE / 2 - 0.05, MEADOW.north - 1, DITCH.south + 2, gaps);
+  sealBank(world, BANK - FENCE / 2 - 0.05, MEADOW.north - 1, SOUTH.south + 1, gaps);
   addJetty(world, {
     x: BANK,
     z: LANDING.z,
@@ -65,6 +68,13 @@ function addRiver(world: WorldBuilder): void {
   });
   // A boat at the fisherman's jetty, and one drifting at its pole. The ferry is not part of the
   // scenery: it goes over the river and back.
+  addFishingPlace(world, {
+    x: BANK - FISHING_JETTY.length + 0.7,
+    y: JETTY_HEIGHT,
+    z: FISHING_JETTY.z,
+    yaw: FACING.west,
+    seed: 9,
+  });
   addBoat(world, { x: BANK - 3.2, y: 0.05, z: FISHING_JETTY.z + 1.7, yaw: 1.2 });
   addBoat(world, { x: BANK - 6.4, y: 0.05, z: -9.4, yaw: 0.3, length: 4 });
 
@@ -86,11 +96,12 @@ function addRiver(world: WorldBuilder): void {
   });
 }
 
-/** Two goals, the ball, the old tree at the corner and the haystacks behind the field. */
+/** Two goals and the lines, the old tree at the corner and the haystacks behind the field. */
 function addField(world: WorldBuilder): void {
+  // Their nets give way when the ball is in them: they are drawn with the game.
   addBambooGoal(world, { x: FIELD.x, z: FIELD.north, yaw: FACING.south });
   addBambooGoal(world, { x: FIELD.x, z: FIELD.south, yaw: FACING.north });
-  addFootball(world, { x: FIELD.x + 2.8, z: -19.4 });
+  addPitchLines(world, FIELD);
 
   addShadeTree(world, { x: -46.3, z: -4.3 });
   addHaystack(world, { x: -44.5, z: -37.2 });

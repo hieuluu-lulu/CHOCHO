@@ -1,21 +1,29 @@
-import { PALETTE } from '../../../data/palette';
 import { addBambooClump } from '../kit/bamboo';
 import { addBambooBridge } from '../kit/bambooBridge';
-import { addCommunalHouse } from '../kit/communalHouse';
-import { addFestivalFlag, addIncenseUrn, addStele } from '../kit/festival';
+import { addFestivalFlag } from '../kit/festival';
 import { addFieldHut } from '../kit/fieldHut';
 import { addScarecrow } from '../kit/fieldProps';
 import { addLotusField } from '../kit/lotusField';
-import { addPagodaTower, addPavilion, addTripleGate, TRIPLE_GATE_HALF } from '../kit/pagoda';
+import { addPavilion } from '../kit/pagoda';
 import { addArecaPalm } from '../kit/palms';
-import { addBananaPlant, addTree } from '../kit/plants';
+import { addBananaPlant } from '../kit/banana';
+import { addTree } from '../kit/plants';
 import { addStoneBench } from '../kit/props';
-import { addReeds } from '../kit/riverside';
+import { addFishingPlace } from '../kit/fishingPlace';
+import { addJetty, addReeds, JETTY_HEIGHT } from '../kit/riverside';
 import { addSignpost } from '../kit/signs';
-import { addFence } from '../neighborhood/compounds';
 import { FACING } from '../neighborhood/layout';
 import type { WorldBuilder } from '../WorldBuilder';
-import { EAST_CANAL, HILL_TOP, LAKE, LAKE_WALK, PAGODA, PLANK_BRIDGE } from './eastLayout';
+import {
+  EAST_CANAL,
+  FISHING_DECK,
+  HILL_TOP,
+  LAKE,
+  LAKE_DECKS,
+  LAKE_FISHING,
+  LAKE_WALK,
+  PLANK_BRIDGE,
+} from './eastLayout';
 import { onLand } from './onLand';
 
 const LAKE_MIDDLE = {
@@ -121,7 +129,14 @@ export function buildLake(world: WorldBuilder): void {
   addLotusField(world, LAKE, 420, (atX, atZ) => {
     const onWalk = Math.abs(atX - x) < width / 2 + 0.9 && atZ > LAKE_PAVILION.z;
     const beside = Math.max(Math.abs(atX - LAKE_PAVILION.x), Math.abs(atZ - LAKE_PAVILION.z));
-    return !onWalk && beside > 3.9;
+    // Nor where somebody fishes, or in front of them where the float comes down.
+    const inTheWay = LAKE_FISHING.some((spot) => {
+      const [dx, dz] = [atX - spot.x, atZ - spot.z];
+      const ahead = -dx * Math.sin(spot.yaw) - dz * Math.cos(spot.yaw);
+      const aside = Math.abs(dx * Math.cos(spot.yaw) - dz * Math.sin(spot.yaw));
+      return ahead > -4.4 && ahead < spot.cast + 1.4 && aside < 1.9;
+    });
+    return !onWalk && !inTheWay && beside > 3.9;
   });
   const stands = 26;
   for (let index = 0; index < stands; index += 1) {
@@ -129,48 +144,29 @@ export function buildLake(world: WorldBuilder): void {
     const atX = LAKE_MIDDLE.x + Math.cos(angle) * (LAKE_MIDDLE.halfX - 0.5);
     const atZ = LAKE_MIDDLE.z + Math.sin(angle) * (LAKE_MIDDLE.halfZ - 0.5);
     if (Math.abs(atX - x) < 4 && atZ > LAKE_MIDDLE.z) continue;
+    if (LAKE_DECKS.some((deck) => Math.hypot(atX - deck.x, atZ - deck.z) < 3.4)) continue;
     addReeds(world, { x: atX, z: atZ, count: 6 + (index % 3) * 2, spread: 0.7 });
   }
-  addStoneBench(world, { x: x - 3.6, z: z + 1, yaw: FACING.south });
+  LAKE_DECKS.forEach((deck, index) => {
+    const { length: reach, width: across } = FISHING_DECK;
+    addJetty(world, { x: deck.x, z: deck.z, length: reach, width: across });
+    const seat = LAKE_FISHING[index];
+    if (seat) addFishingPlace(world, { ...seat, y: JETTY_HEIGHT, seed: index, shade: deck.shade });
+  });
+  const onWalk = LAKE_FISHING.at(-1);
+  if (onWalk) addFishingPlace(world, { ...onWalk, y: 0.28, seed: 6 });
+  addSignpost(world, {
+    x: x - 2.6,
+    z: z + 2.6,
+    yaw: FACING.south,
+    arms: [
+      { text: 'CÂU CÁ', towards: 'left' },
+      { text: 'CÂU CÁ', towards: 'right' },
+    ],
+  });
+  addStoneBench(world, { x: x - 4.8, z: z + 1, yaw: FACING.south });
   addTree(world, { x: x + 4.6, z: z + 1.2, scale: 1.8, solid: true });
   addArecaPalm(world, { x: 168.6, z: -27, height: 7.4 });
   addArecaPalm(world, { x: 167.8, z: -30, yaw: 2, height: 6.4 });
   addBananaPlant(world, { x: 231.6, z: -24.6, yaw: 1, scale: 1.7, solid: true });
-}
-
-/** Chùa: hall, tower and gate in a garden behind a low wall, open towards the way by the lake. */
-export function buildPagoda(world: WorldBuilder): void {
-  const { minX, maxX, minZ, maxZ } = PAGODA;
-  const [middle, inset] = [(minZ + maxZ) / 2, 0.8];
-  world.within({ y: 0.2 }, () => {
-    addTripleGate(world, { x: maxX - inset, z: middle, yaw: FACING.east });
-    addCommunalHouse(world, { x: 131, z: middle, yaw: FACING.east });
-    addPagodaTower(world, { x: 128.6, z: minZ + 7.4 });
-    addIncenseUrn(world, { x: 139.4, z: middle, yaw: FACING.east });
-    addStele(world, { x: 144.6, z: middle - 6.4, yaw: FACING.south });
-
-    const [west, east, north, south] = [minX + inset, maxX - inset, minZ + inset, maxZ - inset];
-    const gate = TRIPLE_GATE_HALF;
-    addFence(world, 'brick', east, north, east, middle - gate);
-    addFence(world, 'brick', east, middle + gate, east, south);
-    addFence(world, 'brick', west, north, east, north);
-    addFence(world, 'brick', west, south, east, south);
-    addFence(world, 'brick', west, north, west, south);
-
-    for (const [x, z, scale] of [
-      [141.6, minZ + 6, 1.7],
-      [144, maxZ - 5, 1.8],
-      [134.6, maxZ - 5.4, 1.6],
-    ] as const) {
-      addTree(world, { x, z, scale, solid: true });
-    }
-    addArecaPalm(world, { x: 146.6, z: middle - 4, height: 6.6 });
-    addArecaPalm(world, { x: 146.6, z: middle + 4, yaw: 2, height: 6.8 });
-    addBambooClump(world, { x: 124, z: maxZ - 5.6 });
-    addStoneBench(world, { x: 138.6, z: maxZ - 3.4, yaw: FACING.north });
-    // A path of worn bricks from the gate to the steps of the hall.
-    world.place({ x: 142, z: middle }, (prop) => {
-      prop.box(PALETTE.wallPink, 13, 0.02, 2.2, {}, 'brick');
-    });
-  });
 }

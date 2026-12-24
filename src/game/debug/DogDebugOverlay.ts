@@ -43,6 +43,7 @@ export const DOG_STATE_COLORS: Readonly<Record<DogState, string>> = {
   NOTICE_PLAYER: '#FFD84A',
   BARK_REACT: '#FF9D3C',
   CHASE_PLAYER: '#FF5A4A',
+  TUG: '#FF2F8E',
   FLEE_PLAYER: '#5FB8FF',
   SEARCH: '#C58CFF',
   INSPECT_SANDAL: '#FFB3D9',

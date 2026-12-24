@@ -1,7 +1,8 @@
 import type { AreaFinds } from '../../systems/ExplorationSystem';
 import { HALL_GATE, SCHOOL_GATE } from '../countryside/civicLayout';
+import { BURNER } from '../countryside/pagodaLayout';
 import { HILL_TOP, LAKE_WALK } from '../countryside/eastLayout';
-import { ISLET } from '../countryside/isletLayout';
+import { STREET } from '../countryside/isletLayout';
 import { BRIDGE, MOUND } from '../countryside/layout';
 import { JETTY_HEIGHT } from '../kit/riverside';
 
@@ -23,7 +24,7 @@ export const NEIGHBORHOOD_FINDS: AreaFinds = {
     { id: 'kite', x: 20.6, z: -44.6 },
     { id: 'dough-rooster', x: -20.4, z: -39 },
     { id: 'paper-drum', x: 19.6, z: -4.6 },
-    { id: 'bamboo-dragonfly', x: 14.75, z: -26.2 },
+    { id: 'bamboo-dragonfly', x: 17.3, z: -25.6 },
     // The market: behind the stele, behind the toy stall, and in the garden beyond the wall.
     { id: 'paper-mask', x: 52.2, z: -35.4 },
     { id: 'tin-boat', x: 77.6, z: -17.2 },
@@ -41,7 +42,7 @@ export const NEIGHBORHOOD_FINDS: AreaFinds = {
     { id: 'lotus-pond', x: 9.2, z: -32.3, radius: 3.2 },
     { id: 'big-house', x: 7, z: -35.4, radius: 1.8 },
     { id: 'kitchen-garden', x: -13.9, z: -38.6, radius: 1.8 },
-    { id: 'areca-grove', x: 16.4, z: -27.4, radius: 2.8 },
+    { id: 'areca-grove', x: 17.4, z: -28, radius: 2.6 },
     // East along the dike road: the market, and the yard of the communal house behind it.
     { id: 'market', x: 65, z: -10, radius: 3.4 },
     { id: 'communal-house', x: 65, z: -25, radius: 3.6 },
@@ -61,8 +62,8 @@ export const NEIGHBORHOOD_FINDS: AreaFinds = {
     // The eastern land.
     { id: 'tea-hill', x: HILL_TOP.x, z: HILL_TOP.z, radius: 6 },
     { id: 'lotus-lake', x: LAKE_WALK.x, z: LAKE_WALK.z - LAKE_WALK.length / 2, radius: 6 },
-    { id: 'pagoda', x: 135.5, z: -40, radius: 7 },
+    { id: 'pagoda', x: BURNER.x + 3, z: BURNER.z, radius: 7 },
     // And over the river, where only the ferry goes.
-    { id: 'river-islet', x: ISLET.x + 20, z: ISLET.z + 14, radius: 14 },
+    { id: 'river-islet', x: STREET.maxX - 8, z: (STREET.minZ + STREET.maxZ) / 2, radius: 9 },
   ],
 };

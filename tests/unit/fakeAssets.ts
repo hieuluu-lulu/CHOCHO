@@ -11,6 +11,7 @@ export function createFakeAssets(): LoadedAssets<typeof BOOT_ASSETS> {
     brick: new Texture(),
     roofTiles: new Texture(),
     wood: new Texture(),
+    foliage: new Texture(),
   };
 }
 

@@ -2,12 +2,17 @@ import { CylinderGeometry } from 'three';
 import { PALETTE } from '../../../data/palette';
 import { applyRidgeUv } from '../surfaces';
 import type { Offset, PropBuilder, WorldBuilder } from '../WorldBuilder';
-import { addThatch, createPitchedRoof, type RoofPlan } from './countryParts';
+import { createPitchedRoof, type RoofPlan } from './countryParts';
+import { createEarthWalls } from './earthWalls';
 import { tube } from './shapes';
+import { addThatch } from './thatch';
+import { addRidgeTiles, addTileEnds } from './tiles';
 
 const WALL_HEIGHT = 2.4;
 /** Underside of the roof at its edge, and how far it reaches past the walls. */
 const EAVE = 2.26;
+/** Straw and tile ends reach this far beyond the eaves. */
+const FRINGE = 0.14;
 const OVERHANG = 0.28;
 const PITCH = 0.6;
 /** Run of a hipped end for every meter the roof rises: steep, as on a small roof. */
@@ -39,10 +44,9 @@ export function addShed(
     const plan: RoofPlan = { minX: -halfX, maxX: halfX, halfZ, rise, ridge: [-ridge, ridge] };
     const top = EAVE + (roof === 'thatch' ? addThatchedRoof(prop, plan) : addTiledRoof(prop, plan));
     prop.solidBox(width, top, depth);
-    prop.solidBox(halfX * 2, top - EAVE, halfZ * 2, { y: EAVE });
+    prop.solidBox((halfX + FRINGE) * 2, top - EAVE, (halfZ + FRINGE) * 2, { y: EAVE });
 
-    prop.box(PALETTE.earthWall, width, WALL_HEIGHT, depth, {}, 'plaster');
-    prop.box(PALETTE.laterite, width + 0.06, 0.28, depth + 0.06, {}, 'plaster');
+    prop.shape(createEarthWalls(width, WALL_HEIGHT, depth), PALETTE.earthWall, {}, 'plaster');
     addFront(prop, -depth / 2, width);
     addFirewood(prop, width / 2);
   });
@@ -50,7 +54,7 @@ export function addShed(
 
 /** Thatch held down by a pole along the ridge and two pairs of crossed sticks. Returns its height. */
 function addThatchedRoof(prop: PropBuilder, plan: RoofPlan): number {
-  const ridge = EAVE + addThatch(prop, plan, { y: EAVE }) + POLE;
+  const ridge = EAVE + addThatch(prop, plan, { y: EAVE }, { hang: 0.05 }) + POLE;
   const [from, to] = plan.ridge;
   prop.shape(tube([from - 0.15, ridge, 0], [to + 0.15, ridge, 0], POLE), PALETTE.bambooOld);
   for (const x of [from * 0.6, to * 0.6]) {
@@ -62,13 +66,24 @@ function addThatchedRoof(prop: PropBuilder, plan: RoofPlan): number {
   return ridge + 0.17 - EAVE;
 }
 
-/** Tiles on all four slopes under a dark ridge. Returns its height. */
+/** Tiles on all four slopes, with round ones over the ridge and the hips. Returns its height. */
 function addTiledRoof(prop: PropBuilder, plan: RoofPlan): number {
   const tiles = createPitchedRoof(plan);
   applyRidgeUv(tiles, 'x');
   prop.shape(tiles, PALETTE.white, { y: EAVE }, 'roof');
-  const length = plan.ridge[1] - plan.ridge[0] + 0.24;
-  prop.box(PALETTE.roofDark, length, 0.12, 0.2, { y: EAVE + plan.rise - 0.08 });
+  const { minX, maxX, halfZ } = plan;
+  for (const side of [-1, 1]) {
+    addTileEnds(prop, [minX, EAVE, side * halfZ], [maxX, EAVE, side * halfZ]);
+    const end = side < 0 ? minX : maxX;
+    addTileEnds(prop, [end, EAVE, -halfZ], [end, EAVE, halfZ]);
+  }
+  const [from, to] = plan.ridge;
+  const top = EAVE + plan.rise;
+  addRidgeTiles(prop, [from, top, 0], [to, top, 0]);
+  for (const side of [-1, 1]) {
+    addRidgeTiles(prop, [minX, EAVE + 0.02, side * halfZ], [from, top, 0]);
+    addRidgeTiles(prop, [maxX, EAVE + 0.02, side * halfZ], [to, top, 0]);
+  }
   return plan.rise + 0.04;
 }
 

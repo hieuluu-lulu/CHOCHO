@@ -8,8 +8,11 @@ import {
   watchProblems,
 } from './helpers';
 import { keyboardMover, touchMover, type Mover } from './movers';
+import { RECORDINGS } from '../../src/game/audio/recordings';
 
 test.describe.configure({ timeout: 90_000 });
+
+const RECORDED = Object.keys(RECORDINGS).length;
 
 async function moverFor(page: Page, browserName: string, isMobile: boolean): Promise<Mover> {
   if (!isMobile) return keyboardMover(page);
@@ -38,11 +41,11 @@ test('steps are heard, a landing raises dust, and nothing is loud or left out', 
   const problems = watchProblems(page);
   await startWithTelemetry(page);
   const mover = await moverFor(page, browserName, isMobile);
-  // Every recording of a dog arrived and could be unpacked in this browser, if it has sound.
+  // Every recording, of the dogs and of the monk, arrived and could be unpacked in this browser, if it has sound.
   const sound = await hasWebAudio(page);
-  const start = await waitForTelemetry(page, 'sound runs, dogs included', (t) =>
+  const start = await waitForTelemetry(page, 'sound runs, recordings included', (t) =>
     sound
-      ? t['audio.state'] === 'running' && t['audio.recordings'] === 14
+      ? t['audio.state'] === 'running' && t['audio.recordings'] === RECORDED
       : t['audio.state'] === 'unavailable',
   );
 

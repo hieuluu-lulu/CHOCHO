@@ -231,6 +231,15 @@ describe('the runs of the hamlet', () => {
     }
   });
 
+  it('lead home along the pond with nothing in the way, once out of the big house’s gate', () => {
+    const [from, corner, home] = routeOf('shortcut-run').markers.slice(-3);
+    if (!from || !corner || !home) throw new Error('The run is too short');
+    // Some room to spare: nobody runs along a line.
+    const room = radius + 0.05;
+    expect(world.isSegmentClear(from.x, from.z, corner.x, corner.z, room, 0.02, height)).toBe(true);
+    expect(world.isSegmentClear(corner.x, corner.z, home.x, home.z, room, 0.02, height)).toBe(true);
+  });
+
   it('leave time to spare for a sprint, and none for dawdling', () => {
     const foot = routeOf('shortcut-run');
     expect(lengthOf(foot) / sprintSpeed).toBeLessThan(foot.timeLimit * 0.5);

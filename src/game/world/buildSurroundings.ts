@@ -2,7 +2,8 @@ import type { Group } from 'three';
 import { PALETTE } from '../../data/palette';
 import { YARD_POLE } from './buildPracticeYard';
 import { addHouse, type HouseOptions } from './kit/houses';
-import { addBananaPlant, addTree } from './kit/plants';
+import { addBananaPlant } from './kit/banana';
+import { addTree } from './kit/plants';
 import { addUtilityPole, addWires } from './kit/utilities';
 import type { SurfaceMaterials } from './surfaces';
 import { WorldBuilder } from './WorldBuilder';
@@ -44,7 +45,7 @@ const STREET: readonly (readonly [x: number, z: number, yaw: number, ...Look])[]
 const TREES: readonly (readonly [x: number, z: number, scale: number])[] = [
   [-13.2, 6.6, 1],
   [-13.4, 20, 1.2],
-  [13.3, 12.4, 1.1],
+  [14, 12.4, 1.1],
   [13.5, 19.4, 0.9],
   [-4.8, 25.2, 1.15],
   [8.3, 25, 1],

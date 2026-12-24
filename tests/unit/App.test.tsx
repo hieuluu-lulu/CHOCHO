@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCompassStore, createGameStore, createHudStore } from '../../src/app/gameStore';
-import { EMPTY_HUD, type GameplayHud } from '../../src/game/GameplayHud';
+import { EMPTY_HUD, type GameplayHud, type PastimeView } from '../../src/game/GameplayHud';
 import type { GameStatus } from '../../src/game/GameStatus';
 import { LESSON_IDS } from '../../src/data/missions';
 import type { QualityLevel } from '../../src/data/settings';
@@ -352,7 +352,7 @@ describe('play HUD', () => {
     ],
     [
       { outcome: 'caught', dog: 'Vàng', run: null, score: 0, points: 0, best: 0 },
-      /Bị Vàng tóm rồi!.*chỉ dọa thôi/,
+      /Bị Vàng đớp rách quần rồi!.*chỉ đớp cái quần/,
       'toast--lost',
     ],
     [
@@ -390,7 +390,7 @@ describe('play HUD', () => {
     const { play } = renderApp({ phase: 'running' });
     play({ notice: 'village-board' });
     const card = screen.getByRole('region', { name: 'Bảng tin Xóm Quẹo' });
-    expect(card.querySelectorAll('li')).toHaveLength(11);
+    expect(card.querySelectorAll('li')).toHaveLength(12);
     expect(card.textContent).toContain('cổng làng');
     // The one rule that matters most about the sandals.
     expect(card.textContent).toContain('không bao giờ trúng chó');
@@ -430,6 +430,32 @@ describe('play HUD', () => {
     expect(toast?.textContent).toMatch(/Về đích rồi!Thử chuông xe đạp: .*\+160 điểm/);
     play({ result: { ...result, outcome: 'run-timeout', score: 0, points: 0, best: 0 } });
     expect(document.querySelector('.toast')?.textContent).toMatch(/Hết giờ mất rồi!.*cột cờ/);
+  });
+
+  it('names the key that winds in the kite, and has a button for it on a touch screen', () => {
+    const kite: PastimeView = {
+      id: 'kite',
+      line: 'climb',
+      count: 9,
+      total: 12,
+      gauge: 0.2,
+      other: 'reel',
+    };
+    const desktop = renderApp({ phase: 'running' });
+    desktop.play({ pastime: kite });
+    expect(document.querySelector('.banner__other')?.textContent).toBe('FCuốn dây thu diều về');
+    desktop.play({ pastime: { ...kite, line: 'reel', other: null } });
+    expect(document.querySelector('.banner__other')).toBeNull();
+    cleanup();
+
+    coarsePointer = true;
+    const { play, controls } = renderApp({ phase: 'running' });
+    play({ pastime: kite });
+    // No key to name there: the button of the sandals does it.
+    expect(document.querySelector('.banner__other')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Ném dép/ })).toBeNull();
+    firePointer(screen.getByRole('button', { name: 'Thu diều' }), 'pointerdown', {});
+    expect(controls.press).toHaveBeenLastCalledWith('throw');
   });
 
   it('has touch buttons that start a run and ring the bell at its markers', () => {

@@ -57,6 +57,7 @@ Each dog is an autonomous character with personality parameters, home territory,
 - `NOTICE_PLAYER`: detects the player or a sound/interaction.
 - `BARK_REACT`: bark, look, posture and short anticipation.
 - `CHASE_PLAYER`: follows the player when a chase is triggered.
+- `TUG`: has caught the player by the seat of their shorts and tugs until a scrap of cloth comes off; nobody is hurt (D-162).
 - `FLEE_PLAYER`: retreats from the player during a playful pursuit challenge.
 - `SEARCH`: investigates last known position after losing sight.
 - `RETURN_HOME`: returns to territory and calms down.

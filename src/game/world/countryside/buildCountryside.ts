@@ -2,12 +2,14 @@ import { PALETTE } from '../../../data/palette';
 import { createRandom } from '../../../utils/createRandom';
 import { addBambooBridge } from '../kit/bambooBridge';
 import { addBambooClump } from '../kit/bamboo';
-import { addBrickKiln, addBrickStack, addHuskHeap } from '../kit/brickKiln';
+import { addBrickKiln } from '../kit/brickKiln';
+import { addBrickStack, addHuskHeap } from '../kit/brickYard';
 import { addClayJar, addDryingTray, addHaystack } from '../kit/farmyard';
 import { addFieldHut } from '../kit/fieldHut';
 import { addScarecrow } from '../kit/fieldProps';
 import { addArecaPalm } from '../kit/palms';
-import { addBananaPlant, addShadeTree, addTree } from '../kit/plants';
+import { addBananaPlant } from '../kit/banana';
+import { addShadeTree, addTree } from '../kit/plants';
 import { addKiteStand } from '../kit/kiteStand';
 import { addPoleBarrier } from '../kit/poleBarrier';
 import { addStoneBench } from '../kit/props';
@@ -18,7 +20,8 @@ import { addShrine } from '../kit/shrine';
 import { addSignpost } from '../kit/signs';
 import { seal } from '../neighborhood/barriers';
 import { addCompound, addFence, type CompoundOptions } from '../neighborhood/compounds';
-import { FACING, MARKET, MEADOW, ROADSIDE_FENCE } from '../neighborhood/layout';
+import { addHarvest } from '../neighborhood/harvest';
+import { FACING, MARKET, MEADOW, ROAD, ROADSIDE_FENCE } from '../neighborhood/layout';
 import type { Offset, WorldBuilder } from '../WorldBuilder';
 import { EAST_CANAL, PLANK_BRIDGE } from './eastLayout';
 import { COUNTRY_LANDSCAPE } from './fields';
@@ -196,6 +199,7 @@ export function buildMound(world: WorldBuilder): void {
 /** Huts in the fields, scarecrows, and the plot that waits for its rice: what one rides past. */
 export function buildFieldLife(world: WorldBuilder): void {
   addSeedlingBed(world, PLANTING_PLOT);
+  addHarvest(world, (line) => line.minZ < ROAD.north);
   const at = (x: number, z: number, build: (origin: Offset) => void): void => {
     onLand(world, { x, z }, () => {
       build({ x, z });
@@ -243,7 +247,7 @@ const NO_TREES: readonly (readonly [x: number, z: number, radius: number])[] = [
   [157.6, 3, 9],
   [237.6, 3, 9],
   // In front of the pagoda's gate.
-  [156, -47, 8],
+  [156, -53, 9],
 ];
 
 /**

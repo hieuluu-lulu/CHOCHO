@@ -119,6 +119,13 @@ export class PlayerController {
     this.#facing = facing;
   }
 
+  /** Let go of all of a sudden while pulling: off they fly, the way they face, and up a little. */
+  launch(speed: number, lift: number): void {
+    this.velocity.set(-Math.sin(this.#facing) * speed, lift, -Math.cos(this.#facing) * speed);
+    this.#grounded = false;
+    this.#coyoteTimer = 0;
+  }
+
   /** Player-requested respawn with a cooldown. Returns whether it happened. */
   tryReset(): boolean {
     if (this.#resetTimer > 0) return false;

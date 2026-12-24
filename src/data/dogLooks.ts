@@ -6,6 +6,10 @@ export interface DogLook {
   readonly headScale: number;
   readonly ears: 'pricked' | 'floppy';
   readonly tail: 'curled' | 'stub';
+  /** Length of the snout, how stout the trunk is, and how bushy the tail; 1 is a village dog. */
+  readonly snout: number;
+  readonly girth: number;
+  readonly fluff: number;
   /** Tan dots above the eyes, the "four-eyed" village dog (chó bốn mắt). */
   readonly browDots: boolean;
   /** Colour of the patches on back, flanks and over one eye, for a spotted dog. */
@@ -17,7 +21,9 @@ export interface DogLook {
     readonly paws: string;
     readonly brow: string;
     readonly nose: string;
+    /** The pupil, and the colour round it. */
     readonly eye: string;
+    readonly iris: string;
     readonly tongue: string;
     readonly collar: string;
     readonly tag: string;
@@ -36,6 +42,9 @@ export const DOG_LOOKS = {
     headScale: 1,
     ears: 'pricked',
     tail: 'curled',
+    snout: 1,
+    girth: 1,
+    fluff: 1,
     browDots: false,
     colors: {
       coat: '#C4762E',
@@ -45,6 +54,7 @@ export const DOG_LOOKS = {
       brow: '#C4762E',
       nose: '#2A1B16',
       eye: '#2A1B16',
+      iris: '#7A4A22',
       tongue: '#E8857A',
       collar: '#C8402F',
       tag: '#E0B050',
@@ -57,6 +67,9 @@ export const DOG_LOOKS = {
     headScale: 1.12,
     ears: 'floppy',
     tail: 'stub',
+    snout: 0.86,
+    girth: 1.02,
+    fluff: 1,
     browDots: true,
     colors: {
       coat: '#34303A',
@@ -66,6 +79,7 @@ export const DOG_LOOKS = {
       brow: '#C98A3C',
       nose: '#17131A',
       eye: '#17131A',
+      iris: '#6B4020',
       tongue: '#E8857A',
       collar: '#4D9A91',
       tag: '#E0B050',
@@ -78,6 +92,9 @@ export const DOG_LOOKS = {
     headScale: 1.2,
     ears: 'pricked',
     tail: 'curled',
+    snout: 0.76,
+    girth: 1.16,
+    fluff: 0.92,
     browDots: false,
     colors: {
       coat: '#D29A52',
@@ -87,6 +104,7 @@ export const DOG_LOOKS = {
       brow: '#D29A52',
       nose: '#2A1B16',
       eye: '#2A1B16',
+      iris: '#7A4A22',
       tongue: '#E8857A',
       collar: '#3F7FB5',
       tag: '#E0B050',
@@ -99,6 +117,9 @@ export const DOG_LOOKS = {
     headScale: 1.06,
     ears: 'floppy',
     tail: 'curled',
+    snout: 0.92,
+    girth: 1.04,
+    fluff: 1.22,
     browDots: false,
     colors: {
       coat: '#F4EEE2',
@@ -108,6 +129,7 @@ export const DOG_LOOKS = {
       brow: '#F4EEE2',
       nose: '#3A2A2A',
       eye: '#2A1B16',
+      iris: '#6F4727',
       tongue: '#E8857A',
       collar: '#C8402F',
       tag: '#E0B050',
@@ -120,6 +142,9 @@ export const DOG_LOOKS = {
     headScale: 0.96,
     ears: 'floppy',
     tail: 'curled',
+    snout: 1.06,
+    girth: 1,
+    fluff: 1.1,
     browDots: true,
     colors: {
       coat: '#5B4033',
@@ -129,6 +154,7 @@ export const DOG_LOOKS = {
       brow: '#D9A661',
       nose: '#1E1512',
       eye: '#1E1512',
+      iris: '#8A5A2A',
       tongue: '#E8857A',
       collar: '#E0B050',
       tag: '#F4EFE6',
@@ -141,6 +167,9 @@ export const DOG_LOOKS = {
     headScale: 1.02,
     ears: 'pricked',
     tail: 'stub',
+    snout: 1,
+    girth: 0.96,
+    fluff: 1,
     browDots: false,
     patches: '#3A3338',
     colors: {
@@ -151,6 +180,7 @@ export const DOG_LOOKS = {
       brow: '#3A3338',
       nose: '#2A1B16',
       eye: '#2A1B16',
+      iris: '#7A4A22',
       tongue: '#E8857A',
       collar: '#3F7FB5',
       tag: '#E0B050',
@@ -163,6 +193,9 @@ export const DOG_LOOKS = {
     headScale: 1.22,
     ears: 'floppy',
     tail: 'stub',
+    snout: 0.72,
+    girth: 1.1,
+    fluff: 1,
     browDots: false,
     colors: {
       coat: '#DDA63C',
@@ -172,6 +205,7 @@ export const DOG_LOOKS = {
       brow: '#DDA63C',
       nose: '#241611',
       eye: '#241611',
+      iris: '#6B4020',
       tongue: '#E8857A',
       collar: '#4D9A91',
       tag: '#F4EFE6',

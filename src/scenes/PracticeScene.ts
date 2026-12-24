@@ -41,7 +41,8 @@ export class PracticeScene extends AreaScene {
 
 function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
   const random = createRandom(WORLD_SEED);
-  const materials = createSurfaceMaterials(assets);
+  const breeze = { uTime: { value: 0 } };
+  const materials = createSurfaceMaterials(assets, breeze);
   const yard = buildPracticeYard(materials);
   const gate = new VillageGate(materials);
   const world = new CollisionWorld([...yard.solids, ...VILLAGE_GATE_SOLIDS], PRACTICE_YARD_BOUNDS);
@@ -52,8 +53,8 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
 
   const daylight = createDaylight(PRACTICE_YARD_LIT);
 
-  const ground = createGround(assets.paving, random, materials, PRACTICE_YARD_GROUND.plan);
-  const vegetation = createVegetation(random, beds, isBare);
+  const ground = createGround(assets.paving, materials, PRACTICE_YARD_GROUND.plan);
+  const vegetation = createVegetation(random, beds, isBare, () => 0, breeze);
 
   const object = new Group();
   object.name = 'practice-area';
@@ -73,6 +74,8 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
     navigation: createPracticeYardNavigation(world),
     dogs: PRACTICE_YARD_DOGS,
     animals: [],
+    folk: [],
+    waters: [],
     pastimes: NO_PASTIMES,
     // A dog that chases can be got away from here too; there is no safe zone, route or notice,
     // and nothing to find.
@@ -105,6 +108,10 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
     pose(time, around) {
       gate.pose(time);
       sky.pose(time, around);
+      breeze.uTime.value = time;
+    },
+    cull() {
+      // It is small: all of it is always drawn.
     },
   };
 }

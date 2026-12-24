@@ -271,13 +271,13 @@ describe('Game', () => {
     const { game, scheduler, statuses, loadTexture, scene } = context;
     loadTexture.mockReturnValueOnce(slow.promise);
     const starting = game.start();
-    // Let the four other files arrive.
+    // Let the five other files arrive.
     await settle();
 
     // Far longer than the bar takes by itself.
     for (let frame = 0; frame < 40; frame += 1) scheduler.frame(250);
-    // Four of five files; building the scene counts as a sixth part.
-    expect(Math.max(...shownProgress(statuses))).toBeCloseTo(4 / 6);
+    // Five of six files; building the scene counts as a seventh part.
+    expect(Math.max(...shownProgress(statuses))).toBeCloseTo(5 / 7);
     expect(isLoading(statuses.at(-1))).toBe(true);
     expect(scene.update).not.toHaveBeenCalled();
 
@@ -289,7 +289,7 @@ describe('Game', () => {
     expect(isLoading(statuses.at(-1))).toBe(true);
     fillLoadingBar(context);
     expect(statuses.slice(-2)).toEqual([{ phase: 'loading', progress: 1 }, { phase: 'title' }]);
-    const sweep = [4 / 6, ...shownProgress(statuses).slice(before)];
+    const sweep = [5 / 7, ...shownProgress(statuses).slice(before)];
     expect(sweep.length).toBeGreaterThan(8);
     sweep.slice(1).forEach((value, index) => {
       expect(value - (sweep[index] ?? NaN)).toBeLessThan(0.05);
@@ -300,14 +300,14 @@ describe('Game', () => {
     let shownWhileBuilding = NaN;
     const context: ReturnType<typeof setup> = setup({
       createScene: () => {
-        // All five files are in and plenty of time has passed, but the scene is not there yet.
+        // All six files are in and plenty of time has passed, but the scene is not there yet.
         for (let frame = 0; frame < 40; frame += 1) context.scheduler.frame(250);
         shownWhileBuilding = Math.max(...shownProgress(context.statuses));
         return context.scene;
       },
     });
     await context.game.start();
-    expect(shownWhileBuilding).toBeCloseTo(5 / 6);
+    expect(shownWhileBuilding).toBeCloseTo(6 / 7);
     expect(isLoading(context.statuses.at(-1))).toBe(true);
 
     fillLoadingBar(context);

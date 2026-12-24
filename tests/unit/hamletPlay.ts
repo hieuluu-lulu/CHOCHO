@@ -67,6 +67,31 @@ export function playHamlet(
       sprint,
     };
   };
+  /** Where the player was half a second ago, and for how long they still go round somebody. */
+  const stuck = { x: Infinity, z: Infinity, since: 0, aside: 0, side: 1, last: 0 };
+  /**
+   * Whoever does not get on, because somebody stands in the way whom the waypoints know nothing
+   * of, goes round them: aside for a moment, and the next time to the other side.
+   */
+  const round = (x: number, z: number): readonly [number, number] => {
+    const [atX, atZ] = [read('x'), read('z')];
+    // Whoever has only just set off is not stuck yet.
+    if (seconds - stuck.last > DT * 2.5) [stuck.x, stuck.z, stuck.since] = [atX, atZ, -0.5];
+    stuck.last = seconds;
+    stuck.since += DT;
+    if (stuck.since > 0.5) {
+      const arrived = Math.hypot(x - atX, z - atZ) < 0.8;
+      if (!arrived && stuck.aside <= 0 && Math.hypot(atX - stuck.x, atZ - stuck.z) < 0.05) {
+        stuck.aside = 0.8;
+        stuck.side *= -1;
+      }
+      [stuck.x, stuck.z, stuck.since] = [atX, atZ, 0];
+    }
+    if (stuck.aside <= 0) return [x, z];
+    stuck.aside -= DT;
+    const [dx, dz] = [x - atX, z - atZ];
+    return [atX - dz * stuck.side - dx * 0.3, atZ + dx * stuck.side - dz * 0.3];
+  };
   /**
    * One step towards a spot, round whatever is in the way: along the dogs' waypoints inside the
    * hamlet, straight ahead outside it.
@@ -84,7 +109,8 @@ export function playHamlet(
     while (inside && route.remaining > 1 && Math.hypot(route.x - fromX, route.z - fromZ) < 0.5)
       route.advance();
     const useRoute = inside && route.remaining > 0;
-    step(towards(useRoute ? route.x : x, useRoute ? route.z : z, sprint));
+    const [goalX, goalZ] = round(useRoute ? route.x : x, useRoute ? route.z : z);
+    step(towards(goalX, goalZ, sprint));
   };
   /** Walks to within reach of a spot. Fails if that takes too long. */
   const goTo = (x: number, z: number, sprint = true, reach = 0.5, limit = 40): void => {

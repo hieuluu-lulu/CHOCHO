@@ -34,8 +34,35 @@ export const HILL_TOP = { x: 180, z: -112 } as const;
 export const LAKE: Bounds = area(170, -58, 230, -16);
 /** The pavilion in the middle of the lake, at the end of its walk of planks. */
 export const LAKE_WALK = { x: 200, z: -16, length: 20, width: 2 } as const;
-/** The precinct of the pagoda. */
-export const PAGODA: Bounds = area(121, -66, 150, -28);
+/**
+ * Decks for fishing on either side of the walk, reaching from the bank out over the lotus. At the
+ * end of each stands a stool under a parasol.
+ */
+export const FISHING_DECK = { length: 3.8, width: 2.8, seat: 1.05, cast: 3.5 } as const;
+export const LAKE_DECKS = [
+  { x: 191.6, z: -16, shade: '#2F9E8F' },
+  { x: 208.4, z: -16, shade: '#D8432F' },
+  { x: 216.8, z: -18.6, shade: '#F2B632' },
+] as const;
+/** The stools on them, and the one halfway along the walk. North is -Z. */
+export const LAKE_FISHING = [
+  ...LAKE_DECKS.map(({ x, z }) => ({
+    x,
+    z: z - FISHING_DECK.length + FISHING_DECK.seat,
+    yaw: 0,
+    cast: FISHING_DECK.cast,
+    floor: 0.24,
+  })),
+  {
+    x: LAKE_WALK.x + 0.42,
+    z: LAKE_WALK.z - LAKE_WALK.length / 2,
+    yaw: -Math.PI / 2,
+    cast: 4,
+    floor: 0.28,
+  },
+];
+/** The precinct of the pagoda, up to the foot of the hill; see `pagodaLayout.ts`. */
+export const PAGODA: Bounds = area(118.6, -78, 151.6, -28);
 
 const TRACK = { width: 3.4, bank: 0.55 } as const;
 const HIGH = 0.25;
@@ -119,9 +146,8 @@ export const EAST_FIELDS: readonly (Bounds & {
   readonly id: string;
   readonly rows: 'x' | 'z';
 })[] = [
-  { id: 'far-north-west', ...area(116.6, -171.4, 182, -68), rows: 'x' },
+  { id: 'far-north-west', ...area(116.6, -171.4, 182, -80), rows: 'x' },
   { id: 'far-north-east', ...area(182, -171.4, EAST_END - 0.6, -72), rows: 'z' },
-  { id: 'pagoda-west', ...area(116.6, -68, 154, -26.4), rows: 'x' },
   { id: 'lake-south-west', ...area(161, -14.4, 196, 2.6), rows: 'z' },
   { id: 'lake-south-east', ...area(204, -14.4, 234, 2.6), rows: 'z' },
   { id: 'far-east', ...area(241.4, -72, EAST_END - 0.6, 2.6), rows: 'x' },

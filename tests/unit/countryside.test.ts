@@ -8,6 +8,11 @@ import { CLASSROOMS, HALL, SCHOOL_DRUM } from '../../src/game/world/countryside/
 import { LAKE_PAVILION } from '../../src/game/world/countryside/buildEast';
 import { HILL_TOP, PAGODA, PLANK_BRIDGE } from '../../src/game/world/countryside/eastLayout';
 import {
+  GUANYIN_POND,
+  HALL_SPOT,
+  PAGODA_RITES,
+} from '../../src/game/world/countryside/pagodaLayout';
+import {
   BACK_GAP,
   BRIDGE,
   COUNTRY,
@@ -180,6 +185,10 @@ describe('the fields', () => {
       [HILL_TOP.x, HILL_TOP.z - 4],
       [LAKE_PAVILION.x, LAKE_PAVILION.z],
       [PAGODA.maxX - 12, -47],
+      // Up the steps of the pagoda to every place of a rite, and round to the tower.
+      ...PAGODA_RITES.map(({ x, z }) => [x, z] as const),
+      [HALL_SPOT.x + 1, PAGODA.minZ + 3],
+      [GUANYIN_POND.x, GUANYIN_POND.z + 4.4],
       [215, -40],
       [246, -160],
     ] as const) {

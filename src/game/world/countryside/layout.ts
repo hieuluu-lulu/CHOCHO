@@ -1,5 +1,5 @@
 import type { Bounds } from '../../physics/CollisionWorld';
-import { area, DITCH, EDGE, MARKET, MEADOW, ROAD } from '../neighborhood/layout';
+import { area, EDGE, MARKET, MEADOW, ROAD } from '../neighborhood/layout';
 import type { Rise } from '../terrain/Landscape';
 import type { Way } from '../terrain/Way';
 import { HALL_YARD } from './civicLayout';
@@ -13,6 +13,7 @@ import {
   PAGODA,
 } from './eastLayout';
 import { ISLET_RISES, ISLET_WAYS } from './isletLayout';
+import { SOUTH_EDGE, SOUTH_FIELDS, SOUTH_WATER, SOUTH_WAYS } from './southLayout';
 
 /**
  * The fields north of the hamlet, and the way round them: about 600 m with the dike road, by
@@ -129,6 +130,7 @@ export const COUNTRY_WAYS: readonly Way[] = [
   },
   ...EAST_WAYS,
   ...ISLET_WAYS,
+  ...SOUTH_WAYS,
   {
     // The dyke itself goes on along the river, beyond the poles that close it.
     id: 'dyke-north',
@@ -212,6 +214,7 @@ export const COUNTRY_FIELDS: readonly (Bounds & {
   { id: 'behind-market', ...area(60.8, -103, FIELDS_EAST - 0.6, MARKET.north - 1.2), rows: 'z' },
   { id: 'market-east', ...area(MARKET.east + 0.9, -39, FIELDS_EAST - 0.6, 2.6), rows: 'x' },
   ...EAST_FIELDS,
+  ...SOUTH_FIELDS,
 ];
 
 /** No paddy lies here: farms, the kiln's yard, the pasture, the mound and the foot of the dyke. */
@@ -230,6 +233,7 @@ export const COUNTRY_WATER: readonly Bounds[] = [
   area(COUNTRY.west, COUNTRY.north - CANAL, COUNTRY.east + CANAL, COUNTRY.north),
   area(COUNTRY.east, COUNTRY.north, COUNTRY.east + CANAL, ROAD.north - 0.6),
   area(EAST_CANAL.west, COUNTRY.north, EAST_CANAL.east, ROAD.north - 0.6),
+  ...SOUTH_WATER,
 ];
 
 /** Up to where the outermost canals reach; the paddies beyond them are out of reach. */
@@ -237,5 +241,5 @@ export const COUNTRY_EDGE: Bounds = {
   minX: MEADOW.west,
   maxX: COUNTRY.east + CANAL,
   minZ: COUNTRY.north - CANAL,
-  maxZ: DITCH.north,
+  maxZ: SOUTH_EDGE,
 };

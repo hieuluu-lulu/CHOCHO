@@ -1,5 +1,6 @@
-import { Group, Mesh, MeshLambertMaterial } from 'three';
+import { Group, Mesh } from 'three';
 import { PALETTE } from '../../../data/palette';
+import { createBushMaterial } from '../foliage/bushMaterial';
 import { Patches, type Spot } from '../terrain/Patches';
 import type { Landscape } from '../terrain/Landscape';
 import { HILL_TOP, TEA_HILL } from './eastLayout';
@@ -71,7 +72,7 @@ export function createTea(landscape: Landscape, random: () => number): Group {
 
   const group = new Group();
   group.name = 'tea';
-  const material = new MeshLambertMaterial({ vertexColors: true });
+  const material = createBushMaterial();
   quarters.forEach((patches, index) => {
     const mesh = new Mesh(patches.build(), material);
     mesh.name = `tea-${String(index)}`;

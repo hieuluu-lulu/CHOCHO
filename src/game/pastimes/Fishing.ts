@@ -6,29 +6,26 @@ import {
   type PastimeAction,
 } from '../../data/pastimes';
 import type { Point3 } from '../physics/CollisionWorld';
-import { away, type OnPastime, type Pastime, type Performer } from './Pastime';
+import { away, type OnPastime, type Pastime, type Performer, type Steering } from './Pastime';
+import { Seat, type SeatPlace } from './Seat';
 
-/** Where one stands to fish, and where the float comes down. */
-export interface FishingSpot {
-  readonly x: number;
-  readonly z: number;
+/** The stool one sits on to fish, and where the float comes down. */
+export interface FishingSpot extends SeatPlace {
   /** Straight ahead lies the water, so far off and at this height. */
-  readonly yaw: number;
   readonly cast: number;
   readonly water: number;
 }
 
-export type FishingPhase = 'idle' | 'flying' | 'waiting' | 'nibble' | 'bite' | 'result';
+export type FishingPhase = 'idle' | 'ready' | 'flying' | 'waiting' | 'nibble' | 'bite' | 'result';
 
 const TOTAL_WEIGHT = CATCHES.reduce((sum, { weight }) => sum + weight, 0);
 
 /**
- * Câu cá: cast, wait, and pull when the float goes under; not before, or whatever nibbles is
- * gone. What is caught is looked at and goes back into the water, sandals excepted.
+ * Câu cá: sit down on the stool, cast, wait, and pull when the float goes under; not before, or
+ * whatever nibbles is gone. One stays seated until one wants to walk. What is caught is looked at and goes back into the water, sandals excepted.
  */
 export class Fishing implements Pastime {
   readonly id = 'fishing';
-  readonly carries = null;
   readonly target = 'rod';
   readonly total = null;
   readonly gauge = null;
@@ -38,7 +35,7 @@ export class Fishing implements Pastime {
   readonly #random: () => number;
   readonly #emit: OnPastime;
   #spot: FishingSpot | null = null;
-  readonly #stand = { x: 0, z: 0 };
+  readonly #seat = new Seat();
   #phase: FishingPhase = 'idle';
   #timer = 0;
   #caught = 0;
@@ -55,8 +52,18 @@ export class Fishing implements Pastime {
     return this.#phase !== 'idle';
   }
 
+  get carries(): 'angling' | null {
+    return this.active ? 'angling' : null;
+  }
+
   get phase(): FishingPhase {
     return this.#phase;
+  }
+
+  /** Where the float lies on the water; null while there is none. */
+  get bait(): Vector3 | null {
+    const { phase } = this;
+    return phase === 'waiting' || phase === 'nibble' || phase === 'bite' ? this.float : null;
   }
 
   /** What hangs on the line, while it is looked at. */
@@ -70,8 +77,7 @@ export class Fishing implements Pastime {
   }
 
   get action(): PastimeAction | null {
-    if (this.#phase === 'idle' || this.#phase === 'result') return 'cast';
-    return this.#phase === 'flying' ? null : 'pull';
+    return this.#phase === 'flying' ? null : this.bait ? 'pull' : 'cast';
   }
 
   get line(): string {
@@ -92,6 +98,7 @@ export class Fishing implements Pastime {
   interact(player: Performer): void {
     switch (this.#phase) {
       case 'idle':
+      case 'ready':
       case 'result':
         this.#cast(player);
         break;
@@ -107,14 +114,14 @@ export class Fishing implements Pastime {
     }
   }
 
-  update(dt: number, player: Performer): void {
+  update(dt: number, player: Performer, steering: Steering): void {
     if (this.#phase === 'idle') return;
-    if (away(player.position, this.#stand) > CONFIG.leave) {
+    if (!this.#seat.hold(dt, player, steering)) {
       this.leave();
       return;
     }
     this.#timer -= dt;
-    if (this.#timer > 0) return;
+    if (this.#timer > 0 || this.#phase === 'ready') return;
     switch (this.#phase) {
       case 'flying':
         this.#go('waiting', CONFIG.wait.least + this.#random() * CONFIG.wait.spread);
@@ -132,14 +139,16 @@ export class Fishing implements Pastime {
         this.#end(null, false);
         break;
       case 'result':
-        // The rod is put away until somebody casts again.
-        this.leave();
+        // New bait on the hook, whenever they feel like it.
+        this.#catch = null;
+        this.#go('ready', 0);
         break;
     }
   }
 
   leave(): void {
     this.#phase = 'idle';
+    this.#seat.leave();
     this.#spot = null;
     this.#catch = null;
   }
@@ -159,12 +168,10 @@ export class Fishing implements Pastime {
   }
 
   #cast(player: Performer): void {
-    const spot = this.#nearest(player.position) ?? this.#spot;
+    const spot = this.#spot ?? this.#nearest(player.position);
     if (!spot) return;
+    if (!this.#seat.taken) this.#seat.take(player, spot);
     this.#spot = spot;
-    this.#stand.x = player.position.x;
-    this.#stand.z = player.position.z;
-    player.face(spot.yaw);
     this.float.set(
       spot.x - Math.sin(spot.yaw) * spot.cast,
       spot.water,

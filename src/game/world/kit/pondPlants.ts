@@ -5,6 +5,13 @@ import { Facets, ringOf } from './facets';
 import type { PondFrame } from './pondFrame';
 import { tube, type Point } from './shapes';
 
+/** A round spot of open water. */
+export interface ClearSpot {
+  readonly x: number;
+  readonly z: number;
+  readonly radius: number;
+}
+
 /** Where the plants of a pond may grow. */
 export interface PondWater {
   readonly frame: PondFrame;
@@ -19,6 +26,8 @@ export interface PondWater {
   };
   /** A jetty over the water: half its width, and how far it reaches in. */
   readonly deck?: { readonly halfWidth: number; readonly end: number };
+  /** Spots to be left open, seen from the middle of the pond. */
+  readonly clear: readonly ClearSpot[];
 }
 
 /** Lotus keeps this far from the kerb and from a jetty… */
@@ -26,6 +35,8 @@ const SHORE = 0.7;
 /** …and one plant this far from the next. */
 const SPACING = 0.95;
 const LEAF_SIDES = 7;
+/** Leaves lie on the water, over whatever swims just under it. */
+const FLOATING = 0.055;
 const BELOW: Point = [0, -1, 0];
 const clamp = (value: number, low: number, high: number): number =>
   Math.min(Math.max(value, low), high);
@@ -35,7 +46,7 @@ const clamp = (value: number, low: number, high: number): number =>
  * grows follows the size of the water; where it grows follows `random`.
  */
 export function addPondPlants(prop: PropBuilder, random: () => number, pond: PondWater): void {
-  const { frame, level, water, deck } = pond;
+  const { frame, level, water, deck, clear } = pond;
   const [across, inwards] = [water.right - water.left, water.back - water.front];
   const area = across * inwards;
   const taken: (readonly [u: number, v: number])[] = [];
@@ -47,18 +58,20 @@ export function addPondPlants(prop: PropBuilder, random: () => number, pond: Pon
       const v = water.front + SHORE + random() * (inwards - SHORE * 2);
       if (deck && Math.abs(u) < deck.halfWidth + SHORE && v < deck.end + SHORE) continue;
       if (taken.some(([otherU, otherV]) => Math.hypot(u - otherU, v - otherV) < SPACING)) continue;
+      const [x, z] = frame.spot(u, v);
+      if (clear.some((spot) => Math.hypot(x - spot.x, z - spot.z) < spot.radius)) continue;
       taken.push([u, v]);
-      return frame.spot(u, v);
+      return [x, z];
     }
     return undefined;
   };
 
-  const leaves = clamp(Math.round(area * 0.23), 4, 16);
+  const leaves = clamp(Math.round(area * 0.23), 4, 26);
   for (let leaf = 0; leaf < leaves; leaf += 1) {
     const at = pick();
     if (at) addLeaf(prop, random, at, level, leaf % 3 === 2);
   }
-  const flowers = clamp(Math.round(area * 0.08), 2, 6);
+  const flowers = clamp(Math.round(area * 0.08), 2, 11);
   for (let flower = 0; flower < flowers + Math.ceil(flowers / 2); flower += 1) {
     const at = pick();
     if (at) addFlower(prop, at, level, 0.25 + random() * 0.3, flower < flowers, random() * 6);
@@ -95,7 +108,7 @@ function addLeaf(
 ): void {
   const radius = 0.34 + random() * 0.26;
   const raised = random() < 0.4;
-  const y = raised ? level + 0.2 + random() * 0.4 : level + 0.03;
+  const y = raised ? level + 0.2 + random() * 0.4 : level + FLOATING;
   const rim = ringOf(LEAF_SIDES, radius, 0, random() * 6);
   const leaf = new Facets().fan([0, raised ? -0.07 : 0, 0], rim, BELOW);
   prop.shape(leaf.build(), dark ? PALETTE.palmLeaf : PALETTE.lotusLeaf, { x, y, z });

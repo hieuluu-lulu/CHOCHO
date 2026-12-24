@@ -31,8 +31,14 @@ export const ENCOUNTER_CONFIG = {
   resultDuration: 4.5,
   /** Passing a route marker this closely collects it. */
   markerRadius: 2,
-  /** Seconds a player caught by a dog flails on the spot, unable to walk on. */
-  stumbleDuration: 0.9,
+  /**
+   * A dog has torn a scrap off the player's shorts: they fly off this fast and this high, flail
+   * for so many seconds, unable to walk on, and keep both hands behind their back for so many.
+   */
+  launchSpeed: 3.4,
+  launchLift: 3.6,
+  stumbleDuration: 0.7,
+  coverDuration: 3.6,
   /** A notice closes by itself after this long, or when its reader walks this far away. */
   noticeDuration: 12,
   noticeRange: 4,

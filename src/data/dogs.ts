@@ -80,6 +80,8 @@ export const DOG_AI_CONFIG = {
   sightMemory: 1.2,
   /** Free space left between dog and player when a chase counts as won. */
   catchGap: 0.25,
+  /** A dog that has caught the player holds on to the seat of their shorts this long before it rips. */
+  tugDuration: 1.8,
   /** A player standing higher than this is out of reach: dogs stay on the ground. */
   reachHeight: 0.5,
   /** Ledges up to this height do not stop a dog. */

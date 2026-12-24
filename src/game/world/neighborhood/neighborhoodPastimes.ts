@@ -1,12 +1,15 @@
 import { SCHOOL_DRUM } from '../countryside/civicLayout';
+import { COUNTRY_LANDSCAPE } from '../countryside/fields';
 import { ISLET_LANDING, KITE_STAND, PASTURE_KITES } from '../countryside/isletLayout';
-import { LAKE_WALK } from '../countryside/eastLayout';
+import { LAKE_FISHING } from '../countryside/eastLayout';
 import { PLANTING_PLOT } from '../countryside/layout';
 import { JETTY_HEIGHT } from '../kit/riverside';
+import { PAGODA_RITES } from '../countryside/pagodaLayout';
+import { FEAST_STOOLS } from '../islet/feastPlan';
 import { SCHOOL_DRUM_HEIGHT } from '../kit/schoolhouse';
 import type { AreaPastimes } from '../Area';
-import { POND } from './buildPondBlock';
-import { FISHING_JETTY, LANDING } from './buildRiverside';
+import { POND_FISHING } from './buildPondBlock';
+import { FIELD, FISHING_JETTY, LANDING } from './buildRiverside';
 import { FACING, MEADOW } from './layout';
 
 /** The boat lies along the south side of either landing. */
@@ -15,11 +18,14 @@ const VILLAGE_LANDING = MEADOW.west;
 /** The river's water, and that of the pond inside its kerb. */
 const RIVER_LEVEL = 0.05;
 const POND_LEVEL = 0.15;
-/** One stands at the end of a landing, so far from its edge. */
+/** The boards of the landing on the islet, whose foot is on the sand. */
+const ISLET_LANDING_FLOOR =
+  JETTY_HEIGHT + COUNTRY_LANDSCAPE.heightAt(ISLET_LANDING.x, ISLET_LANDING.z);
+/** One sits at the end of a landing, so far from its edge. */
 const EDGE = 0.7;
 
 /**
- * Where there is something to do besides teasing dogs: the ferry, four places to fish, kites on
+ * Where there is something to do besides teasing dogs: the ferry, places to fish, kites on
  * the islet and in the pasture, the school's drum, and a corner of a paddy still to be planted.
  */
 export const NEIGHBORHOOD_PASTIMES: Omit<AreaPastimes, 'boat'> = {
@@ -50,6 +56,7 @@ export const NEIGHBORHOOD_PASTIMES: Omit<AreaPastimes, 'boat'> = {
       yaw: FACING.west,
       cast: 4.4,
       water: RIVER_LEVEL,
+      floor: JETTY_HEIGHT,
     },
     {
       x: ISLET_LANDING.x + ISLET_LANDING.length - EDGE,
@@ -57,17 +64,12 @@ export const NEIGHBORHOOD_PASTIMES: Omit<AreaPastimes, 'boat'> = {
       yaw: FACING.east,
       cast: 4.4,
       water: RIVER_LEVEL,
+      floor: ISLET_LANDING_FLOOR,
     },
-    // The washing jetty of the village pond.
-    { x: POND.x - POND.sizeX / 2 + 1.4, z: POND.z, yaw: FACING.east, cast: 2.7, water: POND_LEVEL },
-    // Halfway along the walk over the lake.
-    {
-      x: LAKE_WALK.x + 0.5,
-      z: LAKE_WALK.z - LAKE_WALK.length / 2,
-      yaw: FACING.east,
-      cast: 4,
-      water: RIVER_LEVEL,
-    },
+    // The village pond: its washing jetty, and the bank all round.
+    ...POND_FISHING.map((spot) => ({ ...spot, water: POND_LEVEL })),
+    // The lotus lake: its decks, and halfway along the walk.
+    ...LAKE_FISHING.map((spot) => ({ ...spot, water: RIVER_LEVEL })),
   ],
   kites: [KITE_STAND, PASTURE_KITES].map(({ x, z }) => ({ x, z })),
   drum: {
@@ -75,4 +77,7 @@ export const NEIGHBORHOOD_PASTIMES: Omit<AreaPastimes, 'boat'> = {
     stand: { x: SCHOOL_DRUM.x, z: SCHOOL_DRUM.z + 1.2, yaw: FACING.north },
   },
   planting: PLANTING_PLOT,
+  football: FIELD,
+  feast: FEAST_STOOLS,
+  worship: PAGODA_RITES,
 };

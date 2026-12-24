@@ -1,8 +1,11 @@
-import { IcosahedronGeometry, OctahedronGeometry, type BufferGeometry } from 'three';
+import { Vector3 } from 'three';
 import { PALETTE } from '../../../data/palette';
 import { createRandom } from '../../../utils/createRandom';
+import { CELLS } from '../foliage/atlas';
+import { Leaves } from '../foliage/Leaves';
 import type { Offset, PropBuilder, WorldBuilder } from '../WorldBuilder';
 import { addUndergrowth } from './bambooUndergrowth';
+import { wrap } from './loft';
 import { tube, type Point } from './shapes';
 import { seedAt } from './variation';
 import type { WallFootprint } from './walls';
@@ -60,8 +63,8 @@ function addCulm(prop: PropBuilder, culm: Culm): { knee: Point; tip: Point } {
     height,
     knee[2] + (lean[1] + out[1] * bend) * rise,
   ];
-  prop.shape(tube([foot[0], 0, foot[1]], knee, radius, 5), culm.color);
-  prop.shape(tube(knee, tip, radius * 0.85, 3, TIP_RADIUS), culm.color);
+  prop.sheet(wrap(tube([foot[0], 0, foot[1]], knee, radius, 5), CELLS.cane), culm.color);
+  prop.sheet(wrap(tube(knee, tip, radius * 0.85, 3, TIP_RADIUS), CELLS.cane), culm.color);
   return { knee, tip };
 }
 
@@ -69,28 +72,13 @@ interface Spray {
   readonly length: number;
   /** How steeply it hangs, in radians. */
   readonly droop: number;
-  /** A full spray has twenty facets, a light one eight. */
+  /** A full spray is three fans of leaves, a light one two. */
   readonly full: boolean;
   readonly color: string;
 }
 
-/** How thick and how wide a spray is for its length, and how far its corners are pushed out. */
-const SPRAY = { thickness: 0.42, width: 0.6, roughest: 1.15 };
-
-/** Pushes the corners of a faceted ball in and out, so that no two sprays are alike. */
-function roughen(ball: BufferGeometry, random: () => number): void {
-  const positions = ball.getAttribute('position');
-  const pushes = new Map<string, number>();
-  for (let i = 0; i < positions.count; i += 1) {
-    const [x, y, z] = [positions.getX(i), positions.getY(i), positions.getZ(i)];
-    // A corner is stored once per face that meets in it; all of them get the same push.
-    const corner = [x, y, z].map((value) => value.toFixed(2)).join(' ');
-    const push = pushes.get(corner) ?? 0.8 + random() * (SPRAY.roughest - 0.8);
-    pushes.set(corner, push);
-    positions.setXYZ(i, x * push, y * push, z * push);
-  }
-  ball.computeVertexNormals();
-}
+/** Half the width of a fan for the length of its spray. */
+const FAN_WIDTH = 0.62;
 
 /** A plume of leaves that hides the end of a culm, reaches out from it and hangs. */
 function addSpray(
@@ -100,18 +88,40 @@ function addSpray(
   out: Flat,
   spray: Spray,
 ): void {
-  const { length, droop } = spray;
-  const leaves = spray.full ? new IcosahedronGeometry(1, 0) : new OctahedronGeometry(1, 0);
-  roughen(leaves, random);
-  leaves.scale(length, length * SPRAY.thickness, length * SPRAY.width);
-  leaves.rotateZ(-droop);
-  leaves.rotateY(Math.atan2(-out[1], out[0]));
-  const lowest = length * SPRAY.roughest * (Math.sin(droop) + SPRAY.thickness);
-  prop.shape(leaves, spray.color, {
-    x: from[0] + out[0] * length * 0.15,
-    y: Math.max(from[1] - (0.2 + Math.sin(droop) * 0.25) * length, FOLIAGE_FLOOR + lowest),
-    z: from[2] + out[1] * length * 0.15,
-  });
+  const { length, droop, full, color } = spray;
+  const leaves = new Leaves();
+  const heading = Math.atan2(out[1], out[0]);
+  const fans = full ? 3 : 2;
+  for (let fan = 0; fan < fans; fan += 1) {
+    // Side by side round the end of the culm, each hanging a little more or less.
+    const angle = heading + (fan - (fans - 1) / 2) * 1.5 + (random() - 0.5) * 0.6;
+    const fall = droop + 0.25 + (random() - 0.5) * 0.4;
+    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+    const half = length * (0.72 + random() * 0.16);
+    const reach = [Math.cos(fall) * half, Math.sin(fall) * half] as const;
+    const up = new Vector3(-cos * reach[0], reach[1], -sin * reach[0]);
+    const right = new Vector3(-sin, (random() - 0.5) * 0.5, cos).multiplyScalar(length * FAN_WIDTH);
+    const lowest = Math.abs(up.y) + Math.abs(right.y);
+    const middle = new Vector3(
+      from[0] + cos * (reach[0] - length * 0.12),
+      Math.max(from[1] + length * 0.16 - reach[1], FOLIAGE_FLOOR + lowest),
+      from[2] + sin * (reach[0] - length * 0.12),
+    );
+    const light = new Vector3(cos * 0.6, 0.8, sin * 0.6).normalize();
+    const shade = 1.2 + (random() - 0.5) * 0.4;
+    const warm = random() * 0.14;
+    // The tips hang in the light, the stalks lie in the shade of the fans above.
+    leaves.card(
+      CELLS.bamboo,
+      middle,
+      right,
+      up,
+      light,
+      { shade: shade * 0.82, warm },
+      { shade: shade * 1.1, warm },
+    );
+  }
+  prop.sheet(leaves.build(), color);
 }
 
 const midway = (from: Point, to: Point): Point => [

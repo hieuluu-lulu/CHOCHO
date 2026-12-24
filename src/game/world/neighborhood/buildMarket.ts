@@ -7,14 +7,17 @@ import { addClayJar, addDryingTray, addHaystack } from '../kit/farmyard';
 import { addFestivalFlag, addIncenseUrn, addStele } from '../kit/festival';
 import { addMarketStall, type StallGoods } from '../kit/marketStall';
 import { addArecaPalm } from '../kit/palms';
-import { addBananaPlant, addShadeTree, addTree } from '../kit/plants';
+import { addBananaPlant } from '../kit/banana';
+import { addShadeTree, addTree } from '../kit/plants';
 import { addBarrel, addCrate, addPottedPlant, addStoneBench } from '../kit/props';
 import { addMarketArch } from '../kit/signs';
+import { addBunting, addStoolTable, addStreetVendor } from '../kit/streetLife';
 import { addTeaStall } from '../kit/teaStall';
 import { addWall } from '../kit/walls';
 import type { WorldBuilder } from '../WorldBuilder';
 import { viewFence } from './barriers';
 import { addFence } from './compounds';
+import { MARKET_TABLES, STREET_VENDORS } from './marketFolk';
 import { FACING, FENCE, MARKET, PRECINCT, ROADSIDE_FENCE, run } from './layout';
 
 /** The main aisle runs from the arch on the road to the gate of the communal house. */
@@ -95,6 +98,18 @@ function addEnclosure(world: WorldBuilder): void {
 function addSquare(world: WorldBuilder): void {
   for (const [x, z, yaw, awning, goods] of STALLS)
     addMarketStall(world, { x, z, yaw, awning, goods });
+  for (const vendor of STREET_VENDORS) addStreetVendor(world, vendor);
+  for (const table of MARKET_TABLES) addStoolTable(world, table);
+  // Pennants from awning to awning, right across the aisle.
+  for (const [from, to] of [
+    [47, 51],
+    [59, 57],
+    [71, 73.5],
+    [83, 79],
+  ] as const)
+    addBunting(world, { from: [from, 3.3, -12.4], to: [to, 3.3, -7.4] });
+  addBunting(world, { from: [59, 3.4, -12.4], to: [71, 3.4, -12.4], sag: 0.7 });
+  addBunting(world, { from: [57, 3.4, -7.4], to: [73.5, 3.4, -7.4], sag: 0.8 });
   addShadeTree(world, { x: 56.5, z: -3.3 });
   addTeaStall(world, { x: 76, z: -2.7, yaw: FACING.north });
   addBicycle(world, { x: 69.3, z: -1.9, color: PALETTE.plasticRed });

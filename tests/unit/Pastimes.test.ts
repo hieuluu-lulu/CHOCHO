@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { MathUtils, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   BUFFALO_RIDE_CONFIG,
@@ -8,18 +8,26 @@ import {
   FISHING_CONFIG,
   KITE_CONFIG,
   PASTIME_IDS,
+  SEAT_CONFIG,
   type PastimeId,
 } from '../../src/data/pastimes';
+import { FEAST_CONFIG, FEAST_DISHES } from '../../src/data/feast';
+import { RITES, WORSHIP_CONFIG } from '../../src/data/worship';
+import { PLAYER_CONFIG } from '../../src/data/playerConfig';
+import { Feast } from '../../src/game/pastimes/Feast';
 import { Ferry, type Cargo } from '../../src/game/pastimes/Ferry';
 import { Fishing } from '../../src/game/pastimes/Fishing';
 import { KiteFlying } from '../../src/game/pastimes/KiteFlying';
 import type { Pastime, PastimeEvent, Performer } from '../../src/game/pastimes/Pastime';
 import { RicePlanting } from '../../src/game/pastimes/RicePlanting';
 import { SchoolDrum } from '../../src/game/pastimes/SchoolDrum';
+import { Worship } from '../../src/game/pastimes/Worship';
 import { PastimeSystem } from '../../src/game/systems/PastimeSystem';
 import { NEIGHBORHOOD_PASTIMES } from '../../src/game/world/neighborhood/neighborhoodPastimes';
 import { stringsOf } from '../../src/ui/strings';
 import { createRandom } from '../../src/utils/createRandom';
+import { NEIGHBORHOOD_FOLK } from '../../src/game/world/neighborhood/neighborhoodFolk';
+import { createNeighborhoodNav } from './neighborhoodMap';
 
 const DT = 1 / 60;
 const STILL = { moveX: 0, moveY: 0, cameraYaw: 0 };
@@ -189,7 +197,7 @@ describe('fishing', () => {
     const angler = new Somebody(0.3, 0.2);
     const until = (phase: string): void => {
       for (let step = 0; step < 20 / DT && fishing.phase !== phase; step += 1)
-        fishing.update(DT, angler);
+        fishing.update(DT, angler, STILL);
       expect(fishing.phase).toBe(phase);
     };
     return { fishing, angler, heard, count, until };
@@ -205,10 +213,12 @@ describe('fishing', () => {
     expect(CATCHES.map(({ id }) => id)).toContain(fishing.landed);
     expect(fishing.line).toBe(`caught-${String(fishing.landed)}`);
     expect([fishing.count, count('done'), count('catch')]).toEqual([1, 1, 1]);
-    // It can be cast again at once, and after a while the rod is put away.
+    // It can be cast again at once; and whoever does not feel like it just sits there.
     expect(fishing.action).toBe('cast');
-    run(fishing, angler, FISHING_CONFIG.result + 0.1);
-    expect(fishing.active).toBe(false);
+    run(fishing, angler, FISHING_CONFIG.result + 9);
+    expect([fishing.phase, fishing.line, fishing.action]).toEqual(['ready', 'ready', 'cast']);
+    fishing.interact(angler);
+    until('waiting');
   });
 
   it('loses it to a pull too early or too late', () => {
@@ -224,12 +234,35 @@ describe('fishing', () => {
     expect([count('miss'), count('done'), fishing.count]).toEqual([2, 0, 0]);
   });
 
-  it('is over for whoever walks away', () => {
+  it('is done sitting on the stool, and is over for whoever wants to walk', () => {
     const { fishing, angler } = withARod();
+    angler.facing = 2;
     fishing.interact(angler);
-    angler.position.x += 2;
-    fishing.update(DT, angler);
+    expect(fishing.carries).toBe('angling');
+    const push = { moveX: 0, moveY: 1, cameraYaw: 0 };
+    // Down in a moment, and not up again because of the key that is still held from walking there.
+    for (let step = 0; step < 1 / DT; step += 1) fishing.update(DT, angler, push);
+    expect(fishing.active).toBe(true);
+    expect(angler.position.toArray()).toEqual([0, SEAT_CONFIG.height, 0]);
+    expect(angler.facing).toBeCloseTo(0);
+    fishing.update(DT, angler, STILL);
+    for (let step = 0; step < 0.4 / DT; step += 1) fishing.update(DT, angler, push);
     expect(fishing.active).toBe(false);
+    expect(fishing.carries).toBeNull();
+    // Up, and behind the stool.
+    expect(angler.position.toArray()).toEqual([0, 0, SEAT_CONFIG.behind]);
+  });
+
+  it('has a stool at every place, on the boards there, and room to get up behind it', () => {
+    const { world } = createNeighborhoodNav();
+    const { radius, height } = PLAYER_CONFIG;
+    for (const { x, z, yaw, floor = 0 } of NEIGHBORHOOD_PASTIMES.fishing) {
+      const where = `${x.toFixed(1)}, ${z.toFixed(1)}`;
+      expect(world.groundHeight(x, z, 0.1, floor + 0.3), where).toBeCloseTo(floor, 2);
+      const { behind } = SEAT_CONFIG;
+      const [bx, bz] = [x + Math.sin(yaw) * behind, z + Math.cos(yaw) * behind];
+      expect(world.isCircleFree(bx, bz, radius, floor + 0.32, floor + height), where).toBe(true);
+    }
   });
 });
 
@@ -276,6 +309,55 @@ describe('flying a kite', () => {
     child.position.x = KITE_CONFIG.leave + 1;
     kite.update(DT, child);
     expect(kite.active).toBe(false);
+  });
+
+  /** A kite well up in the wind, and whoever flies it far from the stand. */
+  function highUp() {
+    const flight = withAKite();
+    flight.child.position.x = 12;
+    flight.child.horizontalSpeed = 5;
+    run(flight.kite, flight.child, 6);
+    flight.child.horizontalSpeed = 0;
+    expect(flight.kite.count).toBeGreaterThan(KITE_CONFIG.windHeight);
+    return flight;
+  }
+
+  it('is wound in from anywhere, pull by pull, until it is back in the hand', () => {
+    const { kite, child, count } = highUp();
+    expect(kite.other).toBe('reel');
+    const from = kite.count ?? 0;
+    kite.interactOther();
+    // Once is enough: the line comes in by itself.
+    expect([kite.line, kite.other]).toEqual(['reel', null]);
+    run(kite, child, 1);
+    expect(kite.count).toBeLessThan(from - 4);
+    expect(count('reel')).toBeGreaterThan(1);
+    expect(count('landed')).toBe(0);
+    run(kite, child, 8);
+    expect([kite.active, count('landed')]).toEqual([false, 1]);
+    expect(kite.other).toBeNull();
+  });
+
+  it('goes up again for whoever tugs at the line while it is being wound in', () => {
+    const { kite, child, count } = highUp();
+    kite.interactOther();
+    run(kite, child, 0.5);
+    const low = kite.count ?? 0;
+    kite.interact(child);
+    expect(kite.line).not.toBe('reel');
+    expect(kite.other).toBe('reel');
+    child.horizontalSpeed = 5;
+    run(kite, child, 1.5);
+    expect(kite.count).toBeGreaterThan(low);
+    expect(count('landed')).toBe(0);
+  });
+
+  it('hangs in the sky ahead, not straight overhead, so that it can be seen', () => {
+    const { kite, child } = highUp();
+    run(kite, child, 4);
+    const { x, y, z } = kite.position;
+    const out = Math.hypot(x - child.position.x, z - child.position.z);
+    expect(MathUtils.radToDeg(Math.atan2(y, out))).toBeLessThan(40);
   });
 });
 
@@ -368,19 +450,224 @@ describe('one thing at a time', () => {
   });
 });
 
+describe('the feast', () => {
+  const { feast: stools } = NEIGHBORHOOD_PASTIMES;
+  const atTheTable = (index = 0) => {
+    const { emit, count } = listening();
+    const feast = new Feast(stools, emit);
+    const stool = stools[index] ?? raise('There is no stool');
+    const guest = new Somebody(stool.x, stool.z);
+    return { feast, stool, guest, count };
+  };
+
+  it('has room for a guest: free stools, and free ground behind them', () => {
+    const { world } = createNeighborhoodNav();
+    expect(stools.length).toBeGreaterThan(1);
+    for (const { x, z, yaw, floor = 0, table } of stools) {
+      expect(world.groundHeight(x, z, 0.1, floor + 0.3)).toBeCloseTo(floor, 1);
+      const back = SEAT_CONFIG.behind;
+      const [bx, bz] = [x + Math.sin(yaw) * back, z + Math.cos(yaw) * back];
+      expect(world.isCircleFree(bx, bz, PLAYER_CONFIG.radius, floor + 0.05, floor + 1.4)).toBe(
+        true,
+      );
+      // The table is straight ahead.
+      expect(Math.atan2(-(table.x - x), -(table.z - z))).toBeCloseTo(
+        Math.atan2(Math.sin(yaw), Math.cos(yaw)),
+      );
+      for (const { people } of NEIGHBORHOOD_FOLK)
+        for (const person of people)
+          expect(Math.hypot(person.x - x, person.z - z)).toBeGreaterThan(0.8);
+    }
+  });
+
+  it('fills the bowl again and again, until every dish has been tasted', () => {
+    const { feast, stool, guest, count } = atTheTable();
+    expect(feast.distanceFrom(guest.position, true)).toBe(Infinity);
+    expect(feast.action).toBe('feast');
+    feast.interact(guest);
+    expect([feast.active, feast.carries, feast.line]).toEqual([true, 'dining', 'welcome']);
+    const [dishes, lines] = [new Set<string>(), new Set<string>()];
+    let seconds = 0;
+    while (feast.phase !== 'full' && seconds < 60) {
+      feast.update(DT, guest, STILL);
+      seconds += DT;
+      lines.add(feast.line);
+      if (feast.action === 'eat') {
+        dishes.add(feast.dish);
+        feast.interact(guest);
+      }
+    }
+    expect([...dishes]).toEqual([...FEAST_DISHES]);
+    expect([...lines]).toEqual(expect.arrayContaining(['welcome', 'more', ...FEAST_DISHES]));
+    expect([feast.count, feast.total]).toEqual([FEAST_DISHES.length, FEAST_DISHES.length]);
+    expect(count('serve')).toBe(FEAST_DISHES.length);
+    expect(count('eat')).toBe(FEAST_DISHES.length * FEAST_CONFIG.bites);
+    expect(count('done')).toBe(1);
+    // It takes a while, but nobody has to sit there forever.
+    expect(seconds).toBeGreaterThan(8);
+    expect(seconds).toBeLessThan(25);
+    expect(guest.position.y).toBeCloseTo((stool.floor ?? 0) + SEAT_CONFIG.height);
+    // One more helping is always possible, and changes nothing.
+    feast.interact(guest);
+    run(feast, guest, 3);
+    expect(feast.phase).toBe('eating');
+    expect([feast.count, count('done')]).toEqual([FEAST_DISHES.length, 1]);
+  });
+
+  it('lets nobody gulp, and lets them go when they want to walk', () => {
+    const { feast, stool, guest, count } = atTheTable(1);
+    feast.interact(guest);
+    run(feast, guest, 2);
+    for (let press = 0; press < 5; press += 1) feast.interact(guest);
+    expect(count('eat')).toBe(1);
+    for (let step = 0; step < 0.4 / DT; step += 1) feast.update(DT, guest, { ...STILL, moveY: 1 });
+    expect([feast.active, feast.carries]).toEqual([false, null]);
+    expect(guest.position.y).toBeCloseTo(stool.floor ?? 0);
+    // Whoever comes back begins anew.
+    feast.interact(guest);
+    expect([feast.count, feast.line]).toEqual([0, 'welcome']);
+  });
+});
+
+describe('at the pagoda', () => {
+  const { worship: places } = NEIGHBORHOOD_PASTIMES;
+  const at = (rite: (typeof RITES)[number]) =>
+    places.find((place) => place.rite === rite) ?? raise(`There is no place for ${rite}`);
+  const visit = () => {
+    const { emit, heard, count } = listening();
+    const pagoda = new Worship(places, emit);
+    const visitor = new Somebody(0, 0);
+    const goTo = (rite: (typeof RITES)[number]) => {
+      const { x, z, floor = 0 } = at(rite);
+      visitor.position.set(x, floor, z);
+      expect(pagoda.distanceFrom(visitor.position, false), rite).toBeCloseTo(0);
+    };
+    return { pagoda, visitor, goTo, heard, count };
+  };
+
+  it('has a place for every rite, in front of what it is for, and left free by the others', () => {
+    const { world } = createNeighborhoodNav();
+    expect(places.map(({ rite }) => rite)).toEqual([...RITES]);
+    for (const { rite, x, z, yaw, floor = 0, focus } of places) {
+      expect(world.groundHeight(x, z, 0.1, floor + 0.3), rite).toBeCloseTo(floor, 1);
+      const free = world.isCircleFree(x, z, PLAYER_CONFIG.radius, floor + 0.05, floor + 1.4);
+      expect(free, rite).toBe(true);
+      const [ahead, aside] = [-Math.sin(yaw), -Math.cos(yaw)];
+      const [dx, dz] = [focus.x - x, focus.z - z];
+      expect((dx * ahead + dz * aside) / Math.hypot(dx, dz), rite).toBeCloseTo(1);
+      for (const { people } of NEIGHBORHOOD_FOLK)
+        for (const person of people)
+          expect(Math.hypot(person.x - x, person.z - z), rite).toBeGreaterThan(0.8);
+    }
+  });
+
+  it('lets incense be lit, bows three times with it, and puts it into the burner', () => {
+    const { pagoda, visitor, goTo, heard } = visit();
+    goTo('incense');
+    expect([pagoda.action, pagoda.target, pagoda.attended]).toEqual(['incense', 'incense', false]);
+    pagoda.interact(visitor);
+    const [lines, postures] = [new Set<string>(), new Set<string | null>()];
+    let [bows, deep] = [0, false];
+    run(pagoda, visitor, 8, () => {
+      if (!pagoda.active) return;
+      lines.add(pagoda.line);
+      postures.add(pagoda.carries);
+      const bent = pagoda.gesture > 0.5;
+      if (bent && !deep) bows += 1;
+      deep = bent;
+      expect(pagoda.action).toBeNull();
+    });
+    expect([...lines]).toEqual(['lighting', 'greeting', 'planting']);
+    expect([...postures]).toEqual(['praying', 'reaching']);
+    expect(bows).toBe(WORSHIP_CONFIG.bows);
+    expect(heard).toEqual(['light', 'shake', 'burn']);
+    expect([pagoda.active, pagoda.has('incense'), pagoda.count]).toEqual([false, true, 1]);
+    // What is left is told for as long as they are near.
+    run(pagoda, visitor, 0.1);
+    expect([pagoda.attended, pagoda.line]).toEqual([true, 'next-prayer']);
+    visitor.position.set(0, 0, 0);
+    run(pagoda, visitor, 0.1);
+    expect(pagoda.attended).toBe(false);
+  });
+
+  it('is a visit once all three are done, in any order, and only once', () => {
+    const { pagoda, visitor, goTo, count } = visit();
+    goTo('offering');
+    pagoda.interact(visitor);
+    let highest = 0;
+    run(pagoda, visitor, 4, () => {
+      highest = Math.max(highest, pagoda.gesture);
+    });
+    expect(highest).toBeCloseTo(1);
+    expect([count('raise'), count('offer'), pagoda.has('offering')]).toEqual([1, 1, true]);
+
+    const pray = (): void => {
+      goTo('prayer');
+      expect(pagoda.action).toBe('kneel');
+      pagoda.interact(visitor);
+      for (let bow = 1; bow <= WORSHIP_CONFIG.bows; bow += 1) {
+        run(pagoda, visitor, WORSHIP_CONFIG.prostrate + 0.1);
+        // One takes one's time: nothing goes on until the player bows.
+        expect([pagoda.line, pagoda.action]).toEqual(['upright', 'bow']);
+        expect(pagoda.gauge).toBeCloseTo((bow - 1) / WORSHIP_CONFIG.bows);
+        pagoda.interact(visitor);
+        expect(pagoda.line).toBe('bowing');
+        // Pressing again changes nothing.
+        pagoda.interact(visitor);
+      }
+      run(pagoda, visitor, 4);
+      expect(pagoda.active).toBe(false);
+    };
+    pray();
+    expect([count('bow'), count('done'), pagoda.count]).toEqual([3, 0, 2]);
+    goTo('incense');
+    pagoda.interact(visitor);
+    run(pagoda, visitor, 8);
+    expect([count('done'), pagoda.count, pagoda.line]).toEqual([1, 3, 'blessed']);
+    pray();
+    expect([count('bow'), count('done'), pagoda.count]).toEqual([6, 1, 3]);
+    pagoda.reset();
+    expect([pagoda.count, pagoda.attended]).toEqual([0, false]);
+  });
+
+  it('holds nobody: whoever walks gets up, and nothing is counted', () => {
+    const { pagoda, visitor, goTo, count } = visit();
+    goTo('prayer');
+    pagoda.interact(visitor);
+    run(pagoda, visitor, 2);
+    for (let step = 0; step < 0.4 / DT; step += 1)
+      pagoda.update(DT, visitor, { ...STILL, moveY: 1 });
+    expect([pagoda.active, pagoda.carries, pagoda.count, count('done')]).toEqual([
+      false,
+      null,
+      0,
+      0,
+    ]);
+    expect(visitor.position.y).toBeCloseTo(at('prayer').floor ?? 0);
+    // From the saddle there is nothing to be done, nor from the garden behind the wall.
+    expect(pagoda.distanceFrom(visitor.position, true)).toBe(Infinity);
+  });
+});
+
 describe('what is said of it', () => {
   it.each(['vi', 'en'] as const)('has words for every line, in %s', (language) => {
     const { about, ways } = stringsOf(language).play.pastimes;
     const lines: Record<PastimeId, string[]> = {
       ferry: ['leave', 'leak', 'flood', 'help', 'sail', 'arrive'],
       fishing: [
-        ...['flying', 'waiting', 'nibble', 'bite', 'early', 'late'],
+        ...['ready', 'flying', 'waiting', 'nibble', 'bite', 'early', 'late'],
         ...CATCHES.map(({ id }) => `caught-${id}`),
       ],
-      kite: ['run', 'tug', 'climb', 'high', 'done'],
+      kite: ['run', 'tug', 'climb', 'high', 'done', 'reel'],
       drum: ['steady', 'hasty', 'done'],
       planting: ['start', 'row', 'done'],
       buffalo: ['sit', 'walk', 'tune'],
+      football: ['ready', 'play', 'ours', 'theirs', 'saved', 'post', 'out', 'won', 'lost'],
+      feast: ['welcome', 'more', 'full', ...FEAST_DISHES],
+      worship: [
+        ...['lighting', 'greeting', 'planting', 'kneeling', 'upright', 'bowing', 'rising'],
+        ...['raising', 'placing', 'blessed', ...RITES.map((rite) => `next-${rite}`)],
+      ],
     };
     for (const id of PASTIME_IDS) {
       expect(Object.keys(about[id].lines).sort(), id).toEqual([...lines[id]].sort());

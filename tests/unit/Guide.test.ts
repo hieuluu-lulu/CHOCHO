@@ -60,7 +60,9 @@ function guiding() {
       bicycle: { position: { x: NEIGHBORHOOD_BICYCLE.x, y: 0, z: NEIGHBORHOOD_BICYCLE.z } },
     },
     encounters: play,
-    pastimes: { spotsFor: (lesson) => (lesson === 'cross-river' ? [LANDING] : []) },
+    pastimes: {
+      spotsFor: (lesson) => (lesson === 'cross-river' || lesson === 'join-feast' ? [LANDING] : []),
+    },
   };
   const guide = new GuideSystem(sources);
   const spot = (from = SPAWN) => {
@@ -116,7 +118,11 @@ describe('where the mission leads', () => {
     // Sang sông: to the ferry; and a day in the country goes wherever one likes.
     expect(progress.getSnapshot().objective?.mission).toBe('over-the-river');
     expect(spot()).toEqual(LANDING);
-    for (const lesson of LESSON_IDS.slice(-6)) progress.learn(lesson);
+    progress.learn('cross-river');
+    // Qua cồn ăn giỗ: from this side of the river, to the ferry again.
+    expect(progress.getSnapshot().objective?.mission).toBe('family-feast');
+    expect(spot()).toEqual(LANDING);
+    for (const lesson of LESSON_IDS.slice(-8)) progress.learn(lesson);
     // Đạp xe quanh làng: to the post of the run.
     expect(progress.getSnapshot().objective?.mission).toBe('village-loop');
     expect(spot()).toEqual(

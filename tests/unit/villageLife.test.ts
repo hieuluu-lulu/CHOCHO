@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LESSON_IDS, type LessonId } from '../../src/data/missions';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
+import type { SoundRequest } from '../../src/game/systems/SoundDirector';
+import { PAGODA_GATE, PRAYER_CUSHION } from '../../src/game/world/countryside/pagodaLayout';
 import { insideIslet, KITE_STAND } from '../../src/game/world/countryside/isletLayout';
 import { NEIGHBORHOOD_PASTIMES } from '../../src/game/world/neighborhood/neighborhoodPastimes';
 import { NEIGHBORHOOD_BICYCLE } from '../../src/game/world/neighborhood/neighborhoodPlay';
@@ -15,8 +17,14 @@ function visit(...lessons: LessonId[]) {
   const progress = new ProgressSystem();
   for (const lesson of [...LESSON_IDS.slice(0, 5), ...lessons]) progress.learn(lesson);
   const heard = new Set<string>();
-  const game = playHamlet(nav, progress, { onSound: ({ cue }) => heard.add(cue) });
-  return { ...game, progress, heard };
+  const sounds: SoundRequest[] = [];
+  const game = playHamlet(nav, progress, {
+    onSound: (sound) => {
+      heard.add(sound.cue);
+      sounds.push(sound);
+    },
+  });
+  return { ...game, progress, heard, sounds };
 }
 
 describe('over the river', () => {
@@ -76,5 +84,40 @@ describe('over the river', () => {
     run(3, { moveY: -1, sprint: true });
     expect(hud().pastime).toMatchObject({ id: 'kite' });
     expect(hud().pastime?.count ?? 0).toBeGreaterThan(6);
+  });
+});
+
+describe('at the pagoda', () => {
+  it('a monk chants: faintly at the gate, clearly in the hall, loudest while one prays', () => {
+    const { goTo, step, run, until, hud, sounds } = visit();
+    /** How loud the chanting is by now, as the last half second had it; 0 if there is none. */
+    const chanting = (): number => {
+      sounds.length = 0;
+      run(0.5);
+      const heard = sounds.filter(({ cue }) => cue === 'chant');
+      expect(heard.every(({ held }) => held === true)).toBe(true);
+      return heard.at(-1)?.gain ?? 0;
+    };
+    expect(chanting()).toBe(0);
+    for (const x of [20, 90, PAGODA_GATE.x + 6]) goTo(x, 6, true, 1);
+    expect(chanting()).toBe(0);
+    goTo(PAGODA_GATE.x + 6, PAGODA_GATE.z);
+    const atTheGate = chanting();
+    expect(atTheGate).toBeGreaterThan(0.02);
+    goTo(PAGODA_GATE.x - 8, PAGODA_GATE.z + 3);
+    goTo(PRAYER_CUSHION.x + 6, PRAYER_CUSHION.z);
+    goTo(PRAYER_CUSHION.x, PRAYER_CUSHION.z, false, 0.3);
+    const inTheHall = chanting();
+    expect(inTheHall).toBeGreaterThan(atTheGate * 3);
+    until('one can kneel', () => hud().prompt?.action === 'kneel', 2);
+    step({ interactPressed: true });
+    run(3);
+    const praying = chanting();
+    expect(hud().pastime?.id).toBe('worship');
+    expect(praying).toBeGreaterThan(inTheHall * 1.4);
+    // It comes from where the monk sits, to one side, and the wooden fish with it.
+    expect(sounds.some(({ cue }) => cue === 'woodfish')).toBe(true);
+    // Often enough that it never breaks off.
+    expect(sounds.filter(({ cue }) => cue === 'chant').length).toBeGreaterThanOrEqual(4);
   });
 });

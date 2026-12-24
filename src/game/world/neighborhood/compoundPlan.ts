@@ -2,7 +2,7 @@ import { PALETTE } from '../../../data/palette';
 import { addBambooBed } from '../kit/bambooBed';
 import { addClayJar, addDryingTray, addHaystack } from '../kit/farmyard';
 import { addArecaPalm } from '../kit/palms';
-import { addBananaPlant } from '../kit/plants';
+import { addBananaPlant } from '../kit/banana';
 import { addShed } from '../kit/sheds';
 import type { CompoundOptions } from './compounds';
 import { CROSS, EDGE, FACING, LANE, MAIN } from './layout';

@@ -36,6 +36,10 @@ export class AnimalBody {
   look = 0;
   /** The wings: 0 folded, 1 spread and beating. */
   wings = 0;
+  /** Spread wings held still: 0 beating, 1 gliding. */
+  glide = 0;
+  /** Leans into a turn, in radians: positive to its left. */
+  bank = 0;
   afloat = false;
 
   constructor(x: number, y: number, z: number, yaw: number, scale = 1, coat = 0) {

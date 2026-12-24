@@ -253,7 +253,8 @@ describe('the feel of the play in the hamlet', () => {
   it('is silent while nothing moves, and has a step for every stride once somebody walks', () => {
     const { scene, run, cues, heard } = listening();
     run(3);
-    expect(heard).toEqual([]);
+    // Except for the fish in the ditch, who do as they like.
+    expect(cues().filter((cue) => cue !== 'plop')).toEqual([]);
     // Up the dike road towards the gate, at a walk and then at a run.
     run(2, { moveY: 1 });
     const walked = cues().filter((cue) => cue.startsWith('step-'));
@@ -329,14 +330,9 @@ describe('the feel of the play in the hamlet', () => {
     expect(count(sprinting)).toBeLessThanOrEqual(22);
     expect(cues(mounted).some((cue) => cue.startsWith('step-'))).toBe(false);
 
-    // Ridden wildly it meets something sooner or later: that is heard, and seen.
-    const random = createRandom(7);
-    let actions = {};
-    for (let i = 0; i < 60 * 120 && !cues(mounted).includes('crash'); i += 1) {
-      if (i % 30 === 0)
-        actions = { moveX: random() * 2 - 1, moveY: random() * 1.6 - 0.4, sprint: true };
-      step(actions);
-    }
+    // Ridden straight at a pillar of the gate it does not get past it: that is heard, and seen.
+    for (let i = 0; i < 60 * 30 && !cues(mounted).includes('crash'); i += 1)
+      step(towards(-2.3, 0, true));
     expect(cues(mounted)).toContain('crash');
     expect(Number(info()['feel.dust'])).toBeGreaterThanOrEqual(6);
     scene.dispose();

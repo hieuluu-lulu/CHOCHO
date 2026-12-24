@@ -199,6 +199,60 @@ export const FIGURE_LOOKS = {
       sandal: '#4A3A30',
     },
   },
+  /** Tèo: plays up front against the player. A red shirt, white shorts, hair cut at home. */
+  teo: {
+    ...CHILD,
+    scale: 1.05,
+    hat: 'none',
+    hair: 'crew',
+    face: FACE_LOOKS.teo,
+    colors: {
+      ...PLAYER_COLORS,
+      skin: '#D79B6C',
+      skinShade: '#C28657',
+      hair: '#1E1816',
+      shirt: '#C93A32',
+      shorts: '#F1ECE0',
+      trim: '#FFE9A8',
+      sandal: '#4A6FA0',
+    },
+  },
+  /** Bờm: in Tèo's goal. A yellow shirt that can be seen from the road, and a tuft of hair. */
+  bom: {
+    ...CHILD,
+    scale: 1.08,
+    hat: 'none',
+    hair: 'cropped',
+    face: FACE_LOOKS.bom,
+    colors: {
+      ...PLAYER_COLORS,
+      skin: '#EDB98C',
+      skinShade: '#DBA274',
+      hair: '#3A2A20',
+      shirt: '#F2C52F',
+      shorts: '#3A3F4B',
+      trim: '#2F6F68',
+      sandal: '#8A4C9B',
+    },
+  },
+  /** Nô: in the goal behind the player, in the same blue. A bowl cut like a coconut shell. */
+  no: {
+    ...CHILD,
+    scale: 0.96,
+    hat: 'none',
+    hair: 'bowl',
+    face: FACE_LOOKS.no,
+    colors: {
+      ...PLAYER_COLORS,
+      skin: '#F0C49C',
+      skinShade: '#DFAC83',
+      hair: '#17120F',
+      shirt: '#3FA0C9',
+      shorts: '#22304F',
+      trim: '#FFFFFF',
+      sandal: '#C8402F',
+    },
+  },
 } as const satisfies Record<string, FigureLook>;
 
 export type FigureLookId = keyof typeof FIGURE_LOOKS;

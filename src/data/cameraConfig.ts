@@ -3,7 +3,10 @@ export interface CameraConfig {
   readonly distance: number;
   /** Height of the look-at point above the player's feet. */
   readonly pivotHeight: number;
+  /** The farthest that one can look up, at the sky. */
   readonly minPitch: number;
+  /** The camera itself goes no lower than this behind the player, however far up it looks. */
+  readonly lowestArm: number;
   readonly maxPitch: number;
   readonly initialPitch: number;
   /**
@@ -22,7 +25,8 @@ export interface CameraConfig {
 export const CAMERA_CONFIG: CameraConfig = {
   distance: 4.6,
   pivotHeight: 1.35,
-  minPitch: -0.15,
+  minPitch: -0.75,
+  lowestArm: -0.12,
   maxPitch: 1.15,
   initialPitch: 0.28,
   clearance: 0.2,

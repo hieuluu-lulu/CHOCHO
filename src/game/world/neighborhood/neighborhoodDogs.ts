@@ -137,10 +137,9 @@ export const NEIGHBORHOOD_WAYPOINTS: readonly Waypoint[] = [
   { id: 'k-yard-west', x: 4.3, z: -35.3 },
   { id: 'k-west', x: 4.3, z: -38.4 },
   { id: 'k-west-north', x: 4.2, z: -43 },
-  // The areca grove.
-  { id: 'grove', x: 16.4, z: -26.6 },
-  { id: 'grove-west', x: 14.75, z: -26.2 },
-  { id: 'grove-south', x: 16.4, z: -30.6 },
+  // Between the pond and the arecas along the east lane.
+  { id: 'grove', x: 17.2, z: -26.9 },
+  { id: 'grove-south', x: 17.2, z: -30.6 },
 ];
 
 /**

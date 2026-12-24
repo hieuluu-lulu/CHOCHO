@@ -4,6 +4,7 @@ import type { Offset, WorldBuilder } from '../WorldBuilder';
 
 /** Height at which wires attach to a pole. */
 export const WIRE_HEIGHT = 5.75;
+export const UTILITY_POLE_RADIUS = 0.14;
 const ARM_HALF_WIDTH = 0.6;
 
 /** Concrete utility pole with a crossarm along its local X axis. */
@@ -12,8 +13,8 @@ export function addUtilityPole(
   { solid, ...origin }: Offset & { readonly solid: boolean },
 ): void {
   world.place(origin, (prop) => {
-    if (solid) prop.solidCylinder(0.14, 4.5);
-    prop.cylinder(PALETTE.concrete, 0.14, 6.4, { topRadius: 0.09, sides: 8 });
+    if (solid) prop.solidCylinder(UTILITY_POLE_RADIUS, 4.5);
+    prop.cylinder(PALETTE.concrete, UTILITY_POLE_RADIUS, 6.4, { topRadius: 0.09, sides: 8 });
     prop.box(PALETTE.gateCharcoal, 1.5, 0.1, 0.1, { y: WIRE_HEIGHT - 0.14 });
     prop.box(PALETTE.gateCharcoal, 1, 0.08, 0.08, { y: WIRE_HEIGHT - 0.7 });
     for (const x of [-ARM_HALF_WIDTH, ARM_HALF_WIDTH]) {

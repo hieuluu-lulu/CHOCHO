@@ -18,7 +18,8 @@ const FOLLOW = 2.4;
 
 /**
  * Thả diều: take a kite from the stand and run to get it up; higher up the wind carries it, but
- * the wind comes and goes, and a tug at the line keeps the kite where it is.
+ * the wind comes and goes, and a tug at the line keeps the kite where it is. Wherever its owner is,
+ * they can wind it in again.
  */
 export class KiteFlying implements Pastime {
   readonly id = 'kite';
@@ -37,6 +38,9 @@ export class KiteFlying implements Pastime {
   #time = 0;
   #climb = 0;
   #atStand = false;
+  /** Winding in the line, and how long until the next pull at it. */
+  #reeling = false;
+  #pull = 0;
 
   constructor(stands: readonly KiteStand[], emit: OnPastime) {
     this.#stands = stands;
@@ -52,6 +56,10 @@ export class KiteFlying implements Pastime {
     return this.#atStand && this.#height < CONFIG.windHeight ? 'stow' : 'tug';
   }
 
+  get other(): PastimeAction | null {
+    return this.#stand && !this.#reeling ? 'reel' : null;
+  }
+
   get count(): number | null {
     return Math.round(this.#height);
   }
@@ -61,6 +69,7 @@ export class KiteFlying implements Pastime {
   }
 
   get line(): string {
+    if (this.#reeling) return 'reel';
     if (this.#done) return 'done';
     if (this.#height < CONFIG.windHeight) return 'run';
     if (this.#climb < 0) return 'tug';
@@ -85,9 +94,18 @@ export class KiteFlying implements Pastime {
       return;
     }
     if (this.#rest > 0) return;
+    // Whoever tugs at the line while winding it in lets the kite go up again.
+    this.#reeling = false;
     this.#rest = CONFIG.tug.rest;
     this.#height = Math.min(this.#height + CONFIG.tug.lift, CONFIG.highest);
     this.#emit('tug', this.id);
+  }
+
+  /** Winds in the line, until the kite is back in the hand. */
+  interactOther(): void {
+    if (this.other === null) return;
+    this.#reeling = true;
+    this.#pull = 0;
   }
 
   update(dt: number, player: Performer): void {
@@ -102,6 +120,13 @@ export class KiteFlying implements Pastime {
       this.#emit('landed', this.id);
       return;
     }
+    if (this.#reeling) {
+      this.#pull -= dt;
+      if (this.#pull <= 0) {
+        this.#pull += CONFIG.reel.pull;
+        this.#emit('reel', this.id);
+      }
+    }
     this.#climb = this.#climbNow(player.horizontalSpeed);
     this.#height = MathUtils.clamp(this.#height + this.#climb * dt, 0, CONFIG.highest);
     if (this.#height >= CONFIG.goal.height && !this.#done) {
@@ -113,6 +138,10 @@ export class KiteFlying implements Pastime {
     }
     this.previousPosition.copy(this.position);
     this.#fly(dt, player.position);
+    if (this.#reeling && this.#height <= DOWN) {
+      this.leave();
+      this.#emit('landed', this.id);
+    }
   }
 
   leave(): void {
@@ -121,6 +150,7 @@ export class KiteFlying implements Pastime {
     this.#held = 0;
     this.#done = false;
     this.#atStand = false;
+    this.#reeling = false;
   }
 
   reset(): void {
@@ -145,6 +175,7 @@ export class KiteFlying implements Pastime {
 
   /** How fast it rises, or sinks. */
   #climbNow(speed: number): number {
+    if (this.#reeling) return -CONFIG.reel.fall;
     if (speed >= CONFIG.runSpeed) return CONFIG.lift;
     if (this.#height < CONFIG.windHeight) return -CONFIG.fall;
     const { climb, sink, period } = CONFIG.gust;
@@ -168,8 +199,9 @@ export class KiteFlying implements Pastime {
       this.position.set(toX, toY, toZ);
       return;
     }
-    this.position.x = MathUtils.damp(this.position.x, toX, FOLLOW, dt);
-    this.position.y = MathUtils.damp(this.position.y, toY, FOLLOW, dt);
-    this.position.z = MathUtils.damp(this.position.z, toZ, FOLLOW, dt);
+    const follow = this.#reeling ? CONFIG.reel.follow : FOLLOW;
+    this.position.x = MathUtils.damp(this.position.x, toX, follow, dt);
+    this.position.y = MathUtils.damp(this.position.y, toY, follow, dt);
+    this.position.z = MathUtils.damp(this.position.z, toZ, follow, dt);
   }
 }

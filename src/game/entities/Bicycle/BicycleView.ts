@@ -8,6 +8,7 @@ import {
   MeshToonMaterial,
   Object3D,
   RingGeometry,
+  type Camera,
 } from 'three';
 import { PALETTE } from '../../../data/palette';
 import { BODY_ORDER, CONTOUR_ORDER, createContour, createToneRamp } from '../celShading';
@@ -27,6 +28,8 @@ const CONTOUR_WIDTH = 0.009;
 const PARKED_LEAN = 0.1;
 /** How long the arcs of a ring of the bell are seen. */
 const RINGING_TIME = 0.4;
+/** From further away than this its outline, cranks and stand are not seen. */
+const DETAIL_DISTANCE = 24;
 
 /**
  * Shows a bicycle: frame, a fork that turns with the handlebar, wheels that roll and cranks that
@@ -44,6 +47,8 @@ export class BicycleView {
   readonly #ringing: Mesh;
   readonly #stand: Mesh;
   readonly #marker: Mesh;
+  /** What is too small to be made out from across a field. */
+  readonly #details: Object3D[] = [];
 
   constructor(bicycle: Bicycle) {
     this.#bicycle = bicycle;
@@ -63,6 +68,7 @@ export class BicycleView {
         const outline = new Mesh(createContour(geometry, CONTOUR_WIDTH), contour);
         outline.renderOrder = CONTOUR_ORDER;
         mesh.add(outline);
+        this.#details.push(outline);
       }
       return mesh;
     };
@@ -97,6 +103,7 @@ export class BicycleView {
     this.#marker.position.y = 0.05;
     // Folded away, as far as anyone can see, while somebody rides.
     this.#stand = piece('stand', createStandGeometry(), false);
+    this.#details.push(this.#crank);
     this.object.add(frame, this.#fork, this.#wheels, this.#crank, this.#stand, this.#marker);
   }
 
@@ -145,6 +152,13 @@ export class BicycleView {
     this.#marker.scale.setScalar(1 + Math.sin(time * 3) * 0.06);
     // Flat on the ground, whichever way the bicycle leans.
     this.#marker.rotation.z = -PARKED_LEAN;
+  }
+
+  /** Leaves out what cannot be made out from where the camera is. Call after `update`. */
+  cull(camera: Camera): void {
+    const near = this.object.position.distanceTo(camera.position) < DETAIL_DISTANCE;
+    for (const detail of this.#details) detail.visible = near;
+    if (!near) this.#stand.visible = false;
   }
 
   /** Releases what `disposeObject3D` cannot reach: the shading ramp. */

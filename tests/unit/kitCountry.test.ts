@@ -24,6 +24,7 @@ import {
   keyOf,
   LIP,
   REACH,
+  shows,
   STANDABLE,
   type Built,
 } from './kitChecks';
@@ -45,7 +46,7 @@ const PIECES: Readonly<Record<string, readonly [place: Place, budget: number]>> 
     (world) => {
       addCountryHouse(world, HOUSE);
     },
-    1500,
+    2800,
   ],
   'widest country house, turned, with a kitchen wing': [
     (world) => {
@@ -60,25 +61,25 @@ const PIECES: Readonly<Record<string, readonly [place: Place, budget: number]>> 
         annex: 'right',
       });
     },
-    1900,
+    4300,
   ],
   'country house with the kitchen on its left': [
     (world) => {
       addCountryHouse(world, { ...HOUSE, width: 7, annex: 'left' });
     },
-    1900,
+    3700,
   ],
   'thatched shed': [
     (world) => {
       addShed(world, { x: 0, z: 0 });
     },
-    350,
+    1300,
   ],
   'tiled shed, larger and turned': [
     (world) => {
       addShed(world, { x: -2, z: 5, yaw: 1.1, width: 3.8, depth: 3, roof: 'tile' });
     },
-    350,
+    1600,
   ],
   'tiled gate': [
     (world) => {
@@ -261,13 +262,14 @@ describe('country house', () => {
 
   it('is limewashed in the given colour, under untinted tiles unless told otherwise', () => {
     expect(house.colors.get('plaster')?.has(keyOf(PALETTE.limewash))).toBe(true);
-    expect(house.colors.get('roof')).toEqual(new Set([keyOf(PALETTE.white)]));
+    expect(shows(house.colors.get('roof'), PALETTE.white)).toBe(true);
+    expect(shows(house.colors.get('roof'), PALETTE.stone)).toBe(false);
     expect(house.colors.get('plain')?.has(keyOf(PALETTE.paperRed))).toBe(true);
     const weathered = build((world) => {
       addCountryHouse(world, { ...HOUSE, wall: PALETTE.wallBlue, roof: PALETTE.stone });
     });
     expect(weathered.colors.get('plaster')?.has(keyOf(PALETTE.wallBlue))).toBe(true);
-    expect(weathered.colors.get('roof')).toEqual(new Set([keyOf(PALETTE.stone)]));
+    expect(shows(weathered.colors.get('roof'), PALETTE.stone)).toBe(true);
   });
 
   it('is backdrop without solids, and looks the same', () => {
@@ -296,8 +298,9 @@ describe('country house', () => {
       );
       expect(twin).toEqual({ ...solid, x: twin?.x });
     }
-    expect(left?.bounds.min.x).toBeCloseTo(-(right?.bounds.max.x ?? 0));
-    expect(left?.bounds.max.x).toBeCloseTo(-(right?.bounds.min.x ?? 0));
+    // But for the straws of the thatch, of which no two hang alike.
+    expect(left?.bounds.min.x).toBeCloseTo(-(right?.bounds.max.x ?? 0), 1);
+    expect(left?.bounds.max.x).toBeCloseTo(-(right?.bounds.min.x ?? 0), 1);
     expect(left?.triangles).toBe(right?.triangles);
 
     // The wing stands against the gable wall, flush with the back and set back from the front.
@@ -342,10 +345,10 @@ describe('shed', () => {
     const tiled = build((world) => {
       addShed(world, { x: 0, z: 0, roof: 'tile' });
     });
-    expect(thatched.colors.get('plaster')?.has(keyOf(PALETTE.earthWall))).toBe(true);
-    expect(thatched.colors.get('plain')?.has(keyOf(PALETTE.thatch))).toBe(true);
+    expect(shows(thatched.colors.get('plaster'), PALETTE.earthWall)).toBe(true);
+    expect(shows(thatched.colors.get('plain'), PALETTE.thatch)).toBe(true);
     expect(thatched.colors.has('roof')).toBe(false);
-    expect(tiled.colors.get('plain')?.has(keyOf(PALETTE.thatch))).toBe(false);
+    expect(shows(tiled.colors.get('plain'), PALETTE.thatch)).toBe(false);
     expect(tiled.colors.get('roof')).toEqual(new Set([keyOf(PALETTE.white)]));
   });
 

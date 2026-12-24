@@ -1,24 +1,27 @@
 # 11 — WORLD MAP
 
-What the world is made of and how it is meant to be moved through. One section per part, in the form of a level document: layout, critical path, optional paths, encounters, pacing, narrative beats. The numbers are in `layout.ts` of `src/game/world/neighborhood/` and `src/game/world/countryside/`, where `eastLayout.ts`, `civicLayout.ts` and `isletLayout.ts` have the parts they are named after; this page says why they are what they are.
+What the world is made of and how it is meant to be moved through. One section per part, in the form of a level document: layout, critical path, optional paths, encounters, pacing, narrative beats. The numbers are in `layout.ts` of `src/game/world/neighborhood/` and `src/game/world/countryside/`, where `eastLayout.ts`, `civicLayout.ts`, `pagodaLayout.ts`, `southLayout.ts` and `isletLayout.ts` have the parts they are named after; this page says why they are what they are.
 
 ## The whole
 ```
- x = -200     -140    -80           0          56   113              250
-      .-~~-.    ~  r ~ +-kiln---way round---bridge-+ |c  tea hill    |c
-     ( cồn  )   ~  i ~ |            |              | |a    (11 m)    |a
-     ( kites)   ~  v ~ | dyke     banyan    pasture| |n              |n
-     ( hut  )   ~  e ~ |            |      xóm Đồng| |a pagoda  lotus|a
-     (orchard)==ferry==+ meadow  HAMLET hall market+ |l school  lake |l
-      '-~~-'    ~  r ~ ================= dike road =====================
-                       ~~~~~~~~~~~~~~~~~~~ ditch ~~~~~~~~~~~~~~~~~~~~~~~
+ x = -264     -140    -80           0          56   113              250
+    .-~~~~~~-.  ~  r ~ +-kiln---way round---bridge-+ |c  tea hill    |c
+   ( gardens  ) ~  i ~ |            |              | |a    (11 m)    |a
+  (  houses    )~  v ~ | dyke     banyan    pasture| |n              |n
+  (  the feast )~  e ~ |            |      xóm Đồng| |a pagoda  lotus|a
+  (banyan street)=ferry=+ meadow HAMLET hall market+ |l school  lake |l
+  (  houses    )~  r ~ ================= dike road =====================
+   ( orchard  ) ~    ~ ~~~~~~~~~~ ditch ~~~~~~~~|new |~~~~~~~~~~~~~~~~~~~
+    '-~~~~~~-'  ~    ~  paddies | gate | paddies|market| paddies
 ```
 - 330 m of dike road from the river to the last canal, 180 m of land to the north of it, and the cồn on the other side of the river.
 - **The dike road is still the spine and the safe place.** The hamlet, the hall's yard, the market, the school and the meadow open onto it; no dog of theirs follows onto it, and a chase anywhere in them is won by reaching it.
 - **The way round** leaves the road at x = −33 and comes back at x = 101: about 640 m with the road, 75 s on the bicycle flat out, two minutes at an easy pace. A bicycle needs a loop; a road with two ends is ridden once (D-134).
 - A footpath goes from the gap in the hamlet's back fence to the way round, past the banyan. It is the short cut and the second loop.
-- Paddies fill everything between. They can be waded into and are a bad way to get anywhere; the bunds between them are dry (D-133).
-- Water is the edge: the river, the canals north and east, the ditch along the south. Poles close the dyke where it goes on.
+- Paddies fill everything between, in every state from bare water to stubble (D-144). They can be waded into and are a bad way to get anywhere; the bunds between them are dry (D-133).
+- **South of the road** lies a strip of them 30 m deep, open from the village gate, with a path on the bunds from the gate to the new market.
+- **People** are everywhere somebody would be: 341 of them in 29 groups, at the market, in the fields, before the hall, at the pagoda and on the cồn (D-145).
+- Water is the edge: the river and the canals north, east and south. Poles close the dyke where it goes on.
 - Signposts stand where ways part. Each part is a district of its own, not drawn from far away (D-081).
 
 ## The hamlet (Xóm Quẹo)
@@ -28,10 +31,11 @@ See the map in `layout.ts`. Vàng guards the yard at the crossroads, Mực leads
 - **The ending:** the list is pinned up at the corner of bác Tư's counter, in the light of the evening (D-123).
 
 - **People (the story, D-092):** Tí and Na stand in the cross lane at the shop's corner, 9 m from where Vàng lives; bác Tư stands behind the shop's counter and is spoken to from the main lane. The page of Chapter 1 comes down in the main lane before the gate of Vàng's yard. All of it is data in `neighborhoodStory.ts`.
-- **Pastime:** fishing from the washing jetty of the pond.
+- **Pastime:** fishing in the pond, from the washing jetty and from stools on the bank. Its 22 fish can be seen.
 
 ## The market and the communal house (east)
-- **Estimated play time:** 3–5 minutes on a first visit.
+- **Estimated play time:** 5–8 minutes on a first visit.
+- **Two quarters (D-146):** the old one below, north of the road, and across a culvert the new one: a roofed hall of counters, stalls to either side, more people than anywhere on this side of the river. The old one is unchanged but for its crowd, since Ú's chase and the bell ride are measured on it; nobody of the crowd stands in the way of either.
 - **Layout:** an arch on the road, a paved aisle straight north to the gate of the communal house, a cross aisle with five stalls on each side, a tea stall and Chú Bảy's bicycle repair stall in the south-east corner, a big tree in the south-west. Behind the square the walled yard of the communal house: gate, incense burner, hall on a platform, festival flag, banyan, stele. Gardens to either side of the yard and a strip behind it make a way round.
 - **Critical path:** arch → aisle → gate → yard → steps of the hall. Three places are discovered on it or beside it (market, communal house, bicycle repair).
 - **Optional paths:** behind the stalls; round the yard through the gardens (a loop of about 110 m that a dog has to take the long way); over the low front wall instead of through the arch.
@@ -52,7 +56,7 @@ See the map in `layout.ts`. Vàng guards the yard at the crossroads, Mực leads
 - **People:** ông Lái on his landing at the end of the road; an errand beside the story brings him a snack from bà Sáu, from one end of the world to the other.
 - **Narrative beats:** Bông's round is the race of Chapter 3.
 - **Keepsakes:** a shuttlecock by the way in, a paper boat on the fisherman's jetty, a festival ball in the north-east corner.
-- **Pastimes:** fishing at the end of the fisherman's jetty, and the ferry at the landing.
+- **Pastimes:** football, two against two, first to three goals (D-150); fishing at the end of the fisherman's jetty; the ferry at the landing.
 
 ## The way round the fields (north)
 - **Estimated play time:** 2 minutes for the ride, 10 with everything on the way.
@@ -70,17 +74,28 @@ See the map in `layout.ts`. Vàng guards the yard at the crossroads, Mực leads
 
 ## The eastern land
 - **Estimated play time:** 5 minutes.
-- **Layout:** two ways in, the dike road and a bridge of planks from the way round. The **tea hill**, 11 m high, is climbed round its north side and ridden down its south side; the **lotus lake** has a way round it and a pavilion at the end of a walk of planks; the **pagoda** with its tower stands behind the school.
+- **Layout:** two ways in, the dike road and a bridge of planks from the way round. The **tea hill**, 11 m high, is climbed round its north side and ridden down its south side; the **lotus lake** has a way round it and a pavilion at the end of a walk of planks; the **pagoda** lies behind the school.
 - **Critical path:** bridge → up the hill → the stand at the top → down → lake. It is the one place where the bicycle goes faster than anybody can pedal, and the bend at the bottom is wide on purpose.
 - **Encounters:** none. The east is for looking.
-- **Pastime:** fishing halfway along the walk to the pavilion.
+- **Pastime:** fishing at the lake: on a stool halfway along the walk, and at the end of three decks beside it, each under a parasol.
+
+## Chùa Sen, the pagoda
+- **Estimated play time:** 3 minutes.
+- **Layout:** everything on one line from east to west: the triple gate towards the lake, a court with the incense burner, steps, the great hall, the altar with the Buddha. To the south a pond with Quan Âm on her rock, to the north the bodhi tree and the tower. 33 by 50 m, walled.
+- **Critical path:** gate → burner (three sticks of incense) → steps → cushion (three bows) → the altar's table (an offering). The order is the player's; the three together are the visit that the mission asks for (D-151).
+- **Sound:** a monk chants beside the altar and keeps time on a wooden fish. It is heard from the gate on, and loudest while one is at a rite, when the tune nearly falls silent (D-152).
+- **People:** the monk, those who kneel beside the player, those who come and go in the court.
+- **Encounters:** none, ever. No dog lives here and nothing here is a joke.
 
 ## The cồn (across the river)
-- **Estimated play time:** 5 minutes with the crossing, which takes a quarter of a minute each way.
-- **Layout:** a landing, a way once round the open middle, a mango orchard in the south, bamboo and grass in the north, one hut.
-- **Getting there:** only with ông Lái's ferry, with the bicycle. The first way over leaks (D-138). Whoever is put back at the spawn is back in the village, so nobody is ever stuck there.
+- **Estimated play time:** 8–10 minutes with the crossing, which takes a quarter of a minute each way.
+- **Layout:** 120 by 156 m. From the landing a square, and from the square the street: shops wall to wall on both sides for 70 m, with two lanes across, to the old banyan and its shrine. North and south of the street a lane each with the houses; stilt houses and trading boats along the shore; round everything a way through gardens and bamboo. A mango orchard in the south, open grass for the kites in the north-east.
+- **Critical path:** ferry → square → street → the gate of palm leaves in its north side → **the feast**: a family keeps the day of its grandfather, with tables in the yard, hosts who serve and guests who eat. Three stools are free (D-148).
+- **Optional paths:** the way round by bicycle; the lanes; the banyan.
+- **Getting there:** only with ông Lái, who rows (D-149), with the bicycle if it is near. The first way over leaks (D-138). Whoever is put back at the spawn is back in the village, so nobody is ever stuck there.
+- **Pacing:** the calm of the crossing, then the busiest place of the game, then a seat at a table.
 - **Encounter:** Mít, the pup before the hut: all bark, and slower than a bicycle.
-- **Pastimes:** the kite stand in the wind, and fishing from the landing.
+- **Pastimes:** the feast, the kite stand in the wind, fishing from the landing.
 
 ## Faces and creatures
 Nobody shares a face (D-135), and what lives in the village besides people and dogs goes about its day by itself (D-136): `neighborhoodAnimals.ts` says who and where.

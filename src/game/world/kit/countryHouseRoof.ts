@@ -2,6 +2,7 @@ import { BoxGeometry, ExtrudeGeometry, Shape, Vector2 } from 'three';
 import { PALETTE } from '../../../data/palette';
 import { applyBoxUv, applyRidgeUv } from '../surfaces';
 import type { PropBuilder } from '../WorldBuilder';
+import { age, createSlab, addTileEnds } from './tiles';
 import {
   COUNTRY_HOUSE_VERANDA,
   OVERHANG,
@@ -53,9 +54,11 @@ export function addCountryRoof(
         .rotateX(side * slope)
         .translate(x, peak - (ROOF_PITCH * run) / 2 + cos * above, side * (run / 2 + sin * above));
 
-    const slab = lie(new BoxGeometry(length, ROOF_THICKNESS, along), ROOF_THICKNESS / 2, 0);
+    const slab = lie(createSlab(length, ROOF_THICKNESS, along), ROOF_THICKNESS / 2, 0);
     applyRidgeUv(slab, 'x');
-    prop.shape(slab, tiles, {}, 'roof');
+    prop.shape(age(slab, length, run), tiles, {}, 'roof');
+    const eave = peak - ROOF_PITCH * run + 0.05;
+    addTileEnds(prop, [-length / 2 + 0.2, eave, side * run], [length / 2 - 0.2, eave, side * run]);
     for (const end of [-1, 1]) {
       const verge = new BoxGeometry(VERGE.width, VERGE.height, along + 0.04);
       const x = end * (length / 2 - VERGE.width / 2 + 0.03);
@@ -65,7 +68,9 @@ export function addCountryRoof(
 
   // Sunk into the tiles a little, so that no gap shows under its edges.
   const ridge = peak + ROOF_THICKNESS / cos - 0.1;
-  prop.box(PALETTE.wallWhite, length + 0.06, RIDGE_BEAM.height, RIDGE_BEAM.depth, { y: ridge });
+  const beam = createSlab(length + 0.06, RIDGE_BEAM.height, RIDGE_BEAM.depth);
+  beam.translate(0, ridge + RIDGE_BEAM.height / 2, 0);
+  prop.shape(age(beam, length, 1), PALETTE.wallWhite);
   for (const end of [-1, 1]) {
     const tip = new BoxGeometry(0.42, 0.16, RIDGE_BEAM.depth)
       .rotateZ(end * 0.42)

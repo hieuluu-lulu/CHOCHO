@@ -93,7 +93,7 @@ async function readTheBoard(page: Page, mover: Mover, labels: { read: string; cl
   await mover.interact(labels.read);
   const board = page.getByRole('region', { name: BOARD_TITLE });
   await expect(board).toBeVisible();
-  await expect(board.getByRole('listitem')).toHaveCount(11);
+  await expect(board.getByRole('listitem')).toHaveCount(12);
   await expect(prompt(page)).toHaveText(/Đóng bảng tin$/);
   await expectReadable(board);
   // Reading is not waving.
@@ -228,7 +228,9 @@ test.describe('with the keyboard', () => {
     expect(problems).toEqual([]);
   });
 
-  test('is caught by Vàng in its yard: a fright, a result and no points', async ({ page }) => {
+  test('is caught by Vàng in its yard: a scrap of the shorts, a result and no points', async ({
+    page,
+  }) => {
     const problems = watchProblems(page);
     await startWithTelemetry(page);
     const mover = keyboardMover(page);
@@ -250,14 +252,16 @@ test.describe('with the keyboard', () => {
       PATIENCE,
     );
     expect(caught['encounter.points']).toBe(0);
-    await expect(page.getByText('Bị Vàng tóm rồi!')).toBeVisible();
+    await expect(page.getByText('Bị Vàng đớp rách quần rồi!')).toBeVisible();
     await expect(page.getByText('Vàng đuổi kìa! Chạy đi!')).toBeHidden();
     await expect(score(page, caught.score)).toBeVisible();
-    // Nothing touched: the dog stands off and pants.
+    // Only the shorts are touched: the dog stands off, and has a scrap of them a moment later.
     expect(Number(caught['vang.distance'])).toBeGreaterThan(0.6);
+    const torn = await waitForTelemetry(page, 'the rip', (t) => t.torn === 1);
+    expect(torn.held).toBe(false);
 
     // Going back to the spawn afterwards is no second result.
-    await expect(page.getByText('Bị Vàng tóm rồi!')).toBeHidden({ timeout: 10_000 });
+    await expect(page.getByText('Bị Vàng đớp rách quần rồi!')).toBeHidden({ timeout: 10_000 });
     await page.keyboard.press('KeyR');
     await waitForTelemetry(page, 'respawned', ({ z }) => z === 5.5);
     expect((await readTelemetry(page))['encounter.result']).toBe('');

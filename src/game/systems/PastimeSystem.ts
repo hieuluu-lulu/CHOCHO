@@ -48,6 +48,7 @@ export class PastimeSystem {
       return null;
     }
     const { id, line, count, total, gauge } = pastime;
+    const other = this.#current?.other ?? null;
     const full = gauge === null ? null : Math.round(gauge * GAUGE_STEPS) / GAUGE_STEPS;
     const before = this.#view;
     const same =
@@ -55,8 +56,9 @@ export class PastimeSystem {
       before.line === line &&
       before.count === count &&
       before.total === total &&
-      before.gauge === full;
-    if (!same) this.#view = { id, line, count, total, gauge: full };
+      before.gauge === full &&
+      before.other === other;
+    if (!same) this.#view = { id, line, count, total, gauge: full, other };
     return this.#view;
   }
 
@@ -82,6 +84,11 @@ export class PastimeSystem {
     if (!pastime) return;
     pastime.interact(player);
     this.#current = pastime.active ? pastime : null;
+  }
+
+  /** Does the other thing that can be done in the middle of it, if there is one. */
+  interactOther(player: Performer): void {
+    this.#current?.interactOther?.(player);
   }
 
   /** One step. Whoever is carried is moved by it. */

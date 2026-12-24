@@ -30,15 +30,28 @@ export interface DuckLinePlacement {
   readonly afloat?: boolean;
 }
 
-/** One egret and the spots it knows. It may start out on the back of a buffalo. */
+/** Egrets that keep together, and the places they know. One may start on the back of a buffalo. */
 export interface EgretPlacement {
   readonly kind: 'egret';
   readonly spots: readonly (readonly [x: number, z: number])[];
+  /** How many there are; one, if it is not said. */
+  readonly count?: number;
   /** Rides the buffalo with this number, counted through all herds, until it is disturbed. */
   readonly riding?: number;
+  /** Height of the ground at their places, where it lies beyond the land that can be walked. */
+  readonly level?: number;
 }
 
-export type AnimalPlacement = HerdPlacement | FlockPlacement | DuckLinePlacement | EgretPlacement;
+/** Egrets on the wing, in a V high over the fields, round and round along a closed route. */
+export interface SkeinPlacement {
+  readonly kind: 'skein';
+  readonly route: readonly (readonly [x: number, z: number])[];
+  readonly count: number;
+  readonly height: number;
+}
+
+export type AnimalPlacement =
+  HerdPlacement | FlockPlacement | DuckLinePlacement | EgretPlacement | SkeinPlacement;
 
 /** Lengths in meters, times in seconds, speeds in meters per second, rates per second. */
 export const ANIMAL_CONFIG = {
@@ -100,13 +113,27 @@ export const ANIMAL_CONFIG = {
     quack: { least: 4, spread: 7 },
   },
   egret: {
-    flySpeed: 6.4,
+    flySpeed: 6.2,
     height: 4.6,
     /** Takes off when somebody walking, or riding, gets this close. */
     startle: { walk: 7.5, ride: 11 },
     /** And moves on by itself every so often. */
-    stay: { least: 24, spread: 45 },
+    stay: { least: 9, spread: 15 },
     /** Does not land this close to somebody. */
     wary: 14,
+    /** Between two flights it wades: slowly, a few steps at a time, near where it came down. */
+    wade: { speed: 0.42, range: 2.8, stride: 0.55, turnRate: 2.4 },
+    pause: { least: 1.4, spread: 3.2 },
+    /** It darts at a frog this quickly. */
+    strike: 0.6,
+    /** One of a flock stands so far from the next, and leaves so much later than the first. */
+    apart: 1.7,
+    delay: { least: 0.12, spread: 1.1 },
+  },
+  skein: {
+    speed: 6.8,
+    /** Behind and beside the one in front. */
+    behind: 1.5,
+    beside: 1.25,
   },
 } as const;

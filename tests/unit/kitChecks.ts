@@ -1,5 +1,6 @@
 import { Box3, Color, Mesh, Vector3 } from 'three';
 import type { Solid } from '../../src/game/physics/Solid';
+import { onSheet, type Cell } from '../../src/game/world/foliage/atlas';
 import { WorldBuilder } from '../../src/game/world/WorldBuilder';
 import { createFakeMaterials } from './fakeAssets';
 
@@ -32,6 +33,21 @@ export const keyOf = (hex: string): string => {
   return colorKey(color.r, color.g, color.b);
 };
 
+/**
+ * Whether a colour is seen, weathered or not: brighter or darker by up to a third as a whole, but of
+ * the same hue.
+ */
+export function shows(seen: ReadonlySet<string> | undefined, hex: string): boolean {
+  const { r, g, b } = new Color(hex);
+  const sum = r + g + b;
+  return [...(seen ?? [])].some((key) => {
+    const [red = 0, green = 0, blue = 0] = key.split(',').map(Number);
+    const tone = (red + green + blue) / sum;
+    const same = [red - r * tone, green - g * tone, blue - b * tone];
+    return tone > 0.67 && tone < 1.5 && same.every((off) => Math.abs(off) < 0.03);
+  });
+}
+
 /** Places something in an empty world and bakes it, to look at its solids and its geometry. */
 export function build(place: (world: WorldBuilder) => void): Built {
   const world = new WorldBuilder();
@@ -39,7 +55,7 @@ export function build(place: (world: WorldBuilder) => void): Built {
   const solids = [...world.solids];
   const vertices: Vector3[] = [];
   const colors = new Map<string, Set<string>>();
-  world.build('piece', createFakeMaterials()).traverse((object) => {
+  world.build('piece', createFakeMaterials(), { castShadow: false }).traverse((object) => {
     if (!(object instanceof Mesh)) return;
     const { geometry, name } = object as Mesh;
     const positions = geometry.getAttribute('position');
@@ -53,6 +69,32 @@ export function build(place: (world: WorldBuilder) => void): Built {
   });
   const bounds = new Box3().setFromPoints(vertices);
   return { solids, vertices, triangles: vertices.length / 3, bounds, colors };
+}
+
+/** The corners of a piece that carry one of these pictures: its leaves, its bark, its straw. */
+export function grown(
+  place: (world: WorldBuilder) => void,
+  ...cells: readonly Cell[]
+): readonly Vector3[] {
+  const world = new WorldBuilder();
+  place(world);
+  const areas = cells.map((cell) => [onSheet(cell, 0, 0), onSheet(cell, 1, 1)] as const);
+  const found: Vector3[] = [];
+  world.build('piece', createFakeMaterials(), { castShadow: false }).traverse((object) => {
+    if (!(object instanceof Mesh) || object.name !== 'piece-plain') return;
+    const { geometry } = object as Mesh;
+    const [positions, uvs] = [geometry.getAttribute('position'), geometry.getAttribute('uv')];
+    for (let i = 0; i < positions.count; i += 1) {
+      const [u, v] = [uvs.getX(i), uvs.getY(i)];
+      const shown = areas.some(
+        ([[left, bottom], [right, top]]) =>
+          u >= left - 1e-4 && u <= right + 1e-4 && v >= bottom - 1e-4 && v <= top + 1e-4,
+      );
+      if (shown) found.push(new Vector3().fromBufferAttribute(positions, i));
+    }
+  });
+  if (found.length === 0) throw new Error('Nothing of it carries such a picture');
+  return found;
 }
 
 /** Horizontal distance from a spot to a solid's footprint; 0 inside it. */

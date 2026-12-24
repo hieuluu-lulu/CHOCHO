@@ -1,6 +1,5 @@
 import {
   BackSide,
-  Bone,
   BufferAttribute,
   Color,
   Group,
@@ -9,16 +8,18 @@ import {
   MeshToonMaterial,
   Skeleton,
   SkinnedMesh,
+  type Bone,
   type BufferGeometry,
   type DataTexture,
+  type Object3D,
 } from 'three';
 import type { FigureColors, FigureLook } from '../../../data/figureLooks';
 import { BODY_ORDER, CONTOUR_ORDER, createContour, createToneRamp } from '../celShading';
 import type { PlayerPose } from '../Player/PlayerAnimator';
+import { createBones, poseBones } from './figureBones';
 import {
   createFigureGeometry,
   FIGURE_BONES,
-  FIGURE_RIG,
   type FigureBoneName,
   type FigureGeometry,
 } from './figureModel';
@@ -106,20 +107,12 @@ export class Figure {
   }
 
   applyPose(pose: PlayerPose): void {
-    const bones = this.#bones;
-    bones.body.position.set(0, pose.bob, pose.offsetZ);
-    bones.body.scale.set(1 + pose.squash * 0.5, 1 - pose.squash, 1 + pose.squash * 0.5);
-    bones.torso.rotation.set(-pose.lean, pose.twist, 0);
-    bones.head.rotation.y = pose.headYaw;
-    bones['left-leg'].rotation.x = pose.leftLeg;
-    bones['right-leg'].rotation.x = pose.rightLeg;
-    // Knees only bend backwards, elbows only forwards.
-    bones['left-shin'].rotation.x = -pose.leftKnee;
-    bones['right-shin'].rotation.x = -pose.rightKnee;
-    bones['left-arm'].rotation.set(pose.leftArm, 0, -pose.leftArmSpread);
-    bones['right-arm'].rotation.set(pose.rightArm, 0, pose.rightArmSpread);
-    bones['left-forearm'].rotation.x = pose.leftElbow;
-    bones['right-forearm'].rotation.x = pose.rightElbow;
+    poseBones(this.#bones, pose);
+  }
+
+  /** Hangs something on a bone, to go wherever that goes. */
+  attach(bone: FigureBoneName, object: Object3D): void {
+    this.#bones[bone].add(object);
   }
 
   /** From afar the outline is thinner than a pixel, and a shadow falls where none are drawn. */
@@ -178,23 +171,6 @@ export class Figure {
     this.#skeleton.dispose();
     if (this.#ownsTones) this.#tones.dispose();
   }
-}
-
-/** Bones laid out as the rig says, each hanging from its parent and named after the figure. */
-function createBones(name: string): Readonly<Record<FigureBoneName, Bone>> {
-  const bones = Object.fromEntries(
-    FIGURE_BONES.map((bone) => {
-      const created = new Bone();
-      created.name = `${name}-${bone}`;
-      return [bone, created];
-    }),
-  ) as Record<FigureBoneName, Bone>;
-  for (const bone of FIGURE_BONES) {
-    const { parent, x, y, z } = FIGURE_RIG[bone];
-    bones[bone].position.set(x, y, z);
-    if (parent) bones[parent].add(bones[bone]);
-  }
-  return bones;
 }
 
 function attribute(geometry: BufferGeometry, name: string): BufferAttribute {

@@ -43,6 +43,8 @@ export interface PastimeView {
   readonly total: number | null;
   /** How full something is, from 0 to 1; null where there is nothing to fill. */
   readonly gauge: number | null;
+  /** What the button that throws sandals does meanwhile; null when it does nothing. */
+  readonly other: PastimeAction | null;
 }
 
 /** One line of a talk. The words are the UI's, found by `line`. */

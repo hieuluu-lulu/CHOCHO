@@ -123,18 +123,12 @@ export function buildFront(world: WorldBuilder): void {
 
 /**
  * The dike road where it runs on between the paddies, from the river to the far side of the
- * market: a fence along its north side wherever nothing else stands there, the ditch along its
- * south side, trees on the verge, and at its east end the poles that close it. Built as two
+ * market: a fence along its north side wherever nothing else stands there, open to the paddies on
+ * its south side, trees on the verge, and at its east end the poles that close it. Built as two
  * halves, west and east of the hamlet, so that the one behind the camera is not drawn.
  */
 export function buildRoad(world: WorldBuilder, side: 'west' | 'east'): void {
   const west = side === 'west';
-  if (west) {
-    // South of the road: the ditch, all the way.
-    const length = ROAD_END.east - ROAD_END.west + 4;
-    const middle = (ROAD_END.east + ROAD_END.west) / 2;
-    seal(world, { x: middle, z: DITCH.north + 0.1, sizeX: length, sizeZ: 0.4 });
-  }
   // North of it: a fence between the meadow, the hamlet and the market, and beyond the market,
   // with a gap at either end of the way round the fields.
   const stretches = west

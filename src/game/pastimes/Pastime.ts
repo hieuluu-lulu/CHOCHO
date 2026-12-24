@@ -1,5 +1,6 @@
 import type { Vector3 } from 'three';
 import type { PastimeAction, PastimeId } from '../../data/pastimes';
+import type { Posture } from '../entities/Player/PlayerAnimator';
 import type { Point3 } from '../physics/CollisionWorld';
 
 /** Whoever does something: a `PlayerController` is one. */
@@ -24,6 +25,7 @@ export interface Steering {
 /** What can be heard or seen of a pastime at the moment it happens. */
 export type PastimeEvent =
   | 'cast-off'
+  | 'stroke'
   | 'moored'
   | 'bail'
   | 'cast'
@@ -34,11 +36,37 @@ export type PastimeEvent =
   | 'miss'
   | 'launch'
   | 'tug'
+  | 'reel'
   | 'landed'
   | 'beat'
   | 'plant'
   | 'perch'
   | 'tune'
+  /** Football: kick-off, a kick, one into thin air, the ball at somebody's feet. */
+  | 'whistle'
+  | 'kick'
+  | 'swing'
+  | 'touch'
+  /** The ball meets a post, or a keeper's hands. */
+  | 'post'
+  | 'save'
+  | 'goal'
+  | 'conceded'
+  | 'won'
+  | 'lost'
+  /** At the feast: something is put into the bowl, and eaten. */
+  | 'serve'
+  | 'eat'
+  /**
+   * At the pagoda: incense is lit, its flame shaken out, and the sticks put into the sand; a bow
+   * on one's knees; a tray is raised, and put down on the altar.
+   */
+  | 'light'
+  | 'shake'
+  | 'burn'
+  | 'bow'
+  | 'raise'
+  | 'offer'
   /** It has been done the way it is done: worth remembering. */
   | 'done';
 export type OnPastime = (event: PastimeEvent, id: PastimeId) => void;
@@ -55,11 +83,13 @@ export interface Pastime {
   /** Whether somebody is told how it stands, though they are free to do anything else. */
   readonly attended?: boolean;
   /** Whether they go where it goes, standing or sitting, instead of walking. */
-  readonly carries: 'standing' | 'perched' | null;
+  readonly carries: 'standing' | Posture | null;
   /** What "interact" would do for it now; null when there is nothing to do but wait. */
   readonly action: PastimeAction | null;
   /** What that is about; the UI has a name for it. */
   readonly target: string;
+  /** What the button that throws sandals does for it instead; none for most. */
+  readonly other?: PastimeAction | null;
   /** What is told about it while it goes on: which line, how much of how many, and how full. */
   readonly line: string;
   readonly count: number | null;
@@ -69,6 +99,8 @@ export interface Pastime {
   /** How far whoever stands there is from beginning it; Infinity if they cannot. */
   distanceFrom(player: Point3, riding: boolean): number;
   interact(player: Performer): void;
+  /** Does what `other` says. */
+  interactOther?(player: Performer): void;
   update(dt: number, player: Performer, steering: Steering): void;
   /** Broken off, e.g. because a dog gives chase. */
   leave(): void;

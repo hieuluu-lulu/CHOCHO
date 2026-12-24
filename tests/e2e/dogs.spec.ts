@@ -57,7 +57,7 @@ test.describe('with the keyboard', () => {
       (t) => t['vang.state'] === 'CHASE_PLAYER' && Number(t['vang.speed']) > 2,
     );
     const caught = await waitForTelemetry(page, 'caught', (t) => t['vang.reason'] === 'caught');
-    expect(caught['vang.state']).toBe('COOLDOWN');
+    expect(caught['vang.state']).toBe('TUG');
     // Right in front of the player, not inside.
     expect(caught['vang.distance']).toBeGreaterThan(0.6);
     expect(caught['vang.distance']).toBeLessThan(1.1);

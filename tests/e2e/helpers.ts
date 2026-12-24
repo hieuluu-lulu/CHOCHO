@@ -70,8 +70,11 @@ export interface Telemetry {
   readonly speed: number;
   readonly grounded: boolean;
   readonly waving: boolean;
-  /** Flailing on the spot after being caught, or after a crash on the bicycle. */
+  /** Flailing on the spot after a dog let go, or after a crash on the bicycle. */
   readonly startled: boolean;
+  /** A dog has the player by the shorts, and how often one has torn them. */
+  readonly held: boolean;
+  readonly torn: number;
   /** On the bicycle. */
   readonly riding: boolean;
   /** Sandals on the feet, ready to throw. */

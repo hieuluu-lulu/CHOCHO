@@ -5,9 +5,10 @@ Playful, warm, lightly nostalgic neighborhood soundscape. Audio should sell come
 
 ## Layers
 - Ambience: birds, distant conversation murmur, soft wind, bicycle bell, neighborhood activity.
-- Player: footsteps by surface, jump, landing, stumble, interaction.
+- Player: footsteps by surface, jump, landing, stumble, interaction; a cry of "Đau!", recorded in Vietnamese, when a dog has them by the shorts, whose cloth creaks and rips (D-162).
 - Dogs: bark variants, sniff, pant, paws, collar jingle, whine/curious yip.
 - UI: menu select, confirm, pause, collectible, mission complete/fail.
+- Pagoda: a monk's chanting and the wooden fish from where he sits, a bell at every bow; the tune nearly silent beside them (D-152).
 - Music: light bouncy instrumental loop with restrained percussion; no copyrighted melody imitation.
 
 ## Rules

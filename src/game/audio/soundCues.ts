@@ -131,6 +131,26 @@ export const SOUND_CUES = {
     { noise: 'highpass', frequency: 3200, at: 0.11, duration: 0.05, level: 0.05 },
     { noise: 'highpass', frequency: 3000, at: 0.22, duration: 0.07, level: 0.05 },
   ],
+  /** Cloth between a dog's teeth and somebody who wants to be elsewhere: it creaks… */
+  creak: [
+    { noise: 'bandpass', frequency: 700, slideTo: 1500, q: 4, at: 0, duration: 0.13, level: 0.16 },
+    { wave: 'triangle', frequency: 210, slideTo: 330, at: 0, duration: 0.12, level: 0.035 },
+  ],
+  /** …and gives: a few threads first, then all the rest of it. */
+  rip: [
+    { noise: 'bandpass', frequency: 1900, q: 1.4, at: 0, duration: 0.03, level: 0.24 },
+    { noise: 'bandpass', frequency: 2200, q: 1.4, at: 0.045, duration: 0.03, level: 0.26 },
+    {
+      noise: 'bandpass',
+      frequency: 2300,
+      slideTo: 5200,
+      q: 0.8,
+      at: 0.11,
+      duration: 0.3,
+      level: 0.3,
+    },
+    { noise: 'highpass', frequency: 4200, at: 0.13, duration: 0.22, level: 0.12 },
+  ],
   /** Paws on the ground, when a dog runs close by. */
   paws: [{ noise: 'highpass', frequency: 2200, at: 0, duration: 0.025, level: 0.045 }],
 
@@ -221,6 +241,57 @@ export const SOUND_CUES = {
     { wave: 'sine', frequency: 784, at: 1.45, duration: 0.95, level: 0.09 },
   ],
 
+  /** A plastic football: kicked hard, tapped along, and against bamboo. */
+  'ball-kick': [
+    { wave: 'sine', frequency: 190, slideTo: 70, at: 0, duration: 0.13, level: 0.24 },
+    { noise: 'lowpass', frequency: 1300, at: 0, duration: 0.05, level: 0.2 },
+  ],
+  'ball-tap': [
+    { wave: 'sine', frequency: 170, slideTo: 95, at: 0, duration: 0.07, level: 0.1 },
+    { noise: 'lowpass', frequency: 900, at: 0, duration: 0.03, level: 0.07 },
+  ],
+  'ball-post': [
+    { wave: 'triangle', frequency: 540, slideTo: 420, at: 0, duration: 0.13, level: 0.18 },
+    { wave: 'triangle', frequency: 860, slideTo: 760, at: 0, duration: 0.07, level: 0.08 },
+    { noise: 'bandpass', frequency: 1400, q: 1.4, at: 0, duration: 0.04, level: 0.14 },
+  ],
+  /** Chopsticks against the rim of a china bowl. */
+  clink: [
+    { wave: 'sine', frequency: 2650, slideTo: 2600, at: 0, duration: 0.11, level: 0.07 },
+    { wave: 'sine', frequency: 4100, at: 0, duration: 0.05, level: 0.03 },
+    { wave: 'sine', frequency: 2900, slideTo: 2850, at: 0.13, duration: 0.14, level: 0.06 },
+  ],
+  /** A mouthful of something crisp. */
+  munch: [
+    { noise: 'bandpass', frequency: 1700, q: 1.6, at: 0, duration: 0.045, level: 0.2 },
+    { noise: 'bandpass', frequency: 1250, q: 1.4, at: 0.1, duration: 0.05, level: 0.15 },
+    { noise: 'bandpass', frequency: 950, q: 1.2, at: 0.2, duration: 0.06, level: 0.1 },
+  ],
+  /** Chuông gia trì: the bronze bowl beside the altar, struck once; it hums on for a while. */
+  'temple-bell': [
+    { wave: 'sine', frequency: 233, at: 0, duration: 2.4, level: 0.15 },
+    { wave: 'sine', frequency: 235.5, at: 0, duration: 2.2, level: 0.08 },
+    { wave: 'sine', frequency: 628, at: 0, duration: 1.5, level: 0.07 },
+    { wave: 'sine', frequency: 1196, at: 0, duration: 0.8, level: 0.035 },
+  ],
+  /** Mõ: a mallet on hollow wood. */
+  woodfish: [
+    { wave: 'sine', frequency: 640, slideTo: 520, at: 0, duration: 0.1, level: 0.16 },
+    { wave: 'triangle', frequency: 960, slideTo: 830, at: 0, duration: 0.045, level: 0.06 },
+    { noise: 'bandpass', frequency: 1100, q: 2, at: 0, duration: 0.02, level: 0.12 },
+  ],
+  /** A match is struck, and flares up. */
+  match: [
+    { noise: 'highpass', frequency: 3200, at: 0, duration: 0.09, level: 0.09 },
+    { noise: 'bandpass', frequency: 2100, q: 0.9, at: 0.08, duration: 0.42, level: 0.1 },
+  ],
+  /** Two short blasts on a pea whistle. */
+  whistle: [
+    { wave: 'triangle', frequency: 2350, slideTo: 2450, at: 0, duration: 0.12, level: 0.07 },
+    { wave: 'triangle', frequency: 2420, slideTo: 2300, at: 0.17, duration: 0.26, level: 0.07 },
+    { noise: 'bandpass', frequency: 2500, q: 6, at: 0, duration: 0.4, level: 0.06 },
+  ],
+
   // --- The village around it all ---
   /** A bird somewhere: two quick notes. */
   'chirp-1': [
@@ -248,10 +319,13 @@ export const AMBIENCE = {
   birds: { cues: ['chirp-1', 'chirp-2'], wait: [2.5, 7] },
   /** While a dog warns or chases, the tune and the village stand back to this much. */
   ducked: 0.45,
+  /** Where a monk chants, the tune falls back to this much: the two do not go together. */
+  hushed: 0.08,
 } as const satisfies {
   wind: object;
   birds: { cues: readonly SynthesisedCue[]; wait: readonly number[] };
   ducked: number;
+  hushed: number;
 };
 
 /** Notes of the tune, as hertz. A pentatonic scale on C: it cannot clash with itself. */

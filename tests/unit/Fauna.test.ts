@@ -214,6 +214,91 @@ describe('egrets', () => {
   });
 });
 
+describe('egrets that keep together', () => {
+  const FLOCK: AnimalPlacement = {
+    kind: 'egret',
+    count: 5,
+    spots: [
+      [0, 0],
+      [40, 0],
+    ],
+  };
+
+  it('wade about their place on slow steps, and never far from it', () => {
+    const { fauna, run } = field([{ ...FLOCK, spots: [[0, 0]] }]);
+    const before = fauna.of('egret').map(({ x, z }) => [x, z]);
+    let steps = 0;
+    for (let second = 0; second < 30; second += 1) {
+      run(1);
+      for (const body of fauna.of('egret')) {
+        expect(body.y).toBe(0);
+        expect(body.distanceTo(0, 0)).toBeLessThan(9);
+        if (body.pace > 0.3) steps += 1;
+      }
+    }
+    expect(steps).toBeGreaterThan(20);
+    const moved = fauna.of('egret').filter((body, index) => {
+      const [x = 0, z = 0] = before[index] ?? [];
+      return body.distanceTo(x, z) > 0.4;
+    });
+    expect(moved.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('move on by themselves within half a minute, all of them, in wide bows', () => {
+    const { fauna, run, calls } = field([FLOCK]);
+    let widest = 0;
+    let gliding = 0;
+    for (let tick = 0; tick < 36 * 4; tick += 1) {
+      run(0.25);
+      for (const body of fauna.of('egret')) {
+        if (body.y > 1) widest = Math.max(widest, Math.abs(body.z));
+        if (body.y > 1 && body.glide > 0.8) gliding += 1;
+      }
+    }
+    expect(calls.length).toBeGreaterThanOrEqual(5);
+    expect(widest).toBeGreaterThan(4);
+    expect(gliding).toBeGreaterThan(5);
+  });
+
+  it('all fly up when somebody comes near one of them', () => {
+    const { fauna, run } = field([FLOCK]);
+    run(3, { ...NOBODY, x: 6, speed: 3 });
+    for (const body of fauna.of('egret')) expect(body.y).toBeGreaterThan(1);
+    run(14, { ...NOBODY, x: 6, speed: 3 });
+    for (const body of fauna.of('egret')) expect(body.distanceTo(40, 0)).toBeLessThan(9);
+  });
+});
+
+describe('a skein of egrets', () => {
+  it('crosses the sky in a V, however far off the player is', () => {
+    const { fauna, run } = field([
+      {
+        kind: 'skein',
+        count: 7,
+        height: 16,
+        route: [
+          [-300, -200],
+          [300, -200],
+          [300, 200],
+          [-300, 200],
+        ],
+      },
+    ]);
+    const [leader, ...others] = fauna.of('egret');
+    if (!leader) throw new Error('No egret');
+    const { x, z } = leader;
+    run(5, { ...NOBODY, x: 900 });
+    expect(leader.distanceTo(x, z)).toBeGreaterThan(25);
+    others.forEach((body, index) => {
+      const rank = Math.ceil((index + 1) / 2);
+      expect(body.y).toBeGreaterThan(15);
+      const away = body.distanceTo(leader.x, leader.z);
+      expect(away).toBeGreaterThan(rank * 1.5);
+      expect(away).toBeLessThan(rank * 2.4);
+    });
+  });
+});
+
 describe('the animals of the hamlet', () => {
   const { solids } = createNeighborhoodNav();
   const world = new CollisionWorld(solids, NEIGHBORHOOD_BOUNDS, COUNTRY_LANDSCAPE);
@@ -263,13 +348,15 @@ describe('the animals of the hamlet', () => {
       (child): child is InstancedMesh => child instanceof InstancedMesh,
     );
     const drawn = meshes.filter(({ visible }) => visible);
-    expect(meshes.length).toBeLessThanOrEqual(16);
+    // At most eight parts to a kind; a wing is drawn either folded or spread.
+    expect(meshes.length).toBeLessThanOrEqual(22);
+    expect(drawn.length).toBeLessThanOrEqual(18);
     expect(drawn.length).toBeGreaterThan(3);
     const triangles = drawn.reduce(
       (sum, { count, geometry }) => sum + (count * geometry.getAttribute('position').count) / 3,
       0,
     );
-    expect(triangles).toBeLessThan(30_000);
+    expect(triangles).toBeLessThan(60_000);
     view.dispose();
   });
 });

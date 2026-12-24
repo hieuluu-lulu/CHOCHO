@@ -63,7 +63,9 @@ export function Hud({
         <Icon name="pause" />
       </button>
       <EncounterBanner warning={hud.warning} encounter={hud.encounter} riding={hud.riding} />
-      {pastime && !hud.warning && !hud.encounter && <PastimePanel pastime={pastime} />}
+      {pastime && !hud.warning && !hud.encounter && (
+        <PastimePanel pastime={pastime} touch={touch} />
+      )}
       <OutcomePanel result={hud.result} news={hud.news} />
       {quiet && objective && <ObjectivePanel objective={objective} touch={touch} />}
       <NoticeCard notice={hud.notice} touch={touch} />
@@ -73,6 +75,7 @@ export function Hud({
         <TouchControls
           controls={controls}
           action={hud.prompt?.action ?? null}
+          other={pastime?.other ?? null}
           riding={hud.riding}
           sandals={hud.sandals}
           hidden={dialogue !== null}
@@ -88,7 +91,7 @@ export function Hud({
               </li>
             ))}
           </ul>
-          <KitHint sandals={hud.sandals} riding={hud.riding} />
+          {!pastime?.other && <KitHint sandals={hud.sandals} riding={hud.riding} />}
         </>
       )}
     </div>

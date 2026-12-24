@@ -8,8 +8,8 @@ import { Cord } from './Cord';
 import { createCatchGeometry } from './fishModels';
 
 const ROD = 2.3;
-/** Where the hand is, seen from whoever holds the rod: to the right, up, ahead. */
-const HAND = { right: 0.26, up: 0.62, ahead: 0.24 } as const;
+/** Where the hands are, seen from the seat of whoever holds the rod: to the right, up, ahead. */
+const HAND = { right: 0.13, up: 0.33, ahead: 0.36 } as const;
 
 /** Shows somebody fishing: rod and line, the float on the water, and what hangs on the hook. */
 export class FishingView {
@@ -54,8 +54,8 @@ export class FishingView {
     this.object.visible = false;
   }
 
-  /** Poses it for whoever stands at `feet`, facing `yaw`. */
-  update(feet: Vector3, yaw: number, time: number): void {
+  /** Poses it for whoever sits at `seat`, facing `yaw`. */
+  update(seat: Vector3, yaw: number, time: number): void {
     const fishing = this.#fishing;
     const { phase, landed } = fishing;
     this.object.visible = fishing.active;
@@ -63,16 +63,19 @@ export class FishingView {
     const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
     const rod = this.#rod;
     rod.position.set(
-      feet.x + cos * HAND.right - sin * HAND.ahead,
-      feet.y + HAND.up,
-      feet.z - sin * HAND.right - cos * HAND.ahead,
+      seat.x + cos * HAND.right - sin * HAND.ahead,
+      seat.y + HAND.up,
+      seat.z - sin * HAND.right - cos * HAND.ahead,
     );
     const progress = phase === 'flying' ? 1 - fishing.left / CONFIG.flight : 1;
-    const pitch = phase === 'result' ? 1.05 : 0.32 + (1 - progress) * 0.9;
+    const pitch =
+      phase === 'result' ? 1.05 : phase === 'ready' ? 0.62 : 0.32 + (1 - progress) * 0.9;
     rod.rotation.set(pitch, yaw, 0, 'YXZ');
     this.#tip.set(0, 0, -ROD).applyEuler(rod.rotation).add(rod.position);
 
     const result = phase === 'result';
+    // Between two casts the float hangs from the tip.
+    const hangs = phase === 'ready';
     this.#float.visible = !result;
     for (const [id, mesh] of this.#catches) mesh.visible = id === landed;
     if (result) {
@@ -86,6 +89,14 @@ export class FishingView {
         mesh.scale.setScalar(1.25);
         mesh.rotation.set(0, yaw + Math.sin(time * 9) * 0.5, Math.sin(time * 13) * 0.16);
       }
+      this.#cord.span(this.#tip, this.#end, 0);
+      return;
+    }
+    if (hangs) {
+      this.#end.copy(this.#tip);
+      this.#end.y -= 0.6;
+      this.#end.x += Math.sin(time * 2.2) * 0.04;
+      this.#float.position.copy(this.#end);
       this.#cord.span(this.#tip, this.#end, 0);
       return;
     }

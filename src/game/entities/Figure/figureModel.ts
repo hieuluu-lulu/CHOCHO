@@ -70,7 +70,7 @@ export const FIGURE_RIG: Readonly<Record<FigureBoneName, FigureBone>> = {
  * One single-colour shape, rigidly bound to a bone. It is placed against the origin of `frame`,
  * which is the bone itself unless said otherwise: the head's shapes are drawn against the torso.
  */
-interface FigurePart extends ColoredPart {
+export interface FigurePart extends ColoredPart {
   readonly bone: FigureBoneName;
   readonly frame?: FigureBoneName;
   /** Marks the sandal of one foot, which can be taken off. */
@@ -121,6 +121,28 @@ export function createFigureGeometry(look: FigureLook): FigureGeometry {
     ...shin(look, 'right'),
   ];
 
+  const { geometry, ranges } = bindParts(parts);
+  const foot = (side: 'left' | 'right'): number[] => {
+    const [x, y, z] = bindPosition(`${side}-shin`);
+    return [x, y - 0.2, z - 0.045];
+  };
+  return {
+    geometry,
+    sandals: {
+      left: { range: ranges.left, foot: foot('left') },
+      right: { range: ranges.right, foot: foot('right') },
+    },
+  };
+}
+
+/**
+ * Merges shapes into one geometry in the bind pose, every vertex bound to the bone of its shape,
+ * and tells where the sandals ended up in it.
+ */
+export function bindParts(parts: readonly FigurePart[]): {
+  readonly geometry: BufferGeometry;
+  readonly ranges: Readonly<Record<'left' | 'right', VertexRange>>;
+} {
   const skinIndices: number[] = [];
   const ranges = { left: { start: 0, count: 0 }, right: { start: 0, count: 0 } };
   let offset = 0;
@@ -146,22 +168,11 @@ export function createFigureGeometry(look: FigureLook): FigureGeometry {
   for (let i = 0; i < offset; i += 1) weights[i * 4] = 255;
   geometry.setAttribute('skinIndex', new Uint8BufferAttribute(skinIndices, 4));
   geometry.setAttribute('skinWeight', new Uint8BufferAttribute(weights, 4, true));
-
-  const foot = (side: 'left' | 'right'): number[] => {
-    const [x, y, z] = bindPosition(`${side}-shin`);
-    return [x, y - 0.2, z - 0.045];
-  };
-  return {
-    geometry,
-    sandals: {
-      left: { range: ranges.left, foot: foot('left') },
-      right: { range: ranges.right, foot: foot('right') },
-    },
-  };
+  return { geometry, ranges };
 }
 
 /** Binds a limb's shapes to its bone. */
-function limb(bone: FigureBoneName, parts: readonly ColoredPart[]): FigurePart[] {
+export function limb(bone: FigureBoneName, parts: readonly ColoredPart[]): FigurePart[] {
   return parts.map((part) => ({ ...part, bone }));
 }
 

@@ -4,7 +4,8 @@
  * seamlessly in both directions.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { crc32, deflateSync } from 'node:zlib';
+import { deflateSync } from 'node:zlib';
+import { chunk, mulberry32, png, valueNoise } from './textureKit.mjs';
 
 const OUTPUT_DIR = new URL('../public/assets/textures/', import.meta.url);
 
@@ -160,25 +161,6 @@ function fill(size, paint) {
   return pixels;
 }
 
-/**
- * Smooth tileable noise in [0, 1] with `cellsX` by `cellsY` lattice cells across the texture.
- * More cells along one axis stretch the pattern along the other, which makes wood grain.
- */
-function valueNoise(size, cellsX, random, cellsY = cellsX) {
-  const lattice = Array.from({ length: cellsX * cellsY }, random);
-  const at = (cx, cy) => lattice[(cy % cellsY) * cellsX + (cx % cellsX)];
-  const ease = (t) => t * t * (3 - 2 * t);
-  return (x, y) => {
-    const fx = (x / size) * cellsX;
-    const fy = (y / size) * cellsY;
-    const [x0, y0] = [Math.floor(fx), Math.floor(fy)];
-    const [tx, ty] = [ease(fx - x0), ease(fy - y0)];
-    const top = at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx;
-    const bottom = at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx;
-    return top * (1 - ty) + bottom * ty;
-  };
-}
-
 /** Signed distance from `b` to `a` on a ring of length `size`. */
 function wrapDistance(a, b, size) {
   const distance = (((a - b) % size) + size) % size;
@@ -201,17 +183,7 @@ function encodePng(size, pixels) {
   const indices = Buffer.from(
     Array.from({ length: size * size }, (_, i) => places.get(colorAt(i))),
   );
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(size, 0);
-  header.writeUInt32BE(size, 4);
-  header.set([8, 3, 0, 0, 0], 8);
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk('IHDR', header),
-    chunk('PLTE', palette),
-    chunk('IDAT', smallest(size, indices)),
-    chunk('IEND', Buffer.alloc(0)),
-  ]);
+  return png(size, size, 3, [chunk('PLTE', palette), chunk('IDAT', smallest(size, indices))]);
 }
 
 /** Deflates the rows as they are, or as differences to the left or upwards: what takes least. */
@@ -234,24 +206,4 @@ function smallest(size, indices) {
     return deflateSync(rows, { level: 9 });
   });
   return attempts.sort((a, b) => a.length - b.length)[0];
-}
-
-function chunk(type, data) {
-  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-  const length = Buffer.alloc(4);
-  length.writeUInt32BE(data.length);
-  const checksum = Buffer.alloc(4);
-  checksum.writeUInt32BE(crc32(body));
-  return Buffer.concat([length, body, checksum]);
-}
-
-/** Small seeded PRNG returning values in [0, 1). */
-function mulberry32(seed) {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }

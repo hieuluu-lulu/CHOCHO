@@ -4,7 +4,7 @@ import {
   Group,
   Matrix4,
   MeshBasicMaterial,
-  MeshToonMaterial,
+  Object3D,
   Skeleton,
   SkinnedMesh,
   type DataTexture,
@@ -12,28 +12,26 @@ import {
 import type { DogLook } from '../../../data/dogLooks';
 import { BODY_ORDER, CONTOUR_ORDER, createContour } from '../celShading';
 import type { DogPose } from './DogAnimator';
-import {
-  BODY_HEIGHT,
-  createDogGeometry,
-  createDogRig,
-  DOG_BONES,
-  type DogBoneName,
-  type DogRig,
-} from './dogModel';
+import { createDogGeometry } from './dogModel';
+import { BODY_HEIGHT, createDogRig, DOG_BONES, type DogBoneName, type DogRig } from './dogRig';
+import { createFurMaterial } from './furMaterial';
 
 /** Width of the dark line around the silhouette, in meters at scale 1. */
-const CONTOUR_WIDTH = 0.012;
+const CONTOUR_WIDTH = 0.0065;
+/** Where the teeth are, against the head bone; a snout grows or shrinks from `stop` on. */
+const MOUTH = { y: 0.028, stop: -0.13, tip: -0.275 } as const;
 /** How far the lower jaw drops when wide open. */
 const JAW_OPEN = 0.65;
 
 /**
  * A dog as two skinned draw calls: the cel-shaded body and the contour around its silhouette, both
- * on one skeleton. The pieces are rigid, each following a single bone. The origin is on the ground
- * between the paws and forward is local -Z.
+ * on one skeleton. The origin is on the ground between the paws and forward is local -Z.
  */
 export class DogCharacter {
   /** The pure simulation transform; size and pose live below it. */
   readonly object = new Group();
+  /** Between the teeth, near the tip of the snout: what the dog carries hangs here. */
+  readonly mouth = new Object3D();
   readonly #bones: Readonly<Record<DogBoneName, Bone>>;
   readonly #skeleton: Skeleton;
   readonly #look: DogLook;
@@ -49,10 +47,7 @@ export class DogCharacter {
     this.#skeleton = new Skeleton(DOG_BONES.map((name) => this.#bones[name]));
 
     const geometry = createDogGeometry(look);
-    const body = new SkinnedMesh(
-      geometry,
-      new MeshToonMaterial({ vertexColors: true, gradientMap: tones }),
-    );
+    const body = new SkinnedMesh(geometry, createFurMaterial(tones));
     body.name = `dog-${id}-body`;
     body.castShadow = true;
     body.renderOrder = BODY_ORDER;
@@ -85,6 +80,8 @@ export class DogCharacter {
     // Applied after binding, so it enlarges the head and everything attached to it.
     this.#bones.head.scale.setScalar(look.headScale);
     this.#bones.head.rotation.order = 'YXZ';
+    this.mouth.position.set(0, MOUTH.y, MOUTH.stop + (MOUTH.tip - MOUTH.stop) * look.snout);
+    this.#bones.head.add(this.mouth);
   }
 
   /** From afar the outline is thinner than a pixel, and a shadow falls where none are drawn. */
@@ -96,6 +93,7 @@ export class DogCharacter {
   applyPose(pose: DogPose): void {
     const bones = this.#bones;
     bones.body.position.y = BODY_HEIGHT + pose.bodyLift;
+    bones.body.position.z = pose.bodyBack;
     bones.body.rotation.set(pose.bodyPitch, 0, pose.bodyRoll);
     bones.head.rotation.set(pose.headPitch, pose.headYaw, pose.headTilt);
     bones.jaw.rotation.x = -pose.jaw * JAW_OPEN;

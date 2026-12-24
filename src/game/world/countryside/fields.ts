@@ -1,6 +1,7 @@
 import { createRandom } from '../../../utils/createRandom';
 import type { Bounds } from '../../physics/CollisionWorld';
-import { cutPlots, overlaps, type PaddyField } from '../createPaddies';
+import type { PaddyField } from '../createPaddies';
+import { cutPlots, overlaps, putToWork, type PaddyWork } from '../paddy/paddyPlots';
 import { depthInside, Landscape, type Hollow } from '../terrain/Landscape';
 import { EAST_HOLLOWS, TEA_HILL } from './eastLayout';
 import { ISLET_HOLLOWS } from './isletLayout';
@@ -26,13 +27,32 @@ function isOnHill({ minX, maxX, minZ, maxZ }: Bounds): boolean {
   return depthInside(hill, x, z) > 0;
 }
 
+/** Where people are at work in them: at the seedlings, or cutting what is ripe. */
+export const FIELD_WORKS: readonly PaddyWork[] = [
+  // Beside the middle path, just behind the hamlet, and by the way round in the west.
+  { x: -8, z: -60, done: 'seedling', left: 'bare', share: 0.52 },
+  { x: -44, z: -70, done: 'stubble', left: 'gold', share: 0.45 },
+  // Along the way past the market and xóm Đồng, and by the bamboo bridge.
+  { x: 107, z: -23, done: 'stubble', left: 'gold', share: 0.55 },
+  { x: 50, z: -144, done: 'seedling', left: 'bare', share: 0.5 },
+  // Right across the ditch, where whoever sets out from the gate sees them.
+  { x: 12, z: 18, done: 'seedling', left: 'bare', share: 0.5 },
+  { x: -20, z: 18, done: 'stubble', left: 'gold', share: 0.42 },
+  { x: 98, z: 18, done: 'seedling', left: 'bare', share: 0.55 },
+  { x: 150, z: 18, done: 'stubble', left: 'gold', share: 0.5 },
+];
+
 /** The paddies one can walk among, plot by plot. The bunds between them are left as they are. */
 export const COUNTRY_PADDIES: readonly PaddyField[] = (() => {
   const random = createRandom(FIELD_SEED);
   return COUNTRY_FIELDS.map((field) => ({
     id: field.id,
-    plots: cutPlots(field, random).filter(
-      (plot) => !COUNTRY_CLEARINGS.some((clearing) => overlaps(plot, clearing)) && !isOnHill(plot),
+    plots: putToWork(
+      cutPlots(field, random).filter(
+        (plot) =>
+          !COUNTRY_CLEARINGS.some((clearing) => overlaps(plot, clearing)) && !isOnHill(plot),
+      ),
+      FIELD_WORKS,
     ),
   }));
 })();

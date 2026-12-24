@@ -22,10 +22,13 @@ import {
   NEIGHBORHOOD_DOGS,
   NEIGHBORHOOD_WAYPOINTS,
 } from '../../src/game/world/neighborhood/neighborhoodDogs';
+import type { CylinderSolid, Solid } from '../../src/game/physics/Solid';
+import { POLES } from '../../src/game/world/neighborhood/buildUtilities';
 import { NeighborhoodScene } from '../../src/scenes/NeighborhoodScene';
 import { actionsWith } from './actionsWith';
 import { createFakeAssets, createFakeMaterials } from './fakeAssets';
 import { LAKE } from '../../src/game/world/countryside/eastLayout';
+import { SOUTH } from '../../src/game/world/countryside/southLayout';
 import { createNeighborhoodNav, HOP, roam } from './neighborhoodMap';
 
 const DT = 1 / 60;
@@ -43,6 +46,14 @@ const PLACES: Readonly<Record<string, readonly [x: number, z: number]>> = {
   'the end of the dike road': [88.4, 6],
   'the verge along the ditch': [50, 9.4],
   'the market arch': [65, 1.5],
+  'the culvert': [65, 11],
+  'the middle of the market hall': [65, 27.2],
+  'behind the market hall': [65, 35],
+  'the square before the hall': [57, 14],
+  'the paddy across from the gate': [16, 18],
+  'beside the path from the gate': [-1.6, 25],
+  'the canal in the south': [-30, 39.5],
+  'the far end of the southern paddies': [240, 30],
   'the middle of the market': [65, -10],
   'behind the stalls': [56, -17.2],
   'the tea stall of the market': [76, -5],
@@ -55,7 +66,7 @@ const PLACES: Readonly<Record<string, readonly [x: number, z: number]>> = {
   'behind the yard wall': [65, -39.1],
   'the way into the meadow': [-61, -3],
   'the football field': [-61, -21],
-  'inside the north goal': [-61, -31.1],
+  'the mouth of the north goal': [-61, -30.8],
   'the path round the field': [-48, -21],
   "the fisherman's door": [-73.6, -21],
   "the foot of the fisherman's jetty": [-79.2, -24],
@@ -80,14 +91,32 @@ const PLACES: Readonly<Record<string, readonly [x: number, z: number]>> = {
   'the passage': [-11.3, -39],
   'the kitchen garden': [-13.6, -38.6],
   'the west lane': [-20.4, -33.6],
-  'the jetty': [3.4, POND.z],
+  'the foot of the jetty': [2.2, POND.z],
   'the path along the pond': [10, -32.3],
-  'the areca grove': [16.4, -28],
+  'the areca grove': [17.2, -28],
   "the big house's yard": [9, -35.2],
   'the east lane': [20.4, -33],
   'the back lane, west end': [-20.2, -44.2],
   'the back lane, east end': [20.2, -44.2],
 };
+
+/** Whether a player gets through between a post and something else, or sees that there is no gap. */
+function fitsBetween(post: CylinderSolid, other: Solid): boolean {
+  const [dx, dz] = [post.x - other.x, post.z - other.z];
+  let apart = Math.hypot(dx, dz);
+  if (other.kind === 'cylinder') apart -= other.radius;
+  else {
+    const [cos, sin] = [Math.cos(other.yaw), Math.sin(other.yaw)];
+    const beside = Math.max(Math.abs(dx * cos - dz * sin) - other.halfX, 0);
+    apart = Math.hypot(beside, Math.max(Math.abs(dx * sin + dz * cos) - other.halfZ, 0));
+  }
+  const gap = apart - post.radius;
+  return gap < 0.2 || gap > 2 * PLAYER_CONFIG.radius + 0.05;
+}
+
+/** There are too many spots to hand them all to `Math.max` at once. */
+const highestOf = (heights: readonly number[]): number =>
+  heights.reduce((highest, height) => Math.max(highest, height), -Infinity);
 
 describe('the hamlet', () => {
   const { solids, world } = createNeighborhoodNav();
@@ -102,7 +131,8 @@ describe('the hamlet', () => {
     { minX: MEADOW.west, maxX: MEADOW.east, minZ: MEADOW.north, maxZ: DITCH.north },
     { minX: MEADOW.west - 7, maxX: MEADOW.west + 0.5, minZ: -25.2, maxZ: -22.8 },
     { minX: MEADOW.west - 7, maxX: MEADOW.west + 0.5, minZ: 4.5, maxZ: 7.3 },
-    { minX: ROAD_END.west, maxX: ROAD_END.east, minZ: ROADSIDE_FENCE, maxZ: DITCH.north },
+    // The road, and the paddies on its south side down to the canal.
+    { minX: ROAD_END.west, maxX: ROAD_END.east, minZ: ROADSIDE_FENCE, maxZ: SOUTH.south + 0.4 },
     // The fields either side of the hamlet and beyond the market, by the gaps along the road.
     { minX: MEADOW.east, maxX: EDGE.west - 1.4, minZ: EDGE.north - 0.1, maxZ: ROADSIDE_FENCE + 1 },
     { minX: MARKET.east, maxX: ROAD_END.east, minZ: EDGE.north - 0.1, maxZ: ROADSIDE_FENCE + 1 },
@@ -130,15 +160,22 @@ describe('the hamlet', () => {
     const { object } = buildNeighborhood(createFakeMaterials());
     let triangles = 0;
     let meshes = 0;
+    let casters = 0;
     object.traverse((child) => {
       if (!(child instanceof Mesh)) return;
       const geometry = (child as Mesh).geometry;
+      if (child.castShadow) casters += 1;
+      // The stand-in that casts a district's shadow is not seen itself.
+      if (!child.layers.isEnabled(0)) return;
       meshes += 1;
       triangles += (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
     });
-    // Thirty districts of at most five surfaces each; the haze hides all but a third of them.
-    expect(meshes).toBeLessThanOrEqual(85);
-    expect(triangles).toBeLessThan(260_000);
+    // Fifty districts of at most five surfaces each. The island and the village are never seen
+    // from close by together: the haze hides all but a third of them.
+    expect(meshes).toBeLessThanOrEqual(150);
+    expect(casters).toBeLessThanOrEqual(object.children.length);
+    // Leaves, thatch, tiles and worn walls of their own shapes; measured at 60 frames a second.
+    expect(triangles).toBeLessThan(750_000);
   });
 
   it('can be walked from the spawn to every lane, yard and landmark', () => {
@@ -166,7 +203,7 @@ describe('the hamlet', () => {
   it('keeps a walking player on the ground and inside', () => {
     expect(walking.spots.length).toBeGreaterThan(20_000);
     expect(walking.spots.filter((spot) => !inside(spot))).toEqual([]);
-    expect(Math.max(...walking.spots.map(({ y }) => y))).toBeLessThanOrEqual(0.5);
+    expect(highestOf(walking.spots.map(({ y }) => y))).toBeLessThanOrEqual(0.5);
   });
 
   it('keeps a jumping player inside and off everything tall', () => {
@@ -175,12 +212,28 @@ describe('the hamlet', () => {
     const heights = jumping.spots
       .filter(({ x, z }) => !isOverLake(x, z))
       .map(({ x, y, z }) => y - world.terrainHeight(x, z));
-    expect(Math.max(...heights)).toBeLessThanOrEqual(HOP);
+    expect(highestOf(heights)).toBeLessThanOrEqual(HOP);
   });
 
   it('has no place to get stuck in, with or without jumping', () => {
     expect(walking.traps).toEqual([]);
     expect(jumping.traps).toEqual([]);
+  });
+
+  it('leaves no gap beside a utility pole that looks open and is too narrow', () => {
+    const { solids } = createNeighborhoodNav();
+    const poles = solids
+      .filter((solid) => solid.kind === 'cylinder')
+      .filter((solid) => Object.values(POLES).some(([x, z]) => solid.x === x && solid.z === z));
+    expect(poles.length).toBeGreaterThan(5);
+    const wedges = poles.flatMap((pole) =>
+      solids
+        .filter(
+          (other) => other !== pole && !other.unseen && other.minY < 1 && !fitsBetween(pole, other),
+        )
+        .map((other) => `${pole.x.toFixed(1)},${pole.z.toFixed(1)}: ${JSON.stringify(other)}`),
+    );
+    expect(wedges).toEqual([]);
   });
 
   it('keeps the pond dry-shod: nobody stands on the water', () => {
@@ -239,7 +292,6 @@ describe('hamlet waypoints', () => {
     'd-yard-south',
     'e-yard-east',
     'k-yard-east',
-    'grove-west',
   ];
 
   it('stand on free ground inside the dog area', () => {
@@ -506,7 +558,7 @@ describe('NeighborhoodScene', () => {
         const [x, z] = [read('x'), read('z')];
         // Wherever the whim leads: along the road too, to the river or to the market.
         expect(x > MEADOW.west - 7 && x < ROAD_END.east + 0.5, `x = ${String(x)}`).toBe(true);
-        expect(z > EDGE.north && z < DITCH.north, `z = ${String(z)}`).toBe(true);
+        expect(z > EDGE.north && z < SOUTH.south + 0.5, `z = ${String(z)}`).toBe(true);
         expect(scene.debugInfo().riding).toBe(false);
       }
     }

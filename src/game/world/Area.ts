@@ -1,5 +1,7 @@
-import type { Object3D } from 'three';
+import type { Camera, Object3D } from 'three';
 import type { AnimalPlacement } from '../../data/animals';
+import type { FishWater } from '../../data/fish';
+import type { FolkGroup } from '../../data/folk';
 import type { QualityPreset } from '../../data/settings';
 import type { TitleShot } from '../camera/TitleCamera';
 import type { BicyclePlacement } from '../entities/Bicycle/Bicycle';
@@ -15,8 +17,11 @@ import type { NavigationSystem } from '../systems/NavigationSystem';
 import type { AreaStory } from '../systems/StorySystem';
 import type { FerryPlacement } from '../pastimes/Ferry';
 import type { FishingSpot } from '../pastimes/Fishing';
+import type { FeastSpot } from '../pastimes/Feast';
+import type { RitePlace } from '../pastimes/Worship';
 import type { KiteStand } from '../pastimes/KiteFlying';
 import type { DrumPlacement } from '../pastimes/SchoolDrum';
+import type { FootballPlacement } from '../pastimes/football/Football';
 
 /** Something visible and the collision shapes that belong to it. */
 export interface BuiltArea {
@@ -34,6 +39,12 @@ export interface AreaPastimes {
   readonly drum: DrumPlacement | null;
   /** The part of a paddy that the player can plant. */
   readonly planting: Bounds | null;
+  /** The field with its two goals. */
+  readonly football: FootballPlacement | null;
+  /** The stools that are free at the feast. */
+  readonly feast: readonly FeastSpot[];
+  /** Where incense, bows and offerings have their place at the pagoda. */
+  readonly worship: readonly RitePlace[];
 }
 
 export const NO_PASTIMES: AreaPastimes = {
@@ -43,6 +54,9 @@ export const NO_PASTIMES: AreaPastimes = {
   kites: [],
   drum: null,
   planting: null,
+  football: null,
+  feast: [],
+  worship: [],
 };
 
 /**
@@ -59,6 +73,10 @@ export interface Area {
   readonly dogs: readonly DogPlacement[];
   /** The animals that go about here: buffaloes, hens, ducks and egrets. */
   readonly animals: readonly AnimalPlacement[];
+  /** The people who fill fields and streets. */
+  readonly folk: readonly FolkGroup[];
+  /** Water in which fish can be seen. */
+  readonly waters: readonly FishWater[];
   readonly pastimes: AreaPastimes;
   /** Where the player is safe from a chase, and the routes along which dogs can be followed. */
   readonly encounters: EncounterRules;
@@ -84,4 +102,6 @@ export interface Area {
    * is too far to see.
    */
   pose(time: number, around: Point3): void;
+  /** Leaves out what the camera cannot see. Called once a frame, after it has been placed. */
+  cull(camera: Camera): void;
 }

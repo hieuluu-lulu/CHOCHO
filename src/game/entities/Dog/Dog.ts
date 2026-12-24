@@ -18,6 +18,8 @@ export interface PlayerPresence {
   readonly riding?: boolean;
   /** Whether a dog knows them for now, and lets them pass; none does if left out. */
   readonly isFamiliarTo?: (dog: DogProfile) => boolean;
+  /** Whether a dog has them by the shorts. */
+  readonly held?: boolean;
 }
 
 /** Where a dog lives: it starts there, strolls around it and returns to it. */
@@ -54,6 +56,7 @@ export class Dog {
     reachable: true,
     riding: false,
     familiar: false,
+    held: false,
   };
   readonly #eye = new Vector3();
   readonly #mark = new Vector3();
@@ -101,6 +104,7 @@ export class Dog {
     senses.playerSpeed = player.horizontalSpeed;
     senses.riding = player.riding === true;
     senses.familiar = player.isFamiliarTo?.(this.profile) === true;
+    senses.held = player.held === true;
     senses.distance = Math.hypot(target.x - position.x, target.z - position.z);
     const above = target.y - this.#world.terrainHeight(target.x, target.z);
     senses.reachable = above <= DOG_AI_CONFIG.reachHeight;

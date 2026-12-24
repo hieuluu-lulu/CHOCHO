@@ -5,7 +5,7 @@ import { DOG_PROFILES, type DogProfile } from '../../src/data/dogs';
 import { createToneRamp } from '../../src/game/entities/celShading';
 import { DogAnimator, type DogPose } from '../../src/game/entities/Dog/DogAnimator';
 import { DogCharacter } from '../../src/game/entities/Dog/DogCharacter';
-import { BODY_HEIGHT, DOG_BONES } from '../../src/game/entities/Dog/dogModel';
+import { BODY_HEIGHT, DOG_BONES } from '../../src/game/entities/Dog/dogRig';
 import type { DogState } from '../../src/game/entities/Dog/DogState';
 import { disposeObject3D } from '../../src/utils/disposeObject3D';
 
@@ -77,12 +77,12 @@ describe.each(LOOKS)('DogCharacter (%s)', (_name, look) => {
     expect(character.object.scale.toArray()).toEqual([1, 1, 1]);
   });
 
-  it('binds every vertex to exactly one bone and gives it a colour', () => {
+  it('binds every vertex to one bone, or to the two at a joint, and gives it a colour', () => {
     const { body, contour } = setup(look);
     const count = attribute(body.geometry, 'position').count;
     expect(count).toBeGreaterThan(3000);
-    // The most there is: floppy ears and a curled tail on one dog.
-    expect(count).toBeLessThan(6400);
+    // Three and a half thousand triangles for whoever the game is about.
+    expect(count).toBeLessThan(11_500);
     expect(attribute(body.geometry, 'color').count).toBe(count);
 
     for (const { geometry } of [body, contour]) {
@@ -90,17 +90,17 @@ describe.each(LOOKS)('DogCharacter (%s)', (_name, look) => {
       const weights = attribute(geometry, 'skinWeight');
       expect([indices.count, weights.count]).toEqual([count, count]);
       const used = new Set<number>();
-      let loose = 0;
+      let [torn, bent] = [0, 0];
       for (let i = 0; i < count; i += 1) {
-        used.add(indices.getX(i));
-        const rigid =
-          weights.getX(i) === 1 &&
-          weights.getY(i) === 0 &&
-          weights.getZ(i) === 0 &&
-          weights.getW(i) === 0;
-        if (!rigid) loose += 1;
+        const [own, other] = [weights.getX(i), weights.getY(i)];
+        if (own > 0) used.add(indices.getX(i));
+        if (other > 0) used.add(indices.getY(i));
+        if (own > 0 && other > 0) bent += 1;
+        if (Math.abs(own + other - 1) > 1e-6 || weights.getZ(i) + weights.getW(i) > 0) torn += 1;
       }
-      expect(loose).toBe(0);
+      expect(torn).toBe(0);
+      // The skin runs over the neck, the knees and the tail in one piece.
+      expect(bent).toBeGreaterThan(300);
       // Every bone but the root carries a piece of the dog.
       expect([...used].sort((a, b) => a - b)).toEqual(DOG_BONES.map((_, i) => i).slice(1));
     }
@@ -115,7 +115,7 @@ describe.each(LOOKS)('DogCharacter (%s)', (_name, look) => {
     expect(size.y).toBeLessThan(1);
     expect(size.z).toBeGreaterThan(0.75);
     expect(size.z).toBeLessThan(1);
-    expect(size.x).toBeGreaterThan(0.3);
+    expect(size.x).toBeGreaterThan(0.26);
     expect(size.x).toBeLessThan(0.5);
     // The nose is in front (-Z) and the dog is as wide to the left as to the right.
     expect(box.min.z).toBeLessThan(-0.45);

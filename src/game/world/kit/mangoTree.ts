@@ -1,8 +1,9 @@
 import { IcosahedronGeometry } from 'three';
 import { PALETTE } from '../../../data/palette';
 import { createRandom } from '../../../utils/createRandom';
+import { addClump } from '../foliage/clump';
 import type { Offset, WorldBuilder } from '../WorldBuilder';
-import { addFoliage } from './plants';
+import { bough } from './bough';
 import { tube } from './shapes';
 import { seedAt } from './variation';
 
@@ -27,21 +28,40 @@ export function addMangoTree(
   const random = createRandom(seedAt(origin.x ?? 0, origin.z ?? 0, FRUITS));
   world.place(origin, (prop) => {
     prop.solidCylinder(0.2 * scale, 2.6);
-    prop.shape(tube([0, 0, 0], [0, 1.4 * scale, 0], 0.2 * scale, 7, 0.15 * scale), PALETTE.bark);
+    prop.sheet(
+      bough(
+        [
+          [0, 0, 0],
+          [0, 0.3 * scale, 0],
+          [0.02, 1.4 * scale, 0],
+        ],
+        [0.15 * scale, 0.14 * scale, 0.13 * scale],
+        { roots: [5, 0.33], sides: 10 },
+      ),
+      PALETTE.bark,
+    );
     for (const [x, z] of [
       [0.7, 0.2],
       [-0.6, -0.3],
       [0.1, -0.7],
     ] as const) {
-      const from = [0, 1.3 * scale, 0] as const;
-      prop.shape(
-        tube([...from], [x * scale, 2.6 * scale, z * scale], 0.12 * scale, 5),
+      prop.sheet(
+        bough(
+          [
+            [0, 1.25 * scale, 0],
+            [x * 0.55 * scale, 1.9 * scale, z * 0.55 * scale],
+            [x * scale, 2.6 * scale, z * scale],
+          ],
+          [0.1 * scale, 0.08 * scale, 0.05 * scale],
+          { sides: 6 },
+        ),
         PALETTE.bark,
       );
     }
     for (const [light, radius, x, y, z] of CROWN) {
-      const color = light ? PALETTE.mangoLeaf : PALETTE.deepFoliage;
-      addFoliage(prop, color, radius * scale, { x: x * scale, y: y * scale, z: z * scale });
+      const color = light ? PALETTE.mangoLeaf : PALETTE.crownShade;
+      const at = { x: x * scale, y: y * scale, z: z * scale };
+      addClump(prop, color, radius * scale, at, { floor: 1.5 * scale, light: 1.12 });
     }
     for (let fruit = 0; fruit < FRUITS; fruit += 1) {
       const angle = (fruit / FRUITS) * Math.PI * 2 + random() * 0.6;
@@ -49,7 +69,7 @@ export function addMangoTree(
       const [x, z] = [Math.cos(angle) * reach, Math.sin(angle) * reach];
       const y = (1.78 + random() * 0.2) * scale;
       prop.shape(tube([x, y, z], [x, y + 0.42 * scale, z], 0.012, 3), PALETTE.mangoLeaf);
-      const mango = new IcosahedronGeometry(0.11, 0).scale(0.9, 1.35, 0.9);
+      const mango = new IcosahedronGeometry(0.1, 1).scale(0.9, 1.35, 0.9);
       prop.shape(mango, random() < 0.6 ? PALETTE.mango : PALETTE.bambooLeaf, { x, y, z });
     }
   });

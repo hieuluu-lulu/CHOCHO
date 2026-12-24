@@ -5,6 +5,7 @@ export const DOG_STATES = [
   'NOTICE_PLAYER',
   'BARK_REACT',
   'CHASE_PLAYER',
+  'TUG',
   'FLEE_PLAYER',
   'SEARCH',
   'INSPECT_SANDAL',

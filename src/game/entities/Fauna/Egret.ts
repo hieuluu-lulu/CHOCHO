@@ -1,46 +1,66 @@
 import { MathUtils } from 'three';
 import { ANIMAL_CONFIG } from '../../../data/animals';
-import type { CollisionWorld } from '../../physics/CollisionWorld';
 import type { Spot } from '../../navigation/Spot';
-import { AnimalBody, wait, yawTowards, type OnCall, type Visitor } from './AnimalBody';
+import type { CollisionWorld } from '../../physics/CollisionWorld';
+import { AnimalBody, wait, wrapAngle, yawTowards, type Visitor } from './AnimalBody';
 
 const CONFIG = ANIMAL_CONFIG.egret;
 /** Height of a buffalo's back at scale 1. */
 const BACK = 1.5;
+/** How much room it needs where it treads. */
+const ROOM = 0.25;
+
+/** The way through the air: a curve from where it stood to where it comes down. */
+interface Flight {
+  readonly fromX: number;
+  readonly fromY: number;
+  readonly fromZ: number;
+  /** The two points that pull the curve aside. */
+  readonly outX: number;
+  readonly outZ: number;
+  readonly inX: number;
+  readonly inZ: number;
+  readonly to: Spot;
+  readonly time: number;
+  readonly height: number;
+}
 
 /**
- * Con cò: stands in the paddies, or on the back of a buffalo, until somebody comes too close; then
- * it flies up and comes down again well away from them.
+ * Con cò: wades about its place in the paddy on slow steps, stands, and darts at a frog. When its
+ * flock moves on it flies in a wide bow, first beating its wings, then gliding down.
  */
 export class Egret {
   readonly body: AnimalBody;
   readonly #world: CollisionWorld;
-  readonly #spots: readonly Spot[];
   readonly #random: () => number;
-  readonly #call: OnCall;
+  /** Height of the ground, where the world does not know it. */
+  readonly #level: number | null;
   /** The buffalo it stands on, if any. */
   #mount: AnimalBody | null;
-  #at = 0;
-  #rest: number;
+  /** Where it came down, and where it is wading to. */
+  #home: Spot;
+  #goal: Spot | null = null;
+  #pause: number;
+  #strike = 0;
   #clock: number;
-  #flight: { fromX: number; fromY: number; fromZ: number; to: number; time: number } | null = null;
+  #flight: Flight | null = null;
   #progress = 0;
 
   constructor(
-    spots: readonly Spot[],
+    home: Spot,
     mount: AnimalBody | null,
     world: CollisionWorld,
     random: () => number,
-    call: OnCall,
+    level: number | null = null,
   ) {
-    this.#spots = spots;
+    this.#home = home;
     this.#mount = mount;
     this.#world = world;
     this.#random = random;
-    this.#call = call;
-    const { x, z } = mount ?? spots[0] ?? { x: 0, z: 0 };
-    this.body = new AnimalBody(x, this.#standing(x, z), z, random() * 7, 1);
-    this.#rest = wait(CONFIG.stay, random);
+    this.#level = level;
+    const { x, z } = mount ?? home;
+    this.body = new AnimalBody(x, this.#standing(x, z), z, random() * 7, 0.92 + random() * 0.16);
+    this.#pause = wait(CONFIG.pause, random);
     this.#clock = random() * 20;
   }
 
@@ -48,79 +68,146 @@ export class Egret {
     return this.#flight !== null;
   }
 
-  update(dt: number, visitor: Visitor): void {
+  get riding(): boolean {
+    return this.#mount !== null;
+  }
+
+  /** Off to somewhere else, in a bow that swings `wide` meters to one side or, below 0, the other. */
+  flyTo(to: Spot, wide: number): void {
+    const { body } = this;
+    const [dx, dz] = [to.x - body.x, to.z - body.z];
+    const distance = Math.max(Math.hypot(dx, dz), 0.01);
+    const [asideX, asideZ] = [(-dz / distance) * wide, (dx / distance) * wide];
+    const flight = {
+      fromX: body.x,
+      fromY: body.y,
+      fromZ: body.z,
+      outX: body.x + dx * 0.2 + asideX,
+      outZ: body.z + dz * 0.2 + asideZ,
+      inX: body.x + dx * 0.8 + asideX,
+      inZ: body.z + dz * 0.8 + asideZ,
+      to,
+      height: CONFIG.height * (0.75 + this.#random() * 0.5) + Math.abs(wide) * 0.12,
+      time: 0,
+    };
+    const length = distance + Math.abs(wide) * 1.1;
+    this.#flight = { ...flight, time: Math.max(length / CONFIG.flySpeed, 1.6) };
+    this.#progress = 0;
+    this.#mount = null;
+    this.#goal = null;
+    this.#home = to;
+  }
+
+  update(dt: number): void {
     const { body } = this;
     this.#clock += dt;
     if (this.#flight) {
-      this.#fly(dt);
+      this.#fly(dt, this.#flight);
       return;
     }
     body.wings = MathUtils.damp(body.wings, 0, 5, dt);
-    body.pace = 0;
-    // It stands and looks; now and then it darts at a frog.
-    const beat = this.#clock % 7;
-    body.bow = this.#mount ? 0 : beat < 0.7 ? Math.sin((beat / 0.7) * Math.PI) : 0;
-    body.look = Math.sin(this.#clock * 0.5) * 0.5;
+    body.glide = 0;
+    body.bank = MathUtils.damp(body.bank, 0, 6, dt);
     if (this.#mount) {
       const { x, y, z, yaw, scale } = this.#mount;
       [body.x, body.y, body.z, body.yaw] = [x, y + BACK * scale, z, yaw + 0.5];
+      body.pace = 0;
+      body.bow = 0;
+      body.look = Math.sin(this.#clock * 0.5) * 0.5;
+      return;
     }
+    if (this.#goal) this.#wade(dt, this.#goal);
+    else this.#stand(dt);
+  }
+
+  startledBy(visitor: Visitor): boolean {
     const { walk, ride } = CONFIG.startle;
-    const startled = body.distanceTo(visitor.x, visitor.z) < (visitor.riding ? ride : walk);
-    this.#rest -= dt;
-    if (startled || (this.#rest <= 0 && !this.#mount)) this.#takeOff(visitor, startled);
+    const near = visitor.riding ? ride : walk;
+    return !this.#flight && this.body.distanceTo(visitor.x, visitor.z) < near;
   }
 
-  /** Off to another of its spots: away from whoever startled it, else to any. */
-  #takeOff(visitor: Visitor, startled: boolean): void {
+  /** It looks about and waits; before it goes on it may dart at something in the water. */
+  #stand(dt: number): void {
     const { body } = this;
-    let [best, most] = [-1, -Infinity];
-    this.#spots.forEach(({ x, z }, index) => {
-      if (index === this.#at && !this.#mount) return;
-      const away = Math.hypot(x - visitor.x, z - visitor.z);
-      if (away < CONFIG.wary) return;
-      const worth = startled ? away : this.#random();
-      if (worth > most) [best, most] = [index, worth];
-    });
-    this.#rest = wait(CONFIG.stay, this.#random);
-    const spot = this.#spots[best];
-    if (!spot) return;
-    const time = Math.max(body.distanceTo(spot.x, spot.z) / CONFIG.flySpeed, 1.6);
-    this.#flight = { fromX: body.x, fromY: body.y, fromZ: body.z, to: best, time };
-    this.#progress = 0;
-    this.#mount = null;
-    this.#call('flap', body);
+    body.walk(0, CONFIG.wade.stride, dt);
+    this.#strike = Math.max(this.#strike - dt / CONFIG.strike, 0);
+    body.bow = Math.sin(this.#strike * Math.PI);
+    body.look = Math.sin(this.#clock * 0.7) * 0.6;
+    this.#pause -= dt;
+    if (this.#pause > 0) return;
+    this.#pause = wait(CONFIG.pause, this.#random);
+    if (this.#random() < 0.35) {
+      this.#strike = 1;
+      return;
+    }
+    const { range } = CONFIG.wade;
+    const angle = this.#random() * Math.PI * 2;
+    const reach = range * Math.sqrt(this.#random());
+    const x = this.#home.x + Math.cos(angle) * reach;
+    const z = this.#home.z + Math.sin(angle) * reach;
+    const y = this.#standing(x, z);
+    if (this.#world.isCircleFree(x, z, ROOM, y + 0.1, y + 0.8)) this.#goal = { x, z };
   }
 
-  #fly(dt: number): void {
+  #wade(dt: number, goal: Spot): void {
     const { body } = this;
-    const flight = this.#flight;
-    const spot = flight ? this.#spots[flight.to] : undefined;
-    if (!flight || !spot) return;
+    const { speed, stride, turnRate } = CONFIG.wade;
+    const [dx, dz] = [goal.x - body.x, goal.z - body.z];
+    const away = Math.hypot(dx, dz);
+    if (away < 0.08) {
+      this.#goal = null;
+      return;
+    }
+    const left = body.turn(yawTowards(dx, dz), turnRate * dt);
+    // It lifts a foot, waits, and puts it down: the steps come in little surges.
+    const surge = 0.55 + 0.45 * Math.sin(body.stride * 2);
+    const step = left > 0.6 ? 0 : Math.min(speed * surge * dt, away);
+    body.x += (dx / away) * step;
+    body.z += (dz / away) * step;
+    body.y = this.#standing(body.x, body.z);
+    body.walk(step, stride, dt);
+    body.bow = MathUtils.damp(body.bow, 0.16, 5, dt);
+    body.look = 0;
+  }
+
+  #fly(dt: number, flight: Flight): void {
+    const { body } = this;
     this.#progress = Math.min(this.#progress + dt / flight.time, 1);
     const t = this.#progress;
-    const eased = MathUtils.smoothstep(t, 0, 1) * 0.6 + t * 0.4;
-    const [dx, dz] = [spot.x - flight.fromX, spot.z - flight.fromZ];
-    body.x = flight.fromX + dx * eased;
-    body.z = flight.fromZ + dz * eased;
+    const s = MathUtils.smoothstep(t, 0, 1) * 0.6 + t * 0.4;
+    const r = 1 - s;
+    const [a, b, c, d] = [r * r * r, 3 * r * r * s, 3 * r * s * s, s * s * s];
+    const x = a * flight.fromX + b * flight.outX + c * flight.inX + d * flight.to.x;
+    const z = a * flight.fromZ + b * flight.outZ + c * flight.inZ + d * flight.to.z;
+    const [dx, dz] = [x - body.x, z - body.z];
+    [body.x, body.z] = [x, z];
     // Up quickly, and down in a long glide.
-    const ground = MathUtils.lerp(flight.fromY, this.#standing(spot.x, spot.z), eased);
-    const land = this.#world.terrainHeight(body.x, body.z);
-    body.y = Math.max(ground, land) + Math.sin(Math.PI * Math.sqrt(t)) * CONFIG.height;
-    body.turn(yawTowards(dx, dz), 6 * dt);
-    body.wings = MathUtils.damp(body.wings, t < 0.94 ? 1 : 0.4, 9, dt);
+    const ground = MathUtils.lerp(flight.fromY, this.#standing(flight.to.x, flight.to.z), s);
+    const rise = Math.sin(Math.PI * Math.sqrt(t)) * flight.height;
+    body.y = Math.max(ground, this.#standing(x, z)) + rise;
+    if (Math.hypot(dx, dz) > 1e-4) {
+      const before = body.yaw;
+      body.turn(yawTowards(dx, dz), 5 * dt);
+      const lean = MathUtils.clamp(wrapAngle(body.yaw - before) / dt, -1.6, 1.6) * 0.32;
+      body.bank = MathUtils.damp(body.bank, lean, 5, dt);
+    }
+    body.wings = MathUtils.damp(body.wings, t < 0.95 ? 1 : 0.5, 9, dt);
+    // Before it lands it brakes with its wings.
+    const gliding = t > 0.5 && t < 0.9 ? 1 : 0;
+    body.glide = MathUtils.damp(body.glide, gliding, 5, dt);
     body.pace = Math.min(t * 6, (1 - t) * 6, 1);
     body.bow = 0;
     body.look = 0;
     if (t < 1) return;
-    this.#at = flight.to;
     this.#flight = null;
-    [body.x, body.z] = [spot.x, spot.z];
-    body.y = this.#standing(spot.x, spot.z);
+    this.#pause = wait(CONFIG.pause, this.#random);
+    [body.x, body.z] = [flight.to.x, flight.to.z];
+    body.y = this.#standing(body.x, body.z);
+    body.bank = 0;
   }
 
   /** It wades: in a paddy its feet are under water. */
   #standing(x: number, z: number): number {
-    return this.#world.terrainHeight(x, z);
+    return this.#level ?? this.#world.terrainHeight(x, z);
   }
 }

@@ -1,6 +1,6 @@
 import { PALETTE } from '../../../data/palette';
 import type { Bounds } from '../../physics/CollisionWorld';
-import type { GroundPlan, PavedStrip } from '../createGround';
+import type { GroundPlan, PavedStrip, Strip } from '../createGround';
 import type { LitReach } from '../createDaylight';
 import type { PlantingBed } from '../createVegetation';
 import { alongEdge, findPavingEdges } from '../pavingEdges';
@@ -8,7 +8,10 @@ import { COUNTRY_LANDSCAPE } from '../countryside/fields';
 import { HALL_PAVING, HALL_YARD, SCHOOL, SCHOOL_PAVING } from '../countryside/civicLayout';
 import { PAGODA } from '../countryside/eastLayout';
 import { ISLET } from '../countryside/isletLayout';
+import { PAGODA_PAVING } from '../countryside/pagodaLayout';
+import { ISLET_EARTH, ISLET_PAVING } from '../islet/ground';
 import { FARMS, KILN_YARD, PASTURE } from '../countryside/layout';
+import { CULVERT } from '../countryside/southLayout';
 import { MARKET_AISLE } from './buildMarket';
 import { FIELD, FISHING_JETTY } from './buildRiverside';
 import { H_FRONT, PASSAGE, VILLAGE_YARD } from './buildVillageYard';
@@ -26,6 +29,7 @@ import {
   LANE,
   MAIN,
   MARKET,
+  MARKET_SOUTH,
   MEADOW,
   PRECINCT,
   ROAD,
@@ -90,8 +94,17 @@ const MARKET_PAVING: readonly PavedStrip[] = [
   },
 ];
 
+/** Over the culvert, and the square round the market hall. */
+const SOUTH_PAVING: readonly PavedStrip[] = [
+  { ...area(CULVERT.west, ROAD.south, CULVERT.east, DITCH.south + 0.6), tint: SLABS },
+  { ...area(MARKET_AISLE - 3, DITCH.south + 0.6, MARKET_AISLE + 3, 20.3), tint: SLABS },
+  { ...area(MARKET_SOUTH.minX, DITCH.south + 0.6, MARKET_AISLE - 3, 20.3), tint: BRICK },
+  { ...area(MARKET_AISLE + 3, DITCH.south + 0.6, MARKET_SOUTH.maxX, 20.3), tint: BRICK },
+  { ...area(MARKET_SOUTH.minX, 20.3, MARKET_SOUTH.maxX, 36), tint: BRICK },
+];
+
 /** Lanes of trodden earth, as rectangles that touch but do not overlap. */
-const EARTH: readonly Bounds[] = [
+const EARTH: readonly Strip[] = [
   area(ROAD_END.west, ROAD.north, LAND.maxX, ROAD.south),
   { minX: WEST, maxX: -HALF, ...CROSS_LANE },
   { minX: HALF, maxX: EAST, ...CROSS_LANE },
@@ -103,6 +116,7 @@ const EARTH: readonly Bounds[] = [
   area(PASSAGE.minX + 0.2, BACK_LANE, PASSAGE.maxX, VILLAGE_YARD.minZ),
   area(-SIDE, VILLAGE_YARD.minZ + 0.3, VILLAGE_YARD.minX, -32.9),
   ...MEADOW_PATHS,
+  ...ISLET_EARTH,
 ];
 
 /** What is laid with slabs or brick: the main lane, the yards and the ground under every gate. */
@@ -117,9 +131,12 @@ const PAVED: readonly PavedStrip[] = [
     { ...gateApron(compound), tint: BRICK },
   ]),
   ...MARKET_PAVING,
+  ...SOUTH_PAVING,
   // The yards of the village hall and of the school.
   { ...HALL_PAVING, tint: SLABS },
   { ...SCHOOL_PAVING, tint: BRICK },
+  ...ISLET_PAVING,
+  ...PAGODA_PAVING,
 ];
 
 const surfaced = [...PAVED, ...EARTH];
@@ -143,7 +160,7 @@ const plan: GroundPlan = {
     [4.9, -3.4, 2, 2.2],
     [16.7, -35.7, 2.2, 2],
     [-15.6, -40.4, 2.1, 1.9],
-    [16.4, -26.8, 1.7, 3.9],
+    [17.4, -26.8, 0.95, 4.1],
     // Worn corners and the edges of the dike road.
     [-3.4, 3.1, 1.6, 0.8],
     [3.2, 3, 1.3, 0.7],

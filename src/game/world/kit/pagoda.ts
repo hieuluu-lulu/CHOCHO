@@ -1,5 +1,6 @@
 import { PALETTE } from '../../../data/palette';
 import type { Offset, PropBuilder, WorldBuilder } from '../WorldBuilder';
+import { addLettering } from './lettering';
 import { faceted, tube, turned } from './shapes';
 
 /** A square roof whose corners sweep up, from its eaves at `y` to a top of the given half width. */
@@ -75,7 +76,10 @@ export const TRIPLE_GATE_HALF = GATE.middle / 2 + GATE.side + GATE.pillar * 2;
  * Cổng tam quan: the threefold gate of a pagoda, its front towards -Z. The middle opening is wide
  * enough for a bicycle, and roofed higher than the two beside it.
  */
-export function addTripleGate(world: WorldBuilder, origin: Offset): void {
+export function addTripleGate(
+  world: WorldBuilder,
+  { name, ...origin }: Offset & { /** On a board over the way in. */ readonly name?: string },
+): void {
   world.place(origin, (prop) => {
     const { middle, side, pillar, height } = GATE;
     const inner = middle / 2 + pillar / 2;
@@ -86,6 +90,18 @@ export function addTripleGate(world: WorldBuilder, origin: Offset): void {
       prop.box(PALETTE.moss, pillar + 0.08, 0.36, pillar * 1.4 + 0.08, { x }, 'plaster');
       prop.box(PALETTE.limewash, pillar, tall - 0.36, pillar * 1.4, { x, y: 0.36 }, 'plaster');
       prop.box(PALETTE.paperRed, 0.24, 1.5, 0.02, { x, y: 0.95, z: -pillar * 0.7 - 0.01 });
+    }
+    if (name !== undefined) {
+      const board = { y: height + 0.12, z: -0.36 };
+      prop.box('#E2B23C', 2.7, 0.62, 0.06, board);
+      prop.box('#8E2A1E', 2.58, 0.5, 0.08, { ...board, y: board.y + 0.06 });
+      addLettering(prop, name, {
+        x: 0,
+        y: board.y + 0.16,
+        z: board.z - 0.04,
+        height: 0.27,
+        color: '#F2C94C',
+      });
     }
     const roofs = [
       [0, height + 0.7, middle + pillar * 2],

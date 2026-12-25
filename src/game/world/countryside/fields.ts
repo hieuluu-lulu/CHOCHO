@@ -2,10 +2,14 @@ import { createRandom } from '../../../utils/createRandom';
 import type { Bounds } from '../../physics/CollisionWorld';
 import type { PaddyField } from '../createPaddies';
 import { cutPlots, overlaps, putToWork, type PaddyWork } from '../paddy/paddyPlots';
+import { bankFor, joinChannels } from '../terrain/Channel';
 import { depthInside, Landscape, type Hollow } from '../terrain/Landscape';
-import { EAST_HOLLOWS, EAST_RISES } from './eastLayout';
+import { EAST_HOLLOWS, EAST_RISES, PLANK_BRIDGE } from './eastLayout';
+import { GROVE_BRIDGE, GROVE_HOLLOWS } from './groveLayout';
 import { ISLET_HOLLOWS } from './isletLayout';
+import { COAST } from './seaLayout';
 import {
+  BRIDGE,
   COUNTRY_CLEARINGS,
   COUNTRY_FIELDS,
   COUNTRY_RISES,
@@ -15,9 +19,9 @@ import {
 
 /** Fixes how the fields are cut up and what grows in them. */
 const FIELD_SEED = 1905;
-/** How deep one sinks into a paddy, and into a canal. */
+/** How deep one sinks into a paddy, and how far below the land the bed of a canal lies. */
 const PADDY_DEPTH = 0.12;
-const CANAL_DEPTH = 0.36;
+const CANAL_DEPTH = 0.74;
 
 const TEA_HILLS = EAST_RISES.filter(({ hill }) => hill);
 
@@ -45,7 +49,10 @@ export const FIELD_WORKS: readonly PaddyWork[] = [
   { x: 150, z: 18, done: 'stubble', left: 'gold', share: 0.5 },
 ];
 
-/** The paddies one can walk among, plot by plot. The bunds between them are left as they are. */
+/**
+ * The paddies one can walk among, plot by plot. The bunds between them are left as they are. All
+ * fields are cut up, those too that become something else: they share the dice.
+ */
 export const COUNTRY_PADDIES: readonly PaddyField[] = (() => {
   const random = createRandom(FIELD_SEED);
   return COUNTRY_FIELDS.map((field) => ({
@@ -57,21 +64,29 @@ export const COUNTRY_PADDIES: readonly PaddyField[] = (() => {
       ),
       FIELD_WORKS,
     ),
-  }));
+  })).filter(({ plots }) => plots.length > 0);
 })();
 
 const hollows: readonly Hollow[] = [
   ...COUNTRY_PADDIES.flatMap(({ plots }) =>
     plots.map(({ minX, maxX, minZ, maxZ }) => ({ minX, maxX, minZ, maxZ, depth: PADDY_DEPTH })),
   ),
-  ...COUNTRY_WATER.map((water) => ({ ...water, depth: CANAL_DEPTH })),
   ...EAST_HOLLOWS,
   ...ISLET_HOLLOWS,
+  ...GROVE_HOLLOWS,
 ];
 
-/** The lie of the land from the river to the eastern canal. The hamlet itself is level. */
+/** The canals and ditches. */
+export const COUNTRY_CHANNELS = joinChannels(
+  COUNTRY_WATER.map((water) => ({ ...water, depth: CANAL_DEPTH, bank: bankFor(water) })),
+);
+
+/** The lie of the land from the river to the sea. The hamlet itself is level. */
 export const COUNTRY_LANDSCAPE = new Landscape({
   ways: COUNTRY_WAYS,
   rises: COUNTRY_RISES,
   hollows,
+  channels: COUNTRY_CHANNELS,
+  bridges: [BRIDGE, PLANK_BRIDGE, GROVE_BRIDGE],
+  coast: COAST,
 });

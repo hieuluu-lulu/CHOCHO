@@ -120,7 +120,12 @@ export class SandalSystem {
     const duration = Math.min(Math.max(distance / config.airSpeed, shortest), longest);
     const height = from.y + config.releaseHeight;
     // Aimed at the ground there, as far as that is not above the hand.
-    const ground = Math.min(this.#world.groundHeight(target.x, target.z, SIZE, height), height);
+    const { x: toX, z: toZ } = target;
+    const floor = Math.max(
+      this.#world.groundHeight(toX, toZ, SIZE, height),
+      this.#world.surfaceHeight(toX, toZ),
+    );
+    const ground = Math.min(floor, height);
     sandal.state = 'flying';
     sandal.carrier = null;
     sandal.position.set(from.x, height, from.z);
@@ -188,7 +193,7 @@ export class SandalSystem {
       if (sandal.carrier !== dog) continue;
       sandal.carrier = null;
       sandal.state = 'lying';
-      sandal.position.y = this.#world.terrainHeight(sandal.position.x, sandal.position.z);
+      sandal.position.y = this.#world.surfaceHeight(sandal.position.x, sandal.position.z);
       sandal.landedAt = this.#time;
     }
   }
@@ -320,8 +325,10 @@ export class SandalSystem {
       velocity.x = 0;
       velocity.z = 0;
     }
-    const land = this.#world.terrainHeight(position.x, position.z);
-    const ground = this.#world.groundHeight(position.x, position.z, SIZE, Math.max(y, land) + 1e-3);
+    // On the sea it floats.
+    const land = this.#world.surfaceHeight(position.x, position.z);
+    const top = this.#world.groundHeight(position.x, position.z, SIZE, Math.max(y, land) + 1e-3);
+    const ground = Math.max(top, land);
     if (velocity.y > 0 || position.y > ground) return;
     position.y = ground;
     velocity.set(0, 0, 0);

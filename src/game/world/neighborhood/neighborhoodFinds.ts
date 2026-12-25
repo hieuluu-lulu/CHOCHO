@@ -2,8 +2,10 @@ import type { AreaFinds } from '../../systems/ExplorationSystem';
 import { HALL_GATE, SCHOOL_GATE } from '../countryside/civicLayout';
 import { BURNER } from '../countryside/pagodaLayout';
 import { HILL_TOP, LAKE_WALK } from '../countryside/eastLayout';
+import { BIRD_HUT } from '../countryside/groveLayout';
 import { STREET } from '../countryside/isletLayout';
 import { BRIDGE, MOUND } from '../countryside/layout';
+import { BEACH, LIGHTHOUSE } from '../countryside/seaLayout';
 import { JETTY_HEIGHT } from '../kit/riverside';
 
 /**
@@ -59,10 +61,15 @@ export const NEIGHBORHOOD_FINDS: AreaFinds = {
     { id: 'bamboo-bridge', x: BRIDGE.x, z: BRIDGE.z, radius: 4 },
     { id: 'pasture', x: 80, z: -113, radius: 8 },
     { id: 'dong-hamlet', x: 98, z: -84, radius: 9 },
+    { id: 'egret-garden', x: BIRD_HUT.x, z: BIRD_HUT.z, radius: 7 },
     // The eastern land.
     { id: 'tea-hill', x: HILL_TOP.x, z: HILL_TOP.z, radius: 6 },
     { id: 'lotus-lake', x: LAKE_WALK.x, z: LAKE_WALK.z - LAKE_WALK.length / 2, radius: 6 },
     { id: 'pagoda', x: BURNER.x + 3, z: BURNER.z, radius: 7 },
+    // The sea, at the end of the dike road.
+    { id: 'beach', x: BEACH.x, z: BEACH.z, radius: BEACH.radius },
+    { id: 'lighthouse', x: LIGHTHOUSE.x + 4, z: LIGHTHOUSE.z + 5, radius: 8 },
+    { id: 'salt-fields', x: 214, z: 28, radius: 8 },
     // And over the river, where only the ferry goes.
     { id: 'river-islet', x: STREET.maxX - 8, z: (STREET.minZ + STREET.maxZ) / 2, radius: 9 },
   ],

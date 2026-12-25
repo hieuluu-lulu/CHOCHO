@@ -7,10 +7,15 @@ import { alongEdge, findPavingEdges } from '../pavingEdges';
 import { COUNTRY_LANDSCAPE } from '../countryside/fields';
 import { HALL_PAVING, HALL_YARD, SCHOOL, SCHOOL_PAVING } from '../countryside/civicLayout';
 import { PAGODA } from '../countryside/eastLayout';
+import { GARDEN_EARTH } from '../countryside/gardenLayout';
+import { GROVE } from '../countryside/groveLayout';
 import { ISLET } from '../countryside/isletLayout';
 import { PAGODA_PAVING } from '../countryside/pagodaLayout';
 import { ISLET_EARTH, ISLET_PAVING } from '../islet/ground';
-import { FARMS, KILN_YARD, PASTURE } from '../countryside/layout';
+import { COUNTRY_WATER, FARMS, KILN_YARD, PASTURE } from '../countryside/layout';
+import { bankFor } from '../terrain/Channel';
+import { SALT_YARD } from '../countryside/coastFields';
+import { COAST } from '../countryside/seaLayout';
 import { CULVERT } from '../countryside/southLayout';
 import { MARKET_AISLE } from './buildMarket';
 import { VILLAGE_WHARF } from '../countryside/riverLayout';
@@ -41,6 +46,7 @@ import {
 /** Tufts tried per meter of verge, and per square meter of open ground. */
 const VERGE_DENSITY = 2.2;
 const GARDEN_DENSITY = 0.5;
+const BANK_DENSITY = 1.6;
 /** Tufts on the shoulders of the ways: so many tries within so many meters of every other station. */
 const WAYSIDE = 3.2;
 const WAYSIDE_TUFTS = 14;
@@ -105,9 +111,12 @@ const SOUTH_PAVING: readonly PavedStrip[] = [
   { ...area(MARKET_SOUTH.minX, 20.3, MARKET_SOUTH.maxX, 36), tint: BRICK },
 ];
 
+/** The dike road ends this far under the dune, whose foot runs out over it. */
+const UNDER_DUNE = 3;
 /** Lanes of trodden earth, as rectangles that touch but do not overlap. */
 const EARTH: readonly Strip[] = [
-  area(ROAD_END.west, ROAD.north, LAND.maxX, ROAD.south),
+  // From the river to the foot of the dune, over which a path goes on to the sea.
+  area(ROAD_END.west, ROAD.north, COAST.plan.foot + UNDER_DUNE, ROAD.south),
   { minX: WEST, maxX: -HALF, ...CROSS_LANE },
   { minX: HALF, maxX: EAST, ...CROSS_LANE },
   area(WEST, NORTH, EAST, BACK_LANE),
@@ -118,6 +127,8 @@ const EARTH: readonly Strip[] = [
   area(PASSAGE.minX + 0.2, BACK_LANE, PASSAGE.maxX, VILLAGE_YARD.minZ),
   area(-SIDE, VILLAGE_YARD.minZ + 0.3, VILLAGE_YARD.minX, -32.9),
   ...MEADOW_PATHS,
+  ...GARDEN_EARTH,
+  SALT_YARD,
   ...ISLET_EARTH,
 ];
 
@@ -153,6 +164,7 @@ const NEAR: Bounds = {
 
 const plan: GroundPlan = {
   grass: LAND,
+  dug: COUNTRY_WATER,
   paved: PAVED,
   earth: EARTH,
   curbs: [],
@@ -204,6 +216,17 @@ const meadow = (bounds: Bounds, density = GARDEN_DENSITY): PlantingBed => ({
   attempts: Math.round((bounds.maxX - bounds.minX) * (bounds.maxZ - bounds.minZ) * density),
 });
 
+/** Both banks of a canal, from their foot to the water. */
+function banksOf(canal: Bounds): PlantingBed[] {
+  const { minX, maxX, minZ, maxZ } = canal;
+  const { out, lip } = bankFor(canal);
+  return (
+    maxX - minX >= maxZ - minZ
+      ? [area(minX, minZ - out, maxX, minZ + lip), area(minX, maxZ - lip, maxX, maxZ + out)]
+      : [area(minX - out, minZ, minX + lip, maxZ), area(maxX - lip, minZ, maxX + out, maxZ)]
+  ).map((bank) => meadow(bank, BANK_DENSITY));
+}
+
 /** Tufts grow along every verge, and thinly over every garden, bank and patch of grass. */
 const beds: readonly PlantingBed[] = [
   ...edges.flatMap((edge) => {
@@ -239,6 +262,8 @@ const beds: readonly PlantingBed[] = [
   ...[FARMS, KILN_YARD, PASTURE, PAGODA, HALL_YARD, SCHOOL, ISLET_GROUND].map((bounds) =>
     meadow(bounds, 0.25),
   ),
+  meadow(GROVE, 0.1),
+  ...COUNTRY_WATER.flatMap(banksOf),
 ];
 
 /** The hamlet's ground: earth lanes with grass verges, brick yards and gardens. */

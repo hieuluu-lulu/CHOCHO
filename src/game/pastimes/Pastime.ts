@@ -2,6 +2,7 @@ import type { Vector3 } from 'three';
 import type { PastimeAction, PastimeId } from '../../data/pastimes';
 import type { Posture } from '../entities/Player/PlayerAnimator';
 import type { Point3 } from '../physics/CollisionWorld';
+import type { Purse } from '../systems/Purse';
 
 /** Whoever does something: a `PlayerController` is one. */
 export interface Performer {
@@ -71,6 +72,11 @@ export type PastimeEvent =
   | 'bow'
   | 'raise'
   | 'offer'
+  /** Money changes hands. */
+  | 'coins'
+  /** Tea leaves are plucked; somebody without money asks for work. */
+  | 'pluck'
+  | 'ask'
   /** It has been done the way it is done: worth remembering. */
   | 'done';
 export type OnPastime = (event: PastimeEvent, id: PastimeId) => void;
@@ -92,6 +98,8 @@ export interface Pastime {
   readonly action: PastimeAction | null;
   /** What that is about; the UI has a name for it. */
   readonly target: string;
+  /** What the action costs, or brings in, in đồng; nothing for most. */
+  readonly amount?: number | null;
   /** What the button that throws sandals does for it instead; none for most. */
   readonly other?: PastimeAction | null;
   /** What is told about it while it goes on: which line, how much of how many, and how full. */
@@ -111,6 +119,9 @@ export interface Pastime {
   /** Everything is back where it belongs. */
   reset(): void;
 }
+
+/** Whoever is paid for work, and remembers what they are about; the player's `Purse` is one. */
+export type Earner = Pick<Purse, 'earn' | 'jobs' | 'note'>;
 
 /** Distance over the ground between somebody and a spot. */
 export function away(

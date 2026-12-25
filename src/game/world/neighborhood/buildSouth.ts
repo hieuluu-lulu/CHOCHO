@@ -1,4 +1,5 @@
 import { onLand } from '../countryside/onLand';
+import { BAY } from '../countryside/seaLayout';
 import { FIELD_PATH, SOUTH } from '../countryside/southLayout';
 import { addFieldHut } from '../kit/fieldHut';
 import { addScarecrow } from '../kit/fieldProps';
@@ -20,6 +21,9 @@ export function buildSouthWest(world: WorldBuilder): void {
   const [west, east] = [SOUTH.west - 1, SOUTH.east + 1];
   const south = { z: SOUTH.south + 0.4, sizeZ: 0.4 };
   seal(world, { x: (west + east) / 2, sizeX: east - west, ...south }, -1);
+  // Behind the beach the salt pans go on across the canal.
+  const behind = BAY.south - south.z;
+  seal(world, { x: east - 0.6, z: south.z + behind / 2, sizeX: 0.4, sizeZ: behind }, -1);
   const at = placer(world);
   at(-9.5, 26.6, (spot) => {
     addScarecrow(world, { ...spot, yaw: 0.25 });
@@ -42,14 +46,8 @@ export function buildSouthWest(world: WorldBuilder): void {
     addReeds(world, { x, z: SOUTH.south + 1.4 + (Math.abs(x) % 2) * 0.4, count: 6, spread: 0.7 });
 }
 
-/** And those from the market to where the road ends. */
+/** And those from the market to the last canal, which one can wade to the dune by the sea. */
 export function buildSouthEast(world: WorldBuilder): void {
-  seal(world, {
-    x: SOUTH.east + 0.2,
-    z: (ROAD.south + SOUTH.south) / 2,
-    sizeX: 0.4,
-    sizeZ: SOUTH.south - ROAD.south + 1,
-  });
   const at = placer(world);
   at(112, 25.4, (spot) => {
     addScarecrow(world, { ...spot, yaw: 2.2 });
@@ -57,12 +55,12 @@ export function buildSouthEast(world: WorldBuilder): void {
   at(170, 24, (spot) => {
     addScarecrow(world, { ...spot, yaw: 0.8 });
   });
-  for (const x of [90.4, 118, 206])
+  for (const x of [90.4, 118, 186])
     at(x, BUND, (spot) => {
       addBananaPlant(world, { ...spot, yaw: x, scale: 1.6, solid: true });
     });
   addHarvest(world, ({ front, minZ }) => minZ > ROAD.south && front > MIDDLE);
-  for (let x = 92; x < 246; x += 11)
+  for (let x = 92; x < 188; x += 11)
     addReeds(world, { x, z: SOUTH.south + 1.4 + (x % 2) * 0.4, count: 6, spread: 0.7 });
 }
 

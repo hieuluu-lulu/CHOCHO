@@ -2,6 +2,8 @@ import { Group, type Camera } from 'three';
 import type { SpeakerId, StoryEvent } from '../data/story';
 import { createToneRamp } from '../game/entities/celShading';
 import { StoryView } from '../game/entities/Story/StoryView';
+import type { PlayerPose } from '../game/entities/Player/PlayerAnimator';
+import type { Villager } from '../game/entities/Villager/Villager';
 import { VillagersView, type Errand } from '../game/entities/Villager/VillagersView';
 import type { PlayerActions } from '../game/input/PlayerActions';
 import type { Point3 } from '../game/physics/CollisionWorld';
@@ -67,6 +69,11 @@ export class StoryStage {
     if (!villager || !this.system.talkTo(villager.placement.id satisfies SpeakerId)) return null;
     const { x, z } = villager.placement;
     return Math.atan2(from.x - x, from.z - z);
+  }
+
+  /** The pose of somebody at their place; null if they are not here. */
+  poseOf(villager: Villager): PlayerPose | null {
+    return this.#villagers.poseOf(villager);
   }
 
   /** How far from the camera people and things are drawn with their outline. */

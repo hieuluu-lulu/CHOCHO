@@ -1,15 +1,22 @@
 import type { PlayerActions } from '../input/PlayerActions';
 import type { ProgressSystem } from './ProgressSystem';
 
-/** How much of each it takes: metres walked or ridden, radians looked around, seconds sprinted. */
+/** How much of each it takes: metres walked, ridden or swum, radians looked around, seconds sprinted. */
 const WALK_DISTANCE = 3;
 const RIDE_DISTANCE = 6;
 const LOOK_ANGLE = 0.7;
 const SPRINT_TIME = 0.8;
+const SWIM_DISTANCE = 8;
+/** Falling into the sea this fast is a jump from the jetty: whoever leaps up in the water is slower. */
+const PLUNGE_SPEED = 4.6;
 
 interface Learner {
   readonly horizontalSpeed: number;
   readonly grounded: boolean;
+  readonly swimming: boolean;
+  /** In the air over deep water. */
+  readonly plunging: boolean;
+  readonly velocity: { readonly y: number };
 }
 
 /** Notices when a newcomer has tried each of the controls, whatever device they use. */
@@ -18,6 +25,9 @@ export class LessonSystem {
   #walked = 0;
   #looked = 0;
   #sprinted = 0;
+  #swum = 0;
+  /** How fast they were falling towards the sea a step ago; 0 when they were not. */
+  #falling = 0;
 
   constructor(progress: ProgressSystem) {
     this.#progress = progress;
@@ -26,7 +36,7 @@ export class LessonSystem {
   /** One step, with the input that moved the player in it. */
   update(dt: number, actions: PlayerActions, player: Learner): void {
     const progress = this.#progress;
-    const { horizontalSpeed } = player;
+    const { horizontalSpeed, swimming } = player;
     const steering = actions.moveX !== 0 || actions.moveY !== 0;
     if (steering) this.#walked += horizontalSpeed * dt;
     this.#looked += Math.abs(actions.lookX) + Math.abs(actions.lookY);
@@ -36,6 +46,10 @@ export class LessonSystem {
     if (this.#looked >= LOOK_ANGLE) progress.learn('look');
     if (this.#sprinted >= SPRINT_TIME) progress.learn('sprint');
     if (actions.jumpPressed && !player.grounded) progress.learn('jump');
+    if (swimming && this.#falling >= PLUNGE_SPEED) progress.learn('jump-in');
+    this.#falling = player.plunging ? -player.velocity.y : 0;
+    if (swimming) this.#swum += horizontalSpeed * dt;
+    if (this.#swum >= SWIM_DISTANCE) progress.learn('swim');
   }
 
   /** The player waved, or interacted with something. */
@@ -58,5 +72,7 @@ export class LessonSystem {
     this.#walked = 0;
     this.#looked = 0;
     this.#sprinted = 0;
+    this.#swum = 0;
+    this.#falling = 0;
   }
 }

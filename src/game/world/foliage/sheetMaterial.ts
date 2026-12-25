@@ -21,7 +21,7 @@ export function createSheetMaterial(sheet: Texture, breeze: Breeze): MeshLambert
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uTime;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${SWAY}`);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', LEAF);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', LEAF_PICTURE);
   };
   return material;
 }
@@ -43,7 +43,7 @@ if (uv.y > ${MOVING.toFixed(4)}) {
  * From afar the picture is averaged, which would thin the leaves out until a crown is bare: the
  * coarser the picture, the more of what is left counts as leaf.
  */
-const LEAF = /* glsl */ `
+export const LEAF_PICTURE = /* glsl */ `
 #ifdef USE_MAP
 {
   vec4 leaf = texture2D(map, vMapUv);

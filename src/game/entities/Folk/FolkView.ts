@@ -3,31 +3,45 @@ import { createFolkLook, FOLK_CONFIG as CONFIG } from '../../../data/folk';
 import { QUALITY_PRESETS } from '../../../data/settings';
 import { ViewCuller } from '../../rendering/ViewCuller';
 import type { FolkSystem } from '../../systems/FolkSystem';
+import type { Surf } from '../../world/Area';
 import { createToneRamp } from '../celShading';
 import { wrapAngle } from '../Fauna/AnimalBody';
 import { FigureCrew } from '../Figure/FigureCrew';
+import { AFLOAT } from './bathing';
+import type { Folk } from './Folk';
 import { createFolkGeometry } from './folkModel';
 import { createFolkPose, poseFolk } from './folkPoses';
+import { pourOf, SPRINKLER } from './watering';
+import { WaterSpray } from './WaterSpray';
 
 /** Somebody who is left out is under the ground. */
 const OUT_OF_SIGHT = -40;
+/** From farther away than this nobody sees drops of water, which fall to this height. */
+const SPRAY = { reach: 34, floor: 0.16 } as const;
 
 /** Shows the crowd: every group is one crew, two draw calls, and is left out when out of sight. */
 export class FolkView {
   readonly object = new Group();
   readonly #folk: FolkSystem;
+  /** The sea that some of them bathe in. */
+  readonly #surf: Surf | null;
   readonly #crews: readonly {
     readonly crew: FigureCrew;
     readonly center: Vector3;
     readonly radius: number;
+    readonly scales: readonly number[];
   }[];
   readonly #tones = createToneRamp();
   readonly #culler = new ViewCuller();
   readonly #pose = createFolkPose();
+  readonly #spray: WaterSpray;
+  readonly #rose = new Vector3();
+  readonly #ahead = new Vector3();
   #outlineDistance: number = QUALITY_PRESETS.high.outlineDistance;
 
-  constructor(folk: FolkSystem) {
+  constructor(folk: FolkSystem, surf: Surf | null = null) {
     this.#folk = folk;
+    this.#surf = surf;
     this.object.name = 'folk';
     this.#crews = folk.groups.map(({ group, bounds }) => {
       const members = group.people.map((person) => {
@@ -40,10 +54,13 @@ export class FolkView {
       });
       const crew = new FigureCrew(`folk-${group.id}`, members, this.#tones);
       this.object.add(crew.object);
+      const scales = members.map(({ scale }) => scale);
       const { minX, maxX, minZ, maxZ } = bounds;
       const center = new Vector3((minX + maxX) / 2, 0.9, (minZ + maxZ) / 2);
-      return { crew, center, radius: Math.hypot(maxX - minX, maxZ - minZ) / 2 + 1.8 };
+      return { crew, center, radius: Math.hypot(maxX - minX, maxZ - minZ) / 2 + 1.8, scales };
     });
+    this.#spray = new WaterSpray(folk.doing('water').length);
+    this.object.add(this.#spray.object);
   }
 
   setOutlineDistance(distance: number): void {
@@ -54,10 +71,11 @@ export class FolkView {
   update(alpha: number, time: number, camera: Camera): void {
     const { lerp } = MathUtils;
     this.#culler.set(camera);
+    this.#spray.begin();
     this.#folk.groups.forEach(({ people }, index) => {
       const shown = this.#crews[index];
       if (!shown) return;
-      const { crew, center, radius } = shown;
+      const { crew, center, radius, scales } = shown;
       const away = Math.max(center.distanceTo(camera.position) - radius, 0);
       crew.object.visible = away < CONFIG.draw && this.#culler.sees(center, radius);
       if (!crew.object.visible) return;
@@ -71,10 +89,30 @@ export class FolkView {
         const crowded =
           Math.hypot(x - eye.x, z - eye.z) < CONFIG.crowding && Math.abs(y + 0.8 - eye.y) < 1.6;
         crew.place(number, x, crowded ? OUT_OF_SIGHT : y, z, yaw);
-        poseFolk(person, this.#pose, time);
+        const deep = this.#waterOver(person, x, y, z, time) / (scales[number] ?? 1);
+        poseFolk(person, this.#pose, time, deep);
         crew.pose(number, this.#pose);
+        if (away < SPRAY.reach && !crowded) this.#sprinkle(crew, number, person, y);
       });
     });
+    this.#spray.end();
+  }
+
+  /** How high the sea stands over the feet of somebody who bathes. */
+  #waterOver({ placement }: Folk, x: number, y: number, z: number, time: number): number {
+    if (!this.#surf || !AFLOAT.includes(placement.task)) return 0;
+    return Math.max(this.#surf.heightAt(x, z, time) - y, 0);
+  }
+
+  /** Whoever waters the garden: the drops come out of the can wherever the hand holds it. */
+  #sprinkle(crew: FigureCrew, number: number, person: Folk, floor: number): void {
+    const share = pourOf(person);
+    if (share <= 0) return;
+    const { rose, neck } = SPRINKLER;
+    crew.spotOn(number, 'right-forearm', rose, this.#rose);
+    crew.spotOn(number, 'right-forearm', neck, this.#ahead);
+    this.#ahead.subVectors(this.#rose, this.#ahead).normalize();
+    this.#spray.pour(this.#rose, this.#ahead, floor + SPRAY.floor, share, person.clock);
   }
 
   dispose(): void {

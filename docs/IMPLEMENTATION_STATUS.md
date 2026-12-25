@@ -1,8 +1,8 @@
 # Implementation Status
 
-- Current phase: Phase 09 complete, and after it "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts" and "Together, and a river full of boats" (all below): up to four players by room code, nine pastimes, 316 people, a second market quarter, a town across the river, a pagoda
+- Current phase: Phase 09 complete, and after it "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand" and "The sea, the garden, the north and the canals" (all below): up to four players by room code, nine pastimes and a beach to bathe at, 392 people, a second market quarter, a town across the river, a pagoda
 - Current build status: Passing
-- Last updated: 2026-12-24
+- Last updated: 2026-12-25
 
 ## Phase checklist
 - [x] Phase 01 — Foundation
@@ -15,6 +15,27 @@
 - [x] Phase 08 — Audio/polish
 - [x] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
+
+## The sea, the garden, the north and the canals (2026-12-25, owner requests after money, and trades by hand)
+Not a roadmap phase. The owner wanted boats that arrive, tea that looks like tea, vegetables, a larger map where barriers stood, a sea to bathe in, and water that flows. Decisions D-194 to D-205.
+- [x] Every boat takes its passenger across, brisker with somebody aboard, and says how far it is (D-194)
+- [x] The tea hill bush by bush, parting for whoever wades through (D-195); a vegetable garden with people at work (D-196)
+- [x] A coast with 290 m of beach: wading, swimming, floating, jumping, a swim ring to borrow, volleyball, crabs, kites, a lighthouse, surf that breaks with the waves (D-197, D-198); poses that lie and tilt, room protocol 5 (D-200)
+- [x] Salt pans, watermelons, casuarinas and shrimp ponds where rice stood by the sea (D-199)
+- [x] Vườn cò instead of the barrier in the north: 52 egrets, basket weavers, bird-watchers, a bridge home (D-201)
+- [x] Inland water that runs (D-202), canals dug into the land between banks (D-203), culverts and bridges under every way, a sluice in the dyke, water hyacinth and reeds (D-204)
+- [x] Four more places (28), two more missions (`village-jobs`, `beach-day`; 44) and six more lessons, in both languages; the save format did not change
+- [x] The fruit seller's mat no longer flickers into the paving
+
+## Money, and trades by hand (2026-12-25, owner requests after together, and a river full of boats)
+Not a roadmap phase. The owner asked why a gift for the feast costs nothing, wanted something to do for the money, and proper buying and selling. Decisions D-181 to D-193.
+- [x] Gifts with prices at the two stalls; baskets are held up one after the other, bought, swapped or left (D-181, D-183)
+- [x] Four jobs: selling the catch, planting for wages, picking tea, delivering parcels to eleven people (D-181, D-185, D-186)
+- [x] Every trade from hand to hand, with a camera that shows it, tables that the hands reach over, and nobody left short when a dog breaks it off (D-183, D-184, D-187, D-188)
+- [x] A parcel or a tea basket on the back, the creel on the hip; friends see each other's parcel and basket (D-185, D-191)
+- [x] Money and fish on the HUD, prices in the prompts, the compass to where money is to be had and to whoever waits; three lessons and a rule on the notice board, all in both languages
+- [x] Save version 3 with a migration: what has been bought, and work that has been begun, is there after a reload (D-190); room protocol 4 (D-191)
+- [x] The bicycle travels in the boat and no longer on its roof (D-192)
 
 ## Together, and a river full of boats (2026-12-24, owner requests after a dog that bites)
 Not a roadmap phase. A trial of playing together, and what the owner found while trying it. Decisions D-164 to D-180.
@@ -241,6 +262,48 @@ Requested by the owner; not a roadmap phase. Layout, collisions and controls of 
 - [x] Toolchain, responsive canvas, boot/loading/error screens, pause on hidden tab, WebGL recovery, fixed-step loop, asset manager
 
 ## Latest verification
+Run on 2026-12-25 after "The sea, the garden, the north and the canals", on a MacBook with an Apple M4 (macOS 26.5, Node 26.12), display at 60 Hz.
+
+| Command | Result | Notes |
+|---|---|---|
+| `npm run typecheck` | Pass | 0 errors, strict mode |
+| `npm run lint` | Pass | 0 errors, 0 warnings |
+| `npm run format:check` | Pass | |
+| `npx vitest run`, in two halves of four workers side by side | Pass | 1840 tests in 87 files, 2 minutes 40 seconds. A test may take 40 s now instead of 20: the largest ones build the whole country, and one ran out of time on the busy laptop |
+| `npm run build` | Pass | Scripts 660 kB gzipped in five files, 609 before; the country has a file of its own now, as the largest had passed 900 kB |
+| `npx playwright test` | Pass, one test corrected after it | Two full runs, each in two halves of two workers side by side, 9 minutes. Second run: 134 passed, 57 skipped (made for the other kind of device), 1 failed. That one, two players in a room, had failed in the first run too: on a slow machine its rider missed the gate and turned back into a corner behind it, and a wave of less than a second went unseen. The test steers through the gate now and waves again; since then it passed 16 of 20 repeats under the same load, and the 4 others, all at the same moment, stopped at an error of the Mac's audio device that did not come back. Two more tests failed in the first run only, and passed six repeats each and the second run. There was no full run after the correction |
+
+Frames, high level, 1280×720, Chromium, standing still at each spot: 55 FPS at the spawn, 58 to 60 at the culvert by the market, three spots at the canals, the wood in the north, the path to the gate and the beach; 95 % of frames within 16.8 ms. 65 to 170 draw calls and at most 1.24 million triangles, in the market. The simulation takes 1.2 to 2.3 ms of a frame. Low and medium, a larger window and a weaker computer were not measured.
+
+Found on the way, and fixed:
+- Culverts stood above the paving, because the water lay higher than the roads (D-203).
+- Lake and egret pond disappeared under the grass when the canals were lowered; a test guards their level now.
+- Mounds of earth under the bridges dammed the canals, and two clumps of bamboo stood in one.
+- The mat of the fruit seller flickered into the paving.
+
+### Verification of money, and trades by hand
+Run on 2026-12-25 after "Money, and trades by hand", on a MacBook with an Apple M4 (macOS 26.5, Node 26.12), display at 60 Hz.
+
+| Command | Result | Notes |
+|---|---|---|
+| `npm run typecheck` | Pass | 0 errors, strict mode |
+| `npm run lint` | Pass | 0 errors, 0 warnings |
+| `npm run format:check` | Pass | |
+| `npx vitest run`, in two halves of four workers side by side | Pass | 1766 tests in 80 files, 2 minutes |
+| `npm run build` | Pass | Scripts 609 kB gzipped in four files, 584 before |
+| `npx playwright test` | Pass | 135 passed, 57 skipped (made for the other kind of device), 0 failed. In two halves of two workers each, side by side: 8.1 and 7.1 minutes. In the run before it the notice board's test still counted twelve rules, which is corrected, and "rides the bicycle with the joystick" failed once in WebKit, where getting off was not taken; it passed in six repeats and in this run, and the cause was not found |
+
+Frames, high level, 1280×720, Chromium, standing still for about 2 s at each spot: 56 to 60 FPS, 95 % of frames within 16.8 ms, at the spawn, before the stalls at the landing, the depot, the farmer, the scales, a fish seller in the market and the stalls on the cồn. The most draw calls are 150, at the spawn, the most triangles 1.0 million, in the market.
+
+How loud the new sounds are at the output of a browser, with master and effects at 100 (peaks, of full scale): coins 0.33 to 0.37, plucking tea 0.27; beside them the bell 0.52, a step on stone 0.30, a slap 0.29. The coins were at 0.44 to 0.46 first. Nobody has judged them by ear.
+
+Found on the way, and fixed:
+- Hands ended under the table top, and what was being sold hid behind what lay on the table (D-187).
+- Lu, the dog at the kiln, bit everybody who brought a parcel there (D-189); shoppers in the market stood where fish are sold.
+- Whoever had left the bicycle a little farther off did not get back on it after a deal.
+- Wages, tea and a parcel were lost with a reload, and a parcel stayed on the back when the progress was erased (D-190).
+
+### Verification of together, and a river full of boats
 Run on 2026-12-24 after "Together, and a river full of boats", on a MacBook with an Apple M4 (macOS 26.5, Node 26.12), display at 60 Hz.
 
 | Command | Result | Notes |
@@ -795,7 +858,7 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - The words were written by the developer. No Vietnamese reader other than the developer has read them, and the owner has not; tone is the owner's to judge.
 - Talks have no voice: a line begins with a blip at the speaker's pitch and appears at once, without a typewriter effect.
 - A person costs about 10,000 triangles and two draw calls, the player included. With all three in view by the shop that is 30,000 triangles more than before; it was measured on desktop only.
-- The 316 people of the crowds turn round and wave back, wait for whoever stands in their way and make way for the bell, and that is all: they do not talk or trade, and a chase passes them unnoticed. Nobody is met in xóm Đồng or at the school.
+- The 392 people of the crowds turn round and wave back, wait for whoever stands in their way and make way for the bell, and that is all: those at the stalls trade with the player (D-183), the others do not, nobody of them talks but in the line at the top of the screen, and a chase passes them unnoticed. Nobody is met in xóm Đồng or at the school.
 - Football has one opponent who runs and two keepers. Nobody passes the ball, and there is no way to choose a side.
 - A guest at the feast eats what is put into the bowl. Hosts and guests do not speak.
 - Bông is white on green grass and reads well; Ú is sandy on red brick and small. Neither was looked at in motion.
@@ -816,7 +879,12 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - The bicycle cannot jump, so it cannot follow Mực's round where that needs no jump either way; it was not checked whether the whole round can be ridden.
 - A sandal that lands near Mực while Mực cannot see the thrower is fetched, and dropped again at once if Mực has no round to run.
 - How the bicycle steers, how fast dogs run after it and how far a sandal flies were tuned by scripts and screenshots, not by a person playing; nothing was tried on a real phone.
-- Nothing is bought with the score; outfits come from missions.
+- Surf, splashes, strokes and steps on sand were made by measurement and heard by nobody. Bathers and the volleyball players are silent.
+- Friends see each other swim and see the swim ring, but no rings or drops on the water round them, and the volleyball is not theirs to play.
+- The vegetables, the salt and the melons are looked at, not picked or sold.
+- The country has grown to 1.33 million triangles and 392 people. It was measured on one laptop with an Apple M4; on a weaker PC "auto" or the low level is what there is.
+- Money buys gifts for the feast and nothing else (D-182); outfits come from missions. Prices are fixed: nobody haggles.
+- A plot that is planted in part is bare again after a reload.
 - Two tabs open at once do not know of each other: the one that saves last wins.
 - Progress lives in one browser. It cannot be exported, and clearing the site's data deletes it.
 - Outfits change colours only.
@@ -840,7 +908,7 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - At the medium and high level the hamlet and the market took up to 198 draw calls in the last full measurement (village life), over the 150 that `docs/02_TDD.md` aims for in the initial zone; the spots measured since take 152 at most. The frame rate does not suffer on this laptop; a weaker one was not tried, and "auto" or the low level (107) is what it has.
 - Village life, and the people and places added after it, were played by scripts and looked at in screenshots, not played by a person. Whether it is fun, whether the slopes, the bite of a fish and the pull of a kite feel right, and whether three dogs along the way are too many or too few, is for the owner to say.
 - A boat that was called takes the player to the other side and not to a landing of their choice. A bicycle that was left farther than 9 m from the landing stays behind.
-- The kite cannot be steered to the side, a fish cannot be kept, the rice does not grow: it is planted anew on every visit. Pastimes keep no records.
+- The kite cannot be steered to the side, the rice does not grow: it is planted anew on every visit. Pastimes keep no records.
 - Buffaloes carry a rider where they want to go.
 - Wayside dogs do not leave their ground, and nothing happens if one catches a slow rider but the fright known from the hamlet.
 - There is no map to look at; with a country this wide it may be missed.
@@ -860,7 +928,7 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 
 ## Next phase readiness
 Phases 01 to 09 pass their gates, and everything the owner asked for since is in. Next is **the owner's turn to play it with a friend**. After that there are three ways on, all the owner's to order:
-- **More to do together**: hide and seek, deliveries against the clock, things that happen by surprise; then the festival as a second part of the story.
+- **More to do together**: hide and seek, things that happen by surprise; then the festival as a second part of the story.
 - **Friends over the internet.** Needed first: where the rooms are hosted and what that may cost (`docs/07_DEPLOYMENT.md`).
 - **Phase 10, the release.**
 

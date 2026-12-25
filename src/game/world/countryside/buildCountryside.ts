@@ -11,7 +11,6 @@ import { addArecaPalm } from '../kit/palms';
 import { addBananaPlant } from '../kit/banana';
 import { addShadeTree, addTree } from '../kit/plants';
 import { addKiteStand } from '../kit/kiteStand';
-import { addPoleBarrier } from '../kit/poleBarrier';
 import { addStoneBench } from '../kit/props';
 import { addReeds } from '../kit/riverside';
 import { addSeedlingBed } from '../kit/seedlingBed';
@@ -21,17 +20,18 @@ import { addSignpost } from '../kit/signs';
 import { seal } from '../neighborhood/barriers';
 import { addCompound, addFence, type CompoundOptions } from '../neighborhood/compounds';
 import { addHarvest } from '../neighborhood/harvest';
-import { FACING, MARKET, MEADOW, ROAD, ROADSIDE_FENCE } from '../neighborhood/layout';
+import { FACING, MARKET, MEADOW, ROAD } from '../neighborhood/layout';
+import { CANAL_LEVEL } from '../terrain/Channel';
 import type { Offset, WorldBuilder } from '../WorldBuilder';
 import { EAST_CANAL, PLANK_BRIDGE } from './eastLayout';
 import { COUNTRY_LANDSCAPE } from './fields';
 import { PASTURE_KITES } from './isletLayout';
+import { GARDEN_HUT } from './gardenLayout';
 import { onLand } from './onLand';
 import {
   BRIDGE,
   COUNTRY,
   CROSS_CANAL,
-  DYKE_END,
   FARMS,
   KILN_YARD,
   LOOP_EAST,
@@ -39,25 +39,36 @@ import {
   MOUND,
   PLANTING_PLOT,
 } from './layout';
+import { GROVE } from './groveLayout';
+import { BAY } from './seaLayout';
 
 const land = COUNTRY_LANDSCAPE;
 
-/** Every way out is closed: along the river, along the two canals, and across the dyke. */
+/** Every way out is closed: along the river, and along the canals. */
 export function buildCountryEdge(world: WorldBuilder): void {
   const { west, east, north } = COUNTRY;
   const south = MEADOW.north - 0.5;
-  seal(world, { x: west + 0.4, z: (north + south) / 2, sizeX: 0.4, sizeZ: south - north }, -1);
-  seal(world, { x: (west + east) / 2, z: north + 0.2, sizeX: east - west, sizeZ: 0.4 }, -1);
-  const front = ROADSIDE_FENCE;
-  seal(world, { x: east, z: (north + front) / 2, sizeX: 0.4, sizeZ: front - north }, -1);
-  onLand(world, DYKE_END, () => {
-    addPoleBarrier(world, { ...DYKE_END, width: 3.6 });
-  });
+  const bank = { from: GROVE.minZ, to: south };
+  seal(
+    world,
+    { x: west + 0.4, z: (bank.from + bank.to) / 2, sizeX: 0.4, sizeZ: bank.to - bank.from },
+    -1,
+  );
+  // In the north-west the land goes on beyond the canal, to the wood of the egrets.
+  const { minX, maxX, minZ } = GROVE;
+  seal(world, { x: (maxX + east) / 2, z: north + 0.2, sizeX: east - maxX, sizeZ: 0.4 }, -1);
+  seal(world, { x: maxX - 0.2, z: (minZ + north) / 2, sizeX: 0.4, sizeZ: north - minZ + 0.4 }, -1);
+  seal(world, { x: (minX + maxX) / 2, z: minZ + 0.2, sizeX: maxX - minX, sizeZ: 0.4 }, -1);
+  // In the east the land goes on to the sea, but only along the bay.
+  seal(world, { x: east, z: (north + BAY.north) / 2, sizeX: 0.4, sizeZ: BAY.north - north }, -1);
   addSignpost(world, {
     x: LOOP_WEST + 3.6,
     z: 3.5,
     yaw: FACING.south,
-    arms: [{ text: 'ĐÊ', towards: 'left' }],
+    arms: [
+      { text: 'ĐÊ', towards: 'left' },
+      { text: 'RUỘNG RAU', towards: 'left' },
+    ],
   });
   addSignpost(world, {
     x: LOOP_EAST + 3.6,
@@ -67,13 +78,13 @@ export function buildCountryEdge(world: WorldBuilder): void {
   });
 
   // Reeds along the river, at the foot of the dyke, and in the canals.
-  for (let z = -48; z > north; z -= 5.5) {
+  for (let z = -48; z > minZ; z -= 5.5) {
     addReeds(world, { x: west - 0.6 - (Math.abs(z) % 3) * 0.3, z, count: 7, spread: 0.8 });
   }
   for (let z = CROSS_CANAL.south - 3; z > north; z -= 11) {
     if (Math.abs(z - BRIDGE.z) < 6) continue;
-    addReeds(world, { x: CROSS_CANAL.west + 0.5, z, count: 5, spread: 0.5 });
-    addReeds(world, { x: CROSS_CANAL.east - 0.5, z: z - 5, count: 5, spread: 0.5 });
+    addReeds(world, { x: CROSS_CANAL.west + 0.8, y: CANAL_LEVEL, z, count: 5, spread: 0.4 });
+    addReeds(world, { x: CROSS_CANAL.east - 0.8, y: CANAL_LEVEL, z: z - 5, count: 5, spread: 0.4 });
   }
 }
 
@@ -205,7 +216,7 @@ export function buildFieldLife(world: WorldBuilder): void {
       build({ x, z });
     });
   };
-  at(-27.4, -30.4, (spot) => {
+  at(GARDEN_HUT.x, GARDEN_HUT.z, (spot) => {
     addFieldHut(world, { ...spot, yaw: FACING.west });
   });
   at(26.6, -146.6, (spot) => {
@@ -241,7 +252,9 @@ const NO_TREES: readonly (readonly [x: number, z: number, radius: number])[] = [
   [LOOP_WEST, 3, 9],
   [LOOP_EAST, 3, 9],
   [0, -47, 5],
-  [-27.4, -30.4, 4.5],
+  // The garden has trees of its own, where they do not take the sun from the vegetables.
+  [LOOP_WEST, -11, 13],
+  [LOOP_WEST, -33, 15],
   [107.6, -26.4, 4],
   [PLANK_BRIDGE.x, PLANK_BRIDGE.z, 9],
   [157.6, 3, 9],
@@ -293,6 +306,8 @@ function partOf(x: number): WaysidePart {
 }
 
 function hasRoom(x: number, z: number): boolean {
+  // Among the bamboo in the north nothing else grows.
+  if (z < COUNTRY.north) return false;
   if (NO_TREES.some(([atX, atZ, radius]) => Math.hypot(x - atX, z - atZ) < radius)) return false;
   for (const [dx, dz] of [
     [0.9, 0],

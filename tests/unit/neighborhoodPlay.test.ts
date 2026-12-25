@@ -7,6 +7,7 @@ import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { EMPTY_HUD } from '../../src/game/GameplayHud';
 import type { PlayerActions } from '../../src/game/input/PlayerActions';
 import { Route } from '../../src/game/navigation/Route';
+import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import { NEIGHBORHOOD_SPAWN, ROAD_END } from '../../src/game/world/neighborhood/layout';
 import {
   NEIGHBORHOOD_DOG_AREA,
@@ -539,8 +540,8 @@ describe('the bicycle and the sandals in the hamlet', () => {
       if (scene.debugInfo().riding !== true) break;
       const [x, y, z] = [read('x'), read('y'), read('z')];
       expect(world.isOutOfBounds({ x, y, z })).toBe(false);
-      // Down into a paddy, or the ditch beside it, at most.
-      expect(y).toBeGreaterThanOrEqual(-0.36);
+      // Down into a paddy, or onto the bed of a canal, at most.
+      expect(y).toBeGreaterThanOrEqual(-0.75);
       expect(y).toBeLessThan(1.2);
       expect(
         world.isCircleFree(x, z, radius, y + stepHeight, y + height),
@@ -757,7 +758,7 @@ describe('beyond the hamlet', () => {
     scene.dispose();
   });
 
-  it('ends at the river, on the landing, and at the poles beyond the market', () => {
+  it('ends at the river, on the landing, and in the sea at the other end', () => {
     const west = play();
     west.goTo(-70, 6, true, 1, 60);
     west.run(6, { moveX: -1, sprint: true });
@@ -770,11 +771,22 @@ describe('beyond the hamlet', () => {
     ).toBe(true);
     west.scene.dispose();
 
-    const east = play();
+    const progress = new ProgressSystem();
+    const east = playHamlet(nav, progress);
     east.goTo(ROAD_END.east - 8, 6, true, 1, 60);
-    east.run(4, { moveX: 1, sprint: true, jumpPressed: false });
-    expect(east.read('x')).toBeLessThan(ROAD_END.east);
-    expect(east.read('x')).toBeGreaterThan(ROAD_END.east - 2.5);
+    // On through the dune, over the beach and out until there is no ground underfoot.
+    for (const [x, z] of [
+      [262, 5],
+      [274, 2.6],
+      [288, 1],
+      [314, 0],
+    ] as const)
+      east.goTo(x, z, true, 1, 60);
+    expect(east.info().swimming).toBe(true);
+    const news = east.published.flatMap(({ news }) => (news?.kind === 'place' ? [news.id] : []));
+    expect(news).toContain('beach');
+    const along = east.towards(314, -40, true);
+    east.until('a swim', () => progress.hasLesson('swim'), 12, along);
     east.scene.dispose();
   });
 });

@@ -6,6 +6,7 @@ import type { EncounterSystem } from '../game/systems/EncounterSystem';
 import type { PillionSystem } from '../game/systems/PillionSystem';
 import type { RideSystem } from '../game/systems/RideSystem';
 import type { StorySystem } from '../game/systems/StorySystem';
+import type { Surf } from '../game/world/Area';
 import type { BiteStage } from './BiteStage';
 import type { PastimeStage } from './PastimeStage';
 
@@ -20,6 +21,9 @@ export interface PresenceSources {
   readonly bite: BiteStage;
   readonly story: StorySystem;
   readonly encounters: EncounterSystem;
+  readonly surf: Surf | null;
+  /** The clock that moves the sea. */
+  readonly now: () => number;
 }
 
 /**
@@ -34,6 +38,8 @@ export function createPresence({
   bite,
   story,
   encounters,
+  surf,
+  now,
 }: PresenceSources): Presence {
   return {
     position: player.position,
@@ -55,6 +61,17 @@ export function createPresence({
     get grounded() {
       return player.grounded;
     },
+    get afloat() {
+      if (!player.swimming) return null;
+      const { x, y, z } = player.position;
+      return surf ? surf.heightAt(x, z, now()) - y : player.depth;
+    },
+    get plunging() {
+      return player.plunging;
+    },
+    get ringed() {
+      return player.ringed;
+    },
     get riding() {
       return ride.riding || pillion.riding;
     },
@@ -74,6 +91,9 @@ export function createPresence({
     },
     get gesture() {
       return pastimes.gesture;
+    },
+    get arms() {
+      return pastimes.arms;
     },
     get held() {
       return bite.holding;

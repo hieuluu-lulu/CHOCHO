@@ -110,6 +110,8 @@ export interface Hiss {
   /** How narrow the filter is; 1 if left out. */
   readonly q?: number;
   readonly at: number;
+  /** How long it takes to grow to its loudest, if it is not a burst: a wave that rolls in. */
+  readonly rise?: number;
   readonly duration: number;
   readonly level: number;
 }
@@ -139,7 +141,7 @@ export function createNoise(engine: AudioEngine): BufferLike {
 }
 
 /**
- * Schedules one voice: loudest at once, then dying away. `rate` raises or lowers its pitch.
+ * Schedules one voice: loudest at once unless it has to rise, then dying away. `rate` raises or lowers its pitch.
  * Returns when it has ended, on the engine's clock.
  */
 export function playVoice(
@@ -154,7 +156,8 @@ export function playVoice(
   const until = from + voice.duration;
   const envelope = engine.createGain();
   envelope.gain.setValueAtTime(0, from);
-  envelope.gain.linearRampToValueAtTime(voice.level, from + ATTACK);
+  const rise = 'noise' in voice ? (voice.rise ?? ATTACK) : ATTACK;
+  envelope.gain.linearRampToValueAtTime(voice.level, from + rise);
   envelope.gain.exponentialRampToValueAtTime(voice.level * TAIL, until);
   envelope.gain.linearRampToValueAtTime(0, until + RELEASE);
   envelope.connect(out);

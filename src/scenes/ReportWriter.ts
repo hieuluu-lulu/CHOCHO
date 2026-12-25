@@ -1,9 +1,15 @@
 import {
+  BASKET_QUARTERS,
   BICYCLE_LEFT,
   BICYCLE_RIDDEN,
   CALLS_BOAT,
   CALLS_NOBODY,
   createMotion,
+  LOAD_BASKET,
+  LOAD_DENTED,
+  LOAD_NONE,
+  LOAD_PARCEL,
+  LOAD_RING,
   POSE_FIELDS,
 } from '../../shared/motion';
 import type { Report } from '../../shared/report';
@@ -21,6 +27,7 @@ import { OUTFITS, type OutfitId } from '../data/outfits';
 import { GIFTS, type Gift } from '../data/feast';
 import { LANDINGS } from '../data/river';
 import type { Dog } from '../game/entities/Dog/Dog';
+import type { Load } from '../game/entities/Player/BackLoad';
 import { wheelAngle } from '../game/entities/Friend/reported';
 import type { PlayerPose, Posture } from '../game/entities/Player/PlayerAnimator';
 import type { PlayerController } from '../game/entities/Player/PlayerController';
@@ -45,6 +52,9 @@ export interface ReportSources {
     readonly posture: Posture | null;
     /** What hangs from the player's hand for the feast; null for nothing. */
     readonly gift: Gift | null;
+    /** What is on the player's back, and how full that is, from 0 to 1. */
+    readonly load: Load | null;
+    readonly share: number;
     /** Behind whom the player sits: their place in the room; null behind nobody. */
     readonly behind: number | null;
     /** Whether a dog has the player by the shorts. */
@@ -129,6 +139,7 @@ export class ReportWriter {
     motion.grounded = player.grounded ? 1 : 0;
     motion.settled = looks.posture === null ? 0 : 1;
     motion.gift = looks.gift === null ? 0 : GIFTS.indexOf(looks.gift) + 1;
+    motion.load = loadOf(looks);
     motion.outfit = Math.max(
       OUTFITS.findIndex(({ id }) => id === looks.outfit),
       0,
@@ -162,5 +173,20 @@ export class ReportWriter {
     motion.wheel = wheelAngle(bicycle.rolledAt(1));
     motion.pitch = bicycle.pitch;
     motion.roll = ridden ? bicycle.lean : 0;
+  }
+}
+
+function loadOf({ load, share }: ReportSources['looks']): number {
+  switch (load) {
+    case null:
+      return LOAD_NONE;
+    case 'parcel':
+      return LOAD_PARCEL;
+    case 'dented':
+      return LOAD_DENTED;
+    case 'ring':
+      return LOAD_RING;
+    case 'basket':
+      return LOAD_BASKET + Math.round(share * BASKET_QUARTERS);
   }
 }

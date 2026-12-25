@@ -272,7 +272,7 @@ export class Ferry implements Pastime {
   }
 
   /** The side of the river that somebody is on. */
-  sideOf(player: Point3): FerrySide {
+  sideOf(player: Spot): FerrySide {
     const { village, islet } = this.#placement;
     return away(player, village.board) <= away(player, islet.board) ? 'village' : 'islet';
   }

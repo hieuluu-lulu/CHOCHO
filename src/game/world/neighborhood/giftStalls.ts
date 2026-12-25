@@ -1,6 +1,6 @@
 import type { FolkGroup, FolkPlacement } from '../../../data/folk';
 import { ISLET } from '../countryside/isletLayout';
-import { addMarketStall, MARKET_STALL_DEPTH } from '../kit/marketStall';
+import { addMarketStall, MARKET_STALL_FRONT } from '../kit/marketStall';
 import type { WorldBuilder } from '../WorldBuilder';
 import { FACING } from './layout';
 
@@ -23,10 +23,10 @@ export const GIFT_STALLS = {
 
 const { village, islet } = GIFT_STALLS;
 
-/** Where one stands to choose. */
+/** Where one stands to choose: at the table. */
 export const GIFT_SPOTS = [village, islet].map(({ x, z }) => ({
   x,
-  z: z + MARKET_STALL_DEPTH / 2 + 0.6,
+  z: z + MARKET_STALL_FRONT,
 }));
 
 export function buildGiftStall(world: WorldBuilder, { x, z, floor, awning }: GiftStall): void {
@@ -41,10 +41,10 @@ export function buildGiftStall(world: WorldBuilder, { x, z, floor, awning }: Gif
   });
 }
 
-/** Behind the table, with an eye on the road. */
+/** Behind the middle of the table, with an eye on the road. */
 export const giftSeller = ({ x, z }: GiftStall, seed: number): FolkPlacement => ({
   task: 'sell',
-  x: x + 0.45,
+  x,
   z: z - 0.42,
   yaw: FACING.south,
   seed,

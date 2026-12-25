@@ -1,6 +1,5 @@
 import { CylinderGeometry } from 'three';
 import { PALETTE } from '../../../data/palette';
-import { RIVER_CONFIG } from '../../../data/river';
 import type { Offset, PropBuilder, WorldBuilder } from '../WorldBuilder';
 import { Facets } from './facets';
 import { addBoat } from './riverside';
@@ -17,8 +16,10 @@ export const SAIL_BOAT_STERN = { y: 0.3, z: 2.15 } as const;
 
 /** The roof of matting: its middle along the boat, its length and its radius. */
 const ROOF = { z: 0.5, length: 1.5, radius: 0.72, lift: 0.3 } as const;
-/** The poles lashed on top of it, on which the bicycles of passengers stand. */
-const POLE = { radius: 0.03, length: 1.86, ties: 0.62 } as const;
+/** The poles lashed on top of it, between which friends of a passenger sit. */
+const POLE = { radius: 0.03, length: 1.86, ties: 0.62, y: 1, aside: 0.3 } as const;
+/** Its only thwart is before the roof: under that there is room for a bicycle. */
+const THWARTS = [-1.04] as const;
 const WEAVE = ['#BC9548', '#A98440', '#C7A357'] as const;
 
 /**
@@ -30,7 +31,7 @@ export function addMarketBoat(
   { goods, ...origin }: Offset & { readonly goods: VendorGoods },
 ): void {
   const { length, beam } = MARKET_BOAT;
-  addBoat(world, { ...origin, length, beam });
+  addBoat(world, { ...origin, length, beam, thwarts: THWARTS });
   world.place(origin, (prop) => {
     const heap = HEAPS[goods];
     for (const [index, z] of [-1.72, -1.12].entries()) {
@@ -96,13 +97,12 @@ function addMatRoof(prop: PropBuilder): void {
       if (from && to) prop.shape(tube(from, to, 0.032, 5), PALETTE.bambooOld);
     }
   }
-  const { rack } = RIVER_CONFIG;
   for (const side of [-1, 1]) {
-    const [x, y] = [side * rack.aside, rack.y - POLE.radius];
-    const at = (along: number): Point => [x, y, rack.z + along * POLE.length];
+    const [x, y] = [side * POLE.aside, POLE.y];
+    const at = (along: number): Point => [x, y, z + along * POLE.length];
     prop.shape(tube(at(-0.5), at(0.5), POLE.radius, 6), PALETTE.bambooOld);
     for (const end of [-1, 1]) {
-      const tie = rack.z + end * POLE.ties;
+      const tie = z + end * POLE.ties;
       prop.shape(tube([x, y, tie - 0.03], [x, y, tie + 0.03], 0.044, 6), PALETTE.woodDark);
     }
   }

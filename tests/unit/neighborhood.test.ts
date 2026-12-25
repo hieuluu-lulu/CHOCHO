@@ -28,6 +28,9 @@ import { NeighborhoodScene } from '../../src/scenes/NeighborhoodScene';
 import { actionsWith } from './actionsWith';
 import { createFakeAssets, createFakeMaterials } from './fakeAssets';
 import { LAKE } from '../../src/game/world/countryside/eastLayout';
+import { SALT_YARD } from '../../src/game/world/countryside/coastFields';
+import { GARDEN_EARTH } from '../../src/game/world/countryside/gardenLayout';
+import { COAST, SEA_JETTY } from '../../src/game/world/countryside/seaLayout';
 import { SOUTH } from '../../src/game/world/countryside/southLayout';
 import { insideIslet } from '../../src/game/world/countryside/isletLayout';
 import { createNeighborhoodNav, HOP, roam } from './neighborhoodMap';
@@ -42,6 +45,9 @@ const isOverLake = (x: number, z: number): boolean =>
 
 /** Nor on the wharves in the river, which has a bed of its own. */
 const isOverRiver = (x: number, z: number): boolean => x < MEADOW.west && insideIslet(x, z) < 0;
+
+/** Nor on the jetty that one jumps from into the sea: `sea.test.ts` climbs about on that. */
+const isOverSea = (x: number, z: number): boolean => x > SEA_JETTY.x && x > COAST.shoreAt(z);
 
 /** Places a visitor should be able to walk to: every lane, yard and landmark. */
 const PLACES: Readonly<Record<string, readonly [x: number, z: number]>> = {
@@ -124,8 +130,9 @@ const highestOf = (heights: readonly number[]): number =>
 
 describe('the hamlet', () => {
   const { solids, world } = createNeighborhoodNav();
-  // The fields have tests of their own, in `countryside.test.ts`.
-  const HOME = { ...NEIGHBORHOOD_BOUNDS, minZ: EDGE.north, maxX: ROAD_END.east };
+  // The fields have tests of their own, in `countryside.test.ts`, and so has the coast, in
+  // `sea.test.ts`: there the road goes on through the dune.
+  const HOME = { ...NEIGHBORHOOD_BOUNDS, minZ: EDGE.north, maxX: ROAD_END.east - 0.4 };
   const walking = roam(world, PLAYER_CONFIG.stepHeight, HOME);
   const jumping = roam(world, HOP, HOME);
   /** The hamlet, the market, the meadow with its two jetties, and the road that joins them. */
@@ -156,6 +163,7 @@ describe('the hamlet', () => {
         z > EDGE.north - 1.5 &&
         !isOverLake(x, z) &&
         !isOverRiver(x, z) &&
+        !isOverSea(x, z) &&
         maxY - world.terrainHeight(x, z) > HOP + 0.05 &&
         maxY - world.terrainHeight(x, z) < BLOCKING - 0.05,
     );
@@ -176,12 +184,14 @@ describe('the hamlet', () => {
       meshes += 1;
       triangles += (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
     });
-    // Fifty districts of at most five surfaces each. The island and the village are never seen
+    // Sixty districts of at most five surfaces each. The island and the village are never seen
     // from close by together: the haze hides all but a third of them.
-    expect(meshes).toBeLessThanOrEqual(150);
+    expect(meshes).toBeLessThanOrEqual(160);
     expect(casters).toBeLessThanOrEqual(object.children.length);
-    // Leaves, thatch, tiles, worn walls and carved figures; the haze hides most of it from anywhere.
-    expect(triangles).toBeLessThan(860_000);
+    // Leaves, thatch, tiles, worn walls and carved figures, a garden of vegetables one by one, the
+    // coast, and a wood of bamboo in the north. The haze hides most of it from anywhere: with its
+    // shadows, 330,000 to 800,000 triangles are drawn at a time.
+    expect(triangles).toBeLessThan(1_340_000);
   });
 
   it('can be walked from the spawn to every lane, yard and landmark', () => {
@@ -250,7 +260,11 @@ describe('the hamlet', () => {
 
   it('lays no paving or earth where something solid stands on the ground', () => {
     // Under a house there is no need for a floor; what matters is that lanes are not blocked.
-    const { earth } = NEIGHBORHOOD_GROUND.plan;
+    // Between the beds of the garden stand jars and baskets on purpose: `garden.test.ts` walks
+    // there. In the yard of the salt makers there is salt: see `saltFields.test.ts`.
+    const earth = NEIGHBORHOOD_GROUND.plan.earth.filter(
+      (lane) => !GARDEN_EARTH.includes(lane) && lane !== SALT_YARD,
+    );
     const blocked: string[] = [];
     for (const { minX, maxX, minZ, maxZ } of earth) {
       // The dike road runs on into the river, and behind the poles that close it.
@@ -572,5 +586,6 @@ describe('NeighborhoodScene', () => {
     expect(highest).toBeGreaterThan(0.5);
     expect(highest).toBeLessThan(HOP + 1.2);
     scene.dispose();
-  });
+    // Three and a half minutes of play: eight seconds alone, but longer beside other tests.
+  }, 60_000);
 });

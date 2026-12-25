@@ -10,11 +10,13 @@ import type { Bounds } from '../../physics/CollisionWorld';
 import { SPOT_NOISE } from '../ground/spotNoise';
 import { Stand } from '../ground/Stand';
 import { RICE_GUSTS, type RiceUniforms } from '../paddy/riceShader';
-import type { Hedge } from './teaRows';
+import type { Hedge } from './teaBushes';
 
 /** Shoots tried per square meter, and the most that are ever in view. */
-const DENSITY = 26;
+const DENSITY = 40;
 const MOST = 15000;
+/** They are picked from the top of a bush: farther out than this, for a radius of 1, are none. */
+const TOP = 0.72;
 /** How long a shoot is, and how much longer some are. */
 const LENGTH = 0.13;
 const SPREAD = 0.1;
@@ -22,9 +24,8 @@ const SPREAD = 0.1;
 export type HedgeAt = (x: number, z: number) => Hedge | null;
 
 /**
- * The shoots on the hedges round the player, two leaves and a bud each, as they are picked. They
- * stand off the hedge all round, tremble in the wind and make way for whoever wades through.
- * One draw call.
+ * The shoots on top of the bushes round the player, two leaves and a bud each, as they are
+ * picked. They tremble in the wind and make way for whoever wades through. One draw call.
  */
 export class TeaShoots extends Stand {
   constructor(wind: RiceUniforms, reach: IUniform<number>, hedgeAt: HedgeAt) {
@@ -54,7 +55,7 @@ function sow(hedgeAt: HedgeAt, { minX, maxX, minZ, maxZ }: Bounds): number[] {
     ];
     const [x, z] = [minX + a * width, minZ + b * depth];
     const hedge = hedgeAt(x, z);
-    if (!hedge) continue;
+    if (!hedge || Math.hypot(hedge.leanX, hedge.leanZ) > TOP) continue;
     shoots.push(x, hedge.y - 0.035, z, LENGTH + SPREAD * c * c);
     shoots.push(b * 40, 0.8 + c * 0.45, hedge.leanX, hedge.leanZ);
   }

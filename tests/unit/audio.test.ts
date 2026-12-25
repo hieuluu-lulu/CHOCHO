@@ -407,11 +407,14 @@ describe('the sounds themselves', () => {
     expect(cues.length).toBeGreaterThanOrEqual(20);
     // The story's wind and loudspeaker are heard once, and nobody hurries a flute or a temple bell.
     const slow = ['gust', 'loudspeaker', 'flute', 'temple-bell'];
+    // A wave rolls in, breaks, and runs all the way up the sand and back.
+    const longest = (name: string): number =>
+      name === 'surf' ? 4.5 : slow.includes(name) ? 2.5 : 0.9;
     for (const [name, voices] of cues) {
       expect(voices.length, name).toBeGreaterThanOrEqual(1);
       expect(voices.length, name).toBeLessThanOrEqual(4);
       for (const voice of voices) {
-        expect(voice.at + voice.duration, name).toBeLessThan(slow.includes(name) ? 2.5 : 0.9);
+        expect(voice.at + voice.duration, name).toBeLessThan(longest(name));
         expect(voice.level, name).toBeGreaterThan(0);
         // A filter lets through a part of the noise only: a hiss of 0.3 peaks at 0.14.
         expect(voice.level, name).toBeLessThanOrEqual('noise' in voice ? 0.3 : 0.25);
@@ -433,9 +436,9 @@ describe('the sounds themselves', () => {
   });
 
   it('give a step on each ground a sound of its own', () => {
-    const steps = ['step-stone', 'step-earth', 'step-grass', 'step-wood'] as const;
+    const steps = ['step-stone', 'step-earth', 'step-grass', 'step-wood', 'step-sand'] as const;
     const written = steps.map((step) => JSON.stringify(SOUND_CUES[step]));
-    expect(new Set(written).size).toBe(4);
+    expect(new Set(written).size).toBe(steps.length);
     // Grass is the quietest to walk on, stone the brightest.
     const loudest = (cue: SynthesisedCue): number =>
       Math.max(...SOUND_CUES[cue].map(({ level }) => level));

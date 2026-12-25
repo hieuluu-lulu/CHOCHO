@@ -52,11 +52,11 @@ describe('the crowd', () => {
   it('goes on its way between the props, and stands clear of them', () => {
     const { world } = createNeighborhoodNav();
     const blocked: string[] = [];
-    for (const { id, people, distant } of NEIGHBORHOOD_FOLK) {
+    for (const { id, people, distant, level } of NEIGHBORHOOD_FOLK) {
       if (distant === true) continue;
       for (const { x, z, route = [], back, seed, task } of people) {
-        // Whoever sits is on a stool or behind their mat.
-        if (task === 'sit') continue;
+        // Whoever sits is on a stool, behind their mat or in a deckchair.
+        if (task === 'sit' || task === 'lounge') continue;
         const corners = route.length === 0 ? [[x, z] as const] : route;
         corners.forEach(([ax, az], index) => {
           const last = index === corners.length - 1;
@@ -65,7 +65,7 @@ describe('the crowd', () => {
           const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.2));
           for (let step = 0; step <= steps; step += 1) {
             const [px, pz] = [ax + ((bx - ax) * step) / steps, az + ((bz - az) * step) / steps];
-            const y = world.groundHeight(px, pz, 0.1, world.terrainHeight(px, pz) + 0.9);
+            const y = level ?? world.groundHeight(px, pz, 0.1, world.terrainHeight(px, pz) + 0.9);
             if (!world.isCircleFree(px, pz, radius, y + 0.32, y + height))
               blocked.push(`${id} ${String(seed)}: ${px.toFixed(1)}, ${pz.toFixed(1)}`);
           }

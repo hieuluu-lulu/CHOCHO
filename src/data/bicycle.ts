@@ -1,5 +1,7 @@
 /** How the bicycle rides: meters, seconds, radians. */
 export const BICYCLE_CONFIG = {
+  /** Nobody rides into the sea farther than this: up to the hubs. */
+  fordDepth: 0.32,
   cruiseSpeed: 5.6,
   sprintSpeed: 9,
   acceleration: 6.5,

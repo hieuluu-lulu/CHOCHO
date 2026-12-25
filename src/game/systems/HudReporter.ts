@@ -42,6 +42,7 @@ export class HudReporter {
   #news: ProgressNews | null = null;
   #action: InteractionAction | null = null;
   #target: string | null = null;
+  #amount: number | null = null;
   #warning: string | null = null;
   #warningTeased = false;
   #kind: EncounterKind = 'none';
@@ -71,7 +72,7 @@ export class HudReporter {
     const progress = this.#sources.progress.getSnapshot();
     const news = this.#sources.news.current;
     const action = interactions.action;
-    const target = interactions.target;
+    const { target, amount } = interactions;
     const warning = encounters.warningDog?.profile.displayName ?? null;
     const warningTeased = encounters.warningIsPromise;
     const dog = encounters.dog?.profile.displayName ?? null;
@@ -91,6 +92,7 @@ export class HudReporter {
       news === this.#news &&
       action === this.#action &&
       target === this.#target &&
+      amount === this.#amount &&
       warning === this.#warning &&
       warningTeased === this.#warningTeased &&
       kind === this.#kind &&
@@ -113,6 +115,7 @@ export class HudReporter {
     this.#news = news;
     this.#action = action;
     this.#target = target;
+    this.#amount = amount;
     this.#warning = warning;
     this.#warningTeased = warningTeased;
     this.#kind = kind;
@@ -139,16 +142,19 @@ export class HudReporter {
     }
     const alert: DogWarning | null =
       warning === null ? null : { dog: warning, teased: warningTeased };
-    const { score, objective, keepsakes } = progress;
+    const { score, money, fish, objective, keepsakes } = progress;
+    const price = amount === null ? {} : { amount };
     this.#publish({
       score,
+      money,
+      fish,
       keepsakes: {
         found: keepsakes.filter(({ found }) => found).length,
         total: keepsakes.length,
       },
       objective,
       news,
-      prompt: action !== null && target !== null ? { action, target } : null,
+      prompt: action !== null && target !== null ? { action, target, ...price } : null,
       warning: alert,
       encounter,
       result,

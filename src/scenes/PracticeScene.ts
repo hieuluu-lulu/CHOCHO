@@ -99,6 +99,7 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
       stroll: null,
     },
     surfaceAt: surfaceOf(PRACTICE_YARD_GROUND.plan),
+    surf: null,
     setQuality({ shadowMapSize, grass }) {
       daylight.setShadowMapSize(shadowMapSize);
       vegetation.setDensity(grass);

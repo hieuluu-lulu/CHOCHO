@@ -71,6 +71,18 @@ const ICONS = {
       strokeWidth="1.4"
     />
   ),
+  swimRing: (
+    <>
+      <circle cx="12" cy="12" r="6.4" fill="none" stroke="currentColor" strokeWidth="5.4" />
+      <path
+        d="M12 2.4v6M12 15.6v6M2.4 12h6M15.6 12h6"
+        fill="none"
+        stroke="#1d3b3a"
+        strokeOpacity="0.55"
+        strokeWidth="1.8"
+      />
+    </>
+  ),
   flag: (
     <>
       <rect x="4.6" y="3" width="2.6" height="18.5" rx="1.3" />
@@ -98,6 +110,34 @@ const ICONS = {
       />
       <circle cx="9.6" cy="10" r="2" />
       <circle cx="14.4" cy="10" r="2" />
+    </>
+  ),
+  coin: (
+    <>
+      <path
+        d="M12 2.8a9.2 9.2 0 1 0 0 18.4 9.2 9.2 0 0 0 0-18.4zm0 2.5a6.7 6.7 0 1 1 0 13.4 6.7 6.7 0 0 1 0-13.4z"
+        fillRule="evenodd"
+      />
+      <path d="M13.3 7.2h1.9v1h1.2v1.5h-1.2v5.6h-1.8v-.5c-.5.5-1.1.7-1.8.7-1.8 0-3-1.3-3-3.1s1.2-3.1 3-3.1c.7 0 1.3.2 1.7.6v-.2h-1.6V8.2h1.6zm-1.3 3.7c-.8 0-1.4.6-1.4 1.5s.6 1.5 1.4 1.5 1.4-.6 1.4-1.5-.6-1.5-1.4-1.5zM8.9 16.3h6.3v1.2H8.9z" />
+    </>
+  ),
+  basket: (
+    <>
+      <rect x="3.4" y="8.2" width="17.2" height="2.7" rx="1.35" />
+      <path d="M4.9 11.9h14.2l-1.9 8a1.5 1.5 0 0 1-1.5 1.1H8.3a1.5 1.5 0 0 1-1.5-1.1z" />
+      <path
+        d="M6.4 7.6c.8-1.9 2-3 3.4-3M11 7.4c.2-2 1-3.4 2.6-4.2M15.2 7.6c.3-1.4 1.2-2.3 2.6-2.7"
+        {...ROUND}
+        fill="none"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  parcel: (
+    <>
+      <path d="M3.6 9.6h6.9v3.2h3V9.6h6.9v9.2a1.6 1.6 0 0 1-1.6 1.6H5.2a1.6 1.6 0 0 1-1.6-1.6z" />
+      <path d="M5.9 3.9h4.8l-.3 4.4H3.6zM13.3 3.9h4.8l2.3 4.4h-6.8z" />
     </>
   ),
   lotus: (

@@ -40,6 +40,11 @@ export class PastimeSystem {
     return (this.#current ?? this.#near)?.target ?? null;
   }
 
+  /** What the action costs, or brings in; null where no money changes hands. */
+  get amount(): number | null {
+    return (this.#current ?? this.#near)?.amount ?? null;
+  }
+
   /** What is told of it; the same object until something of it changes. */
   get view(): PastimeView | null {
     const pastime = this.#current ?? this.#all.find(({ attended }) => attended === true);

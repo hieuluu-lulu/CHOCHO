@@ -494,6 +494,58 @@ function paintStrands() {
   }
 }
 
+/**
+ * Tea: sprigs that all grow up and outwards from the foot of the cell, each with long, pointed
+ * leaves in turns to either side, dark and hanging low down, pale and upright at the tip.
+ */
+function paintTea() {
+  const on = cell(768, 640, 256, 256);
+  const random = mulberry32(20261236);
+  const sprigs = 17;
+  for (let index = 0; index < sprigs; index += 1) {
+    const front = index / (sprigs - 1);
+    // Those at the back are the tallest, and fan out the farthest.
+    const lean = (((index * 0.618) % 1) - 0.5) * (1.9 - front * 0.5);
+    const long = (0.86 - front * 0.4) * (0.84 + random() * 0.16) * (1 - Math.abs(lean) * 0.22);
+    const foot = [0.5 + lean * 0.16, 0.04 + front * 0.06];
+    const heading = Math.PI / 2 - lean;
+    const at = (share) => [
+      foot[0] + Math.cos(heading) * long * share * 0.94,
+      foot[1] + Math.sin(heading) * long * share,
+    ];
+    twig(on, foot, at(0.92), 0.007, 120 + front * 30);
+    const leaves = 7;
+    for (let each = 0; each < leaves; each += 1) {
+      const up = each / (leaves - 1);
+      const [x, y] = at(0.2 + up * 0.62);
+      const side = each % 2 === 0 ? 1 : -1;
+      leaf(on, {
+        x,
+        y,
+        angle: heading + side * (1.05 - up * 0.72) + (random() - 0.5) * 0.24,
+        length: 0.25 - up * 0.06 + random() * 0.03,
+        width: 0.066 - up * 0.022 + random() * 0.008,
+        tone: 108 + front * 46 + up * 58 + random() * 24,
+        belly: 0.46,
+        bend: side * (0.34 - up * 0.3),
+        veins: 6,
+      });
+    }
+    // Two leaves and a bud: what is picked.
+    const [x, y] = at(0.88);
+    for (const side of [-0.34, 0.3, 0])
+      leaf(on, {
+        x,
+        y,
+        angle: heading + side,
+        length: side === 0 ? 0.11 : 0.15,
+        width: side === 0 ? 0.015 : 0.032,
+        tone: 206 + front * 26 + random() * 14,
+        veins: 0,
+      });
+  }
+}
+
 paintStill();
 paintStraw();
 paintGrass();
@@ -508,6 +560,7 @@ paintBanana();
 paintHearts();
 paintRosettes();
 paintStrands();
+paintTea();
 writeFileSync(OUTPUT, encode());
 
 /** Brings the sheet down to its real size, and packs its grey and its transparency. */

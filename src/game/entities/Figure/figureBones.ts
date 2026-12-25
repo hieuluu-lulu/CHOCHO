@@ -1,5 +1,6 @@
 import { Bone } from 'three';
 import type { PlayerPose } from '../Player/PlayerAnimator';
+import { HIP_HEIGHT } from '../Player/playerRig';
 import { FIGURE_BONES, FIGURE_RIG, type FigureBoneName } from './figureModel';
 
 export type FigureBones = Readonly<Record<FigureBoneName, Bone>>;
@@ -21,12 +22,16 @@ export function createBones(name: string): FigureBones {
   return bones;
 }
 
-/** Puts a person into a pose; `nod` tips the head, up for positive. */
-export function poseBones(bones: FigureBones, pose: PlayerPose & { readonly nod?: number }): void {
-  bones.body.position.set(0, pose.bob, pose.offsetZ);
+/** Puts a person into a pose. */
+export function poseBones(bones: FigureBones, pose: PlayerPose): void {
+  // The body hangs from the ground up, but is tipped over at the hips: they stay where they are.
+  const { tilt } = pose;
+  const [up, back] = tilt === 0 ? [0, 0] : [1 - Math.cos(tilt), -Math.sin(tilt)];
+  bones.body.position.set(0, pose.bob + up * HIP_HEIGHT, pose.offsetZ + back * HIP_HEIGHT);
+  bones.body.rotation.x = tilt;
   bones.body.scale.set(1 + pose.squash * 0.5, 1 - pose.squash, 1 + pose.squash * 0.5);
   bones.torso.rotation.set(-pose.lean, pose.twist, 0);
-  bones.head.rotation.set(pose.nod ?? 0, pose.headYaw, 0, 'YXZ');
+  bones.head.rotation.set(pose.nod, pose.headYaw, 0, 'YXZ');
   bones['left-leg'].rotation.x = pose.leftLeg;
   bones['right-leg'].rotation.x = pose.rightLeg;
   // Knees only bend backwards, elbows only forwards.

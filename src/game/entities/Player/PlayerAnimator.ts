@@ -1,9 +1,12 @@
 import { MathUtils } from 'three';
 import { PLAYER_CONFIG } from '../../../data/playerConfig';
 import { BICYCLE_SHAPE } from '../Bicycle/bicycleShape';
+import { holdOut, restingArms, type Arms } from '../Figure/dealPoses';
 import { holdInPrayer, kneelInPrayer, reachInPrayer, standInPrayer } from '../Figure/prayerPoses';
 import { coverUp, scramble } from '../Figure/tugPoses';
+import { cannonball, holdRing, swim } from '../Figure/swimPoses';
 import { paddle } from './paddlePose';
+import { pluck, PLUCK_DURATION, stoop, STOOP_DURATION } from './workPoses';
 import {
   FOOT_FORWARD,
   HAND_DROP,
@@ -39,6 +42,14 @@ export interface PlayerMotion {
   readonly laden?: boolean;
   /** At the pagoda: how deep the bow is, or how high something is raised, 0 to 1. */
   readonly gesture?: number;
+  /** What the arms do for somebody one trades with; null with nobody. */
+  readonly arms?: Readonly<Arms> | null;
+  /** How far above the feet the water stands that they swim in; null on their feet. */
+  readonly afloat?: number | null;
+  /** In the air over deep water. */
+  readonly plunging?: boolean;
+  /** With a swim ring round the waist. */
+  readonly ringed?: boolean;
 }
 
 /** Joint angles in radians and offsets in meters. Limbs swing forward for positive angles. */
@@ -62,6 +73,9 @@ export interface PlayerPose {
   twist: number;
   /** Turn of the head against the shoulders, to the left for positive. */
   headYaw: number;
+  /** How far the head is tipped, up for positive, and the whole body at the hips, back for it. */
+  nod: number;
+  tilt: number;
   bob: number;
   /** How far the body sits behind where the player is: on a saddle. */
   offsetZ: number;
@@ -107,6 +121,13 @@ const WAIST = { y: SEATED_HIPS + 0.14, ahead: 0.27 } as const;
 /** How far they lean, at rest and at full speed. */
 const PILLION_LEAN = [0.04, 0.17] as const;
 
+/** Strokes in a second: treading water, and so many more at full speed. */
+const SWIM_STROKES = [0.62, 0.62] as const;
+/** From this speed on somebody is stretched out in the water; faster, breaststroke turns to crawl. */
+const SWIM_PACE = { stretched: 1.1, breast: 2.05, crawl: 2.9 } as const;
+/** Seconds that a jump into the water keeps one under it. */
+const DUNK_TIME = 0.95;
+
 /** Somebody who stands with their arms at their sides. */
 export function createPose(): PlayerPose {
   return {
@@ -123,6 +144,8 @@ export function createPose(): PlayerPose {
     lean: 0,
     twist: 0,
     headYaw: 0,
+    nod: 0,
+    tilt: 0,
     bob: 0,
     offsetZ: 0,
     squash: 0,
@@ -214,6 +237,11 @@ export class PlayerAnimator {
   #throw = 0;
   #kickTimer = 0;
   #kick = 0;
+  /** At work, bent over a paddy or a hedge of tea. */
+  #stoopTimer = 0;
+  #pluckTimer = 0;
+  /** What the arms do while something goes from hand to hand. */
+  readonly #arms = restingArms();
   /** 0 on foot, 1 in the saddle: how far along, and the same eased. */
   #seating = 0;
   #ride = 0;
@@ -239,6 +267,11 @@ export class PlayerAnimator {
   #biteTimer = 0;
   #bite = 0;
   #wasGrounded = true;
+  /** 0 on land, 1 in the water; and how they swim there. */
+  #swim = 0;
+  readonly #water = { surface: 0, stroke: 0, prone: 0, hurry: 0, under: 0, ring: 0 };
+  #dunkTimer = 0;
+  #plunge = 0;
   #look = 0;
   #headYaw = 0;
 
@@ -266,6 +299,11 @@ export class PlayerAnimator {
     return this.#startleTimer > 0;
   }
 
+  /** Strokes swum so far: every whole number is one. */
+  get strokes(): number {
+    return this.#water.stroke;
+  }
+
   /** Friendly wave: the visible reaction to "interact" when nothing is in reach. */
   startWave(): void {
     this.#waveTimer = WAVE_DURATION;
@@ -280,6 +318,18 @@ export class PlayerAnimator {
   /** Swings the right leg through a ball. */
   startKick(): void {
     this.#kickTimer = KICK_DURATION;
+    this.#waveTimer = 0;
+  }
+
+  /** Bends down and puts a handful of seedlings into the mud. */
+  startStoop(): void {
+    this.#stoopTimer = STOOP_DURATION;
+    this.#waveTimer = 0;
+  }
+
+  /** Plucks a handful of tea with both hands, and throws it into the basket on the back. */
+  startPluck(): void {
+    this.#pluckTimer = PLUCK_DURATION;
     this.#waveTimer = 0;
   }
 
@@ -350,6 +400,12 @@ export class PlayerAnimator {
         DEVOUT_DAMPING,
         dt,
       );
+    if (player.arms) Object.assign(this.#arms, player.arms);
+    else {
+      this.#arms.hold = MathUtils.damp(this.#arms.hold, 0, BLEND_DAMPING, dt);
+      this.#arms.reach = MathUtils.damp(this.#arms.reach, 0, BLEND_DAMPING, dt);
+      this.#arms.busy = 0;
+    }
     this.#laden = MathUtils.damp(this.#laden, player.laden === true ? 1 : 0, BLEND_DAMPING, dt);
     this.#rod = held(this.#rod, 'angling');
     this.#dine = held(this.#dine, 'dining');
@@ -359,7 +415,10 @@ export class PlayerAnimator {
     this.#bite = MathUtils.damp(this.#bite, this.#biteTimer > 0 ? 1 : 0, 18, dt);
     this.#throw = MathUtils.damp(this.#throw, this.#throwTimer > 0 ? 1 : 0, 26, dt);
     this.#kickTimer = Math.max(this.#kickTimer - dt, 0);
+    this.#stoopTimer = Math.max(this.#stoopTimer - dt, 0);
+    this.#pluckTimer = Math.max(this.#pluckTimer - dt, 0);
     this.#kick = MathUtils.damp(this.#kick, this.#kickTimer > 0 ? 1 : 0, 30, dt);
+    this.#float(dt, player);
     if (player.grounded && !this.#wasGrounded) this.#squash = 0.16;
     this.#wasGrounded = player.grounded;
 
@@ -379,9 +438,33 @@ export class PlayerAnimator {
     this.#updatePose();
   }
 
+  /** In the water: how far they are stretched out in it, and how fast they pull. */
+  #float(dt: number, motion: PlayerMotion): void {
+    const { afloat = null, plunging = false, ringed = false, horizontalSpeed } = motion;
+    const water = this.#water;
+    water.ring = MathUtils.damp(water.ring, ringed ? 1 : 0, BLEND_DAMPING, dt);
+    // Whoever falls in goes under first.
+    if (afloat !== null && this.#plunge > 0.35 && this.#dunkTimer <= 0) this.#dunkTimer = DUNK_TIME;
+    this.#dunkTimer = Math.max(this.#dunkTimer - dt, 0);
+    const swims = afloat !== null;
+    this.#plunge = MathUtils.damp(this.#plunge, plunging ? 1 : 0, plunging ? 9 : 14, dt);
+    this.#swim = MathUtils.damp(this.#swim, swims ? 1 : 0, swims ? 9 : 12, dt);
+    if (afloat !== null) water.surface = afloat;
+    const { stretched, breast, crawl } = SWIM_PACE;
+    const prone = MathUtils.smoothstep(horizontalSpeed, 0.25, stretched);
+    water.prone = MathUtils.damp(water.prone, swims ? prone : 0, 4.5, dt);
+    const hurry = MathUtils.smoothstep(horizontalSpeed, breast, crawl);
+    water.hurry = MathUtils.damp(water.hurry, hurry, 4, dt);
+    const [slowest, more] = SWIM_STROKES;
+    if (swims) water.stroke += (slowest + more * water.hurry) * dt;
+    water.under = Math.sin((1 - this.#dunkTimer / DUNK_TIME) * Math.PI) ** 2;
+  }
+
   #updatePose(): void {
     const { pose } = this;
     pose.headYaw = this.#headYaw;
+    pose.nod = 0;
+    pose.tilt = 0;
     const { lerp } = MathUtils;
     const effort = this.#effort;
     const air = this.#air;
@@ -406,12 +489,14 @@ export class PlayerAnimator {
     pose.rightArm = lerp(swing * 0.95, 0.4, air);
     pose.leftElbow = elbow;
     pose.rightElbow = elbow;
+    pose.leftArmSpread = spread;
+    pose.rightArmSpread = spread;
+    if (this.#water.ring > 1e-3) holdRing(pose, swing, this.#water.ring * grounded);
     // What hangs from the left hand is held clear of the knees.
     const laden = this.#laden;
     pose.leftArm = lerp(pose.leftArm, 0.42 - swing * 0.14, laden);
-    pose.leftElbow = lerp(elbow, 1.22 + breathing * 0.02, laden);
-    pose.leftArmSpread = lerp(spread, 0.3, laden);
-    pose.rightArmSpread = spread;
+    pose.leftElbow = lerp(pose.leftElbow, 1.22 + breathing * 0.02, laden);
+    pose.leftArmSpread = lerp(pose.leftArmSpread, 0.3, laden);
 
     pose.lean = effort * 0.22 * grounded;
     pose.twist = Math.sin(this.#stride) * 0.14 * amount * grounded;
@@ -422,6 +507,9 @@ export class PlayerAnimator {
     if (this.#pillion > 1e-3) this.#holdOn(effort);
     if (this.#perch > 1e-3) this.#dangle();
     this.#pray();
+    holdOut(pose, this.#arms);
+    if (this.#plunge > 1e-3) cannonball(pose, this.#plunge);
+    if (this.#swim > 1e-3) swim(pose, this.#water, this.#swim);
 
     // Waves out to the side, where the hat does not hide the hand from the camera behind.
     const waveSpread = 2 + Math.sin(this.#time * 16) * 0.3;
@@ -447,6 +535,9 @@ export class PlayerAnimator {
     pose.rightArmSpread = lerp(pose.rightArmSpread, 0.9, this.#kick);
     pose.lean += lerp(0.2, -0.16, through) * this.#kick;
     pose.twist += lerp(0.3, -0.35, through) * this.#kick;
+
+    if (this.#stoopTimer > 0) stoop(pose, 1 - this.#stoopTimer / STOOP_DURATION, grounded);
+    if (this.#pluckTimer > 0) pluck(pose, 1 - this.#pluckTimer / PLUCK_DURATION, grounded);
 
     // Startled: rocks back on bent knees, both hands up and flapping.
     const startle = this.#startle;

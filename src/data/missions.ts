@@ -7,7 +7,9 @@ import type { StoryFlag } from './storyFlags';
  * with the bicycle's bell, and `lure` getting away from one by throwing it a sandal. The rest is
  * the life of the village: over the river, a fish on the hook, a kite up in the wind, the school's
  * drum, a plot of rice, the back of a buffalo, a goal against Bờm, a seat at a family's
- * feast, incense, a bow and an offering at the pagoda, and a gift for the altar of that family.
+ * feast, incense, a bow and an offering at the pagoda, a gift for the altar of that family,
+ * what earns the money for one: fish for the market, a basket of tea, and a parcel brought; and at
+ * the sea a swim, a swim ring to hang in, and a jump from the jetty.
  */
 export const LESSON_IDS = [
   'walk',
@@ -29,6 +31,12 @@ export const LESSON_IDS = [
   'join-feast',
   'visit-pagoda',
   'bring-offering',
+  'sell-fish',
+  'pick-tea',
+  'deliver-parcel',
+  'swim',
+  'float',
+  'jump-in',
 ] as const;
 export type LessonId = (typeof LESSON_IDS)[number];
 
@@ -224,8 +232,18 @@ export const MISSIONS = [
     },
     reward: 150,
   },
+  {
+    id: 'village-jobs',
+    goal: { kind: 'lessons', lessons: ['deliver-parcel', 'sell-fish', 'pick-tea'] },
+    reward: 100,
+  },
   { id: 'football', goal: { kind: 'lessons', lessons: ['play-football'] }, reward: 50 },
   { id: 'pagoda-visit', goal: { kind: 'lessons', lessons: ['visit-pagoda'] }, reward: 50 },
+  {
+    id: 'beach-day',
+    goal: { kind: 'lessons', lessons: ['swim', 'float', 'jump-in'] },
+    reward: 100,
+  },
   { id: 'village-loop', goal: { kind: 'challenge', challenge: 'village-loop' }, reward: 100 },
   { id: 'look-around', goal: { kind: 'places', count: 4 }, reward: 50 },
   { id: 'keepsakes', goal: { kind: 'keepsakes', count: 5 }, reward: 100 },
@@ -247,7 +265,7 @@ export const MISSIONS = [
   },
   {
     id: 'every-corner',
-    goal: { kind: 'places', count: 24 },
+    goal: { kind: 'places', count: 28 },
     reward: 100,
     requires: 'look-around',
   },

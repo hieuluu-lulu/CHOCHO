@@ -1,22 +1,20 @@
 import {
-  CircleGeometry,
   Color,
   DoubleSide,
   Euler,
-  IcosahedronGeometry,
   InstancedMesh,
   MathUtils,
   Matrix4,
   MeshLambertMaterial,
   Quaternion,
   Vector3,
-  type BufferGeometry,
   type Camera,
 } from 'three';
 import { createRandom } from '../../../utils/createRandom';
-import { mergeColoredParts, type ColoredPart } from '../../../utils/mergeColoredParts';
+import { mergeColoredParts } from '../../../utils/mergeColoredParts';
 import { ViewCuller } from '../../rendering/ViewCuller';
 import type { Bounds } from '../../physics/CollisionWorld';
+import { hyacinthParts } from '../../world/kit/waterHyacinth';
 import type { Plough } from './Wakes';
 
 /** Fixes where they drift. */
@@ -28,8 +26,6 @@ const REACH = 92;
 const LEVEL = 0.045;
 /** A boat pushes them aside from this close. */
 const PUSH = 2.6;
-const LEAVES = ['#5E9447', '#6FA84F', '#4F8642', '#7DB458'] as const;
-const PETALS = ['#A78BD4', '#BBA3E0'] as const;
 
 interface Clump {
   readonly x: number;
@@ -37,47 +33,6 @@ interface Clump {
   readonly yaw: number;
   readonly size: number;
   readonly phase: number;
-}
-
-/** Lục bình: a rosette of round leaves that floats, a spike or two of pale violet flowers in it. */
-function createClump(random: () => number): BufferGeometry {
-  const parts: ColoredPart[] = [];
-  const turn = new Matrix4();
-  const lay = new Euler();
-  const leaves = 15;
-  for (let index = 0; index < leaves; index += 1) {
-    const angle = index * 2.4;
-    const reach = 0.1 + Math.sqrt(index / leaves) * 0.42;
-    const size = 0.13 + random() * 0.05;
-    const leaf = new CircleGeometry(size, 7).scale(1, 1.15, 1);
-    // The outer ones lie on the water, the inner ones stand up.
-    const tilt = -Math.PI / 2 + 0.95 * (1 - index / leaves) + 0.12;
-    leaf.applyMatrix4(turn.makeRotationFromEuler(lay.set(tilt, -angle + Math.PI / 2, 0, 'YXZ')));
-    const { count } = leaf.getAttribute('normal');
-    // Lit like the water they lie on, not like small mirrors.
-    for (let corner = 0; corner < count; corner += 1)
-      leaf.getAttribute('normal').setXYZ(corner, 0, 1, 0);
-    parts.push({
-      geometry: leaf,
-      color: LEAVES[index % LEAVES.length] ?? LEAVES[0],
-      x: Math.cos(angle) * reach,
-      y: 0.03 + (1 - index / leaves) * 0.17,
-      z: Math.sin(angle) * reach,
-    });
-  }
-  for (const [x, z] of [
-    [0.06, 0.05],
-    [-0.19, -0.1],
-  ] as const)
-    for (let ring = 0; ring < 4; ring += 1)
-      parts.push({
-        geometry: new IcosahedronGeometry(0.062 - ring * 0.009, 0),
-        color: PETALS[ring % 2] ?? PETALS[0],
-        x: x + Math.cos(ring * 2.1) * 0.02,
-        y: 0.27 + ring * 0.065,
-        z: z + Math.sin(ring * 2.1) * 0.02,
-      });
-  return mergeColoredParts(parts);
 }
 
 /**
@@ -123,7 +78,7 @@ export class Hyacinths {
       }),
     }));
     this.object = new InstancedMesh(
-      createClump(random),
+      mergeColoredParts(hyacinthParts(random)),
       new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }),
       RAFTS * CLUMPS,
     );

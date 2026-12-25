@@ -13,6 +13,8 @@ import { addFishingPlace } from '../kit/fishingPlace';
 import { addJetty, addReeds, JETTY_HEIGHT } from '../kit/riverside';
 import { addSignpost } from '../kit/signs';
 import { FACING } from '../neighborhood/layout';
+import { buildWorkStall, TEA_STAND } from '../neighborhood/workPlaces';
+import { CANAL_LEVEL } from '../terrain/Channel';
 import type { WorldBuilder } from '../WorldBuilder';
 import {
   EAST_CANAL,
@@ -59,12 +61,15 @@ export function buildEastWays(world: WorldBuilder): void {
     x: 241.2,
     z: 3.5,
     yaw: FACING.south,
-    arms: [{ text: 'ĐẦM SEN', towards: 'left' }],
+    arms: [
+      { text: 'ĐẦM SEN', towards: 'left' },
+      { text: 'BÃI BIỂN', towards: 'right' },
+    ],
   });
   for (let z = -8; z > -170; z -= 12) {
     if (Math.abs(z - PLANK_BRIDGE.z) < 6) continue;
-    addReeds(world, { x: EAST_CANAL.west + 0.4, z, count: 5, spread: 0.5 });
-    addReeds(world, { x: EAST_CANAL.east - 0.4, z: z - 6, count: 5, spread: 0.5 });
+    addReeds(world, { x: EAST_CANAL.west + 0.8, y: CANAL_LEVEL, z, count: 5, spread: 0.4 });
+    addReeds(world, { x: EAST_CANAL.east - 0.8, y: CANAL_LEVEL, z: z - 6, count: 5, spread: 0.4 });
   }
   for (const [x, z, yaw] of [
     [146, -86, FACING.south],
@@ -86,7 +91,7 @@ export function buildEastWays(world: WorldBuilder): void {
   }
 }
 
-/** Shade trees on the slopes, and at the top a flag that is seen from the village. */
+/** Shade trees on the slopes, at the top a flag that is seen from the village, and the scales. */
 export function buildTeaHill(world: WorldBuilder): void {
   for (const [x, z, scale] of [
     [146, -112, 1.7],
@@ -102,6 +107,7 @@ export function buildTeaHill(world: WorldBuilder): void {
       addTree(world, { x, z, scale, solid: true });
     });
   }
+  buildWorkStall(world, TEA_STAND);
   const { x, z } = HILL_TOP;
   onLand(world, HILL_TOP, () => {
     addFestivalFlag(world, { x: x + 4.6, z: z - 2.4 });

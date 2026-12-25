@@ -12,6 +12,7 @@ import {
   KitHint,
   OutcomePanel,
   PastimePanel,
+  PurseBadge,
   ScoreBadge,
   type Seat,
 } from '../components/PlayPanels';
@@ -60,6 +61,7 @@ export function Hud({
       <Compass source={compass} />
       <CompanyPanel source={company} compass={compass} plight={hud.plight} />
       <ScoreBadge score={hud.score} keepsakes={hud.keepsakes} />
+      <PurseBadge amount={hud.money} fish={hud.fish} />
       <button
         type="button"
         className="pause-button"

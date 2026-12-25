@@ -93,9 +93,24 @@ export class CollisionWorld {
     return this.#terrain.heightAt(x, z);
   }
 
+  /** Height of what one sees at a spot from above: the bare land, or the sea that covers it. */
+  surfaceHeight(x: number, z: number): number {
+    const land = this.#terrain.heightAt(x, z);
+    return Math.max(land, this.#terrain.waterAt?.(x, z) ?? land);
+  }
+
+  /** How high the sea stands over somebody's feet; 0 wherever there is none. */
+  depthOver({ x, y, z }: Point3): number {
+    const water = this.#terrain.waterAt?.(x, z) ?? null;
+    return water === null ? 0 : Math.max(water - y, 0);
+  }
+
   /** Whether somebody at a spot is up to the ankles in mud or water, and not on something above. */
   isMire({ x, y, z }: Point3): boolean {
-    return y < MIRE_DEPTH && this.#terrain.heightAt(x, z) < MIRE_DEPTH;
+    const water = this.#terrain.waterAt?.(x, z) ?? null;
+    if (water !== null) return y < water + MIRE_DEPTH;
+    const mire = this.#terrain.mireAt?.(x, z) ?? MIRE_DEPTH;
+    return y < mire && this.#terrain.heightAt(x, z) < mire;
   }
 
   isOutOfBounds({ x, y, z }: Point3): boolean {

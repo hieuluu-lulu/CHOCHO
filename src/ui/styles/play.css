@@ -35,6 +35,39 @@
   color: var(--terracotta);
 }
 
+/* What there is to spend hangs below the points. */
+.purse-badge {
+  position: absolute;
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 0.65rem);
+  right: max(var(--edge), env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 36px;
+  margin: 0;
+  padding: 0.1rem 0.8rem 0 0.6rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 0.9rem;
+  background: rgb(245 233 210 / 94%);
+  box-shadow: 0 3px 0 rgb(var(--shade) / 35%);
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.purse-badge .icon {
+  width: 21px;
+  height: 21px;
+  margin-top: -0.1rem;
+  color: var(--orange-ink);
+}
+
+.purse-badge .icon ~ .icon {
+  margin-left: 0.35rem;
+  color: var(--terracotta);
+}
+
 /* Banner and outcome share the top of the screen, below the buttons' row on narrow screens. */
 .play-status,
 .play-result {
@@ -186,10 +219,10 @@
   transform: none;
 }
 
-/* Where there is a keyboard: the keys for the sandals and for the bicycle, in the corner. */
+/* Where there is a keyboard: the keys for the sandals and for the bicycle, below the purse. */
 .kit {
   position: absolute;
-  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 0.7rem);
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 36px + 1.3rem);
   right: max(var(--edge), env(safe-area-inset-right));
   display: flex;
   flex-wrap: wrap;
@@ -346,7 +379,7 @@
   }
 
   /* The rules need the full height; the score would lie over them and can wait until they are read. */
-  .hud:has(.notice-card--touch) .score-badge {
+  .hud:has(.notice-card--touch) :is(.score-badge, .purse-badge) {
     display: none;
   }
 

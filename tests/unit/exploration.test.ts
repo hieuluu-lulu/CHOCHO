@@ -105,8 +105,9 @@ describe('ExplorationSystem', () => {
 });
 
 describe('LessonSystem', () => {
-  const still = { horizontalSpeed: 0, grounded: true };
-  const running = { horizontalSpeed: 6, grounded: true };
+  const ashore = { grounded: true, swimming: false, plunging: false, velocity: { y: 0 } };
+  const still = { ...ashore, horizontalSpeed: 0 };
+  const running = { ...ashore, horizontalSpeed: 6 };
 
   it('notices each control once it was really used', () => {
     const progress = new ProgressSystem();
@@ -130,6 +131,28 @@ describe('LessonSystem', () => {
     expect(progress.hasLesson('jump')).toBe(true);
     lessons.greet();
     expect(progress.getSnapshot().missions[0]?.state).toBe('completed');
+  });
+
+  it('knows a swim from a paddle, and a jump from the jetty from a leap in the water', () => {
+    const progress = new ProgressSystem();
+    const lessons = new LessonSystem(progress);
+    const swimming = { ...still, swimming: true, horizontalSpeed: 2 };
+    const falling = (speed: number) => ({
+      ...{ ...still, grounded: false, plunging: true },
+      velocity: { y: -speed },
+    });
+    lessons.update(1, actionsWith({ moveY: 1 }), swimming);
+    lessons.update(DT, actionsWith({}), falling(3.4));
+    lessons.update(DT, actionsWith({}), swimming);
+    // From the jetty onto the boards of the jetty is no jump into the sea either.
+    lessons.update(DT, actionsWith({}), { ...falling(7), plunging: false });
+    lessons.update(DT, actionsWith({}), swimming);
+    expect([progress.hasLesson('swim'), progress.hasLesson('jump-in')]).toEqual([false, false]);
+    lessons.update(DT, actionsWith({}), falling(7));
+    lessons.update(DT, actionsWith({}), swimming);
+    expect(progress.hasLesson('jump-in')).toBe(true);
+    for (let i = 0; i < 4; i += 1) lessons.update(1, actionsWith({ moveY: 1 }), swimming);
+    expect(progress.hasLesson('swim')).toBe(true);
   });
 
   it('counts a ride once it has gone somewhere, and a throw, a ring and a lure as they happen', () => {

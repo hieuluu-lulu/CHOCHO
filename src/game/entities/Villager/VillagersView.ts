@@ -4,7 +4,8 @@ import { QUALITY_PRESETS } from '../../../data/settings';
 import { SPEAKER_LOOKS, type SpeakerId } from '../../../data/story';
 import { ViewCuller } from '../../rendering/ViewCuller';
 import { Figure } from '../Figure/Figure';
-import { PlayerAnimator, type PlayerPose } from '../Player/PlayerAnimator';
+import { holdOut } from '../Figure/dealPoses';
+import { createPose, PlayerAnimator, type PlayerPose } from '../Player/PlayerAnimator';
 import type { Villager } from './Villager';
 
 interface VillagerView {
@@ -41,6 +42,7 @@ const SHADOW_DISTANCE = 40;
 export class VillagersView {
   readonly object = new Group();
   readonly #views: readonly VillagerView[];
+  readonly #pose = createPose();
   readonly #culler = new ViewCuller();
   #outlineDistance: number = QUALITY_PRESETS.high.outlineDistance;
 
@@ -82,9 +84,21 @@ export class VillagersView {
   interpolate(alpha: number): void {
     for (const { villager, figure, animator } of this.#views) {
       figure.object.rotation.y = villager.facingAt(alpha);
-      animator.pose.headYaw = villager.headYaw;
-      figure.applyPose(animator.pose);
+      figure.applyPose(this.#poseOf(villager, animator));
     }
+  }
+
+  /** The pose of somebody at their place, for whatever they hold; the same object every time. */
+  poseOf(villager: Villager): PlayerPose | null {
+    const view = this.#views.find((each) => each.villager === villager);
+    return view ? this.#poseOf(villager, view.animator) : null;
+  }
+
+  #poseOf({ headYaw, arms }: Villager, { pose }: PlayerAnimator): PlayerPose {
+    Object.assign(this.#pose, pose);
+    this.#pose.headYaw = headYaw;
+    holdOut(this.#pose, arms);
+    return this.#pose;
   }
 
   /** Shows somebody elsewhere than at their place; null puts them back. Call after `interpolate`. */

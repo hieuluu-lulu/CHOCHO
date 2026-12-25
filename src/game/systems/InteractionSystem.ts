@@ -41,6 +41,8 @@ export interface Pastimes {
   readonly active: boolean;
   readonly action: PastimeAction | null;
   readonly target: string | null;
+  /** What the action costs, or brings in, in đồng; nothing for most. */
+  readonly amount?: number | null;
   /** Looks for something to begin. Returns how far it is; Infinity if there is nothing. */
   look(player: Point3, riding: boolean): number;
 }
@@ -153,6 +155,14 @@ export class InteractionSystem {
     if (this.#friend !== null) return this.#friend;
     if (this.#mountable) return BICYCLE_TARGET;
     return this.#notice?.id ?? null;
+  }
+
+  /** What the action costs, or brings in; null where no money changes hands. */
+  get amount(): number | null {
+    const { action } = this;
+    return action !== null && action === this.#pastimes.action
+      ? (this.#pastimes.amount ?? null)
+      : null;
   }
 
   /**

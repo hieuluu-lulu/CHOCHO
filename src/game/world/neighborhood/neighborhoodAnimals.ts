@@ -1,6 +1,8 @@
 import type { AnimalPlacement } from '../../../data/animals';
 import { FARMS, KILN_YARD, PASTURE } from '../countryside/layout';
 import { SCHOOL_PAVING } from '../countryside/civicLayout';
+import { acrossPond, GROVE_POND, ROOST_ISLET, ROOST_TREES } from '../countryside/groveLayout';
+import { perchesOf } from '../kit/roostTree';
 import { area, EDGE } from './layout';
 import { POND } from './buildPondBlock';
 import { VILLAGE_YARD } from './buildVillageYard';
@@ -33,10 +35,28 @@ const SOUTHERN_FLOCKS: readonly Flock[] = [
   [3, [190, 18], [214, 23], [166, 21]],
 ];
 
+/** Spots all round the edge of the islet, and along the shore of the pond where nobody walks. */
+const ROOST_SHORE: readonly (readonly [x: number, z: number])[] = [
+  ...Array.from({ length: 9 }, (_, index) => {
+    const angle = (index / 9) * Math.PI * 2 + 0.3;
+    const { x, z, halfX, halfZ } = ROOST_ISLET;
+    return [x + Math.cos(angle) * halfX * 0.97, z + Math.sin(angle) * halfZ * 0.97] as const;
+  }),
+  ...[0.4, 1.2, 2.2, 2.9, 3.6, 5.8].map((angle) => {
+    const { minX, maxX, minZ, maxZ } = GROVE_POND;
+    const [halfX, halfZ] = [(maxX - minX) / 2 - 0.5, (maxZ - minZ) / 2 - 0.5];
+    return [
+      (minX + maxX) / 2 + Math.cos(angle) * halfX,
+      (minZ + maxZ) / 2 + Math.sin(angle) * halfZ,
+    ] as const;
+  }),
+].filter(([x, z]) => acrossPond(x, z) < 1);
+
 /**
  * Who goes about the village besides people and dogs. Buffaloes graze by the canal, hens scratch
  * in the yards, ducks file across the way of xóm Đồng and swim on the pond and the lake, and
- * flocks of egrets wade in the paddies, move on together, and cross the sky in a V.
+ * flocks of egrets wade in the paddies, move on together, and cross the sky in a V. Where the dyke
+ * ends they have their trees.
  */
 export const NEIGHBORHOOD_ANIMALS: readonly AnimalPlacement[] = [
   {
@@ -166,6 +186,27 @@ export const NEIGHBORHOOD_ANIMALS: readonly AnimalPlacement[] = [
     count,
     spots,
   })),
+  // At home in the trees on the islet in the north, and on the way there and back.
+  {
+    kind: 'roost',
+    count: 52,
+    perches: ROOST_TREES.flatMap((tree) => perchesOf(tree, ROOST_ISLET.height)),
+    shore: ROOST_SHORE,
+  },
+  {
+    kind: 'skein',
+    count: 8,
+    height: 15,
+    route: [
+      [-13, -238],
+      [14, -226],
+      [22, -204],
+      [6, -178],
+      [-26, -166],
+      [-52, -184],
+      [-50, -222],
+    ],
+  },
   // High over the hamlet, the river and the fields; and over the eastern land.
   {
     kind: 'skein',
@@ -193,6 +234,21 @@ export const NEIGHBORHOOD_ANIMALS: readonly AnimalPlacement[] = [
       [132, -90],
       [84, -128],
       [70, -60],
+    ],
+  },
+  // Terns, white as the egrets, up and down the shore.
+  {
+    kind: 'skein',
+    count: 6,
+    height: 12,
+    route: [
+      [284, -84],
+      [304, -40],
+      [296, 4],
+      [306, 40],
+      [330, 20],
+      [326, -36],
+      [312, -80],
     ],
   },
 ];

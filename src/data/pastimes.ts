@@ -12,8 +12,14 @@ export const PASTIME_IDS = [
   'buffalo',
   'football',
   'gift',
+  /** Where gifts are sold. */
+  'shop',
   'feast',
   'worship',
+  'trade',
+  'tea',
+  'delivery',
+  'swim-ring',
 ] as const;
 export type PastimeId = (typeof PASTIME_IDS)[number];
 
@@ -37,6 +43,9 @@ export type PastimeAction =
   | 'getOff'
   | 'join'
   | 'kick'
+  /** At a stall: has a look at what there is, sees another one, buys or swaps the one held up. */
+  | 'shop'
+  | 'browse'
   | 'gift'
   | 'swap'
   | 'present'
@@ -45,9 +54,25 @@ export type PastimeAction =
   | 'incense'
   | 'kneel'
   | 'bow'
-  | 'offer';
+  | 'offer'
+  /** Without money for a gift one asks where there is some to be earned. */
+  | 'ask'
+  | 'sell'
+  /** The basket for the tea: shouldered, filled, weighed, or handed back empty. */
+  | 'shoulder'
+  | 'pluck'
+  | 'weigh'
+  | 'unshoulder'
+  | 'collect'
+  | 'deliver'
+  | 'giveBack'
+  /** At the beach: a swim ring is lent, and brought back. */
+  | 'borrowRing'
+  | 'returnRing'
+  /** What a day in the paddy has earned is paid by whoever it belongs to. */
+  | 'wages';
 
-/** What may hang on the hook, and how often. Whatever it is, it goes back into the water. */
+/** What may hang on the hook, and how often. Fish go into the creel, for as long as there is room. */
 export const CATCHES = [
   { id: 'ro', weight: 5 },
   { id: 'chep', weight: 3 },
@@ -117,8 +142,9 @@ export const FERRY_CONFIG = {
 /** Sitting on a stool, to fish or to eat: whoever wants to walk gets up. */
 export const SEAT_CONFIG = {
   height: 0.3,
-  /** Sitting down takes a moment. */
+  /** Sitting down takes a moment; to a place where one stands one walks, so fast. */
   sitDown: 0.28,
+  walk: 2.6,
   /** So much of a push, for so long, and they are up, so far behind the stool. */
   push: 0.35,
   patience: 0.16,
@@ -180,7 +206,14 @@ export const PLANTING_CONFIG = {
   handful: 3,
   /** One plants what is within arm's length. */
   reach: 1.15,
-  rest: 0.18,
+  rest: 0.34,
+} as const;
+
+export const RING_LENDING_CONFIG = {
+  reach: 1.9,
+  /** For so long something is said of it; and after this long in the water it was a proper bath. */
+  telling: 6,
+  enough: 4,
 } as const;
 
 export const BUFFALO_RIDE_CONFIG = {

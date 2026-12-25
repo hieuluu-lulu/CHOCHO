@@ -78,6 +78,10 @@ export const enProgress: UiStrings['progress'] = {
     'lotus-lake': 'Lotus lake',
     pagoda: 'Lotus Pagoda',
     'river-islet': 'Market street of the islet',
+    beach: 'The beach',
+    'salt-fields': 'Salt fields',
+    lighthouse: 'Lighthouse',
+    'egret-garden': 'Egret garden',
   },
   missions: {
     'first-steps': { title: 'Getting to know the hamlet', hint: 'Try each of the controls.' },
@@ -154,9 +158,17 @@ export const enProgress: UiStrings['progress'] = {
       title: 'A day in the country',
       hint: 'Catch a fish, fly a kite, beat the school drum, plant rice and ride a buffalo.',
     },
+    'village-jobs': {
+      title: 'Money for a gift',
+      hint: 'Deliver a parcel, sell the fish you catch and pick tea. Every job is paid.',
+    },
+    'beach-day': {
+      title: 'A day at the sea',
+      hint: 'Follow the dike road east to the sea: swim, float in a ring and jump off the jetty.',
+    },
     'family-feast': {
       title: 'A feast on the islet',
-      hint: "Take a basket from the stall by the ferry, put it on the altar at Uncle Sáu's on the islet, and sit down to eat.",
+      hint: "Buy a basket at the stall by the ferry, put it on the altar at Uncle Sáu's on the islet, and sit down to eat.",
     },
     football: {
       title: 'Football with Tèo and Bờm',
@@ -257,8 +269,10 @@ export const enProgress: UiStrings['progress'] = {
       touch: 'Stand in front of the school drum and press Beat in a steady beat.',
     },
     'plant-rice': {
-      desktop: 'In the roped-off plot behind the hamlet, wade and press E until it is full.',
-      touch: 'In the roped-off plot behind the hamlet, wade and press Plant until it is full.',
+      desktop:
+        'In the roped-off plot behind the hamlet, press E until it is full, then get your wages from the farmer.',
+      touch:
+        'In the roped-off plot behind the hamlet, press Plant until it is full, then get your wages from the farmer.',
     },
     'ride-buffalo': {
       desktop: 'Go up to a grown buffalo, press E to climb on and take it for a stroll.',
@@ -275,8 +289,34 @@ export const enProgress: UiStrings['progress'] = {
     },
     'bring-offering': {
       desktop:
-        "Press E at the stall by the ferry to take a basket, and put it on the altar at Uncle Sáu's.",
-      touch: "Tap Take a gift at the stall by the ferry, and put it on the altar at Uncle Sáu's.",
+        "Earn some money, press E at the stall by the ferry to buy a basket, and put it on the altar at Uncle Sáu's.",
+      touch:
+        "Earn some money, tap See gifts at the stall by the ferry, and put the basket on the altar at Uncle Sáu's.",
+    },
+    'sell-fish': {
+      desktop: 'Fill your creel, and press E at a fish stall by the ferry or in the market.',
+      touch: 'Fill your creel, and tap Sell fish at a fish stall by the ferry or in the market.',
+    },
+    'pick-tea': {
+      desktop:
+        'Press E at the scales below the tea hill to take a basket, fill it, and have it weighed.',
+      touch: 'Tap Take basket at the scales below the tea hill, fill it, and have it weighed.',
+    },
+    'deliver-parcel': {
+      desktop: 'Press E at the parcel stall by the village gate, and follow the golden sign.',
+      touch: 'Tap Take parcel at the stall by the village gate, and follow the golden sign.',
+    },
+    swim: {
+      desktop: 'At the beach, wade out until it is deep and swim around. Hold Shift for a crawl.',
+      touch: 'At the beach, wade out until it is deep and swim around. Tap Run for a crawl.',
+    },
+    float: {
+      desktop: 'Press E at the rack on the beach to borrow a swim ring, and float in deep water.',
+      touch: 'Tap Borrow ring at the rack on the beach, and float in deep water.',
+    },
+    'jump-in': {
+      desktop: 'Run to the end of the jetty at the beach and press Space to jump into the sea.',
+      touch: 'Run to the end of the jetty at the beach and tap Jump to jump into the sea.',
     },
     'join-feast': {
       desktop: 'Take a free stool at the feast and press E until you have tasted all six dishes.',
@@ -323,6 +363,13 @@ export const enProgress: UiStrings['progress'] = {
     outfit: 'New outfit: {name}',
     outfitDetail: 'Open the Journal while paused to change clothes.',
     save: 'About the save',
+    pay: '+{amount}',
+    payFor: {
+      fish: 'For the fish you sold',
+      planting: 'Wages for planting rice',
+      tea: 'Wages for picking tea',
+      delivery: 'For delivering a parcel',
+    },
   },
   journal: {
     open: 'Journal',
@@ -344,7 +391,7 @@ export const enProgress: UiStrings['progress'] = {
   },
   erase: {
     title: 'Erase all progress?',
-    body: 'Score, missions, keepsakes, records and outfits will be gone for good.',
+    body: 'Score, money, missions, keepsakes, records and outfits will be gone for good.',
     confirm: 'Erase and start over',
     cancel: 'Keep it',
   },

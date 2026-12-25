@@ -1,6 +1,7 @@
 import type { ChallengeId, KeepsakeId, PlaceId } from '../data/collectibles';
 import type { LessonId } from '../data/missions';
 import type { OutfitId } from '../data/outfits';
+import type { WorkId } from '../data/work';
 
 /**
  * What the player has achieved, as the journal shows it: the third contract between the game and
@@ -10,6 +11,9 @@ export interface ProgressView {
   /** Whether anything has been done yet: then there is something to continue. */
   readonly started: boolean;
   readonly score: number;
+  /** What the player has to spend, in đồng, and how many fish to sell. */
+  readonly money: number;
+  readonly fish: number;
   readonly missions: readonly MissionView[];
   /** The mission the HUD points to: the first that can be worked on. Null when all are done. */
   readonly objective: Objective | null;
@@ -82,4 +86,6 @@ export type ProgressNews =
   | { readonly kind: 'place'; readonly id: PlaceId; readonly points: number }
   | { readonly kind: 'mission'; readonly id: string; readonly points: number }
   | { readonly kind: 'outfit'; readonly id: OutfitId }
+  /** They were paid for something. */
+  | { readonly kind: 'pay'; readonly work: WorkId; readonly amount: number }
   | { readonly kind: 'save'; readonly health: Exclude<SaveHealth, 'ok'> };

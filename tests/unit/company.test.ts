@@ -1,7 +1,18 @@
 // @vitest-environment jsdom
 import { Box3, Mesh, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
-import { BICYCLE_NONE, BICYCLE_LEFT, BICYCLE_RIDDEN, type Motion } from '../../shared/motion';
+import {
+  BASKET_QUARTERS,
+  BICYCLE_LEFT,
+  BICYCLE_NONE,
+  BICYCLE_RIDDEN,
+  LOAD_BASKET,
+  LOAD_DENTED,
+  LOAD_NONE,
+  LOAD_PARCEL,
+  LOAD_RING,
+  type Motion,
+} from '../../shared/motion';
 import { REPORT_RATE, ROOM_CAPACITY } from '../../shared/protocol';
 import { seatOf } from '../../src/data/company';
 import { NEIGHBORHOOD_SPAWN } from '../../src/game/world/neighborhood/layout';
@@ -34,6 +45,44 @@ describe('how friends are shown in the hamlet', () => {
     room.friends = [];
     run(0.1);
     expect(figures()).toHaveLength(0);
+    scene.dispose();
+  });
+
+  it('shows what a friend has on their back, and in what state it is', () => {
+    const { run, invite, figures, scene } = together();
+    const friend = invite(1);
+    let time = 1;
+    const carrying = (load: number) => {
+      time += 0.3;
+      friend.track.push(reportWith({ time, ...near, load }));
+      run(0.4);
+      const [figure] = figures();
+      const seen = (name: string): Object3D | undefined => figure?.getObjectByName(name);
+      return {
+        any: seen('back-load')?.visible,
+        parcel: seen('parcel')?.visible,
+        height: seen('parcel')?.scale.y ?? 0,
+        basket: seen('tea-basket')?.visible,
+        leaves: seen('tea-leaves')?.visible,
+        heap: seen('tea-leaves')?.position.y ?? 0,
+        ring: seen('swim-ring')?.visible,
+      };
+    };
+    expect(carrying(LOAD_NONE).any).toBe(false);
+    const whole = carrying(LOAD_PARCEL);
+    expect(whole).toMatchObject({ any: true, parcel: true, basket: false, leaves: false });
+    expect(carrying(LOAD_DENTED).height).toBeLessThan(whole.height);
+    expect(carrying(LOAD_BASKET)).toMatchObject({ parcel: false, basket: true, leaves: false });
+    const half = carrying(LOAD_BASKET + BASKET_QUARTERS / 2);
+    expect(half).toMatchObject({ basket: true, leaves: true });
+    expect(carrying(LOAD_BASKET + BASKET_QUARTERS).heap).toBeGreaterThan(half.heap);
+    expect(carrying(LOAD_RING)).toMatchObject({
+      any: true,
+      ring: true,
+      parcel: false,
+      basket: false,
+    });
+    expect(carrying(LOAD_NONE).any).toBe(false);
     scene.dispose();
   });
 
@@ -79,8 +128,10 @@ describe('how friends are shown in the hamlet', () => {
     friend.track.push(reportWith({ time: 1, ...near }));
     run(0.1);
     const has = (root: Object3D | undefined, color: string): boolean => {
-      // The bone that the body hangs on has the same name.
-      const [body] = root?.getObjectsByProperty('castShadow', true) ?? [];
+      // Whatever they carry on their back casts a shadow as well.
+      const body = root
+        ?.getObjectsByProperty('castShadow', true)
+        .find((part) => part.getObjectByProperty('isSkinnedMesh', true));
       if (!(body instanceof Mesh)) throw new Error('No body');
       const colors = (body as Mesh).geometry.getAttribute('color');
       const channel = (from: number): number => parseInt(color.slice(from, from + 2), 16) / 255;

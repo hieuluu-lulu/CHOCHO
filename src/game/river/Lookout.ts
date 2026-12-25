@@ -9,6 +9,10 @@ const CLEAR = 5;
 /** Slower than this a boat lies still, as far as the others are concerned. */
 export const STILL = 0.12;
 
+/** For how many seconds one waits before one does something about it: not long with passengers. */
+const patienceOf = ({ laden }: Boat): number =>
+  laden ? CONFIG.lift.patience : CONFIG.lookout.patience;
+
 /**
  * What whoever rows a boat keeps an eye on: the others, where they will be in a few seconds, and
  * the ferry, before which everybody makes way. It only looks; the traffic heeds it.
@@ -75,11 +79,12 @@ export class Lookout {
 
   /**
    * Whether a boat would run into somebody within the next few seconds, and does better to wait
-   * where it is. Whoever crosses the way of the ferry has the right of way, then those before it
-   * in the list; whoever lies still or goes in front of it, always.
+   * where it is. Whoever `#goesBefore` it has the right of way; whoever lies still or goes in front
+   * of it, always.
    */
-  hasToWait(boat: Boat, index: number): boolean {
-    const { ahead, close, gap, patience, squeeze } = CONFIG.lookout;
+  hasToWait(boat: Boat): boolean {
+    const { ahead, close, gap, squeeze } = CONFIG.lookout;
+    const patience = patienceOf(boat);
     // Two who wait for each other would wait forever: they squeeze past in the end.
     const room = gap - Math.min(boat.waited / patience, 1) * squeeze;
     boat.waitsFor = null;
@@ -91,18 +96,16 @@ export class Lookout {
       (this.#runsIntoFerry(boat, this.#ferry, lets) || this.#ferryComes(boat, this.#ferry, room))
     )
       return true;
-    const blocker = this.#boats.find((other, place) => {
+    const blocker = this.#boats.find((other) => {
       if (other === boat || Math.hypot(other.x - boat.x, other.z - boat.z) > 45) return false;
       /** Whoever has to make way does so by themselves, as long as they are not in front already. */
       let trusted = false;
+      const first = this.#goesBefore(boat, other);
       if (other.route === boat.route) {
         // On the same way whoever is behind minds whoever is in front.
         const { route } = boat;
         if (route.ahead(boat.along, other.along) > route.length / 2) return false;
-      } else {
-        const first = boat.crosses === other.crosses ? place > index : boat.crosses;
-        trusted = first && other.pace > STILL;
-      }
+      } else trusted = first && other.pace > STILL;
       if (trusted)
         return this.#meets(boat, room, close, () =>
           this.#sees(CONFIG.hull.boat, other.x, other.z, other.yaw),
@@ -110,10 +113,7 @@ export class Lookout {
       // On the way of the ferry one stops for nothing but what is right in front; and so does the
       // first of two who have been letting each other go first for all too long.
       const mutual =
-        other.waitsFor === boat &&
-        place > index &&
-        boat.waited > patience * 2 &&
-        other.pace < STILL;
+        other.waitsFor === boat && first && boat.waited > patience * 2 && other.pace < STILL;
       return this.#meets(boat, room, boat.crosses || mutual ? close : ahead, (time) =>
         this.#foresee(other, time),
       );
@@ -124,20 +124,31 @@ export class Lookout {
 
   /**
    * Whether it is up to this one to go back a little: whoever waits for the ferry, which has
-   * stopped for them; of two who lie in each other's way the one later in the list, of more than
-   * two whoever has waited longest. Never into somebody behind.
+   * stopped for them; of two who lie in each other's way the one without the right of way, of more
+   * than two whoever has waited longest. Never into somebody behind.
    */
-  hasToBack(boat: Boat, index: number): boolean {
-    const { patience, back } = CONFIG.lookout;
+  hasToBack(boat: Boat): boolean {
+    const { back } = CONFIG.lookout;
     const blocker = boat.waitsFor;
+    const patience = Math.min(patienceOf(boat), blocker ? patienceOf(blocker) : Infinity);
     if (!boat.yields || !boat.canBack || boat.waited < patience) return false;
     if (!blocker) return this.#blockFerry([boat]) && this.#isFreeBehind(boat);
     if (boat.crosses) return false;
     const mutual = blocker.waitsFor === boat;
     // Whoever is on the way of the ferry stays on course, and leaves that to the other.
-    const first = this.#boats.indexOf(blocker) > index && blocker.canBack && !blocker.crosses;
+    const first = this.#goesBefore(boat, blocker) && blocker.canBack && !blocker.crosses;
     if (mutual ? first : boat.waited < patience * 2) return false;
     return (boat.waited - patience) % back.every <= back.time && this.#isFreeBehind(boat);
+  }
+
+  /**
+   * Which of two has the right of way: whoever is on that of the ferry and had better get off it,
+   * then whoever takes somebody over, then whoever comes first in the list.
+   */
+  #goesBefore(boat: Boat, other: Boat): boolean {
+    if (boat.crosses !== other.crosses) return boat.crosses;
+    if (boat.laden !== other.laden) return boat.laden;
+    return this.#boats.indexOf(boat) < this.#boats.indexOf(other);
   }
 
   #isFreeBehind(boat: Boat): boolean {

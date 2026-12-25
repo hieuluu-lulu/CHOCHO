@@ -7,7 +7,7 @@ const GROUNDS = teaGrounds(EAST_RISES);
 /** Below which row, counted from the top, and at which angle round the hill somebody stands. */
 type Place = readonly [row: number, angle: number];
 
-/** Pickers between two rows, all with their faces to the hill and the hedge above them. */
+/** Pickers between two rows, all with their faces to the hill and a bush right in front of them. */
 function pickers(id: string, on: string, seed: number, places: readonly Place[]): FolkGroup {
   const ground = groundOf(on);
   return {
@@ -45,25 +45,25 @@ function carrier(on: string, lane: number, seed: number): FolkPlacement {
 /** The people who pick the tea: where the way comes by, and on the slopes that it looks out on. */
 export const TEA_FOLK: readonly FolkGroup[] = [
   pickers('tea-south', 'tea-hill', 1501, [
-    [12, 1.84],
-    [13, 1.95],
-    [13, 1.79],
-    [15, 1.88],
-    [16, 2.02],
+    [12, 1.85],
+    [13, 1.98],
+    [13, 1.87],
+    [15, 1.95],
+    [16, 1.99],
   ]),
   pickers('tea-north', 'tea-hill', 1511, [
-    [17, -1.36],
-    [17, -1.5],
+    [17, -1.375],
+    [17, -1.535],
     [18, -1.43],
   ]),
   { id: 'tea-lane', people: [carrier('tea-hill', 0, 1520)] },
   pickers('tea-lake', 'tea-knoll-1', 1521, [
-    [6, 2.3],
-    [7, 2.52],
-    [7, 2.12],
+    [6, 2.2],
+    [7, 2.455],
+    [7, 2.185],
   ]),
   pickers('tea-bridge', 'tea-knoll-3', 1531, [
-    [6, -2.72],
-    [5, -1.98],
+    [6, -2.745],
+    [5, -2.005],
   ]),
 ];

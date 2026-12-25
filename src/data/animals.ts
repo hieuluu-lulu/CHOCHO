@@ -42,6 +42,16 @@ export interface EgretPlacement {
   readonly level?: number;
 }
 
+/** Egrets that live together in the tops of trees and come and go all day. */
+export interface RoostPlacement {
+  readonly kind: 'roost';
+  /** Ends of boughs, more of them than there are birds. */
+  readonly perches: readonly (readonly [x: number, y: number, z: number])[];
+  /** Where they go down to the water to fish. */
+  readonly shore: readonly (readonly [x: number, z: number])[];
+  readonly count: number;
+}
+
 /** Egrets on the wing, in a V high over the fields, round and round along a closed route. */
 export interface SkeinPlacement {
   readonly kind: 'skein';
@@ -51,7 +61,12 @@ export interface SkeinPlacement {
 }
 
 export type AnimalPlacement =
-  HerdPlacement | FlockPlacement | DuckLinePlacement | EgretPlacement | SkeinPlacement;
+  | HerdPlacement
+  | FlockPlacement
+  | DuckLinePlacement
+  | EgretPlacement
+  | RoostPlacement
+  | SkeinPlacement;
 
 /** Lengths in meters, times in seconds, speeds in meters per second, rates per second. */
 export const ANIMAL_CONFIG = {
@@ -126,9 +141,22 @@ export const ANIMAL_CONFIG = {
     pause: { least: 1.4, spread: 3.2 },
     /** It darts at a frog this quickly. */
     strike: 0.6,
+    /** On its perch it takes this long over its feathers. */
+    preen: 3.4,
     /** One of a flock stands so far from the next, and leaves so much later than the first. */
     apart: 1.7,
     delay: { least: 0.12, spread: 1.1 },
+  },
+  roost: {
+    /** One of them takes off this often, unless so many are in the air already. */
+    leave: { least: 0.9, spread: 2.2 },
+    airborne: 6,
+    /** How wide a bow it flies, and how many of those that leave go down to fish. */
+    round: 8,
+    fishing: 0.35,
+    wary: 12,
+    /** Rushed at from below this many of them go up, one after the other, and not again at once. */
+    alarm: { distance: 13, speed: 4.4, share: 0.55, delay: { least: 0.05, spread: 1.3 }, calm: 16 },
   },
   skein: {
     speed: 6.8,

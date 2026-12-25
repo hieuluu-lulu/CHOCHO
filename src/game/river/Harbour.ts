@@ -1,4 +1,4 @@
-import { RIVER_CONFIG as CONFIG, type Landing } from '../../data/river';
+import { LANDINGS, RIVER_CONFIG as CONFIG, type Landing } from '../../data/river';
 import type { Spot } from '../navigation/Spot';
 import type { Boat } from './Boat';
 import { hull, hullsApart, type Hull } from './hulls';
@@ -58,7 +58,10 @@ const AT = 1.5;
 const STEP = 0.5;
 /** So many ways over that of the ferry are looked at, from the shortest one on. */
 const TRIES = 14;
-const VILLAGE_SIDE: readonly Landing[] = ['village', 'ferry-village'];
+
+/** On which side of the river a landing is. */
+const isVillage = (landing: Landing): boolean =>
+  landing === 'village' || landing === 'ferry-village';
 
 /**
  * Finds the ways between the rounds of the boats and the landings: over to somebody who calls,
@@ -144,10 +147,23 @@ export class Harbour {
     return best;
   }
 
+  /** The best way to a landing, or if there is none for now to another on that side of the river. */
+  voyageOver(boat: Boat, landing: Landing): Voyage | null {
+    const direct = this.voyageTo(boat, landing);
+    if (direct) return direct;
+    let best: Voyage | null = null;
+    for (const other of LANDINGS) {
+      if (other === landing || isVillage(other) !== isVillage(landing)) continue;
+      const voyage = this.voyageTo(boat, other);
+      if (voyage && voyage.seconds < (best?.seconds ?? Infinity)) best = voyage;
+    }
+    return best;
+  }
+
   /** Where a boat takes whoever gets in at a landing: over the river, to where it is at home. */
   opposite(boat: Boat, landing: Landing): Landing {
-    const here = VILLAGE_SIDE.includes(landing);
-    const own = boat.stops.find((stop) => VILLAGE_SIDE.includes(stop.landing) !== here);
+    const here = isVillage(landing);
+    const own = boat.stops.find((stop) => isVillage(stop.landing) !== here);
     return own?.landing ?? (here ? 'north' : 'village');
   }
 

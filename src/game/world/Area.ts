@@ -27,6 +27,11 @@ import type { RitePlace } from '../pastimes/Worship';
 import type { KiteStand } from '../pastimes/KiteFlying';
 import type { DrumPlacement } from '../pastimes/SchoolDrum';
 import type { FootballPlacement } from '../pastimes/football/Football';
+import type { DeliveryPlaces } from '../pastimes/Delivery';
+import type { PlantingPlaces } from '../pastimes/RicePlanting';
+import type { BathingPlaces } from '../pastimes/RingLending';
+import type { TeaPlaces } from '../pastimes/TeaPicking';
+import type { Spot } from '../navigation/Spot';
 
 /** Something visible and the collision shapes that belong to it. */
 export interface BuiltArea {
@@ -51,7 +56,7 @@ export interface AreaPastimes {
   readonly kites: readonly KiteStand[];
   readonly drum: DrumPlacement | null;
   /** The part of a paddy that the player can plant. */
-  readonly planting: Bounds | null;
+  readonly planting: PlantingPlaces | null;
   /** The field with its two goals. */
   readonly football: FootballPlacement | null;
   /** The stools that are free at the feast. */
@@ -62,6 +67,14 @@ export interface AreaPastimes {
   readonly speaker: LoudspeakerPlace | null;
   /** Where incense, bows and offerings have their place at the pagoda. */
   readonly worship: readonly RitePlace[];
+  /** Where somebody buys the fish that the player has caught. */
+  readonly fishBuyers: readonly Spot[];
+  /** Where tea is picked for wages; null where none grows. */
+  readonly tea: TeaPlaces | null;
+  /** Where parcels are handed out, and who waits for one; null where there are none. */
+  readonly delivery: DeliveryPlaces | null;
+  /** Where one bathes, and is lent a swim ring for it; null where there is no beach. */
+  readonly bathing: BathingPlaces | null;
 }
 
 export const NO_PASTIMES: AreaPastimes = {
@@ -76,6 +89,10 @@ export const NO_PASTIMES: AreaPastimes = {
   gifts: { stalls: [], altar: null },
   speaker: null,
   worship: [],
+  fishBuyers: [],
+  tea: null,
+  delivery: null,
+  bathing: null,
 };
 
 /** A river with boats on it: where they go, what they look like, and where plants drift down it. */
@@ -85,6 +102,15 @@ export interface AreaRiver {
   readonly berths: readonly RiverBerth[];
   readonly fleet: FleetShapes;
   readonly drift: Bounds;
+}
+
+/** The sea as it is swum in and heard: where its edge is, how high it stands, and its waves. */
+export interface Surf {
+  shoreAt(z: number): number;
+  /** Height of its surface at a spot, with whatever wave is passing there. */
+  heightAt(x: number, z: number, time: number): number;
+  /** How many waves have broken along the shore by a time. */
+  wavesBroken(z: number, time: number): number;
 }
 
 /**
@@ -124,6 +150,8 @@ export interface Area {
   readonly title: TitleShot;
   /** What the ground is made of at a spot, for the sound of a step on it. */
   surfaceAt(x: number, z: number): Surface;
+  /** The sea and its waves; null where there is none. */
+  readonly surf: Surf | null;
   /** Sets how finely everything is drawn, and how far. */
   setQuality(quality: QualityPreset): void;
   /** Turns the light from late morning, 0, to evening, 1. */

@@ -5,13 +5,14 @@ import { Facets } from './facets';
 import { layGifts } from './gifts';
 import { addLettering } from './lettering';
 import { tube, turned, type Point } from './shapes';
+import { layParcels, layTea, type Table } from './workGoods';
 
 export const MARKET_STALL_WIDTH = 3;
 export const MARKET_STALL_DEPTH = 2.3;
 
 /** What a stall sells; it decides what lies on its table and hangs from its roof. */
 export type StallGoods =
-  'fruit' | 'greens' | 'pots' | 'cloth' | 'toys' | 'fish' | 'repairs' | 'gifts';
+  'fruit' | 'greens' | 'pots' | 'cloth' | 'toys' | 'fish' | 'repairs' | 'gifts' | 'parcels' | 'tea';
 
 export interface MarketStallOptions extends Offset {
   /** Colour of the stripes of the awning, between stripes of unbleached cloth. */
@@ -29,7 +30,10 @@ const PITCH = 0.22;
 /** Nothing of the stall reaches higher. */
 const TOP = 3.15;
 const POST = { inset: 0.1, radius: 0.045, solid: 0.16 };
-const TABLE = { width: 2.5, depth: 0.95, height: 0.78, z: -HALF_Z + 0.62 };
+/** As high as the elbows of whoever stands at it, and no deeper than two can reach across. */
+const TABLE = { width: 2.5, depth: 0.82, height: 0.54, z: -HALF_Z + 0.66 };
+/** From the middle of a stall to where one stands at its table: right in front of it. */
+export const MARKET_STALL_FRONT = -TABLE.z + TABLE.depth / 2 + 0.33;
 const STRIPES = 8;
 const CLOTH = '#F1E3C2';
 const WICKER = '#C89B5A';
@@ -38,6 +42,13 @@ const WICKER = '#C89B5A';
 const under = (z: number): number => EAVE + PITCH * (z + HALF_Z);
 /** Top of the table, on which the goods lie. */
 const BOARD = TABLE.height;
+/** What whoever lays something out on it has to know. */
+const LAID: Table = {
+  board: BOARD,
+  z: TABLE.z,
+  pole: under(-HALF_Z + 0.2) - 0.08,
+  poleZ: -HALF_Z + 0.2,
+};
 
 /**
  * Sạp chợ: a market stall, open towards -Z. A striped cloth awning on four bamboo posts over a
@@ -261,8 +272,8 @@ const GOODS: Readonly<Record<StallGoods, (prop: PropBuilder) => void>> = {
       const aubergine = new IcosahedronGeometry(0.07, 0).scale(0.8, 0.8, 1.9);
       prop.shape(aubergine, '#6B3F7A', { x, y: BOARD + 0.06, z, yaw: 0.4 + index });
     }
-    const rim = basket(prop, 0.92, BOARD, TABLE.z + 0.22, 0.24);
-    heap(prop, 0.92, rim - 0.03, TABLE.z + 0.22, 0.05, [PALETTE.riceGreen, PALETTE.leafLight]);
+    const rim = basket(prop, 0.92, BOARD, TABLE.z + 0.14, 0.24);
+    heap(prop, 0.92, rim - 0.03, TABLE.z + 0.14, 0.05, [PALETTE.riceGreen, PALETTE.leafLight]);
   },
 
   /** Earthenware: jars, cooking pots with lids and a stack of bowls. */
@@ -446,7 +457,17 @@ const GOODS: Readonly<Record<StallGoods, (prop: PropBuilder) => void>> = {
 
   /** Giỏ quà: baskets for the altar, as the player takes them along, and what goes into them. */
   gifts(prop) {
-    layGifts(prop, BOARD, TABLE.z, under(-HALF_Z + 0.2) - 0.08, -HALF_Z + 0.2);
+    layGifts(prop, LAID.board, LAID.z, LAID.pole, LAID.poleZ);
+  },
+
+  /** Parcels to be delivered. */
+  parcels(prop) {
+    layParcels(prop, LAID);
+  },
+
+  /** Fresh tea, and the scales on which it is weighed. */
+  tea(prop) {
+    layTea(prop, LAID);
   },
 
   /** Sửa xe: wheels and tyres hung up, a pump, a basin for finding the hole, and the tools. */

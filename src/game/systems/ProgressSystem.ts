@@ -29,6 +29,7 @@ import type {
 import type { SaveStore } from '../save/SaveStore';
 import { EMPTY_PROGRESS, type SavedProgress } from '../save/saveSchema';
 import type { ChallengeLedger, ChallengeRecord } from './EncounterSystem';
+import { Purse } from './Purse';
 
 interface ProgressOptions {
   /** Without one the progress lives as long as the page, as in the practice yard. */
@@ -44,10 +45,17 @@ const OUTFIT_LIST: readonly (OutfitDefinition & { readonly id: OutfitId })[] = O
  * was found, learned and won, and the best score of each challenge. Missions, points and outfits
  * follow from them. Every fact counts once and a challenge pays only what it adds to its record,
  * so there is nothing to gain from doing the same thing over and over, in one visit or in many.
+ * What can be earned again and again is money, which buys things and scores nothing: the purse.
  *
- * It outlives the scene and saves on every change; those are a few per minute at most.
+ * It outlives the scene and saves on every change; tea is plucked twice a second, and nothing else
+ * changes as often.
  */
 export class ProgressSystem implements ChallengeLedger {
+  /** The player's money, and what they have on them that is worth some. */
+  readonly purse = new Purse((pay) => {
+    if (pay) this.#news.push({ kind: 'pay', ...pay });
+    this.#commit();
+  });
   readonly #store: SaveStore | undefined;
   readonly #missions: readonly MissionDefinition[];
   readonly #listeners = new Set<() => void>();
@@ -198,6 +206,9 @@ export class ProgressSystem implements ChallengeLedger {
     info['progress.lesson'] = objective?.lesson ?? '';
     info['progress.story'] = [...this.#flags].join(',');
     info['progress.outfit'] = this.#worn;
+    info['purse.money'] = this.purse.money;
+    info['purse.fish'] = this.purse.fish;
+    info['purse.gift'] = this.purse.gift ?? '';
     info['progress.saving'] = saving;
   }
 
@@ -300,12 +311,13 @@ export class ProgressSystem implements ChallengeLedger {
       // Once complete it stays so, also if the mission asks for more than it did back then.
       return { id, state, done: state === 'completed' ? total : done, total, reward };
     });
-    const started = [this.#keepsakes, this.#places, this.#lessons, this.#flags, this.#best].some(
-      (facts) => facts.size > 0,
-    );
+    const facts = [this.#keepsakes, this.#places, this.#lessons, this.#flags, this.#best];
+    const { money, fish } = this.purse;
     return {
-      started,
+      started: !this.purse.isEmpty || facts.some(({ size }) => size > 0),
       score,
+      money,
+      fish,
       missions,
       objective,
       keepsakes: KEEPSAKE_IDS.map((id) => ({ id, found: this.#keepsakes.has(id) })),
@@ -356,6 +368,7 @@ export class ProgressSystem implements ChallengeLedger {
       const best = saved.bestScores[id] ?? 0;
       if (best > 0) this.#best.set(id, best);
     }
+    this.purse.restore(saved.purse);
     const [worn] = known([saved.wornCosmeticId], OUTFIT_IDS);
     this.#worn = worn && this.#isUnlocked(worn) ? worn : DEFAULT_OUTFIT;
   }
@@ -371,6 +384,7 @@ export class ProgressSystem implements ChallengeLedger {
       unlockedCosmeticIds: [...this.#outfits],
       wornCosmeticId: this.#worn,
       storyFlagIds: [...this.#flags],
+      purse: this.purse.save(),
     });
     this.#reportHealth();
   }

@@ -31,10 +31,10 @@ export interface GuideSources {
     /** The runs, each with the post it is started at. */
     readonly runs: readonly { readonly id: string; readonly start: Spot }[];
   };
-  /** Where a pastime teaches something; and where the player is taking what they have in hand. */
+  /** Where a pastime teaches something; and where the player has set out to go, whatever else. */
   readonly pastimes: {
     spotsFor(lesson: LessonId): readonly Spot[];
-    readonly errand?: LessonId | null;
+    readonly errand?: readonly Spot[] | null;
   };
 }
 
@@ -81,7 +81,7 @@ export class GuideSystem {
     // Whoever has picked something up to bring it somewhere wants to know where that is.
     const { errand } = pastimes;
     const spot = errand
-      ? nearest(pastimes.spotsFor(errand), player)
+      ? nearest(errand, player)
       : mission
         ? this.#goalOf(mission, objective?.lesson ?? null, player)
         : null;

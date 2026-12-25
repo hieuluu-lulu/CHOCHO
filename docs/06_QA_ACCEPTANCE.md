@@ -93,13 +93,39 @@ On a PC in Chromium (D-132), on a Mac. "Two windows" are two whole games in one 
 - [x] From each of the five landings a boat can be called; the nearest comes, takes whoever called to the other side with the bicycle, and goes back to its round. (Unit tests; through the whole scene from the saddle; in two windows, by somebody whose window does not keep the river)
 - [x] No boat touches another or the ferry, and none is stuck. (480 quarters of an hour of constant calls simulated; three of them in the suite)
 - [x] Whoever comes by boat stands on the boards of the landing, and so does their bicycle. (Unit test for every berth and up to four friends. It found that the bicycle was put down below the boards)
-- [x] A basket can be taken from the saddle, brought over by a called boat and put onto the altar. (Played by a unit test through the whole scene)
+- [x] A basket can be got by whoever comes by bicycle, brought over by a called boat and put onto the altar. (Played by a unit test through the whole scene)
 - [x] The band is heard faintly at the landings on the cồn, loudest in the yard, and not in the village. (Measured at a browser's output; it was silent at the landings at first)
 - [x] Whoever is greeted turns round. (Unit test)
 - [x] Fallen leaves are swept and fly up; the statues are closed surfaces. (Unit tests; pictures)
 - [ ] Two people have fun with it. (For the owner and a friend)
 - [ ] The music at the feast sounds right. (For the owner's ear)
 - [ ] It works between two computers. (Only tried on one)
+
+## Money, jobs and trades: acceptance (2026-12-25, D-181 to D-193)
+On a PC in Chromium (D-132), on a Mac.
+- [x] A basket for the feast cannot be had without its price, and whoever is short is told where there is work. (Unit tests)
+- [x] Each of the four jobs can be done from beginning to end and pays what it says. (Unit tests; a delivery, and a sale of fish with the purchase of flowers after it, played through the whole scene)
+- [x] Every trade is seen: the creel, the parcel, the basket and the notes go from one hand into the other, and the hands are above the table. (Pictures of every kind of trade, at the stalls of both sides of the river, before the fish sellers, the farmer, the scales and those who wait for a parcel)
+- [x] A deal that a dog breaks off costs nobody anything. (Unit tests; the purchase and the swap of a basket are broken off at 72 moments each)
+- [x] Whoever comes by bicycle gets off, trades, and rides on. (Unit tests)
+- [x] Everybody who waits for a parcel can be reached, stands in front of whoever brings it, and has no dog near. (Unit test over all eleven)
+- [x] Money, fish, a basket that has been bought, wages that are owed, tea and a parcel on the back are there after a reload; nothing of it is there after erasing the progress; and a save from before there was money opens with an empty purse. (Unit tests)
+- [x] The bicycle travels in the boat and not on its roof. (Unit test; picture)
+- [x] Friends see the parcel and the tea basket on each other's back. (Unit test)
+- [ ] The prices and wages feel right. (For the owner to say)
+
+## The sea, the garden, the north and the canals: acceptance (2026-12-25, D-194 to D-205)
+On a PC in Chromium (D-132), on a Mac.
+- [x] A boat takes whoever gets in to the other side, and no boat waits for ever. (Unit tests)
+- [x] One can wade, swim, float in a ring, jump from the jetty and walk out again, up to the floats and no further; the bicycle does not go into deep water. (Unit tests; pictures)
+- [x] No rod can be cast in the sea and no fish is there. (Unit test)
+- [x] The ring goes from hand to hand and back, and friends see it. (Unit tests)
+- [x] The dyke can be ridden to the end in the north and back over the bridge; no barrier is left on a way. (Unit tests; pictures)
+- [x] Whoever walks may watch the egrets; whoever runs makes them fly, and they come home. (Unit tests)
+- [x] No way is cut by water: each crossing has a culvert or a bridge, and each culvert's wall is lower than the road. (Unit tests over all crossings; pictures of the culverts at the market, at the dyke and in the fields)
+- [x] Whoever climbs into a canal gets out on the other side. (Unit test over all canals)
+- [x] Water runs towards the river and lies within its banks; the lake and the ponds are full. (Unit tests; pictures by day and in the evening)
+- [ ] The sounds of the surf, of swimming and of steps on sand are right. (For the owner to say)
 
 ## Device/browser matrix
 What to cover: desktop Chrome, Edge, Firefox and Safari (current stable), Android Chrome on a mid-range device, iOS Safari on a recent iPhone; mouse, trackpad, touch, keyboard and orientation change.

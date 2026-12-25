@@ -42,6 +42,7 @@ import { disposeObject3D } from '../utils/disposeObject3D';
 import { BiteStage } from './BiteStage';
 import { CompanyStage } from './CompanyStage';
 import { createPresence, type Presence } from './createPresence';
+import { Dealers } from './Dealers';
 import { FeelStage } from './FeelStage';
 import { LeafStage } from './LeafStage';
 import { PastimeStage } from './PastimeStage';
@@ -57,8 +58,12 @@ const MIN_HORIZONTAL_FOV = 48;
  * shoulder, `offset` to the side, so that the listener is not in front of the speaker.
  */
 const TALK_CAMERA = { delay: 0.4, rate: 2.4, offset: 0.55 } as const;
+/** Whoever swims has their head at the surface, and is looked at from so much farther up. */
+const SWIM_VIEW = 0.5;
 /** On the ferry it looks ahead past the ferryman, who stands behind the player. */
 const BOAT_CAMERA = 0.62;
+/** At a counter it comes down and round to one side, to see under the hat what hands do there. */
+const TRADE_CAMERA = { aside: 1.12, pitch: 0.1, damping: 3 } as const;
 /** At the pagoda it looks past the player's shoulder at the altar. */
 const RITE_CAMERA = 0.32;
 /** The compass is told every so many steps: fifteen times a second is as fast as it is read. */
@@ -227,7 +232,7 @@ export class AreaScene implements GameScene {
     this.#folk = new FolkSystem(world, area.folk, (spot) => {
       this.#feel.knocked(spot);
     });
-    this.#folkView = new FolkView(this.#folk);
+    this.#folkView = new FolkView(this.#folk, area.surf);
     this.#leaves = area.leaves
       ? new LeafStage({
           ground: area.leaves,
@@ -266,6 +271,7 @@ export class AreaScene implements GameScene {
       fauna: this.#fauna,
       dogs: this.#dogs.dogs.map(({ body }) => body.position),
       progress,
+      dealers: new Dealers(this.#folk, this.#story),
       talking: () => this.#story.system.active,
       onEvent: (event, id, spot) => {
         this.#feel.pursued(event, id, spot);
@@ -277,6 +283,9 @@ export class AreaScene implements GameScene {
         this.#feel.rowed(spot);
       },
     });
+    const { back, creel } = this.#pastimes.work;
+    this.#character.attach('torso', back.object);
+    this.#character.attach('torso', creel.object);
     this.#interactions = new InteractionSystem(
       this.#dogs.dogs,
       area.notices,
@@ -335,6 +344,8 @@ export class AreaScene implements GameScene {
       bite: this.#bite,
       story: this.#story.system,
       encounters: this.#encounters,
+      surf: area.surf,
+      now: () => this.#time,
     });
     this.#title = new TitleStage(this.camera, area.title);
     this.#guide = new GuideSystem({
@@ -362,6 +373,8 @@ export class AreaScene implements GameScene {
         encounters: this.#encounters,
         devoted: () => this.#pastimes.devotion !== null,
         band: area.pastimes.speaker,
+        surf: area.surf,
+        splashing: this.#folk.doing('splash'),
         now: () => this.#time,
         carried: () => pillion.riding,
       },
@@ -425,6 +438,7 @@ export class AreaScene implements GameScene {
     } else if (this.#sinceLook >= TALK_CAMERA.delay) {
       this.#gaze.step(dt, this.#player.position, this.#pastimes.flying);
     }
+    this.#player.ringed = this.#pastimes.work.load === 'ring';
     const gotOff = this.#pastimes.carrying ? this.#goAlong(dt) : this.#move(dt, input);
     this.#bite.step(dt, this.#sinceLook);
     this.#pastimes.step(dt, input, this.#cameraRig.yaw);
@@ -442,6 +456,8 @@ export class AreaScene implements GameScene {
       this.#leavePlay();
       this.#snapCamera();
     } else {
+      this.#cameraRig.closeUp = this.#pastimes.dealing !== null;
+      this.#cameraRig.lift = this.#player.swimming ? SWIM_VIEW : 0;
       this.#cameraRig.follow(dt, this.#player.position);
     }
 
@@ -569,6 +585,8 @@ export class AreaScene implements GameScene {
   }
 
   restart(): void {
+    // First of all: a deal that is half done would be settled with what has just been erased.
+    this.#pastimes.work.restart();
     this.respawnPlayer();
     this.#encounters.restart();
     this.#lessons.reset();
@@ -595,6 +613,7 @@ export class AreaScene implements GameScene {
       cameraYaw: this.#cameraRig.yaw,
       cameraPitch: this.#cameraRig.pitch,
       cameraDistance: this.#cameraRig.distance,
+      swimming: this.#player.swimming,
     };
     this.#dogs.describe(info);
     this.#fauna.describe(info);
@@ -669,6 +688,12 @@ export class AreaScene implements GameScene {
         },
         get gift() {
           return pastimes.gift;
+        },
+        get load() {
+          return pastimes.work.load;
+        },
+        get share() {
+          return pastimes.work.share;
         },
         get behind() {
           return pillion.behind;
@@ -780,7 +805,14 @@ export class AreaScene implements GameScene {
     this.#ride.update(dt, NO_INPUT, this.#cameraRig.yaw);
     this.#player.wait(dt);
     // Left alone, the camera looks where the boat goes, or at the altar one bows to.
-    const { course, devotion } = this.#pastimes;
+    const { course, devotion, dealing } = this.#pastimes;
+    if (dealing !== null && this.#sinceLook >= TALK_CAMERA.delay) {
+      const { aside, pitch, damping } = TRADE_CAMERA;
+      const side = Math.sin(this.#cameraRig.yaw - dealing) < -0.05 ? -aside : aside;
+      this.#cameraRig.swingTowards(dealing + side, TALK_CAMERA.rate * dt);
+      this.#cameraRig.tiltTowards(pitch, damping, dt);
+      return false;
+    }
     if (this.#sinceLook < BICYCLE_CONFIG.cameraDelay) return false;
     if (course !== null)
       this.#cameraRig.swingTowards(course + BOAT_CAMERA, BICYCLE_CONFIG.cameraRate * dt);
@@ -879,6 +911,7 @@ export class AreaScene implements GameScene {
 
   /** A dog has the player by the shorts, or a part of the shorts only. */
   #suffer(plight: 'caught' | 'torn' | null): void {
+    if (plight) this.#pastimes.work.dent();
     if (plight === 'torn') this.#startle(ENCOUNTER_CONFIG.stumbleDuration);
     if (plight !== 'caught') return;
     this.#ride.halt();

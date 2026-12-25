@@ -10,6 +10,9 @@ import type { Objective, ProgressNews } from './ProgressView';
  */
 export interface GameplayHud {
   readonly score: number;
+  /** What the player has to spend, in đồng, and the fish they have to sell. */
+  readonly money: number;
+  readonly fish: number;
   readonly keepsakes: { readonly found: number; readonly total: number };
   /** The mission to point to; null when all are done. */
   readonly objective: Objective | null;
@@ -94,6 +97,8 @@ export interface InteractionPrompt {
    * run, or `bicycle`.
    */
   readonly target: string;
+  /** What it costs, or brings in, in đồng; left out where no money changes hands. */
+  readonly amount?: number;
 }
 
 export type ActiveEncounter =
@@ -153,6 +158,8 @@ export interface EncounterResult {
 
 export const EMPTY_HUD: GameplayHud = {
   score: 0,
+  money: 0,
+  fish: 0,
   keepsakes: { found: 0, total: 0 },
   objective: null,
   news: null,

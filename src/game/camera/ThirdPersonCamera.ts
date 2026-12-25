@@ -28,6 +28,12 @@ export class ThirdPersonCamera {
   #jolt = 0;
   #time = 0;
   #previousDistance: number;
+  /** Share of its length to which the arm is let out. */
+  #out = 1;
+  /** Whether it comes closer, to show what somebody does with their hands. */
+  closeUp = false;
+  /** So much higher than usual it looks: over the water, for somebody who swims. */
+  lift = 0;
 
   constructor(
     camera: PerspectiveCamera,
@@ -116,9 +122,11 @@ export class ThirdPersonCamera {
     const { pivotHeight, horizontalDamping, verticalDamping, recoverDamping } = this.#config;
     const pivot = this.#pivot;
     pivot.x = MathUtils.damp(pivot.x, target.x, horizontalDamping, dt);
-    pivot.y = MathUtils.damp(pivot.y, target.y + pivotHeight, verticalDamping, dt);
+    pivot.y = MathUtils.damp(pivot.y, target.y + pivotHeight + this.lift, verticalDamping, dt);
     pivot.z = MathUtils.damp(pivot.z, target.z, horizontalDamping, dt);
 
+    const { closeUp, closeUpDamping } = this.#config;
+    this.#out = MathUtils.damp(this.#out, this.closeUp ? closeUp : 1, closeUpDamping, dt);
     const free = this.#freeDistance();
     this.#distance =
       free < this.#distance ? free : MathUtils.damp(this.#distance, free, recoverDamping, dt);
@@ -151,7 +159,8 @@ export class ThirdPersonCamera {
   }
 
   #freeDistance(yaw = this.#yaw): number {
-    const { distance, clearance } = this.#config;
+    const { clearance } = this.#config;
+    const distance = this.#config.distance * this.#out;
     const pivot = this.#pivot;
     const arm = this.#arm(yaw, this.#pitch);
     const free = this.#world.castSphere(pivot, arm, distance, clearance);
@@ -159,11 +168,11 @@ export class ThirdPersonCamera {
     const step = distance / LAND_CHECKS;
     for (let check = 1; check <= LAND_CHECKS && check * step < free + step; check += 1) {
       const reach = Math.min(check * step, free);
-      const land = this.#world.terrainHeight(pivot.x + arm.x * reach, pivot.z + arm.z * reach);
+      const land = this.#world.surfaceHeight(pivot.x + arm.x * reach, pivot.z + arm.z * reach);
       const over = pivot.y + arm.y * reach - land - clearance;
       if (over >= 0 || land <= 0) continue;
       const before = (check - 1) * step;
-      const landBefore = this.#world.terrainHeight(
+      const landBefore = this.#world.surfaceHeight(
         pivot.x + arm.x * before,
         pivot.z + arm.z * before,
       );

@@ -53,6 +53,10 @@ const PLACES = {
   'lotus-lake': 'Hồ sen',
   pagoda: 'Chùa Sen',
   'river-islet': 'Phố chợ cồn',
+  beach: 'Bãi biển',
+  'salt-fields': 'Ruộng muối',
+  lighthouse: 'Hải đăng',
+  'egret-garden': 'Vườn cò',
 } as const satisfies Record<PlaceId, string>;
 
 interface MissionText {
@@ -120,9 +124,17 @@ const MISSIONS = {
     title: 'Một ngày ở quê',
     hint: 'Câu cá, thả diều, đánh trống trường, cấy lúa và cưỡi trâu.',
   },
+  'village-jobs': {
+    title: 'Kiếm tiền mua quà',
+    hint: 'Giao hàng, bán cá câu được và hái chè. Việc nào cũng có tiền công.',
+  },
+  'beach-day': {
+    title: 'Một ngày ở biển',
+    hint: 'Theo đường đê về hướng đông ra biển: bơi, nằm phao và nhảy cầu.',
+  },
   'family-feast': {
     title: 'Qua cồn ăn giỗ',
-    hint: 'Lấy giỏ bánh trái ở sạp cạnh bến đò, qua cồn đặt lên bàn thờ nhà bác Sáu rồi ngồi vào mâm.',
+    hint: 'Mua giỏ bánh trái ở sạp cạnh bến đò, qua cồn đặt lên bàn thờ nhà bác Sáu rồi ngồi vào mâm.',
   },
   football: {
     title: 'Đá banh với tụi Tèo',
@@ -204,8 +216,10 @@ const LESSONS = {
     touch: 'Đứng trước trống trường, bấm Đánh trống thật đều tay.',
   },
   'plant-rice': {
-    desktop: 'Ở thửa ruộng căng dây sau xóm, vừa lội vừa bấm E cho đến khi kín mạ.',
-    touch: 'Ở thửa ruộng căng dây sau xóm, vừa lội vừa bấm Cấy lúa cho đến khi kín mạ.',
+    desktop:
+      'Ở thửa ruộng căng dây sau xóm, bấm E cấy cho kín mạ, rồi lại chỗ chủ ruộng lãnh tiền công.',
+    touch:
+      'Ở thửa ruộng căng dây sau xóm, bấm Cấy lúa cho kín mạ, rồi lại chỗ chủ ruộng lãnh tiền công.',
   },
   'ride-buffalo': {
     desktop: 'Lại gần một con trâu lớn, bấm E leo lên rồi cho nó đi dạo.',
@@ -221,8 +235,33 @@ const LESSONS = {
   },
   'bring-offering': {
     desktop:
-      'Bấm E ở sạp bánh trái cạnh bến đò để lấy giỏ quà, rồi đặt lên bàn thờ nhà bác Sáu bên cồn.',
-    touch: 'Bấm Lấy quà ở sạp bánh trái cạnh bến đò, rồi đặt lên bàn thờ nhà bác Sáu bên cồn.',
+      'Kiếm tiền, bấm E ghé sạp bánh trái cạnh bến đò để mua giỏ quà, rồi đặt lên bàn thờ nhà bác Sáu.',
+    touch:
+      'Kiếm tiền, bấm Xem quà ở sạp bánh trái cạnh bến đò để mua, rồi đặt lên bàn thờ nhà bác Sáu.',
+  },
+  'sell-fish': {
+    desktop: 'Câu cá bỏ giỏ, đem ra sạp cá ở bến đò hay ngoài chợ rồi bấm E để bán.',
+    touch: 'Câu cá bỏ giỏ, đem ra sạp cá ở bến đò hay ngoài chợ rồi bấm Bán cá.',
+  },
+  'pick-tea': {
+    desktop: 'Bấm E đeo gùi ở trạm cân chè chân đồi, hái cho đầy gùi rồi đem về cân.',
+    touch: 'Bấm Đeo gùi ở trạm cân chè chân đồi, hái cho đầy gùi rồi đem về cân.',
+  },
+  'deliver-parcel': {
+    desktop: 'Bấm E nhận thùng hàng ở sạp Gửi hàng cạnh cổng làng, đem tới chỗ có dấu vàng.',
+    touch: 'Bấm Nhận hàng ở sạp Gửi hàng cạnh cổng làng, đem tới chỗ có dấu vàng.',
+  },
+  swim: {
+    desktop: 'Ra biển, lội tới chỗ nước sâu rồi bơi một vòng. Giữ Shift để bơi sải.',
+    touch: 'Ra biển, lội tới chỗ nước sâu rồi bơi một vòng. Bấm Chạy để bơi sải.',
+  },
+  float: {
+    desktop: 'Bấm E mượn phao ở giá phao trên bãi biển, rồi ra chỗ nước sâu nằm chơi.',
+    touch: 'Bấm Mượn phao ở giá phao trên bãi biển, rồi ra chỗ nước sâu nằm chơi.',
+  },
+  'jump-in': {
+    desktop: 'Chạy ra cuối cầu nhảy ở bãi biển rồi bấm Space nhảy ùm xuống nước.',
+    touch: 'Chạy ra cuối cầu nhảy ở bãi biển rồi bấm Nhảy, ùm xuống nước.',
   },
   'join-feast': {
     desktop: 'Ngồi vào ghế trống ở mâm giỗ, bấm E để ăn cho đủ sáu món.',
@@ -282,6 +321,14 @@ export const viProgress = {
     outfit: 'Có đồ mới: {name}',
     outfitDetail: 'Mở Sổ tay khi tạm dừng để thay đồ.',
     save: 'Lưu ý về bản lưu',
+    /** Money that was earned, and with what. */
+    pay: '+{amount}',
+    payFor: {
+      fish: 'Tiền bán cá',
+      planting: 'Tiền công cấy lúa',
+      tea: 'Tiền công hái chè',
+      delivery: 'Tiền công giao hàng',
+    },
   },
   journal: {
     open: 'Sổ tay',
@@ -303,7 +350,7 @@ export const viProgress = {
   },
   erase: {
     title: 'Xóa hết tiến trình?',
-    body: 'Điểm, nhiệm vụ, kỷ vật, kỷ lục và trang phục sẽ mất hẳn, không lấy lại được.',
+    body: 'Điểm, tiền, nhiệm vụ, kỷ vật, kỷ lục và trang phục sẽ mất hẳn, không lấy lại được.',
     confirm: 'Xóa và chơi lại từ đầu',
     cancel: 'Giữ lại',
   },

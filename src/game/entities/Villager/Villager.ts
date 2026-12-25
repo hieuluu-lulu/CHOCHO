@@ -3,6 +3,7 @@ import type { SpeakerId } from '../../../data/story';
 import { STORY_CONFIG } from '../../../data/story';
 import { moveTowardsAngle } from '../../../utils/moveTowardsAngle';
 import type { Point3 } from '../../physics/CollisionWorld';
+import { restingArms, type Arms } from '../Figure/dealPoses';
 
 /** Where somebody of the village stands. */
 export interface VillagerPlacement {
@@ -31,6 +32,8 @@ const HEAD_TURN = 1;
 const TURN_RATE = 2.6;
 /** How far the body turns towards somebody: not all the way, the head does the rest. */
 const BODY_SHARE = 0.75;
+/** Without a word from whoever trades with them for so long, they put their hands down. */
+const DEAL_TIME = 0.1;
 /** They wave once the head can do what is left of the turn, with something to spare. */
 const FACING = 0.9;
 
@@ -40,6 +43,12 @@ const FACING = 0.9;
  */
 export class Villager {
   readonly placement: VillagerPlacement;
+  /** What their arms do for somebody they trade with. */
+  readonly arms = restingArms();
+  /** One goes up to them, not to a counter. */
+  readonly sells = false;
+  readonly post: { readonly x: number; readonly z: number; readonly yaw: number };
+  #dealing = 0;
   #facing: number;
   #previousFacing: number;
   #headYaw = 0;
@@ -51,8 +60,17 @@ export class Villager {
 
   constructor(placement: VillagerPlacement) {
     this.placement = placement;
+    this.post = { x: placement.x, z: placement.z, yaw: placement.facing };
     this.#facing = placement.facing;
     this.#previousFacing = placement.facing;
+  }
+
+  /** For this step: they turn to the player, and their arms do this. */
+  deal(arms: Readonly<Arms>): void {
+    this.#dealing = DEAL_TIME;
+    Object.assign(this.arms, arms);
+    this.#hailed = Math.max(this.#hailed, DEAL_TIME * 2);
+    this.#owesWave = false;
   }
 
   get facing(): number {
@@ -82,6 +100,12 @@ export class Villager {
    */
   update(dt: number, player: Point3): boolean {
     this.#previousFacing = this.#facing;
+    if (this.#dealing <= 0) {
+      this.arms.hold = MathUtils.damp(this.arms.hold, 0, 14, dt);
+      this.arms.reach = MathUtils.damp(this.arms.reach, 0, 14, dt);
+      this.arms.busy = 0;
+    }
+    this.#dealing = Math.max(this.#dealing - dt, 0);
     const { x, z, facing: home } = this.placement;
     const [dx, dz] = [player.x - x, player.z - z];
     const hailed = this.#hailed > 0;

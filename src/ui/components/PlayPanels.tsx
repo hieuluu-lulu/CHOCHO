@@ -6,7 +6,7 @@ import type {
   PastimeView,
 } from '../../game/GameplayHud';
 import type { ProgressNews } from '../../game/ProgressView';
-import { fill, lookUp, strings } from '../strings';
+import { fill, lookUp, money, strings } from '../strings';
 import { Icon } from './Icon';
 import { Keys } from './Keys';
 import { NewsToast } from './ProgressPanels';
@@ -28,6 +28,31 @@ export function ScoreBadge({ score, keepsakes }: ScoreBadgeProps) {
       <Icon name="star" />
       <span aria-hidden="true">{`${String(keepsakes.found)}/${String(keepsakes.total)}`}</span>
       <span className="visually-hidden">{fill(strings.progress.keepsakeCount, keepsakes)}</span>
+    </p>
+  );
+}
+
+interface PurseBadgeProps {
+  /** In đồng. */
+  readonly amount: number;
+  /** How many fish there are to be sold. */
+  readonly fish: number;
+}
+
+/** What the player has to spend, below their points, and the fish in their creel, if any. */
+export function PurseBadge({ amount, fish }: PurseBadgeProps) {
+  return (
+    <p className="purse-badge">
+      <Icon name="coin" />
+      <span aria-hidden="true">{money(amount)}</span>
+      <span className="visually-hidden">{fill(text.purse, { amount: money(amount) })}</span>
+      {fish > 0 && (
+        <>
+          <Icon name="fish" />
+          <span aria-hidden="true">{fish}</span>
+          <span className="visually-hidden">{fill(text.creel, { count: fish })}</span>
+        </>
+      )}
     </p>
   );
 }
@@ -116,6 +141,7 @@ export function PastimePanel({ pastime, touch }: PastimePanelProps) {
   const { id, line, count, total, gauge, other } = pastime;
   const copy = text.pastimes.about[id];
   const label = copy.gauge ?? copy.title;
+  const told = (value: number): string | number => (copy.money === true ? money(value) : value);
   return (
     <div className="play-status">
       <div className={line === 'flood' || line === 'bite' ? 'banner banner--warning' : 'banner'}>
@@ -124,7 +150,7 @@ export function PastimePanel({ pastime, touch }: PastimePanelProps) {
         {(copy.count !== undefined || gauge !== null) && (
           <span className="banner__meter">
             {copy.count !== undefined && count !== null && (
-              <span>{fill(copy.count, { count, total: total ?? count })}</span>
+              <span>{fill(copy.count, { count: told(count), total: told(total ?? count) })}</span>
             )}
             {gauge !== null && (
               <span
@@ -192,18 +218,25 @@ function ResultToast({ result }: { readonly result: EncounterResult }) {
 }
 
 /**
- * What a prompt says, e.g. "Chọc Vàng". Somebody to talk to is named by the story's strings, and
- * a run by those of the records.
+ * What a prompt says, e.g. "Chọc Vàng", and what it costs or brings in. Somebody to talk to is
+ * named by the story's strings, and a run by those of the records.
  */
-export function promptLabel({ action, target }: Prompt): string {
+export function promptLabel({ action, target, amount = 0 }: Prompt): string {
   if (action === 'close' && text.notices[target]?.signed !== undefined) return text.keep;
-  return fill(text.prompt[action], { name: nameOf(action, target) });
+  const sum = money(Math.abs(amount));
+  const change = amount < 0 ? text.change.less : text.change.more;
+  return fill(text.prompt[action], {
+    name: nameOf(action, target),
+    amount: action === 'swap' ? fill(change, { amount: sum }) : sum,
+  });
 }
 
 function nameOf(action: Prompt['action'], target: string): string {
   if (action === 'talk') return lookUp(strings.story.speakers, target) ?? target;
   if (action === 'run') return lookUp(strings.progress.records, target) ?? target;
   if (action === 'ferry' || action === 'lift') return lookUp(text.pastimes.ways, target) ?? target;
+  if (action === 'gift' || action === 'swap') return lookUp(text.pastimes.gifts, target) ?? target;
+  if (action === 'deliver') return lookUp(text.pastimes.customers, target) ?? target;
   return target;
 }
 

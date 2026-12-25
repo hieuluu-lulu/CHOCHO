@@ -55,16 +55,17 @@ export function addStreetVendor(
   { goods, color, ...origin }: Offset & { readonly goods: VendorGoods; readonly color: string },
 ): void {
   world.place(origin, (prop) => {
-    prop.box('#D9B45F', 1.9, 0.02, 1.15, { z: -0.1 });
-    prop.box('#B5483C', 1.9, 0.024, 0.07, { z: -0.58 });
-    prop.box('#B5483C', 1.9, 0.024, 0.07, { z: 0.38 });
+    // Clear of the paving under it, or the two would flicker.
+    prop.box('#D9B45F', 1.9, 0.045, 1.15, { z: -0.1 });
+    prop.box('#B5483C', 1.9, 0.051, 0.07, { z: -0.58 });
+    prop.box('#B5483C', 1.9, 0.051, 0.07, { z: 0.38 });
     prop.solidBox(1.7, 0.3, 0.7, { z: -0.12 });
     HEAPS[goods].forEach(([tone, size], index) => {
       const x = (index - 1) * 0.58;
       const z = -0.12 + (index % 2) * -0.06;
       const basket = turned(
         [
-          [0.17, 0.02],
+          [0.17, 0.045],
           [0.27, 0.2],
           [0.24, 0.21],
         ],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LESSON_IDS, type LessonId } from '../../src/data/missions';
+import { LESSON_IDS } from '../../src/data/missions';
 import { STORY_FLAGS } from '../../src/data/storyFlags';
 import type { CompassView } from '../../src/game/CompassView';
 import { GuideSystem, type GuideSources } from '../../src/game/systems/GuideSystem';
@@ -47,7 +47,7 @@ function guiding() {
     collected: 0,
     runs: NEIGHBORHOOD_ENCOUNTERS.runs ?? [],
   };
-  const hands: { errand: LessonId | null } = { errand: null };
+  const hands: { errand: readonly { x: number; z: number }[] | null } = { errand: null };
   const story = new StorySystem(progress, NEIGHBORHOOD_STORY);
   const sources: GuideSources = {
     progress,
@@ -127,7 +127,7 @@ describe('where the mission leads', () => {
     // Qua cồn ăn giỗ: from this side of the river, to the ferry again.
     expect(progress.getSnapshot().objective?.mission).toBe('family-feast');
     expect(spot()).toEqual(LANDING);
-    for (const lesson of LESSON_IDS.slice(-9)) progress.learn(lesson);
+    for (const lesson of LESSON_IDS.slice(LESSON_IDS.indexOf('catch-fish'))) progress.learn(lesson);
     // Đạp xe quanh làng: to the post of the run.
     expect(progress.getSnapshot().objective?.mission).toBe('village-loop');
     expect(spot()).toEqual(
@@ -181,7 +181,7 @@ describe('where the mission leads', () => {
 
   it('leads to where the thing in their hands belongs, whatever the mission is', () => {
     const { play, hands, spot, learn } = guiding();
-    hands.errand = 'bring-offering';
+    hands.errand = [{ x: 500, z: 0 }, LANDING];
     expect(spot()).toEqual(LANDING);
     learn();
     expect(spot()).toEqual(LANDING);

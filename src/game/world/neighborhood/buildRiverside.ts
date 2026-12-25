@@ -14,6 +14,7 @@ import { sealBank, viewFence } from './barriers';
 import { addFence } from './compounds';
 import { buildGiftStall, GIFT_STALLS } from './giftStalls';
 import { FACING, FENCE, HEDGE, MEADOW, ROAD, ROADSIDE_FENCE, run } from './layout';
+import { buildLandingFish } from './workPlaces';
 
 /** The river's near bank. */
 const BANK = MEADOW.west;
@@ -43,6 +44,7 @@ export function buildRiverside(world: WorldBuilder): void {
   addField(world);
   addHut(world);
   buildGiftStall(world, GIFT_STALLS.village);
+  buildLandingFish(world);
 }
 
 /** Fences towards the paddies, and a hibiscus hedge along the road with two ways in. */

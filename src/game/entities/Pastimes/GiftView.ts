@@ -44,12 +44,22 @@ export class GiftView {
     }
   }
 
-  /** Poses it for whoever is at `feet`, facing `yaw`, in their pose and posture. */
-  update(feet: Readonly<Vector3>, yaw: number, pose: PlayerPose, posture: Posture | null): void {
+  /**
+   * Poses it for whoever is at `feet`, facing `yaw`, in their pose and posture. `place` says where
+   * somebody has it who has no posture for it: in their hand, or beside them; or that it is on its
+   * way from hand to hand, and shown by whoever sees to that.
+   */
+  update(
+    feet: Readonly<Vector3>,
+    yaw: number,
+    pose: PlayerPose,
+    posture: Posture | null,
+    place: 'hand' | 'beside' | 'hidden' = 'hand',
+  ): void {
     const { carried, phase, progress, altar } = this.#giving;
     for (const { gift, basket } of this.#given) basket.show(this.#giving.has(gift) ? gift : null);
-    this.#basket.show(carried);
-    if (!carried) return;
+    this.#basket.show(place === 'hidden' ? null : carried);
+    if (!carried || place === 'hidden') return;
     if (phase === 'raising' || phase === 'placing') {
       const position = this.#basket.carry(feet, yaw, pose);
       const spot = altar?.spots[carried];
@@ -60,7 +70,8 @@ export class GiftView {
         );
       return;
     }
-    const below = posture === null ? undefined : PUT_DOWN[posture];
+    const beside = place === 'beside' ? 0 : undefined;
+    const below = posture === null ? beside : PUT_DOWN[posture];
     if (below === undefined) this.#basket.hang(feet, yaw, pose);
     else
       this.#basket.stand(

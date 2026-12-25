@@ -9,11 +9,10 @@ import { createRiceUniforms } from '../../src/game/world/paddy/riceShader';
 import { CROPS } from '../../src/data/crops';
 import { addScarecrow } from '../../src/game/world/kit/fieldProps';
 import { addNoticeBoard, NOTICE_BOARD_WIDTH } from '../../src/game/world/kit/noticeBoard';
-import { addPoleBarrier } from '../../src/game/world/kit/poleBarrier';
 import { WorldBuilder } from '../../src/game/world/WorldBuilder';
 import { createRandom } from '../../src/utils/createRandom';
 import { createFakeMaterials } from './fakeAssets';
-import { BOUNDS, boxes, build, largestLip, LIP, STANDABLE } from './kitChecks';
+import { BOUNDS, boxes, build, largestLip, LIP } from './kitChecks';
 
 /** The corners of every triangle of a mesh. */
 function verticesOf(mesh: Mesh): Vector3[] {
@@ -24,25 +23,6 @@ function verticesOf(mesh: Mesh): Vector3[] {
     new Vector3().fromBufferAttribute(positions, index ? index.getX(i) : i),
   );
 }
-
-describe('pole barrier', () => {
-  const barrier = build((world) => {
-    addPoleBarrier(world, { x: 0, z: 0, width: 5 });
-  });
-
-  it('closes the whole width of a road and can be jumped onto', () => {
-    const [box, ...others] = boxes(barrier.solids);
-    expect(others).toHaveLength(0);
-    expect(box?.halfX).toBeCloseTo(2.5, 5);
-    expect(box?.maxY).toBeLessThanOrEqual(STANDABLE);
-    expect(box?.unseen).toBeUndefined();
-  });
-
-  it('keeps its poles and stakes inside what stops the player', () => {
-    expect(largestLip(barrier)).toBeLessThanOrEqual(LIP);
-    expect(barrier.triangles).toBeLessThan(200);
-  });
-});
 
 describe('notice board', () => {
   const board = build((world) => {
@@ -118,7 +98,7 @@ describe('paddies', () => {
   const REGION = { minX: -30, maxX: 30, minZ: 0, maxZ: 40, rows: 'z' } as const;
   const plots = cutPlots(REGION, createRandom(3));
   const meshOf = (plan: Partial<PaddyPlan>, id = 'test'): Mesh => {
-    const paddies = createPaddies({ water: [], fields: [{ id: 'test', plots }], ...plan });
+    const paddies = createPaddies({ fields: [{ id: 'test', plots }], ...plan });
     return paddies.getObjectByName(`paddies-${id}`) as Mesh;
   };
   const vertices = verticesOf(meshOf({}));

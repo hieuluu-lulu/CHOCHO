@@ -197,10 +197,10 @@
   font-size: 1.1rem;
 }
 
-/* While playing: under the points, out of the way of what the play has to say. */
+/* While playing: under the points and the purse, out of the way of what the play has to say. */
 .company {
   position: absolute;
-  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 0.7rem);
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 36px + 1.35rem);
   right: max(var(--edge), env(safe-area-inset-right));
   display: grid;
   gap: 0.25rem;

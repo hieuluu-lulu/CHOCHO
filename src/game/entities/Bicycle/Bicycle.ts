@@ -261,6 +261,13 @@ export class Bicycle {
       position.z = z;
       velocity.set(0, 0, 0);
     }
+    if (this.#isAtSea()) {
+      // The rider brakes at the edge of it, as at the end of a jetty.
+      position.x = x;
+      position.z = z;
+      this.#stop();
+      return;
+    }
 
     const after = Math.hypot(velocity.x, velocity.z);
     if (after < before - 1e-3) {
@@ -272,6 +279,13 @@ export class Bicycle {
       }
     }
     this.#rolled += this.#speed * dt;
+  }
+
+  /** Whether the sea is too deep here to ride through. */
+  #isAtSea(): boolean {
+    const { x, y, z } = this.position;
+    const ground = this.#world.groundHeight(x, z, SUPPORT_RADIUS, y + STEP_HEIGHT);
+    return this.#world.surfaceHeight(x, z) - ground > CONFIG.fordDepth;
   }
 
   /** Along a wall it is turned to run along it, instead of grinding into it. */

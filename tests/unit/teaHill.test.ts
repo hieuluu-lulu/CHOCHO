@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COUNTRY_LANDSCAPE } from '../../src/game/world/countryside/fields';
+import { CollisionWorld } from '../../src/game/physics/CollisionWorld';
 import { HILL_TOP, TEA_HILL, TEA_KNOLLS } from '../../src/game/world/countryside/eastLayout';
 import { TEA_FOLK } from '../../src/game/world/countryside/teaFolk';
 import {
@@ -8,9 +9,17 @@ import {
   spotOnRow,
   TeaRows,
 } from '../../src/game/world/countryside/teaRows';
+import { buildNeighborhood } from '../../src/game/world/neighborhood/createNeighborhood';
+import { NEIGHBORHOOD_BOUNDS } from '../../src/game/world/neighborhood/layout';
+import { createFakeMaterials } from './fakeAssets';
 
-const TREE = { x: 178, z: -132 };
-const rows = new TeaRows(COUNTRY_LANDSCAPE, (x, z) => Math.hypot(x - TREE.x, z - TREE.z) > 1);
+const { solids } = buildNeighborhood(createFakeMaterials());
+const world = new CollisionWorld(solids, NEIGHBORHOOD_BOUNDS, COUNTRY_LANDSCAPE);
+const rows = new TeaRows(
+  COUNTRY_LANDSCAPE,
+  (x, z) => world.groundHeight(x, z, 0.75, Infinity) === COUNTRY_LANDSCAPE.heightAt(x, z),
+);
+const bushes = rows.hills.flatMap((hill) => hill.bushes);
 
 describe('The rows of tea', () => {
   it('grow on the hill and on every knoll beside it', () => {
@@ -24,21 +33,40 @@ describe('The rows of tea', () => {
     }
   });
 
-  it('stand on the slope, highest in the middle of a row and open between two of them', () => {
-    const hill = rows.hills[0];
+  it('are made of single bushes, each on the slope and none quite like the next', () => {
+    expect(bushes.length).toBeGreaterThan(3500);
+    for (const { x, z, radius, height } of bushes) {
+      const top = rows.hedgeAt(x, z);
+      expect(top?.y ?? 0).toBeGreaterThanOrEqual(COUNTRY_LANDSCAPE.heightAt(x, z) + height - 1e-6);
+      expect(radius).toBeGreaterThan(0.3);
+      expect(radius).toBeLessThan(ROW_SPACING / 2 - 0.05);
+    }
+    expect(new Set(bushes.map(({ radius }) => radius)).size).toBeGreaterThan(bushes.length * 0.95);
+  });
+
+  it('touch along their row, never overgrow each other, and leave a way between two rows', () => {
+    for (const { bushes: grown } of rows.hills) {
+      let touching = 0;
+      grown.slice(1).forEach((bush, index) => {
+        const before = grown[index];
+        const apart = before ? Math.hypot(bush.x - before.x, bush.z - before.z) : Infinity;
+        expect(apart).toBeGreaterThan(0.6);
+        if (before && apart < bush.radius + before.radius + 0.12) touching += 1;
+      });
+      expect(touching / grown.length).toBeGreaterThan(0.6);
+    }
+    const [hill] = rows.hills;
     if (!hill) throw new Error('no hill');
-    const angle = 1.9;
-    const out = outBetween(14);
-    const [x, z] = spotOnRow(hill, out + ROW_SPACING / 2, angle);
-    const hedge = rows.hedgeAt(x, z);
-    expect(hedge?.y).toBeCloseTo(COUNTRY_LANDSCAPE.heightAt(x, z) + 0.66, 1);
-    expect(rows.hedgeAt(...spotOnRow(hill, out, angle))).toBeNull();
-    expect(rows.covers(...spotOnRow(hill, out, angle))).toBe(true);
+    for (let angle = 1.7; angle < 2.1; angle += 0.01) {
+      const between = spotOnRow(hill, outBetween(14), angle);
+      expect(rows.hedgeAt(...between)).toBeNull();
+      expect(rows.covers(...between)).toBe(true);
+    }
   });
 
   it('leave ways, trees and the stand at the top free', () => {
     for (const { x, z } of COUNTRY_LANDSCAPE.stations.flat()) expect(rows.hedgeAt(x, z)).toBeNull();
-    expect(rows.hedgeAt(TREE.x, TREE.z)).toBeNull();
+    for (const { x, z } of bushes) expect(world.isCircleFree(x, z, 0.4, 0, 30)).toBe(true);
     expect(rows.hedgeAt(HILL_TOP.x + 3, HILL_TOP.z)).toBeNull();
     expect(rows.hedgeAt(TEA_HILL.x + TEA_HILL.halfX + 2, TEA_HILL.z)).toBeNull();
   });

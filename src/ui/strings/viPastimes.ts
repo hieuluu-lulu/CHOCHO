@@ -8,6 +8,8 @@ interface PastimeText {
   readonly count?: string;
   /** What its gauge shows, for whoever cannot see it. */
   readonly gauge?: string;
+  /** Its numbers are amounts of money. */
+  readonly money?: boolean;
 }
 
 /** Vietnamese copy about what there is to do in the village besides teasing dogs. */
@@ -20,7 +22,27 @@ export const viPastimes = {
     south: 'sang bến dưới của cồn',
     'ferry-village': 'về bến đò làng',
     'ferry-islet': 'sang bến đò cồn',
-    tour: 'dạo một vòng sông',
+    over: 'sang bờ bên kia',
+  } as Readonly<Record<string, string>>,
+  /** What the stalls by the landings sell for the altar. */
+  gifts: {
+    sweets: 'giỏ bánh kẹo',
+    fruit: 'giỏ trái cây',
+    flowers: 'giỏ bông cúc',
+  } as Readonly<Record<string, string>>,
+  /** Who waits for a parcel. */
+  customers: {
+    'chu-bay': 'chú Bảy',
+    'co-hanh': 'cô Hạnh',
+    landing: 'cô bán bánh trái',
+    fisherman: 'chú Tám thuyền chài',
+    hall: 'cô văn thư',
+    school: 'thầy giáo',
+    pagoda: 'chú tiểu',
+    kiln: 'cô Út lò gạch',
+    pasture: 'bác Năm',
+    'xom-dong': 'cô Ba xóm Đồng',
+    'field-hut': 'ông Chín',
   } as Readonly<Record<string, string>>,
   about: {
     ferry: {
@@ -50,7 +72,7 @@ export const viPastimes = {
         board: 'Ngồi vững nghen, ghe tách bến liền!',
         leave: 'Ghe rời bến rồi. Gió sông mát rượi!',
         sail: 'Cầm dầm chèo phụ một tay cho ghe chạy lẹ nào.',
-        tour: 'Dạo một vòng ngắm sông rồi quay về bến.',
+        yield: 'Nhường đường cho người ta qua đã, mình đi liền nè!',
         swift: 'Ghe chạy vèo vèo! Chèo khéo ghê!',
         arrive: 'Sắp tới bến rồi, chuẩn bị lên bờ.',
       },
@@ -67,14 +89,15 @@ export const viPastimes = {
         bite: 'Cá cắn câu! Giật ngay!',
         early: 'Giật sớm quá, cá chạy mất rồi.',
         late: 'Chậm một nhịp, cá ăn hết mồi rồi.',
-        'caught-ro': 'Một chú cá rô đồng! Thả nó về nước nhé.',
-        'caught-chep': 'Cá chép vàng óng! Thả nó về nước nhé.',
-        'caught-loc': 'Cá lóc to bằng bắp tay! Thả nó về nước nhé.',
-        'caught-tre': 'Cá trê râu dài! Thả nó về nước nhé.',
-        'caught-tom': 'Một con tôm càng! Thả nó về nước nhé.',
+        'caught-ro': 'Một chú cá rô đồng! Cho vào giỏ, đem bán được đó.',
+        'caught-chep': 'Cá chép vàng óng! Cho vào giỏ nào.',
+        'caught-loc': 'Cá lóc to bằng bắp tay! Con này được giá lắm.',
+        'caught-tre': 'Cá trê râu dài! Cho vào giỏ nào.',
+        'caught-tom': 'Một con tôm càng! Hàng quý, bán được giá nhất đó.',
         'caught-sandal': 'Ơ… chiếc dép của ai thế này?',
+        released: 'Giỏ đầy rồi, thả con này về nước. Đem cá ra sạp bán thôi!',
       },
-      count: 'Đã câu được: {count}',
+      count: 'Trong giỏ: {count}/{total} con',
     },
     kite: {
       title: 'Thả diều',
@@ -103,7 +126,9 @@ export const viPastimes = {
       lines: {
         start: 'Lội xuống ruộng rồi cắm từng nắm mạ.',
         row: 'Lùi dần mà cấy cho thẳng hàng.',
-        done: 'Xong cả thửa! Chờ ngày lúa chín thôi.',
+        done: 'Xong cả thửa! Lên bờ gặp chủ ruộng mà lấy tiền công.',
+        deal: 'Đưa và nhận bằng hai tay cho lễ phép nào.',
+        paid: '“Cấy thẳng hàng quá! Tiền công đây con. Lát còn thửa khác nữa nghen.”',
       },
       count: '{count}/{total} khóm',
       gauge: 'Phần ruộng đã cấy',
@@ -134,7 +159,6 @@ export const viPastimes = {
     gift: {
       title: 'Đồ cúng đám giỗ',
       lines: {
-        choose: 'Đi ăn giỗ thì xách theo chút bánh trái cúng ông nghen!',
         sweets: 'Đang xách giỏ bánh kẹo. Đem đặt lên bàn thờ nhà bác Sáu bên cồn.',
         fruit: 'Đang xách giỏ trái cây. Đem đặt lên bàn thờ nhà bác Sáu bên cồn.',
         flowers: 'Đang xách giỏ bông cúc. Đem đặt lên bàn thờ nhà bác Sáu bên cồn.',
@@ -143,6 +167,71 @@ export const viPastimes = {
         bowing: 'Chắp tay xá ông ba xá.',
         thanks: 'Bác Sáu: “Quý hóa quá, cảm ơn con! Vô mâm ngồi ăn với bà con nghen.”',
       },
+    },
+    shop: {
+      title: 'Sạp bánh trái',
+      lines: {
+        sweets: '“Giỏ bánh kẹo nè con, đủ bánh tét, kẹo dừa. Đi giỗ ai cũng khen!”',
+        fruit: '“Trái cây hái hồi sáng, có thanh long, chuối, cam. Còn tươi rói!”',
+        flowers: '“Bông cúc vàng, cúc trắng, chưng bàn thờ là đẹp nhất!”',
+        deal: 'Đưa và nhận bằng hai tay cho lễ phép nào.',
+        thanks: '“Cảm ơn con nghen! Xách cẩn thận, đừng để dốc.”',
+        ask: '“Chưa đủ tiền hả con? Đi giao hàng, bán cá, cấy lúa hay hái chè đi nghen!”',
+      },
+      count: 'Đang có {count}, cần {total}',
+      money: true,
+    },
+    trade: {
+      title: 'Bán cá',
+      lines: {
+        weigh: '“Để cân coi được nhiêu… Cá còn giãy đành đạch nè!”',
+        sold: '“Cá tươi quá! Tiền đây con, mai câu được nữa thì đem lại nghen.”',
+      },
+    },
+    tea: {
+      title: 'Hái chè',
+      lines: {
+        start: 'Lên đồi, lại sát luống chè rồi hái từng nắm bỏ vào gùi.',
+        pick: 'Một tôm hai lá thôi nhé. Hái tới đâu nhích tới đó.',
+        bare: 'Chỗ này hái rồi, nhích sang bên cạnh đi.',
+        full: 'Gùi đầy ắp! Đem về trạm cân dưới chân đồi thôi.',
+        deal: 'Đưa và nhận bằng hai tay cho lễ phép nào.',
+        weigh: '“Đặt gùi lên cân nào… Để coi được bao nhiêu tiền.”',
+        paid: '“Chè đọt non, ngon lắm! Tiền công đây con.”',
+      },
+      count: '{count}/{total} nắm',
+      gauge: 'Chè trong gùi',
+    },
+    'swim-ring': {
+      title: 'Phao bơi',
+      lines: {
+        deal: 'Đưa và nhận bằng hai tay nhé.',
+        lent: '“Phao nè con! Chui vô rồi hãy ra chỗ sâu, chơi xong nhớ đem trả chú nghen.”',
+        float: 'Nằm phao lênh đênh, đã ghê! Muốn đi đâu thì đạp chân.',
+        back: '“Ngoan quá, biết đem trả. Mai ra tắm nữa nghen con!”',
+      },
+    },
+    delivery: {
+      title: 'Giao hàng',
+      lines: {
+        'chu-bay': 'Mang cho chú Bảy sửa xe ở cuối chợ.',
+        'co-hanh': 'Mang cho cô Hạnh ở sân đình.',
+        landing: 'Mang ra sạp bánh trái cạnh bến đò.',
+        fisherman: 'Mang cho chú Tám ở nhà thuyền chài bên bờ sông.',
+        hall: 'Mang tới sân ủy ban xã, cạnh đường đê.',
+        school: 'Mang tới sân trường cho thầy giáo.',
+        pagoda: 'Mang tới cổng chùa Sen cho chú tiểu.',
+        kiln: 'Mang ra lò gạch phía bắc cho cô Út.',
+        pasture: 'Mang ra bãi chăn trâu cho bác Năm.',
+        'xom-dong': 'Mang vào xóm Đồng cho cô Ba.',
+        'field-hut': 'Mang ra chòi canh ruộng cho ông Chín.',
+        late: 'Trễ mất rồi! Không sao, người ta vẫn đang chờ hàng.',
+        dented: 'Ôi, chó đớp một phát, thùng hàng móp luôn rồi!',
+        deal: 'Đưa và nhận bằng hai tay cho lễ phép nào.',
+        tipped: '“Nhanh dữ thần! Cho con thêm tiền uống nước nè.”',
+        paid: '“Nhận được hàng rồi, cảm ơn con nghen!”',
+      },
+      count: 'Còn {count} giây để được thưởng',
     },
     feast: {
       title: 'Ăn giỗ nhà bác Sáu',

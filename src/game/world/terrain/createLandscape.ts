@@ -1,4 +1,5 @@
 import { Group, Mesh } from 'three';
+import { PALETTE } from '../../../data/palette';
 import { createGroundMaterial } from '../ground/groundMaterial';
 import { Soil, type Corner, type Lay } from '../ground/Soil';
 import type { Landscape, Rise } from './Landscape';
@@ -9,6 +10,9 @@ import type { Station, Way } from './Way';
 const LIFT = 0.025;
 /** The foot of a bank reaches this far below the fields, so that no gap opens under it. */
 const FOOT = -0.12;
+/** That of a dyke may stand in a canal that runs under it, and goes down to its bed. */
+const DEEP_FOOT = -0.9;
+const footUnder = (height: number): number => (height > TRACK_HEIGHT ? DEEP_FOOT : FOOT);
 /** Where wheels run and where grass grows again between them, in from the edge of a way to its middle. */
 const RUTS = 0.5;
 const BETWEEN = 0.76;
@@ -26,9 +30,16 @@ const ON_HILL = 0.4;
 const HILL_PATCH = 2.4;
 const SUNK_BESIDE = 1.2;
 const SINK = 0.7;
+/** To tell how far in tilled earth lies one looks at a spot, and at so many round it. */
+const TILL = Array.from({ length: 9 }, (_, index) => {
+  const [turn, away] = [(index / 8) * Math.PI * 2, index === 8 ? 0 : HILL_PATCH / 2];
+  return [Math.cos(turn) * away, Math.sin(turn) * away] as const;
+});
 /** A way that ends higher than this gets a round end, of so many sides. */
 const CAPPED = 0.5;
-const CAP_SIDES = 6;
+const CAP_SIDES = 8;
+/** At a bridge it falls off into the canal, and is cut into so many rings to follow that. */
+const CAP_RINGS = 8;
 /** The top of a rise is cut into rings about this wide. */
 const RING = 3.4;
 /** The level ground of a yard is cut into patches of about this size. */
@@ -49,8 +60,14 @@ const mix = (a: Spot, b: Spot, share: number): Spot => [
 
 const grass = (at: Spot): Corner => ({ at });
 
-/** Ways, mounds and islands as one mesh each, all of the same grass and earth as the ground. */
-export function createLandscape(landscape: Landscape): Group {
+/**
+ * Ways, mounds and islands as one mesh each, all of the same grass and earth as the ground. A hill
+ * is bare wherever something `isTilled` on it.
+ */
+export function createLandscape(
+  landscape: Landscape,
+  isTilled: (x: number, z: number) => boolean = () => false,
+): Group {
   const object = new Group();
   object.name = 'landscape';
   const material = createGroundMaterial();
@@ -62,7 +79,7 @@ export function createLandscape(landscape: Landscape): Group {
   };
   for (const rise of landscape.plan.rises) {
     if (rise.hill) {
-      heap(rise, landscape).forEach((soil, index) => {
+      heap(rise, landscape, isTilled).forEach((soil, index) => {
         add(`rise-${rise.id}-${String(index)}`, soil);
       });
     } else {
@@ -76,7 +93,7 @@ export function createLandscape(landscape: Landscape): Group {
       add(`way-${way.id}-${String(start / STRETCHES)}`, pave(way, stretch, landscape));
     }
     const ends = new Soil();
-    capEnds(ends, way, stations);
+    capEnds(ends, way, stations, landscape);
     if (!ends.isEmpty) add(`way-${way.id}-ends`, ends);
   });
   return object;
@@ -96,7 +113,8 @@ function pave(way: Way, stations: readonly Station[], landscape: Landscape): Soi
     const beside = at(station, side * (half + HILL_BANK));
     if (landscape.riseHeight(beside[0], beside[2]) > ON_HILL)
       return [beside[0], landscape.heightAt(beside[0], beside[2]) + LIFT, beside[2]];
-    return at(station, side * (half + (station.y + LIFT - FOOT) / way.bank), FOOT);
+    const low = footUnder(station.y);
+    return at(station, side * (half + (station.y + LIFT - low) / way.bank), low);
   };
 
   for (let index = 0; index + 1 < stations.length; index += 1) {
@@ -109,7 +127,7 @@ function pave(way: Way, stations: readonly Station[], landscape: Landscape): Soi
     });
     for (const side of [-1, 1]) {
       soil.quad(on(from, 0), on(from, side), on(to, side), on(to, 0));
-      const bands = Math.max(1, Math.round((from.y - FOOT) / way.bank / BANK_STEP));
+      const bands = Math.max(1, Math.round((from.y - footUnder(from.y)) / way.bank / BANK_STEP));
       for (let band = 0; band < bands; band += 1) {
         const down = (station: Station, share: number): Corner => {
           const [top, low] = [at(station, side * half), foot(station, side)];
@@ -126,7 +144,7 @@ function pave(way: Way, stations: readonly Station[], landscape: Landscape): Soi
 }
 
 /** The round end of a way that stops high above the fields, as at the foot of a bridge. */
-function capEnds(soil: Soil, way: Way, stations: readonly Station[]): void {
+function capEnds(soil: Soil, way: Way, stations: readonly Station[], landscape: Landscape): void {
   const half = way.width / 2;
   for (const [station, out] of [
     [stations[0], -1],
@@ -140,16 +158,26 @@ function capEnds(soil: Soil, way: Way, stations: readonly Station[]): void {
       return [x + alongX * ahead - alongZ * aside, height, z + alongZ * ahead + alongX * aside];
     };
     const low = half + (top - FOOT) / way.bank;
+    const atBridge = landscape.isAtBridge(x, z);
+    const rings = atBridge ? CAP_RINGS : 1;
+    /** A corner of the slope, so far out from the rim, 0, to its foot, 1. */
+    const down = (turn: number, share: number): Corner => {
+      const reach = half + (low - half) * share;
+      const level = top + (FOOT - top) * share;
+      const [atX, , atZ] = spot(turn, reach, 0);
+      const height = atBridge ? Math.min(level, landscape.heightAt(atX, atZ) + LIFT) : level;
+      return { at: [atX, height, atZ], lay: share === 0 ? EDGE_OF_BARE : [half - reach, 0, 0] };
+    };
     for (let step = 0; step < CAP_SIDES; step += 1) {
       const [from, to] = [step, step + 1].map((at) => (at / CAP_SIDES - 0.5) * Math.PI) as [
         number,
         number,
       ];
-      const [near, beside] = [spot(from, half, top), spot(to, half, top)];
-      const rim = (at: Spot): Corner => ({ at, lay: EDGE_OF_BARE });
-      soil.triangle({ at: [x, top, z], lay: [half, 0, 0] }, rim(near), rim(beside));
-      const below = (at: Spot): Corner => ({ at, lay: [half - low, 0, 0] });
-      soil.quad(rim(near), below(spot(from, low, FOOT)), below(spot(to, low, FOOT)), rim(beside));
+      soil.triangle({ at: [x, top, z], lay: [half, 0, 0] }, down(from, 0), down(to, 0));
+      for (let ring = 0; ring < rings; ring += 1) {
+        const [upper, lower] = [ring / rings, (ring + 1) / rings];
+        soil.quad(down(from, upper), down(from, lower), down(to, lower), down(to, upper));
+      }
     }
   }
 }
@@ -158,7 +186,11 @@ function capEnds(soil: Soil, way: Way, stations: readonly Station[]): void {
  * A hill as a grid of patches that follow its curves, in quarters. Along the ways it is sunk a
  * little, out of sight under their surface and their banks.
  */
-function heap(rise: Rise, landscape: Landscape): Soil[] {
+function heap(
+  rise: Rise,
+  landscape: Landscape,
+  isTilled: (x: number, z: number) => boolean,
+): Soil[] {
   const [columns, rows] = [rise.halfX, rise.halfZ].map((half) => Math.ceil(half / HILL_PATCH)) as [
     number,
     number,
@@ -169,6 +201,15 @@ function heap(rise: Rise, landscape: Landscape): Soil[] {
     const height = landscape.heightAt(x, z);
     if (landscape.riseHeight(x, z) <= 0) return [x, FOOT, z];
     return [x, landscape.distanceToWay(x, z) < SUNK_BESIDE ? height - SINK : height, z];
+  };
+  /** How far in from the edge of what is tilled a spot lies, as nearly as a few looks tell. */
+  const ground = (at: Spot): Corner => {
+    const tilled = TILL.reduce(
+      (count, [x, z]) => count + (isTilled(at[0] + x, at[2] + z) ? 1 : 0),
+      0,
+    );
+    if (tilled === 0) return grass(at);
+    return { at, lay: [(tilled / TILL.length - 0.4) * HILL_PATCH, 0, 0], tint: PALETTE.earthTea };
   };
   const quarters: Soil[] = [];
   for (const [fromColumn, fromRow] of [
@@ -183,7 +224,7 @@ function heap(rise: Rise, landscape: Landscape): Soil[] {
         const corners = [spot(i, j), spot(i + 1, j), spot(i + 1, j + 1), spot(i, j + 1)] as const;
         if (corners.every(([, y]) => y <= FOOT)) continue;
         const [a, b, c, d] = corners;
-        soil.quad(grass(a), grass(b), grass(c), grass(d));
+        soil.quad(ground(a), ground(b), ground(c), ground(d));
       }
     }
     quarters.push(soil);

@@ -10,12 +10,16 @@ import {
 import type { FolkFace, FolkLook } from '../../../data/folk';
 import { PALETTE } from '../../../data/palette';
 import type { ColoredPart } from '../../../utils/mergeColoredParts';
+import { RING_COLORS, RING_WAIST, swimRingParts } from '../../world/kit/bathing';
+import { wovenInLap, wovenStrip } from '../../world/kit/basketWork';
 import { sheaf } from '../../world/kit/fieldProps';
 import { tube } from '../../world/kit/shapes';
 import { bindParts, limb, type FigureBoneName, type FigurePart } from '../Figure/figureModel';
 import { turned } from '../Figure/figureShapes';
 import { HAND_DROP, THIGH_LENGTH, UPPER_ARM_LENGTH } from '../Player/playerRig';
 import { createBroom } from './broom';
+import { createSaltRake } from './raking';
+import { createWateringCan } from './watering';
 
 /** Half the size of a head: a little taller than it is deep. */
 const HEAD = [0.3, 0.29, 0.285] as const;
@@ -418,6 +422,17 @@ function hatOf({ hat, colors }: FolkLook): ColoredPart[] {
   }
 }
 
+/** What stands above the rim of a basket that is full of something loose. */
+const heap = (radius: number, height: number): BufferGeometry =>
+  turned(
+    [
+      [radius, -0.02],
+      [radius * 0.55, height * 0.6],
+      [0, height],
+    ],
+    9,
+  );
+
 /** Gùi: a tall basket on the back, a strap over either shoulder, full of tea up to the rim. */
 function creel(): ColoredPart[] {
   const behind = 0.35;
@@ -456,7 +471,8 @@ function creel(): ColoredPart[] {
 }
 
 /** What somebody carries, bound to the hand or the shoulder that carries it. */
-function held({ hold, colors }: FolkLook): FigurePart[] {
+function held(look: FolkLook): FigurePart[] {
+  const { hold, colors } = look;
   const inHand = (bone: FigureBoneName, parts: readonly ColoredPart[]): FigurePart[] =>
     limb(
       bone,
@@ -489,7 +505,8 @@ function held({ hold, colors }: FolkLook): FigurePart[] {
       ]);
     case 'sheaf':
       return limb('torso', sheaf(0.12, -0.27));
-    case 'pole': {
+    case 'pole':
+    case 'salt': {
       // Đòn gánh: a bamboo pole across the shoulder with a basket at either end.
       const parts: ColoredPart[] = [
         { geometry: tube([0.13, 0.41, -0.85], [0.13, 0.46, 0], 0.02, 5), color: PALETTE.bambooOld },
@@ -516,8 +533,8 @@ function held({ hold, colors }: FolkLook): FigurePart[] {
             z: end,
           },
           {
-            geometry: lump(0.19, 0.1, 0.19),
-            color: end < 0 ? colors.trim : PALETTE.leafLight,
+            geometry: hold === 'salt' ? heap(0.2, 0.17) : lump(0.19, 0.1, 0.19),
+            color: hold === 'salt' ? PALETTE.salt : end < 0 ? colors.trim : PALETTE.leafLight,
             x: 0.13,
             y: -0.08,
             z: end,
@@ -561,6 +578,19 @@ function held({ hold, colors }: FolkLook): FigurePart[] {
       ]);
     case 'broom':
       return inHand('right-forearm', createBroom());
+    case 'rake':
+      return inHand('right-forearm', createSaltRake());
+    case 'can':
+      return inHand('right-forearm', createWateringCan());
+    case 'weaving':
+      return [...limb('torso', wovenInLap()), ...inHand('right-forearm', wovenStrip())];
+    case 'ring': {
+      const colors = RING_COLORS[Math.floor(look.build * 1000) % RING_COLORS.length];
+      return limb(
+        'torso',
+        swimRingParts(colors ?? RING_COLORS[0]).map((part) => ({ ...part, y: RING_WAIST })),
+      );
+    }
     case 'fan':
       return inHand('right-forearm', [
         { geometry: tube([0, 0, 0], [0, -0.08, -0.1], 0.012, 4), color: PALETTE.bambooOld },

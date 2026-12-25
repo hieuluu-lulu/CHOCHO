@@ -1,8 +1,13 @@
 import { Group, MathUtils, type Camera, type Object3D, type Vector3 } from 'three';
 import {
+  BASKET_QUARTERS,
   BICYCLE_LEFT,
   BICYCLE_NONE,
   BICYCLE_RIDDEN,
+  LOAD_BASKET,
+  LOAD_DENTED,
+  LOAD_NONE,
+  LOAD_RING,
   POSE_FIELDS,
   type Motion,
 } from '../../../../shared/motion';
@@ -12,6 +17,7 @@ import { GIFTS } from '../../../data/feast';
 import { DEFAULT_OUTFIT, OUTFITS } from '../../../data/outfits';
 import { BicycleView } from '../Bicycle/BicycleView';
 import type { Wearer } from '../Cloth/Tug';
+import { BackLoad } from '../Player/BackLoad';
 import { createPose } from '../Player/PlayerAnimator';
 import { PlayerCharacter } from '../Player/PlayerCharacter';
 import { GiftBasket } from '../Pastimes/GiftBasket';
@@ -56,6 +62,7 @@ export class FriendView {
   readonly #sandalView = new SandalView(this.#sandals, { rings: false });
   readonly #paddle = new HandPaddle();
   readonly #gift = new GiftBasket();
+  readonly #back = new BackLoad();
   readonly #tag: NameTag;
   readonly #team: Team;
   readonly #pose = createPose();
@@ -73,6 +80,7 @@ export class FriendView {
     if (this.#tag.object) this.object.add(this.#tag.object);
     this.object.add(this.#character.object, this.#bicycleView.object, this.#sandalView.object);
     this.object.add(this.#paddle.object, this.#gift.object);
+    this.#character.attach('torso', this.#back.object);
   }
 
   /** Where they are, as they are drawn. */
@@ -123,6 +131,7 @@ export class FriendView {
     this.#character.setSandals(motion.sandals);
     this.#character.showPatches(motion.patches);
     this.#gift.show(GIFTS[motion.gift - 1] ?? null);
+    this.#shoulder(motion.load);
     this.#place(TAG_HEIGHT);
 
     this.#sandals.forEach((sandal, index) => {
@@ -196,7 +205,15 @@ export class FriendView {
     this.#sandalView.dispose();
     this.#paddle.dispose();
     this.#gift.dispose();
+    this.#back.dispose();
     this.#tag.dispose();
+  }
+
+  #shoulder(load: number): void {
+    if (load >= LOAD_BASKET) this.#back.show('basket', (load - LOAD_BASKET) / BASKET_QUARTERS);
+    else if (load === LOAD_NONE) this.#back.show(null);
+    else if (load === LOAD_RING) this.#back.show('ring');
+    else this.#back.show(load === LOAD_DENTED ? 'dented' : 'parcel');
   }
 
   /** What goes with them goes where they are now: their name over them, and what they carry. */

@@ -22,6 +22,20 @@ export interface PlayerConfig {
   readonly jumpBuffer: number;
   /** Minimum time between two manual resets. */
   readonly resetCooldown: number;
+  readonly swim: {
+    /** Where the water stands this high above the ground, feet leave it. */
+    readonly depth: number;
+    /** They touch it again where it is this much shallower: nobody begins and stops in turns. */
+    readonly shallower: number;
+    readonly speed: number;
+    readonly sprintSpeed: number;
+    readonly acceleration: number;
+    readonly turnRate: number;
+    /** How fast one leaps up out of the water: not far. */
+    readonly leap: number;
+    /** Share of the speed that is left to whoever hangs in a swim ring. */
+    readonly ringed: number;
+  };
 }
 
 export const PLAYER_CONFIG: PlayerConfig = {
@@ -41,4 +55,14 @@ export const PLAYER_CONFIG: PlayerConfig = {
   coyoteTime: 0.1,
   jumpBuffer: 0.12,
   resetCooldown: 3,
+  swim: {
+    depth: 0.8,
+    shallower: 0.12,
+    speed: 1.9,
+    sprintSpeed: 3.2,
+    acceleration: 7,
+    turnRate: 5.5,
+    leap: 3.4,
+    ringed: 0.62,
+  },
 };

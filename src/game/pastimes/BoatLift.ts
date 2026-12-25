@@ -35,6 +35,9 @@ export interface Boats {
 
 /** Height of the water that the boats float on. */
 const WATER = 0.05;
+/** Slower than this, in meters per second, a boat stands still; so long that it needs a word. */
+const HALT = 0.2;
+const HALTED = 1;
 const STILL = new Vector3();
 
 /** Where somebody sits in a boat: by their place among friends, or first of all alone. */
@@ -45,7 +48,7 @@ export function seatIn(boat: Boat, seat: number, out: Vector3, alpha = 1): Vecto
   return inBoat(boat, all[seat % all.length] ?? free[0], out, alpha);
 }
 
-/** Where their bicycle stands: on the roof, the second one beside the first. */
+/** Where their bicycle stands: on the boards under the roof, the second one beside the first. */
 export function rackIn(boat: Boat, seat: number, out: Vector3, alpha = 1): Vector3 {
   const { y, z, aside } = RACK;
   return inBoat(boat, { x: seat % 2 === 0 ? -aside : aside, y, z }, out, alpha);
@@ -63,9 +66,9 @@ function inBoat(boat: Boat, { x, y, z }: Point3, out: Vector3, alpha: number): V
 
 /**
  * Quá giang: whoever stands on a wharf when a boat of the market lies there gets in, and goes
- * along to wherever it puts in next, or once round the river and back. Where none lies they call,
+ * along over the river, to wherever it puts in on the other side. Where none lies they call,
  * and the nearest comes to fetch them, also to a landing of the ferry while that is away. They are
- * handed a paddle to row along with, their bicycle goes onto the roof, and the boat runs. Nobody
+ * handed a paddle to row along with, their bicycle goes under the roof, and the boat runs. Nobody
  * gets off before it lies at a landing again.
  */
 export class BoatLift implements Pastime {
@@ -86,12 +89,14 @@ export class BoatLift implements Pastime {
   #wharf: Landing | null = null;
   /** From which landing they have called for one, until it lies there. */
   #called: Landing | null = null;
-  /** Whether their bicycle is on the roof, and whether they came riding on it. */
+  /** Whether their bicycle is on board, and whether they came riding on it. */
   #loaded = false;
   #rode = false;
   /** Whether the boat has left the landing since they got in, and how far it has gone. */
   #under = false;
   #gone = 0;
+  /** For how many seconds the boat has been letting somebody else past. */
+  #halted = 0;
   #rest = 0;
 
   constructor(river: Boats, berths: readonly RiverBerth[], cargo: Cargo, emit: OnPastime) {
@@ -131,7 +136,7 @@ export class BoatLift implements Pastime {
 
   /** Where the boat goes from here. */
   get target(): string {
-    return (this.#boat ?? this.#near)?.next ?? 'tour';
+    return (this.#boat ?? this.#near)?.next ?? 'over';
   }
 
   /** Whoever waits on a wharf is told whether a boat comes, and so is whoever has called. */
@@ -144,24 +149,27 @@ export class BoatLift implements Pastime {
   get line(): string {
     const boat = this.#boat;
     if (!boat) return this.#outlook;
+    if (this.#halted > (boat.moored ? CONFIG.settle : 0) + HALTED) return 'yield';
     if (boat.moored) return 'board';
     if (this.#gone > CONFIG.near && boat.toBerth < CONFIG.near) return 'arrive';
-    if (boat.haste > CONFIG.most * 0.6) return 'swift';
-    if (this.#gone < CONFIG.near) return 'leave';
-    return boat.next === null ? 'tour' : 'sail';
+    if ((this.gauge ?? 0) > 0.6) return 'swift';
+    return this.#gone < CONFIG.near ? 'leave' : 'sail';
   }
 
-  /** How far off the boat is that comes for them, in steps of five meters. */
+  /** How far it still is over the river, or to the boat that comes for them, by five meters. */
   get count(): number | null {
-    if (this.#boat || this.#called === null) return null;
-    const left = this.#comingTo(this.#called);
+    const boat = this.#boat;
+    if (boat ? boat.moored : this.#called === null) return null;
+    const left = boat?.toBerth ?? (this.#called ? this.#comingTo(this.#called) : Infinity);
     return left < Infinity ? Math.max(Math.ceil(left / 5) * 5, 5) : null;
   }
 
   /** How hard they row along. */
   get gauge(): number | null {
     const boat = this.#boat;
-    return boat && !boat.moored ? boat.haste / CONFIG.most : null;
+    if (!boat || boat.moored) return null;
+    const { brisk, most } = CONFIG;
+    return Math.max((boat.haste - brisk) / (most - brisk), 0);
   }
 
   distanceFrom(player: Point3): number {
@@ -227,7 +235,9 @@ export class BoatLift implements Pastime {
       this.#goAshore(boat, player);
       return;
     }
-    this.#gone += Math.hypot(boat.x - boat.previousX, boat.z - boat.previousZ);
+    const went = Math.hypot(boat.x - boat.previousX, boat.z - boat.previousZ);
+    this.#gone += went;
+    this.#halted = went > HALT * dt ? 0 : this.#halted + dt;
     player.carry(seatIn(boat, this.seat, this.#spot), STILL, boat.yaw);
     if (this.#loaded) this.#cargo.carry(rackIn(boat, this.seat, this.#spot), boat.yaw);
   }
@@ -284,7 +294,7 @@ export class BoatLift implements Pastime {
     this.#near = null;
     this.#called = null;
     this.#under = false;
-    this.#gone = 0;
+    this.#gone = this.#halted = 0;
     boat.boarded = true;
     player.placeAt(seatIn(boat, this.seat, this.#spot), boat.yaw);
     this.#emit('cast-off', this.id);

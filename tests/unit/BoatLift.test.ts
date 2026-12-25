@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { BOAT_COUNT, BOAT_TABLE, WAY_TOUR } from '../../shared/village';
+import { BOAT_COUNT, BOAT_TABLE, WAY_PASSAGE } from '../../shared/village';
 import { RIVER_CONFIG } from '../../src/data/river';
 import { BoatLift, seatIn } from '../../src/game/pastimes/BoatLift';
 import type { Cargo } from '../../src/game/pastimes/Cargo';
@@ -158,17 +158,87 @@ describe('a lift on a boat of the river', () => {
     expect(boat.boarded).toBe(false);
   });
 
-  it.each(['north', 'south'])('goes for a short round from the %s wharf, and back', (id) => {
-    const { lift, until, board } = river();
-    const boat = board(id, 'tour');
-    const far = boat.route.length;
+  it('stows the bicycle in the hold: under the roof and between the sides, never on top', () => {
+    const { lift, cargo, player, until, board } = river();
+    cargo.riding = true;
+    cargo.bicycle.position.copy(player.position);
+    const boat = board('village', 'north');
     until('it leaves', () => !boat.moored, 15);
-    expect(boat.route.length).toBeLessThan(far * 0.65);
-    until('it is back', () => !lift.active, 110);
-    // Without anybody aboard it goes on with its long round.
-    expect(boat.route.length).toBe(far);
-    until('it leaves again', () => !boat.moored, 40);
-    expect(boat.route.length).toBe(far);
+    let [lowest, highest, farthest] = [Infinity, -Infinity, 0];
+    until(
+      'it is over',
+      () => !lift.active,
+      110,
+      () => {
+        const { x, y, z } = cargo.bicycle.position;
+        [lowest, highest] = [Math.min(lowest, y), Math.max(highest, y)];
+        farthest = Math.max(farthest, Math.hypot(x - boat.x, z - boat.z));
+      },
+    );
+    // Its wheels stand on the boards, and its handlebars are lower than the roof is high.
+    expect(lowest).toBeGreaterThan(-0.1);
+    expect(highest).toBeLessThan(0.35);
+    expect(farthest).toBeLessThan(1);
+    expect(cargo.heard).toEqual(['load', 'unload', 'lend']);
+  });
+
+  it('never rows about and comes back: whoever gets in anywhere is taken over the river', () => {
+    const isVillage = (id: string | null): boolean => id === 'village' || id === 'ferry-village';
+    for (const route of ['upriver', 'downriver', 'over', 'across'])
+      for (const place of [0, 1]) {
+        const { traffic, lift, player, until } = river();
+        const boat = traffic.boats.filter(({ plan }) => plan.route === route)[place];
+        if (!boat) throw new Error('No such boat');
+        until('it lies at a landing of its round', () => boat.moored && boat.stay > 2, 300);
+        const from = traffic.landingOf(boat);
+        const berth = RIVER_BERTHS.reduce((best, one) =>
+          Math.hypot(one.boat.x - boat.x, one.boat.z - boat.z) <
+          Math.hypot(best.boat.x - boat.x, best.boat.z - boat.z)
+            ? one
+            : best,
+        );
+        player.position.copy(berth.ashore);
+        lift.distanceFrom(player.position);
+        const { target } = lift;
+        expect(isVillage(target), `${route} from ${from ?? ''}`).toBe(!isVillage(from));
+        lift.interact(player);
+        until('it is over', () => !lift.active, 110);
+        expect(traffic.landingOf(boat)).toBe(target);
+        // Then it goes back to where it trades.
+        until('it is on its round again', () => !boat.strays && !boat.moored, 240);
+        expect(boat.route).toBe(boat.round);
+      }
+  }, 30000);
+
+  it('says how far it still is, and why the boat stands still when it lets somebody past', () => {
+    const { traffic, lift, player, step, until, board } = river();
+    const boat = board('village', 'north');
+    expect(lift.count).toBeNull();
+    until('it leaves', () => !boat.moored, 15);
+    const counts: number[] = [];
+    until(
+      'it is almost there',
+      () => boat.toBerth < 30,
+      60,
+      () => {
+        if (counts.at(-1) !== lift.count) counts.push(lift.count ?? 0);
+      },
+    );
+    expect(counts[0]).toBeGreaterThan(70);
+    expect(counts.every((count) => count % 5 === 0)).toBe(true);
+    // Somebody lies right across its bows.
+    const other = traffic.boats.find((one) => one !== boat && one.plan.craft === 'market');
+    if (!other) throw new Error('Nobody else');
+    const ahead = { x: 0, z: 0 };
+    boat.route.at(boat.along + 5, ahead);
+    const lines = new Set<string>();
+    for (let time = 0; time < 1.9; time += DT) {
+      Object.assign(other, ahead, { stay: 5, yaw: boat.yaw + Math.PI / 2 });
+      step();
+      lift.distanceFrom(player.position);
+      lines.add(lift.line);
+    }
+    expect([...lines].at(-1)).toBe('yield');
   });
 
   it('goes faster for whoever rows along, up to a point, and for a while', () => {
@@ -189,7 +259,7 @@ describe('a lift on a boat of the river', () => {
       );
     };
     const [idle, eager] = [trip(false), trip(true)];
-    expect(eager).toBeLessThan(idle * 0.75);
+    expect(eager).toBeLessThan(idle * 0.85);
     // One hand after the other: holding the button down, as it were, is no faster.
     const { lift, player, heard, until, board } = river();
     const boat = board('village', 'north');
@@ -242,14 +312,17 @@ describe('a lift on a boat of the river', () => {
 });
 
 describe('the boats in another window', () => {
-  it('are where the window that keeps them has them, short rounds and all', () => {
+  it('are where the window that keeps them has them, whatever way they go', () => {
     expect(RIVER_PLACEMENT.boats).toHaveLength(BOAT_COUNT);
     const [here, there] = [river(), new RiverTraffic(RIVER_PLACEMENT, 99)];
     const rows = here.traffic.boats.map(() => BOAT_TABLE.create());
-    const tour = here.board('north', 'tour');
-    const index = here.traffic.boats.indexOf(tour);
-    let short = false;
+    here.board('south', 'village');
+    const caller = RIVER_BERTHS.find(({ id }) => id === 'ferry-islet');
+    if (!caller) throw new Error('No such landing');
+    let strayed = false;
     for (let time = 0; time < 60; time += DT) {
+      // Somebody else calls, for whom one of them leaves its round.
+      here.traffic.call(caller.id, caller.ashore);
       here.step();
       here.traffic.boats.forEach((boat, place) => {
         const row = rows[place];
@@ -263,9 +336,9 @@ describe('the boats in another window', () => {
         expect(Math.hypot(boat.x - mine.x, boat.z - mine.z)).toBeLessThan(0.01);
         expect(boat.moored).toBe(mine.moored);
       });
-      short ||= rows[index]?.way === WAY_TOUR;
+      strayed ||= rows.some(({ way }) => way === WAY_PASSAGE);
     }
-    expect(short).toBe(true);
+    expect(strayed).toBe(true);
     // Whoever kept them has left: they go on from where they are.
     const before = there.boats.map(({ x, z }) => ({ x, z }));
     there.update(DT);

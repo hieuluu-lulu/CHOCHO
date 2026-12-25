@@ -11,6 +11,13 @@ export const GIFT_HANDLE = 0.42;
 const WICKER = '#C89B5A';
 const WICKER_DARK = '#9C7238';
 const WHITE = '#FBF7EA';
+/** Where the three baskets stand, and the boxes: the middle of the table is for trading over. */
+const SHOWN = [
+  [-0.98, -0.14],
+  [0.94, -0.12],
+  [-0.53, -0.16],
+] as const;
+const BOXES = [-1.08, -0.79, -0.5, 0.52, 0.81] as const;
 const BASKET = { bottom: 0.13, rim: 0.19, height: 0.13, narrow: 0.78 } as const;
 
 /**
@@ -23,7 +30,7 @@ export function giftParts(gift: Gift): ColoredPart[] {
 }
 
 /**
- * The three baskets on a table whose top is at `board`, with boxes of cakes stacked behind them,
+ * The three baskets on a table whose top is at `board`, with boxes of cakes stacked behind them
  * and bánh tét hung up in pairs from a pole at `pole`.
  */
 export function layGifts(
@@ -34,13 +41,13 @@ export function layGifts(
   poleZ: number,
 ): void {
   GIFTS.forEach((gift, index) => {
-    const [dx, dz] = [(index - 1) * 0.8, -0.12];
+    const [dx, dz] = SHOWN[index] ?? [0, 0];
     for (const { geometry, color, x = 0, y = 0, z: along = 0 } of giftParts(gift))
       prop.shape(geometry, color, { x: x + dx, y: y + board, z: along + z + dz });
   });
   const boxes = [PALETTE.paperRed, PALETTE.gold, '#3E7FA8', PALETTE.plasticRed, '#F07FA8'];
   boxes.forEach((color, index) => {
-    const at = { x: -1.04 + index * 0.3, y: board, z: z + 0.33 };
+    const at = { x: BOXES[index] ?? 0, y: board, z: z + 0.3 };
     prop.box(color, 0.25, 0.1, 0.18, at);
     prop.box(PALETTE.sunlitCream, 0.05, 0.104, 0.184, at);
     if (index % 2 === 0) {
@@ -49,9 +56,9 @@ export function layGifts(
     }
   });
   // A jar of sweets.
-  prop.cylinder('#CFE6EA', 0.1, 0.2, { x: 0.95, y: board, z: z + 0.3, sides: 10 });
+  prop.cylinder('#CFE6EA', 0.1, 0.2, { x: 1.09, y: board, z: z + 0.3, sides: 10 });
   prop.cylinder(PALETTE.plasticRed, 0.105, 0.04, {
-    x: 0.95,
+    x: 1.09,
     y: board + 0.2,
     z: z + 0.3,
     sides: 10,

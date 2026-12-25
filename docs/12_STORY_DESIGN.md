@@ -47,6 +47,9 @@ Tốt bụng nhưng nghiêm túc về việc giữ trật tự, không tự ti�
 ### Chú Bảy — Thợ sửa xe đạp
 Thân thiện, giao nhiệm vụ phụ liên quan đến xe đạp và các tuyến đường trong xóm.
 
+### Mẹ — Người ở nhà
+Hiền, hay đùa, luôn để phần cơm. Là lý do để về nhà, không phải người giám sát. Ngủ trên võng ở gian ngoài để chờ con về.
+
 ### Những chú chó
 Chó là nhân vật có thói quen, ranh giới và cá tính riêng, không phải phản diện.
 - Vện: chó giữ nhà, sủa lớn khi bất ngờ rồi bình tĩnh lại.
@@ -113,6 +116,70 @@ Một cơn gió thổi tung tờ danh sách thành nhiều mảnh. Một trang b
 - Những chú chó trở về không gian riêng và nghỉ ngơi.
 - Câu kết: “Mai chơi tiếp nhé. Nhưng nhớ… đừng làm phiền mấy bạn chó!”
 
+## 8b. Phần Hai — Chiếc hộp bốn mươi năm
+Một ngày khác, sau khi danh sách đã ghim lên tường. Lời thoại đầy đủ nằm trong `src/ui/strings/viStory.ts`, thứ tự nhiệm vụ trong `STORY_PART_TWO` (`src/data/missions.ts`).
+
+**Ý chính:** bốn mươi năm trước cũng có bốn đứa trẻ và một tờ “Xóm Mình Có Gì Vui?”: bác Tư, ông Lái, bà Sáu và chú Bảy. Chúng chôn một cái hộp, hẹn lớn lên cùng mở, rồi chìa khóa mất. Bác Tư tưởng ông Lái làm mất, ông Lái tưởng bác Tư, và hai người không nói với nhau từ đó. Thủ phạm là con Vện, tổ tiên của Mực, hay tha đồ về giấu. Không ai có lỗi, chỉ là không ai hỏi lại một câu.
+
+| Chương | Chuyện gì xảy ra | Người chơi làm gì |
+|---|---|---|
+| 6 — Tấm ảnh sau tờ danh sách | Gió lật tờ danh sách, phía sau kẹp tấm ảnh bốn đứa trẻ, rách cả bốn góc. Bác Tư giật mình và lảng đi | Gặp Na hoặc Tí, xem tấm ảnh cạnh quầy, đưa bác Tư xem |
+| 7 — Hai người ở chợ | Bà Sáu và chú Bảy kể về cái hộp; mỗi đứa giữ một góc ảnh | Nghe hai người kể, tìm góc ảnh ở trống trường và dưới chân cầu tre |
+| 8 — Hai phía dòng sông | Ông Lái kể một kiểu, bác Tư kể một kiểu; ai cũng còn giữ góc ảnh của mình | Nghe cả hai, mang bốn góc về cho Na và Tí. Mặt sau tấm ảnh là bản đồ |
+| 9 — Bản đồ con nít | Ba phiến đá ở chùa Sen, vườn cò và hải đăng ghép lại thành “DƯỚI… GỐC ĐA… GIỮA ĐỒNG” | Tìm ba phiến đá theo thứ tự nào cũng được, tìm hộp dưới gốc đa giữa đồng, đem cho chú Bảy xem khóa |
+| 10 — Thủ phạm bốn chân | Trên nắp hộp có dấu răng chó. Chìa khóa vẫn nằm trong kho báu của Mực | Lần theo dấu chân vào đống rơm, đưa chìa cho bác Tư, rồi kể cho ông Lái |
+| Kết — Đêm hội bên sông | Trời tối, trăng lên, cả xóm ra bến đò. Hai người xin lỗi nhau và cùng mở hộp, hoa đăng trôi đầy sông | Mượn đèn lồng của cô Hạnh, thắp bốn cột đèn dọc đường đê, nói chuyện với bác Tư hoặc ông Lái |
+
+Trong hộp có con quay, bi ve và tờ danh sách ngày xưa, mực nhòe gần hết. Những trò còn đọc được chính là **nhiệm vụ ẩn**.
+
+- Phần Hai chỉ bắt đầu vào **sáng hôm sau**: ghim danh sách xong thì về nhà ngủ một giấc, sáng dậy Na và Tí mới có chuyện mới. Ai thức cả đêm thì trời sáng cũng tới.
+- Mực nằm yên cho người chơi đi qua khi tìm chìa khóa; không chỗ nào cần chọc hay dọa chó.
+- Kỷ niệm mang về: tấm ảnh đã dán lại (giữ trong Sổ tay cạnh tấm bưu thiếp) và bộ đồ “Đêm hoa đăng”.
+- Đêm hội còn kéo dài 3 phút sau khi mở hộp để cả nhóm ngắm sông, rồi ai về nhà nấy và đêm trôi tiếp như mọi đêm.
+
+### Chơi Phần Hai cùng bạn
+- Trong cùng một phòng, ai tìm thấy một món đồ của cốt truyện thì **tính cho cả nhóm**, nếu người kia cũng đang tìm món đó. Ba phiến đá nằm ở ba góc bản đồ, nên chia nhau ra tìm là nhanh nhất.
+- Mũi tên phấn ở Chương 2 thì mỗi người tự đi, vì đó là học đường tắt.
+- Lời thoại và tiến độ vẫn là của riêng từng người; ai chưa tới chương đó thì không bị kể trước.
+- Trong đêm hội mỗi người cầm một chiếc đèn lồng, bạn bè nhìn thấy đèn của nhau.
+
+### Nhà của mình và ban đêm trong xóm
+- Người chơi **có tên**, tự đặt lúc bấm chơi lần đầu, và cả xóm gọi bằng tên đó.
+- Nhà ở ngay sau cổng làng, bên trái. **Mẹ** ở nhà: ban ngày dặn dò, buổi tối nhắc về ngủ, có lời riêng cho từng đoạn của câu chuyện. Mẹ không bao giờ la mắng vì về muộn.
+- Đi ngủ thì vào trong nhà, treo nón lên vách, để dép cạnh giường, mắc mùng. Trong phòng có tủ áo để thay đồ và kệ bày những kỷ vật đã nhặt.
+- Đêm xuống **cả xóm đi ngủ**: đèn trong nhà tắt dần, chợ vắng, đò buộc lại ở bến, chó nằm ngủ trước nhà. Mỗi người ngủ sau cánh cửa nhà mình, có chữ Z bay lên và tiếng ngáy.
+- **Có việc thì gõ cửa.** Người bị gọi dậy nói một câu ngái ngủ (`abed-*`), có chuyện mới thì kể luôn, không thì chúc ngủ ngon. Câu chuyện không bao giờ bắt phải đợi trời sáng.
+- Riêng đêm hội bên sông thì không ai ngủ.
+- Chơi cùng phòng thì chung một bầu trời: khi mọi người đều đã nằm xuống thì trời mới sáng.
+
+## 8c. Nhiệm vụ ẩn — Danh sách cũ mực nhòe
+Sổ tay có 20 câu đố và ba dấu hỏi; tên trò chỉ hiện ra khi đã làm đúng. Không cần tới Phần Hai mới làm được. Mỗi trò 30 điểm, tính một lần. Tìm ra 5 trò: 100 điểm. Tìm ra 12 trò: 250 điểm và bộ “Áo bà ba ngày xưa”. Có 13 trò làm một mình, nên ai chơi một mình cũng lấy được.
+
+> Bảng dưới đây là đáp án. Đừng đưa vào game hay vào bảng tin.
+
+| Trò | Làm thế nào |
+|---|---|
+| Im như cây cột | Đứng yên 8 giây trong chòi ngắm chim |
+| Chào ngọn hải đăng | Vẫy tay dưới chân hải đăng |
+| Gió đồi chè | Đạp xe xuống đồi chè nhanh hơn sức đạp |
+| Chân trần trên cát | Ném cả hai chiếc dép rồi đi trên bãi biển |
+| Một vòng chào xóm | Vẫy tay với cả bảy người quen trong một lần chơi |
+| Kính coong cầu tre | Bấm chuông xe trên cầu tre |
+| Lò cò sân đình | Nhảy liền năm cái trước đình |
+| Bờ chỉ còn một vệt | Bơi thẳng ra khơi từ dãy ghế |
+| Gùi chè qua cầu ván | Đeo gùi chè đi qua cầu ván |
+| Hoa cho miếu giữa đồng | Cầm giỏ hoa đứng ở miếu dưới gốc đa giữa đồng |
+| Soi gương ruộng muối | Đứng yên 6 giây ở ruộng muối |
+| Bánh xe không nghỉ | Đạp xe một mạch 90 giây |
+| Vẫy về phía nhà | Vẫy tay ở bến đò bên cồn |
+| Chào đi chào lại (2 người) | Đứng gần nhau, hai bên cùng vẫy trong vòng 3 giây |
+| Hai người một cầu tre (2 người) | Chở nhau qua cầu tre |
+| Hai chiếc phao (2 người) | Cùng thả phao cạnh nhau 4 giây |
+| Cùng hội cùng thuyền (2 người) | Ngồi chung một chiếc ghe, hoặc chung chuyến đò ngang, 5 giây |
+| Chụp lại tấm ảnh cũ (2 người) | Đứng yên cạnh nhau 4 giây dưới gốc đa giữa đồng |
+| Dàn đồng ca chuông xe (2 người) | Hai người cùng bấm chuông trong vòng 3 giây |
+| Sóng đôi đường đê (2 người) | Đạp xe cạnh nhau 6 giây |
+
 ## 9. Nhiệm vụ phụ
 - **Tiếng chuông xe đạp:** giúp Chú Bảy thử chuông xe trên tuyến đường an toàn.
 - **Viên bi thất lạc:** tìm bi ve quanh sân chung.
@@ -178,3 +245,6 @@ Thất bại trong rượt đuổi không tạo kết thúc xấu; người chơ
 - [ ] Tiến độ cốt truyện được lưu sau khi tải lại trang.
 - [ ] Thế giới tự do vẫn mở sau khi kết thúc câu chuyện chính.
 - [ ] Tông truyện ấm áp, hài hước và tôn trọng động vật.
+- [ ] Phần Hai chơi được từ đầu tới cuối một mình, và nhanh hơn khi có bạn.
+- [ ] Nhiệm vụ ẩn không chỗ nào cần chọc, dọa hay đuổi chó.
+- [ ] Đêm xuống cả xóm đi ngủ, và câu chuyện vẫn đi tiếp được giữa đêm.

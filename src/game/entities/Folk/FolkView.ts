@@ -88,11 +88,12 @@ export class FolkView {
         const { position: eye } = camera;
         const crowded =
           Math.hypot(x - eye.x, z - eye.z) < CONFIG.crowding && Math.abs(y + 0.8 - eye.y) < 1.6;
-        crew.place(number, x, crowded ? OUT_OF_SIGHT : y, z, yaw);
+        const hidden = crowded || person.home;
+        crew.place(number, x, hidden ? OUT_OF_SIGHT : y, z, yaw);
         const deep = this.#waterOver(person, x, y, z, time) / (scales[number] ?? 1);
         poseFolk(person, this.#pose, time, deep);
         crew.pose(number, this.#pose);
-        if (away < SPRAY.reach && !crowded) this.#sprinkle(crew, number, person, y);
+        if (away < SPRAY.reach && !hidden) this.#sprinkle(crew, number, person, y);
       });
     });
     this.#spray.end();

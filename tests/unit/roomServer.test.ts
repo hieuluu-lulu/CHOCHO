@@ -1,8 +1,10 @@
 import { createServer, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
+import { connect as dial, type AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { attachRooms } from '../../server/attachRooms';
+import netlify, { config } from '../../netlify/server/index';
+import { createRoomServer, readOrigins } from '../../server/roomServer';
 import { MESSAGE_LIMIT, ROOM_PATH } from '../../shared/protocol';
 import { RoomClient, type OpenWire } from '../../src/net/RoomClient';
 import { reportWith } from './fakeRoom';
@@ -51,9 +53,9 @@ function outcome(socket: WebSocket): Promise<'open' | 'refused'> {
 }
 
 const wireTo =
-  (host: string): OpenWire =>
+  (host: string, origin?: string): OpenWire =>
   (events) => {
-    const socket = connect(host);
+    const socket = connect(host, ROOM_PATH, origin);
     socket.on('open', events.opened);
     socket.on('message', (data) => {
       events.received((data as Buffer).toString());
@@ -124,6 +126,79 @@ describe('the server of the rooms', () => {
     expect(await outcome(connect(host, '/other'))).toBe('refused');
     expect(await outcome(connect(host))).toBe('open');
     expect(asked).toEqual(['/other', ROOM_PATH]);
+  });
+
+  it('runs by itself for the pages that it is told of, and for no others', async () => {
+    const page = 'https://game.example';
+    const { server: alone, stop } = createRoomServer([page]);
+    server = alone;
+    await new Promise<void>((listening) => alone.listen(0, '127.0.0.1', listening));
+    const host = `127.0.0.1:${String((alone.address() as AddressInfo).port)}`;
+    // Whoever looks after it asks whether it is well.
+    expect((await fetch(`http://${host}/`)).status).toBe(200);
+    expect(await outcome(connect(host, ROOM_PATH, 'https://elsewhere.example'))).toBe('refused');
+    const [ti, na] = [page, page].map((origin) => new RoomClient(wireTo(host, origin))) as [
+      RoomClient,
+      RoomClient,
+    ];
+    expect(await ti.create('Tí')).toBe(true);
+    expect(await na.join(ti.getSnapshot().code ?? '', 'Na')).toBe(true);
+    ti.leave();
+    na.leave();
+    stop();
+  });
+
+  it('is handed over to Netlify as a server that nobody has started yet', async () => {
+    expect([netlify.listening, config.path]).toEqual([false, ROOM_PATH]);
+    server = netlify;
+    await new Promise<void>((listening) => netlify.listen(0, '127.0.0.1', listening));
+    const host = `127.0.0.1:${String((netlify.address() as AddressInfo).port)}`;
+    expect(await outcome(connect(host))).toBe('open');
+    expect(await outcome(connect(host, ROOM_PATH, 'https://elsewhere.example'))).toBe('refused');
+  });
+
+  it('reads the pages from a list, and leaves out what is no address', () => {
+    expect(readOrigins(' https://a.example/ ,http://localhost:5173,, b.example')).toEqual([
+      'https://a.example',
+      'http://localhost:5173',
+    ]);
+    expect(readOrigins('')).toEqual([]);
+  });
+
+  it('is not brought down by whoever is refused and slams the door', async () => {
+    const { host } = await serve();
+    const [, port = ''] = host.split(':');
+    const refused = new Promise<number>((resolve) => {
+      server?.prependListener('upgrade', (_, stream) => {
+        setImmediate(() => {
+          // Without a listener an error of the connection ends the whole server.
+          resolve(stream.listenerCount('error'));
+        });
+      });
+    });
+    const visitor = dial(Number(port), '127.0.0.1');
+    visitor.on('error', () => undefined);
+    visitor.write(
+      [
+        `GET ${ROOM_PATH} HTTP/1.1`,
+        `Host: ${host}`,
+        'Origin: https://elsewhere.example',
+        'Connection: Upgrade',
+        'Upgrade: websocket',
+        'Sec-WebSocket-Version: 13',
+        'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==',
+        '\r\n',
+      ].join('\r\n'),
+    );
+    const answer = new Promise<string>((resolve) => {
+      visitor.once('data', (data) => {
+        visitor.resetAndDestroy();
+        resolve(data.toString());
+      });
+    });
+    expect(await refused).toBeGreaterThan(0);
+    expect(await answer).toContain('403');
+    expect(await outcome(connect(host))).toBe('open');
   });
 
   it('hangs up on messages that are far too long', async () => {

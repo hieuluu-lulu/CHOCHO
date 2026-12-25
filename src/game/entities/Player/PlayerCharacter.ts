@@ -1,4 +1,4 @@
-import { DoubleSide, Mesh, MeshToonMaterial, type Object3D } from 'three';
+import { DoubleSide, Mesh, MeshToonMaterial, type Color, type Object3D } from 'three';
 import { OWN_NUMBER, type ShirtNumber, type Team } from '../../../data/company';
 import { FIGURE_LOOKS } from '../../../data/figureLooks';
 import { DEFAULT_OUTFIT, OUTFITS, type OutfitId } from '../../../data/outfits';
@@ -29,6 +29,7 @@ export class PlayerCharacter extends Figure {
   readonly #patches: readonly Mesh[];
   /** On the back; a piece of its own, since friends who play together have one each. */
   readonly #back: Mesh;
+  readonly #cloth: MeshToonMaterial;
   #number: ShirtNumber = OWN_NUMBER;
   #outfit: OutfitId = DEFAULT_OUTFIT;
   #team: Team | null = null;
@@ -42,6 +43,7 @@ export class PlayerCharacter extends Figure {
       gradientMap: this.#tones,
       side: DoubleSide,
     });
+    this.#cloth = material;
     this.#back = new Mesh(createShirtNumber(OWN_NUMBER, PLAYER_COLORS.trim), material);
     this.#back.name = 'player-number';
     this.#back.renderOrder = BODY_ORDER;
@@ -79,6 +81,11 @@ export class PlayerCharacter extends Figure {
   get gripDepth(): number {
     const { radius, depth } = SEATS[this.#torn % SEATS.length] ?? SEATS[0];
     return radius * depth;
+  }
+
+  override setLight(light: Color): void {
+    super.setLight(light);
+    this.#cloth.color.copy(light);
   }
 
   /** The cloth gives where the grip is, and has a patch there from now on. */

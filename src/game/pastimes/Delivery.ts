@@ -136,13 +136,17 @@ export class Delivery implements Pastime {
   /** Also from the saddle: one gets off for it. Nobody else has a say meanwhile. */
   distanceFrom(player: Point3): number {
     this.#near = null;
-    if (this.#customer && away(player, this.#customer) <= CONFIG.reach) {
+    const customer = this.#customer;
+    // Nobody puts a parcel down in front of an empty house: it waits until they are back.
+    const isHome = customer !== null && !this.#exchange.isDeserted(customer);
+    if (isHome && away(player, customer) <= CONFIG.reach) {
       this.#near = 'customer';
       return 0;
     }
     const distance = away(player, this.#places.depot);
     const free = this.#customer ? this.#underway : !this.#isLaden();
-    if (distance > CONFIG.reach || !free) return Infinity;
+    const open = !this.#exchange.isDeserted(this.#places.depot);
+    if (distance > CONFIG.reach || !free || !open) return Infinity;
     this.#near = 'depot';
     return distance;
   }
@@ -191,7 +195,9 @@ export class Delivery implements Pastime {
 
   #collect(player: Performer): void {
     const { customers } = this.#places;
-    const others = customers.filter((customer) => customer !== this.#last);
+    const others = customers.filter(
+      (customer) => customer !== this.#last && !this.#exchange.isDeserted(customer),
+    );
     const next = others[Math.floor(this.#random() * others.length)] ?? customers[0];
     if (!next) return;
     this.#timer = 0;

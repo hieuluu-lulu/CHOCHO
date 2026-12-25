@@ -17,6 +17,8 @@ export const LANDING_COUNT = 5;
 export const FERRY = DOG_COUNT;
 /** Everything that is kept. */
 export const KEPT_COUNT = DOG_COUNT + 1;
+/** What the story leaves lying about, by its order there: one who finds it tells the others. */
+export const FIND_COUNT = 21;
 /** The sandals that a player can throw. */
 export const SANDAL_COUNT = 2;
 

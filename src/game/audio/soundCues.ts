@@ -363,6 +363,28 @@ export const SOUND_CUES = {
     { wave: 'sine', frequency: 2600, slideTo: 3400, at: 0.09, duration: 0.05, level: 0.045 },
     { wave: 'sine', frequency: 2900, slideTo: 3900, at: 0.18, duration: 0.07, level: 0.05 },
   ],
+  /** Somebody snores behind a door: in through the nose, and out with a whistle. */
+  snore: [
+    { noise: 'lowpass', frequency: 420, q: 5, at: 0, duration: 0.95, level: 0.2 },
+    { wave: 'sawtooth', frequency: 82, slideTo: 104, at: 0.05, duration: 0.85, level: 0.035 },
+    { noise: 'bandpass', frequency: 900, q: 3, at: 1.35, duration: 0.8, level: 0.06 },
+    { wave: 'sine', frequency: 980, slideTo: 620, at: 1.4, duration: 0.7, level: 0.018 },
+  ],
+  /** Crickets in the grass at night: a short trill, and one farther off. */
+  'cricket-1': [0, 0.055, 0.11, 0.165].map((at) => ({
+    wave: 'square' as const,
+    frequency: 4450,
+    at,
+    duration: 0.034,
+    level: 0.011,
+  })),
+  'cricket-2': [0, 0.07, 0.14, 0.21].map((at) => ({
+    wave: 'square' as const,
+    frequency: 3950,
+    at,
+    duration: 0.04,
+    level: 0.007,
+  })),
 } as const satisfies Record<string, readonly Voice[]>;
 
 /** The sounds written here, and all there are: these and the recordings. */
@@ -377,6 +399,8 @@ export const AMBIENCE = {
   wind: { frequency: 520, q: 0.6, level: 0.05, swell: 0.03, period: 9 },
   /** A bird sings every so often, between these two waits, somewhere to the left or right. */
   birds: { cues: ['chirp-1', 'chirp-2'], wait: [2.5, 7] },
+  /** At night it is crickets instead, and more of them. */
+  crickets: { cues: ['cricket-1', 'cricket-2', 'cricket-2'], wait: [0.35, 1.3] },
   /** While a dog warns or chases, the tune and the village stand back to this much. */
   ducked: 0.45,
   /** Where a monk chants, the tune falls back to this much: the two do not go together. */
@@ -386,6 +410,7 @@ export const AMBIENCE = {
 } as const satisfies {
   wind: object;
   birds: { cues: readonly SynthesisedCue[]; wait: readonly number[] };
+  crickets: { cues: readonly SynthesisedCue[]; wait: readonly number[] };
   ducked: number;
   hushed: number;
   yields: number;

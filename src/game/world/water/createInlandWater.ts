@@ -1,5 +1,6 @@
 import { Color, Group, Mesh, MeshLambertMaterial, type IUniform } from 'three';
 import { PALETTE } from '../../../data/palette';
+import { nightfall } from '../daytime';
 import { mirrorSky, OPEN_WATER } from './openWater';
 import { layWater, type InlandWater } from './waterSheet';
 
@@ -62,7 +63,8 @@ export function createInlandWater(
     object,
     setDusk(dusk) {
       sky.setDusk(dusk);
-      uniforms.uGlow.value = dusk;
+      // The gold of the evening goes again as night falls.
+      uniforms.uGlow.value = dusk - 2 * nightfall(dusk);
     },
   };
 }

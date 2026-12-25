@@ -2,6 +2,7 @@ import type {
   ActiveEncounter,
   DogWarning,
   EncounterResult,
+  GameplayHud,
   InteractionPrompt as Prompt,
   PastimeView,
 } from '../../game/GameplayHud';
@@ -53,6 +54,19 @@ export function PurseBadge({ amount, fish }: PurseBadgeProps) {
           <span className="visually-hidden">{fill(text.creel, { count: fish })}</span>
         </>
       )}
+    </p>
+  );
+}
+
+/** The sun or the moon, with the part of the day and which day it is, below the purse. */
+export function TimeBadge({ time }: { readonly time: NonNullable<GameplayHud['time']> }) {
+  const { part, day } = time;
+  const isLight = part === 'morning' || part === 'noon' || part === 'afternoon';
+  return (
+    <p className={isLight ? 'time-badge' : 'time-badge time-badge--dark'}>
+      <Icon name={isLight ? 'sun' : 'moon'} />
+      <span>{text.time[part]}</span>
+      <span className="time-badge__day">{fill(text.day, { day })}</span>
     </p>
   );
 }
@@ -232,7 +246,8 @@ export function promptLabel({ action, target, amount = 0 }: Prompt): string {
 }
 
 function nameOf(action: Prompt['action'], target: string): string {
-  if (action === 'talk') return lookUp(strings.story.speakers, target) ?? target;
+  if (action === 'talk' || action === 'wake')
+    return lookUp(strings.story.speakers, target) ?? target;
   if (action === 'run') return lookUp(strings.progress.records, target) ?? target;
   if (action === 'ferry' || action === 'lift') return lookUp(text.pastimes.ways, target) ?? target;
   if (action === 'gift' || action === 'swap') return lookUp(text.pastimes.gifts, target) ?? target;

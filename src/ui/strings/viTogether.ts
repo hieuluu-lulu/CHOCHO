@@ -15,16 +15,16 @@ export const viTogether = {
   /** The button on the main menu, and the title of the screen it opens. */
   open: 'Chơi cùng bạn',
   intro: 'Rủ bạn vào chung Xóm Quẹo, tối đa {count} người. Ai cũng thấy nhau trong xóm.',
-  own: 'Chó thì chọc chung, lại chở nhau bằng xe đạp được. Nhiệm vụ và điểm vẫn là của riêng mỗi người.',
+  own: 'Chó thì chọc chung, lại chở nhau bằng xe đạp được. Ai tìm ra đồ trong truyện thì cả nhóm cùng được tính.',
   name: 'Tên của bạn',
-  /** For whoever leaves the name empty. */
-  someone: 'Bạn nhỏ',
   create: 'Tạo phòng mới',
   or: 'hoặc vào phòng có sẵn',
   code: 'Mã phòng',
   join: 'Vào phòng',
   badCode: 'Mã phòng gồm {count} chữ cái và số.',
   knocking: 'Đang vào phòng…',
+  /** Said after a while: a server that nobody has used for some time goes to sleep. */
+  waking: 'Máy chủ đang ngủ, để gọi dậy đã. Có khi mất tới một phút…',
   back: 'Quay lại',
   problems: PROBLEMS,
   lobby: 'Phòng của bạn',

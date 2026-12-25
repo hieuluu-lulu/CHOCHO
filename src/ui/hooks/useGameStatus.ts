@@ -4,6 +4,7 @@ import type {
   CompassSource,
   GameplayHudSource,
   GameStatusSource,
+  NameSource,
   ProgressSource,
   QualitySource,
   SettingsSource,
@@ -28,6 +29,10 @@ export function useProgress(source: ProgressSource): ProgressView {
 }
 
 export function useSettings(source: SettingsSource): GameSettings {
+  return useSyncExternalStore(source.subscribe, source.getSnapshot);
+}
+
+export function useName(source: NameSource): string {
   return useSyncExternalStore(source.subscribe, source.getSnapshot);
 }
 

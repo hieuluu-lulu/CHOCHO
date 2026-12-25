@@ -1,5 +1,6 @@
 import { Group, MathUtils, type PerspectiveCamera } from 'three';
 import { FEAST_BEAT, FEAST_MUSIC } from '../data/feast';
+import type { DayTurn } from '../data/day';
 import type { PastimeId } from '../data/pastimes';
 import { PLAYER_CONFIG } from '../data/playerConfig';
 import { SPEAKER_VOICES, type StoryEvent } from '../data/story';
@@ -44,6 +45,8 @@ export interface FeelSources {
   readonly devoted: () => boolean;
   /** Where the band plays at the feast; null where there is none. */
   readonly band: Spot | null;
+  /** Whether everybody is in bed, and nobody plays music. */
+  readonly hushed: () => boolean;
   /** The sea; null where there is none. */
   readonly surf: Surf | null;
   /** Children who splash about in it. */
@@ -92,6 +95,8 @@ const FEEL = {
   chant: { praying: 1, passing: 0.6, every: 0.1, swell: 0.8 },
   /** A monk who has not knocked for this long has stopped, or is out of reach. */
   chantPause: 1.5,
+  /** Somebody who snores is heard through the door, and no farther. */
+  snore: { near: 2, far: 9 },
   /** The band at the feast is heard all the way to the landing; close by it is as loud as it gets. */
   band: { every: 0.1, reach: { near: 7, far: 110 } },
   /** A wave is heard across the dune; every other one is a little higher or lower. */
@@ -273,6 +278,11 @@ export class FeelStage {
     this.#sounds.at('woodfish', spot, { gain: 0.7, key: 'woodfish', every: 0.3 });
   }
 
+  /** Somebody who sleeps breathes in: only heard right in front of their door. */
+  snored(spot: Spot): void {
+    this.#sounds.at('snore', spot, { gain: 0.8, reach: FEEL.snore, rate: this.#sounds.vary(0.12) });
+  }
+
   /** What is heard of a pastime: where the player is, or from the spot where it happens. */
   pursued(event: PastimeEvent, id: PastimeId, spot: Spot | null = null): void {
     const rate = this.#sounds.vary(0.1);
@@ -374,6 +384,13 @@ export class FeelStage {
         else this.#sounds.near('temple-bell', { gain: 0.6, rate: 1.3 });
         break;
       case 'raise':
+      case 'wake':
+        break;
+      case 'lie':
+        this.#sounds.near('step-wood', { gain: 0.5, rate: 0.8 });
+        break;
+      case 'dress':
+        this.#sounds.near('flutter', { rate });
         break;
       case 'whistle':
         play('whistle');
@@ -455,6 +472,21 @@ export class FeelStage {
   }
 
   /** Something happens in the story that can be heard. */
+  /** Another part of the day has begun. */
+  dayTurned(turn: DayTurn): void {
+    switch (turn) {
+      case 'morning':
+        this.#sounds.near('crow');
+        break;
+      case 'dinner':
+        this.#sounds.near('loudspeaker');
+        break;
+      case 'dusk':
+      case 'night':
+        break;
+    }
+  }
+
   happened(event: StoryEvent): void {
     switch (event) {
       case 'wind':
@@ -466,6 +498,7 @@ export class FeelStage {
         this.#sounds.near('bark-small-2', { gain: 0.8 });
         break;
       case 'dinner':
+      case 'festival':
         this.#sounds.near('loudspeaker');
         break;
     }
@@ -562,8 +595,8 @@ export class FeelStage {
 
   /** The loudspeaker of the feast: on and on, in time with those who dance to it. */
   #hearBand(): void {
-    const { band, now } = this.#sources;
-    if (!band) return;
+    const { band, now, hushed } = this.#sources;
+    if (!band || hushed()) return;
     const { every, reach } = FEEL.band;
     const from = now() % FEAST_LENGTH;
     this.#sounds.at(FEAST_TUNE, band, { key: FEAST_TUNE, every, reach, held: true, from });

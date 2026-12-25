@@ -77,6 +77,10 @@ export type PastimeEvent =
   /** Tea leaves are plucked; somebody without money asks for work. */
   | 'pluck'
   | 'ask'
+  /** At home: into bed, up with the sun, and into other clothes. */
+  | 'lie'
+  | 'wake'
+  | 'dress'
   /** It has been done the way it is done: worth remembering. */
   | 'done';
 export type OnPastime = (event: PastimeEvent, id: PastimeId) => void;

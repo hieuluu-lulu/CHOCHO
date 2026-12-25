@@ -1,5 +1,6 @@
 import { Color, type BufferGeometry, type Vector3 } from 'three';
 import type { DogLook } from '../../../data/dogLooks';
+import { mergeColoredParts, type ColoredPart } from '../../../utils/mergeColoredParts';
 import {
   ball,
   between,
@@ -158,6 +159,36 @@ export function head({ colors, browDots, patches, snout }: DogLook): DogPart[] {
       parts.push(onFace(ball(7, 4).scale(0.02, 0.013, 0.008), colors.brow, side * 0.055, 0.168, 0));
   }
   return parts;
+}
+
+/**
+ * Lids over both eyes of a dog that sleeps, in the space of its head: the fur closes over the
+ * eyeball, and the lashes are a dark line along its lower edge.
+ */
+export function lids({ colors, patches, snout }: DogLook): BufferGeometry {
+  const sections = skullOf(snout);
+  const parts = [-1, 1].flatMap((side) => {
+    const x = side * 0.064;
+    // The coal-black cheek is on its right.
+    const coat = patches !== undefined && side > 0 ? patches : colors.coat;
+    const place = (
+      geometry: BufferGeometry,
+      color: string,
+      y: number,
+      proud: number,
+    ): ColoredPart => ({
+      geometry: geometry.rotateX(BROW).rotateY(-side * GAZE),
+      color,
+      x: x + Math.sin(side * GAZE) * proud,
+      y,
+      z: faceAt(sections, x, 0.122) - Math.cos(GAZE) * proud,
+    });
+    return [
+      place(ball(12, 8).scale(0.031, 0.0305, 0.0262), coat, 0.122, -0.0075),
+      place(ball(10, 5).scale(0.0275, 0.0042, 0.0125), colors.contour, 0.1075, 0.0105),
+    ];
+  });
+  return mergeColoredParts(parts);
 }
 
 /** Round and dark, with a big pupil that looks along -Z and a brown ring that fades to the rim. */

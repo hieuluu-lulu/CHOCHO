@@ -5,14 +5,16 @@ import { viStory } from './viStory';
 import { viTogether } from './viTogether';
 
 /**
- * Something to read, found by the id the game reports: the hamlet's board as a list of rules, or
- * a postcard, which has a picture and is signed.
+ * Something to read, found by the id the game reports: the hamlet's board as a list of rules, a
+ * note about something that was found, or a postcard, which has a picture and is signed.
  */
 export interface NoticeText {
   readonly title: string;
   readonly lines: readonly string[];
   /** Who wrote it; that makes it a postcard. */
   readonly signed?: string;
+  /** A few words about a find, and not a list of anything. */
+  readonly find?: true;
 }
 
 const NOTICES: Readonly<Record<string, NoticeText | undefined>> = {
@@ -37,11 +39,59 @@ const NOTICES: Readonly<Record<string, NoticeText | undefined>> = {
   postcard: {
     title: 'Xóm Quẹo, một chiều hè',
     lines: [
-      'Gửi bạn nhỏ của xóm,',
+      'Gửi {name} của xóm,',
       'Danh sách đủ trang, ai cũng cười, và mấy bạn chó đã ngủ yên.',
       'Xóm mình có gì vui? Có bạn ghé chơi là vui nhất. Mai lại sang nhé!',
     ],
     signed: 'Bác Tư, Tí và Na',
+  },
+  'torn-photo': {
+    title: 'Tấm ảnh cũ',
+    lines: [
+      'Bốn đứa trẻ khoác vai nhau dưới gốc đa, đứa bé nhất sún răng. Cả bốn góc ảnh đều bị xé mất.',
+      'Mép ảnh còn dòng chữ mờ: “Hẹn lớn lên cùng mở”.',
+    ],
+    find: true,
+  },
+  'carving-pagoda': {
+    title: 'Chữ khắc ở chùa Sen',
+    lines: ['Phiến đá nhỏ nằm nép bên gốc bồ đề, chữ khắc xiêu vẹo:', '“DƯỚI…”'],
+    find: true,
+  },
+  'carving-egrets': {
+    title: 'Chữ khắc ở vườn cò',
+    lines: ['Phiến đá kê trong chòi ngắm chim, có vẽ thêm một con cò rất xấu:', '“…GỐC ĐA…”'],
+    find: true,
+  },
+  'carving-lighthouse': {
+    title: 'Chữ khắc ở hải đăng',
+    lines: ['Phiến đá bám đầy muối biển dưới chân hải đăng:', '“…GIỮA ĐỒNG”'],
+    find: true,
+  },
+  'old-box': {
+    title: 'Chiếc hộp bốn mươi năm',
+    lines: [
+      'Hộp gỗ bọc sắt, ổ khóa đồng vẫn sáng. Lắc nhẹ thì nghe lạch cạch.',
+      'Trên nắp có mấy vết lõm tròn tròn, xếp thành hình vòng cung. Lạ nhỉ?',
+    ],
+    find: true,
+  },
+  'old-key': {
+    title: 'Chìa khóa đồng',
+    lines: [
+      'Nằm dưới đáy kho báu của Mực, cạnh ba chiếc dép lẻ và một cục xương gặm dở.',
+      'Đầu chìa buộc sợi dây đỏ, và cũng chi chít dấu răng y như trên nắp hộp.',
+    ],
+    find: true,
+  },
+  'mended-photo': {
+    title: 'Bốn đứa trẻ dưới gốc đa',
+    lines: [
+      'Tấm ảnh đã đủ bốn góc, và bốn người trong ảnh lại ngồi chung một mâm.',
+      'Trong hộp có con quay, bi ve và một danh sách mực nhòe: “Xóm Mình Có Gì Vui?”',
+      'Còn trò nào chưa chơi, bọn bác để dành cho các cháu đấy.',
+    ],
+    signed: 'Bác Tư, ông Lái, bà Sáu và chú Bảy',
   },
 };
 
@@ -121,6 +171,7 @@ export const vi = {
       mount: 'Lên xe',
       ring: 'Chuông',
       talk: 'Nói',
+      wake: 'Gọi dậy',
       run: 'Xuất phát',
       bell: 'Chuông',
       hop: 'Ngồi sau',
@@ -165,6 +216,10 @@ export const vi = {
       borrowRing: 'Mượn phao',
       returnRing: 'Trả phao',
       wages: 'Lấy công',
+      sleep: 'Đi ngủ',
+      nap: 'Ngủ trưa',
+      getUp: 'Dậy',
+      dress: 'Thay đồ',
     },
     /** What the keys do, for the corner of the screen. */
     kit: { throw: 'Ném dép', sandals: '×{count}', dismount: 'Xuống xe', bell: 'Chuông' },
@@ -228,6 +283,7 @@ export const vi = {
       mount: 'Lên xe đạp',
       ring: 'Bấm chuông chọc {name}',
       talk: 'Nói chuyện với {name}',
+      wake: 'Gọi {name} dậy',
       run: 'Xuất phát: {name}',
       bell: 'Bấm chuông!',
       hop: 'Lên xe {name} chở',
@@ -272,11 +328,25 @@ export const vi = {
       borrowRing: 'Mượn một cái phao bơi',
       returnRing: 'Trả lại phao bơi',
       wages: 'Nhận tiền công cấy lúa ({amount})',
+      sleep: 'Đi ngủ tới sáng',
+      nap: 'Ngủ một giấc tới chiều',
+      getUp: 'Dậy, không ngủ nữa',
+      dress: 'Mở tủ thay đồ',
     },
     /** When a basket is swapped for another: what is paid on top, or handed back. */
     change: { more: 'bù {amount}', less: 'thối lại {amount}' },
     /** An amount of money, with its thousands already apart. */
     money: '{amount}\u00a0đ',
+    /** The part of the day beside the sun or the moon, and which day it is. */
+    time: {
+      morning: 'Sáng',
+      noon: 'Trưa',
+      afternoon: 'Chiều',
+      evening: 'Chập tối',
+      night: 'Đêm',
+      dawn: 'Gần sáng',
+    },
+    day: 'Ngày {day}',
     /** Read out for the purse beside the points. */
     purse: 'Tiền trong túi: {amount}',
     creel: 'Cá trong giỏ: {count} con',

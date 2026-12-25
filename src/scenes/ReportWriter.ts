@@ -23,6 +23,7 @@ import {
   type DogRow,
   type SandalRow,
 } from '../../shared/village';
+import { angleOf, type Hold } from '../data/day';
 import { OUTFITS, type OutfitId } from '../data/outfits';
 import { GIFTS, type Gift } from '../data/feast';
 import { LANDINGS } from '../data/river';
@@ -59,6 +60,15 @@ export interface ReportSources {
     readonly behind: number | null;
     /** Whether a dog has the player by the shorts. */
     readonly held: boolean;
+    /** How often they have waved, and what of the story they have found, a bit for each thing. */
+    readonly waves: number;
+    readonly finds: number;
+    /** Whether they carry a lit lantern. */
+    readonly lantern: boolean;
+    /** Whether they lie in bed, how dark their story wants it, and what time it is. */
+    readonly asleep: boolean;
+    readonly hold: Hold;
+    readonly time: number;
   };
   /** Null where there is none. */
   readonly ferry: Ferry | null;
@@ -147,6 +157,13 @@ export class ReportWriter {
     motion.patches = looks.patches;
     motion.sandals = looks.sandals;
     motion.bells = this.#bells;
+    motion.waves = looks.waves % 65_536;
+    motion.finds = looks.finds;
+    motion.lantern = looks.lantern ? 1 : 0;
+    motion.swimming = player.swimming ? 1 : 0;
+    motion.asleep = looks.asleep ? 1 : 0;
+    motion.hold = looks.hold;
+    motion.clock = angleOf(looks.time);
     motion.aboard = looks.behind === null ? 0 : looks.behind + 1;
     motion.held = looks.held ? 1 : 0;
     motion.afloat = ferry?.active === true ? 1 : 0;

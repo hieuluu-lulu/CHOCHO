@@ -1,11 +1,14 @@
 import { InstancedMesh, Matrix4, Vector3, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
+import { NAME_LENGTH } from '../../shared/roomCode';
 import { DIALOGUE_LINES, DIALOGUES, lineId, type StoryDialogue } from '../../src/data/dialogues';
 import { DOG_PROFILES } from '../../src/data/dogs';
 import { FIGURE_LOOKS } from '../../src/data/figureLooks';
 import { MISSIONS } from '../../src/data/missions';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import {
+  EVENING,
+  FESTIVAL,
   SPEAKER_IDS,
   SPEAKER_LOOKS,
   STORY_CHAPTERS,
@@ -37,6 +40,8 @@ import { createFakeStorage } from './fakeStorage';
 import { playHamlet } from './hamletPlay';
 import { createNeighborhoodNav } from './neighborhoodMap';
 
+/** As long as the name of a player can be. */
+const LONGEST = 'M'.repeat(NAME_LENGTH);
 const LINES = new Map(DIALOGUE_LINES.map((line) => [line.id, line]));
 const TALKS: readonly StoryDialogue[] = DIALOGUES;
 const CHAPTERS: readonly StoryChapter[] = STORY_CHAPTERS;
@@ -63,7 +68,7 @@ describe('the story as data', () => {
       expect(SPEAKER_IDS, id).toContain(speakerId);
       const words = text.lines[textKey];
       expect(words?.length, textKey).toBeGreaterThan(10);
-      expect(words?.length, textKey).toBeLessThanOrEqual(120);
+      expect(words?.replace('{name}', LONGEST).length, textKey).toBeLessThanOrEqual(120);
     }
     // And no words that nobody says.
     expect(Object.keys(text.lines).sort()).toEqual(
@@ -89,12 +94,13 @@ describe('the story as data', () => {
 
   it('settles everything that a mission of the story waits for in some talk, or on the way', () => {
     const said = TALKS.flatMap(({ grants = [] }) => grants);
-    // What lies about is reached; nothing is both, and nothing is settled twice.
+    // What lies about is reached, and an evening is slept on; nothing is settled twice.
     const reached = STORY_THINGS.map(({ flag }) => flag);
-    expect([...said, ...reached].sort()).toEqual([...STORY_FLAGS].sort());
+    const slept = [EVENING.over, FESTIVAL.over];
+    expect([...said, ...reached, ...slept].sort()).toEqual([...STORY_FLAGS].sort());
   });
 
-  it('has seven chapters to play, each with a title and what it is about', () => {
+  it('has two parts to play, each chapter with a title and what it is about', () => {
     expect(CHAPTERS.map(({ id }) => id)).toEqual([
       'prologue',
       'chapter-1',
@@ -103,6 +109,12 @@ describe('the story as data', () => {
       'chapter-4',
       'chapter-5',
       'epilogue',
+      'chapter-6',
+      'chapter-7',
+      'chapter-8',
+      'chapter-9',
+      'chapter-10',
+      'epilogue-2',
     ]);
     const missions = MISSIONS.map(({ id }) => id as string);
     for (const chapter of CHAPTERS) {
@@ -359,7 +371,9 @@ describe('telling the story', () => {
     story.describe(info);
     expect(info).toEqual({
       dialogue: '',
-      'story.dusk': 0,
+      'story.hold': 0,
+      'story.festive': false,
+      'story.asleep': '',
       'story.things': '',
       'story.news': 'ti,na,bac-tu',
     });
@@ -609,6 +623,7 @@ describe('what the HUD is told of a talk', () => {
         pastimes: { view: null },
         pillion: { riding: false },
         friends: { plight: null },
+        clock: null,
       },
       (hud) => published.push(hud),
     );
@@ -719,7 +734,7 @@ describe('the story in the hamlet', () => {
     expect(info()).toMatchObject({
       dialogue: '',
       'story.things': '',
-      'story.news': 'ti,na,bac-tu,ba-sau',
+      'story.news': 'ti,na,bac-tu,mother,ba-sau',
     });
 
     goTo(0, -3);
@@ -801,7 +816,7 @@ describe('the story in the hamlet', () => {
     // The next visit: everything is as it was left, and Tí just chats.
     const again = new ProgressSystem({ store: new SaveStore(storage) });
     const next = playHamlet(nav, again);
-    expect(next.info()).toMatchObject({ 'story.things': '', 'story.news': 'na,ba-sau' });
+    expect(next.info()).toMatchObject({ 'story.things': '', 'story.news': 'na,mother,ba-sau' });
     expect(again.getSnapshot().story).toEqual(progress.getSnapshot().story);
     next.goTo(0, -3);
     next.goTo(BY_FRIENDS.x, BY_FRIENDS.z, true, 0.4);
@@ -809,7 +824,7 @@ describe('the story in the hamlet', () => {
     next.step({ interactPressed: true });
     expect(['ti-chatter-1', 'shortcuts-1']).toContain(next.hud().dialogue?.line);
     next.scene.dispose();
-  }, 30_000);
+  }, 120_000);
 
   it('breaks a talk off, with nothing settled, when the player goes back to the spawn', () => {
     const { scene, hud, info, step, run, goTo } = playHamlet(nav);

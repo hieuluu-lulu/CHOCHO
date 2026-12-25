@@ -273,6 +273,7 @@ describe('what the HUD is told', () => {
         pastimes: { view: null },
         pillion: { riding: false },
         friends: { plight: null },
+        clock: progress.clock,
       },
       (hud) => published.push(hud),
     );
@@ -303,7 +304,12 @@ describe('what the HUD is told', () => {
     const { published, reporter, run } = reporting();
     reporter.report();
     expect(published).toEqual([
-      { ...EMPTY_HUD, keepsakes: { found: 0, total: KEEPSAKE_IDS.length }, sandals: 2 },
+      {
+        ...EMPTY_HUD,
+        keepsakes: { found: 0, total: KEEPSAKE_IDS.length },
+        sandals: 2,
+        time: { part: 'morning', day: 1 },
+      },
     ]);
     run(5);
     expect(published).toHaveLength(1);

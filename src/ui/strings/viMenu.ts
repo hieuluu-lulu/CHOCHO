@@ -38,6 +38,18 @@ export const viMenu = {
     newGameTitle: 'Chơi lại từ đầu?',
     newGameConfirm: 'Xóa và chơi mới',
   },
+  /** What the village calls the player, asked before the first game. */
+  name: {
+    title: 'Bạn tên là gì?',
+    intro: 'Cả xóm sẽ gọi bạn bằng tên này. Đổi lại lúc nào cũng được trong Cài đặt.',
+    label: 'Tên của bạn',
+    ideasLabel: 'Gợi ý tên',
+    ideas: ['Bi', 'Bống', 'Tèo', 'Nấm', 'Sóc', 'Cà Rốt'],
+    done: 'Vào xóm chơi',
+    back: 'Quay lại',
+    /** For whoever has no name yet. */
+    someone: 'Bạn nhỏ',
+  },
   paused: {
     settings: 'Cài đặt',
     toTitle: 'Về màn hình chính',
@@ -54,6 +66,9 @@ export const viMenu = {
     done: 'Xong',
     saved: 'Cài đặt được lưu trên trình duyệt này và có hiệu lực ngay.',
     percent: '{value}%',
+    player: 'Nhân vật',
+    name: 'Tên',
+    nameNote: 'Đang ở trong phòng thì bạn bè thấy tên mới từ lần vào phòng sau.',
     audio: 'Âm thanh',
     masterVolume: 'Âm lượng chung',
     musicVolume: 'Nhạc',
@@ -76,7 +91,7 @@ export const viMenu = {
     /** Said under the select: the words are chosen when the page loads. */
     languageNote: 'Đổi ngôn ngữ sẽ tải lại trang.',
     data: 'Dữ liệu',
-    eraseNote: 'Xóa điểm, nhiệm vụ, kỷ vật, kỷ lục và trang phục. Cài đặt được giữ nguyên.',
+    eraseNote: 'Xóa điểm, nhiệm vụ, kỷ vật, kỷ lục và trang phục. Tên và cài đặt được giữ nguyên.',
   },
   credits: {
     title: 'Giới thiệu',

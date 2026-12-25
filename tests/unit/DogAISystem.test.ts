@@ -572,11 +572,12 @@ describe('DogAISystem', () => {
       'vang.state': 'CHASE_PLAYER',
       'vang.reason': 'provoked',
       'vang.sees': true,
+      'vang.asleep': false,
       'vang.travel': 'moving',
       'muc.state': expect.stringMatching(/IDLE|WANDER/) as string,
       'muc.sees': false,
     });
     expect(info['vang.distance']).toBeCloseTo(3.5, 0);
-    expect(Object.keys(info)).toHaveLength(16);
+    expect(Object.keys(info)).toHaveLength(18);
   });
 });

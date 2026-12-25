@@ -1,0 +1,40 @@
+import type { Spot } from '../navigation/Spot';
+import type { Bounds, Point3 } from '../physics/CollisionWorld';
+
+/** Where somebody lies down: the spot under their hips, and the way their feet point. */
+export interface LyingPlace extends Spot {
+  readonly yaw: number;
+  readonly floor: number;
+  /** How high above the floor they lie. */
+  readonly height: number;
+  /** Where they get up, and look from there. */
+  readonly out: Spot & { readonly yaw: number };
+}
+
+/** Where the player lives: what of it they use, and where. */
+export interface HomePlaces {
+  /** The room, from wall to wall and out to the threshold, and how high its floor is. */
+  readonly room: Bounds;
+  readonly floor: number;
+  /** Two find room on the bed, and two more on a mat beside it. */
+  readonly bed: LyingPlace;
+  readonly mat: LyingPlace;
+  /** In front of the wardrobe. */
+  readonly wardrobe: Spot;
+  /** Where the shelf for what they have found stands. */
+  readonly shelf: Fixture;
+  /** The pegs for the hats of whoever sleeps, by their place in the room of friends. */
+  readonly hats: readonly Fixture[];
+}
+
+/** Something that has its place in the house, and the way that its front looks. */
+export interface Fixture extends Spot {
+  readonly y: number;
+  readonly yaw: number;
+}
+
+/** Whether somebody is in the house, and not behind its wall. */
+export function isInside({ room, floor }: HomePlaces, { x, y, z }: Point3): boolean {
+  const { minX, maxX, minZ, maxZ } = room;
+  return x > minX && x < maxX && z > minZ && z < maxZ && y > floor - 0.1;
+}

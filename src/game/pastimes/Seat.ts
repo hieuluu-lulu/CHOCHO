@@ -11,6 +11,9 @@ export interface SeatPlace {
   readonly height?: number;
   /** A place to stand at: they walk up to it, and when they go they go from there. */
   readonly standing?: boolean;
+  /** Where they get up to, if not right behind it, and how long it takes to get onto it. */
+  readonly out?: { readonly x: number; readonly z: number; readonly yaw: number };
+  readonly settle?: number;
 }
 
 const STILL = new Vector3();
@@ -51,7 +54,8 @@ export class Seat {
     this.#turned = MathUtils.euclideanModulo(player.facing - yaw + Math.PI, Math.PI * 2) - Math.PI;
     [this.#time, this.#restless, this.#armed] = [0, 0, false];
     const distance = this.#from.distanceTo(this.#at);
-    this.#way = Math.max(CONFIG.sitDown, place.standing === true ? distance / CONFIG.walk : 0);
+    const walk = place.standing === true ? distance / CONFIG.walk : 0;
+    this.#way = Math.max(place.settle ?? CONFIG.sitDown, walk);
     this.#pace.subVectors(this.#at, this.#from).divideScalar(this.#way);
   }
 
@@ -64,11 +68,7 @@ export class Seat {
     this.#armed ||= !wants;
     this.#restless = wants && this.#armed ? this.#restless + dt : 0;
     if (this.#restless > CONFIG.patience) {
-      const { x, z, yaw, floor = 0 } = place;
-      const back = place.standing === true ? 0 : CONFIG.behind;
-      this.#spot.set(x + Math.sin(yaw) * back, floor, z + Math.cos(yaw) * back);
-      this.#place = null;
-      player.placeAt(this.#spot, yaw);
+      this.getUp(player);
       return false;
     }
     const share = MathUtils.smoothstep(this.#time / this.#way, 0, 1);
@@ -76,6 +76,18 @@ export class Seat {
     const pace = place.standing === true && !this.settled ? this.#pace : STILL;
     player.carry(this.#spot, pace, place.yaw + this.#turned * (1 - share));
     return true;
+  }
+
+  /** They get up, and stand where one gets up to. */
+  getUp(player: Performer): void {
+    const place = this.#place;
+    if (!place) return;
+    const { x, z, yaw, floor = 0, out } = place;
+    const back = place.standing === true ? 0 : CONFIG.behind;
+    if (out) this.#spot.set(out.x, 0, out.z);
+    else this.#spot.set(x + Math.sin(yaw) * back, floor, z + Math.cos(yaw) * back);
+    this.#place = null;
+    player.placeAt(this.#spot, out?.yaw ?? yaw);
   }
 
   /** Up in a hurry: whoever sat there is on their own feet from here. */

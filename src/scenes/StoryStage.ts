@@ -1,5 +1,5 @@
-import { Group, type Camera } from 'three';
-import type { SpeakerId, StoryEvent } from '../data/story';
+import { Group, type Camera, type Color, type Vector3 } from 'three';
+import type { SpeakerId, StoryEvent, StoryThing } from '../data/story';
 import { createToneRamp } from '../game/entities/celShading';
 import { StoryView } from '../game/entities/Story/StoryView';
 import type { PlayerPose } from '../game/entities/Player/PlayerAnimator';
@@ -7,13 +7,17 @@ import type { Villager } from '../game/entities/Villager/Villager';
 import { VillagersView, type Errand } from '../game/entities/Villager/VillagersView';
 import type { PlayerActions } from '../game/input/PlayerActions';
 import type { Point3 } from '../game/physics/CollisionWorld';
+import type { Hush } from '../game/systems/Hush';
 import type { ProgressSystem } from '../game/systems/ProgressSystem';
-import { StorySystem, type AreaStory } from '../game/systems/StorySystem';
+import { StorySystem, type AreaStory, type StoryListener } from '../game/systems/StorySystem';
 
 interface StoryStageOptions {
   /** Something happens in the story: for whoever makes it heard, or hands over a postcard. */
   readonly onEvent?: (event: StoryEvent) => void;
-  readonly onFound?: () => void;
+  /** The player has reached something of the story. */
+  readonly onFound?: (thing: StoryThing) => void;
+  /** Knows when everybody goes to bed. */
+  readonly hush?: Hush;
 }
 
 /**
@@ -29,20 +33,21 @@ export class StoryStage {
   readonly #tones = createToneRamp();
 
   constructor(progress: ProgressSystem, story: AreaStory, options: StoryStageOptions = {}) {
-    this.system = new StorySystem(progress, story, {
+    const listener: StoryListener = {
       onEvent: (event) => {
         if (event === 'wind') this.#view.gust();
         // Ú's bark makes Tí jump, and with that the page falls out.
         if (event === 'bark') this.#villagers.startle('ti');
         options.onEvent?.(event);
       },
-      onFound: () => options.onFound?.(),
+      onFound: (thing) => options.onFound?.(thing),
       onGreeting: (id) => {
         this.#villagers.greet(id);
       },
-    });
+    };
+    this.system = new StorySystem(progress, story, listener, options.hush);
     this.#villagers = new VillagersView(this.system.villagers, this.#tones);
-    this.#view = new StoryView(this.system, this.#tones);
+    this.#view = new StoryView(this.system, this.#tones, story.festival);
     this.object.name = 'story-stage';
     this.object.add(this.#villagers.object, this.#view.object);
   }
@@ -102,6 +107,11 @@ export class StoryStage {
     this.#villagers.send(id, errand);
   }
 
+  /** Lights whoever stands under a lamp. Call after `interpolate` and `send`. */
+  shine(lightAt: (spot: Vector3) => Color): void {
+    this.#villagers.shine(lightAt);
+  }
+
   /** Leaves out whoever the camera cannot see. Call after the camera has been placed. */
   cull(camera: Camera): void {
     this.#villagers.cull(camera);
@@ -111,6 +121,7 @@ export class StoryStage {
   /** Releases what `disposeObject3D` cannot reach: the shading ramp and the skeletons. */
   dispose(): void {
     this.#villagers.dispose();
+    this.#view.dispose();
     this.#tones.dispose();
   }
 }

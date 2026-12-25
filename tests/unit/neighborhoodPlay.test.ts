@@ -174,8 +174,9 @@ describe('playing in the hamlet', () => {
     expect(hud()).toEqual({
       ...EMPTY_HUD,
       keepsakes: { found: 0, total: KEEPSAKE_IDS.length },
-      objective: { mission: 'first-steps', done: 0, total: 5, lesson: 'walk' },
+      objective: { mission: 'first-steps', done: 0, total: 5, lesson: 'walk', waits: false },
       sandals: 2,
+      time: { part: 'morning', day: 1 },
     });
     step({ interactPressed: true });
     expect(info()).toMatchObject({ waving: true, prompt: '', encounter: 'none', score: 0 });

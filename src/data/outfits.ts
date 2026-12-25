@@ -77,6 +77,28 @@ export const OUTFITS = [
       strawShade: '#E2A93B',
     },
   },
+  {
+    id: 'lantern-night',
+    mission: 'story-festival',
+    colors: {
+      shirt: '#23395B',
+      shorts: '#E76F51',
+      sandal: '#F4D58D',
+      straw: '#E9C46A',
+      strawShade: '#B5573C',
+    },
+  },
+  {
+    id: 'old-days',
+    mission: 'old-list-long',
+    colors: {
+      shirt: '#6B4A35',
+      shorts: '#2B2B2F',
+      sandal: '#C9B79C',
+      straw: '#D8C08A',
+      strawShade: '#7A5C3A',
+    },
+  },
 ] as const satisfies readonly OutfitDefinition[];
 
 export type OutfitId = (typeof OUTFITS)[number]['id'];

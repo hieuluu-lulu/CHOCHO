@@ -1,6 +1,8 @@
 import type { ChallengeId, KeepsakeId, PlaceId } from '../../data/collectibles';
 import type { LessonId, MissionId } from '../../data/missions';
 import type { OutfitId } from '../../data/outfits';
+import type { SecretId } from '../../data/secrets';
+import type { StoryThingFlag } from '../../data/story';
 import type { SaveHealth } from '../../game/ProgressView';
 
 interface Find {
@@ -115,6 +117,47 @@ const MISSIONS = {
     title: 'Trước giờ loa xóm',
     hint: 'Mang danh sách ra quầy nhờ bác Tư ghim lên.',
   },
+  'story-photo': {
+    title: 'Có gì sau tờ danh sách?',
+    hint: 'Trời sáng thì gặp Na ở ngã tư, rồi ra xem bức tường cạnh quầy bác Tư.',
+  },
+  'story-photo-ask': { title: 'Bốn đứa trẻ trong ảnh', hint: 'Đưa tấm ảnh cho bác Tư xem.' },
+  'story-market-tales': {
+    title: 'Chuyện của người lớn',
+    hint: 'Ra chợ nghe bà Sáu và chú Bảy kể chuyện hồi nhỏ.',
+  },
+  'story-corners': {
+    title: 'Hai góc ảnh',
+    hint: 'Tìm dưới chân trống trường và dưới chân cầu tre. Có bạn thì chia nhau ra tìm.',
+  },
+  'story-two-sides': {
+    title: 'Ai làm mất chìa khóa?',
+    hint: 'Nghe ông Lái ở bến đò kể trước, rồi về nghe bác Tư.',
+  },
+  'story-mend-photo': { title: 'Dán lại tấm ảnh', hint: 'Mang bốn góc ảnh về cho Na và Tí.' },
+  'story-carvings': {
+    title: 'Chùa, con cò và ngọn đèn biển',
+    hint: 'Tìm chữ khắc ở chùa Sen, vườn cò và hải đăng. Có bạn thì mỗi người đi một nơi.',
+  },
+  'story-box': { title: 'Chiếc hộp bốn mươi năm', hint: 'Tìm dưới gốc cây đa giữa đồng.' },
+  'story-box-told': { title: 'Khóa đồng', hint: 'Mang hộp ra cuối chợ cho chú Bảy xem khóa.' },
+  'story-key': {
+    title: 'Dấu răng trên nắp hộp',
+    hint: 'Lần theo dấu chân Mực vào vườn rau, tìm trong đống đồ nó giấu.',
+  },
+  'story-make-up': {
+    title: 'Một câu hỏi lại',
+    hint: 'Đưa chìa khóa cho bác Tư xem, rồi ra bến đò kể cho ông Lái.',
+  },
+  'story-lanterns': { title: 'Mượn đèn lồng', hint: 'Xin cô Hạnh ở sân đình một chiếc đèn lồng.' },
+  'story-lamps': {
+    title: 'Thắp đèn đường đê',
+    hint: 'Mang đèn đi qua bốn cột đèn, từ cổng làng ra bến đò.',
+  },
+  'story-festival': {
+    title: 'Đêm hội bên sông',
+    hint: 'Cả xóm đang đợi ở bến đò. Nói chuyện với bác Tư để mở hộp.',
+  },
   'bike-and-sandals': { title: 'Xe đạp và dép tổ ong', hint: 'Thử đạp xe và ném dép.' },
   'over-the-river': {
     title: 'Sang sông',
@@ -174,6 +217,14 @@ const MISSIONS = {
   'best-friend': {
     title: 'Bạn thân của xóm',
     hint: 'Giúp hết mọi người, tìm đủ kỷ vật và đi khắp các địa điểm.',
+  },
+  'old-list': {
+    title: 'Danh sách cũ mực nhòe',
+    hint: 'Tìm ra năm nhiệm vụ ẩn. Câu đố nằm trong Sổ tay.',
+  },
+  'old-list-long': {
+    title: 'Trò chơi của ngày xưa',
+    hint: 'Tìm ra mười hai nhiệm vụ ẩn, một mình hay cùng bạn.',
   },
 } as const satisfies Record<MissionId, MissionText>;
 
@@ -277,7 +328,123 @@ const OUTFITS = {
   moonlight: 'Đêm trăng',
   evening: 'Chiều cơm tối',
   'best-friend': 'Bạn thân của xóm',
+  'lantern-night': 'Đêm hoa đăng',
+  'old-days': 'Áo bà ba ngày xưa',
 } as const satisfies Record<OutfitId, string>;
+
+interface SecretText {
+  /** Told once it has been found out. */
+  readonly name: string;
+  readonly riddle: string;
+}
+
+const SECRETS = {
+  'egret-hush': {
+    name: 'Im như cây cột',
+    riddle: 'Vào chòi ngắm chim mà đứng im như cây cột, lũ cò trắng sẽ quên là có người.',
+  },
+  'lighthouse-wave': {
+    name: 'Chào ngọn hải đăng',
+    riddle: 'Ngọn đèn to nhất làng đứng một mình ngoài biển. Có ai chào nó một tiếng chưa?',
+  },
+  'tea-rush': {
+    name: 'Gió đồi chè',
+    riddle: 'Lên đồi chè thì thở, xuống đồi chè thì gió. Đạp xe mà đừng tiếc dốc!',
+  },
+  'bare-sand': {
+    name: 'Chân trần trên cát',
+    riddle: 'Cát biển chỉ kể chuyện cho bàn chân trần. Hai chiếc dép ném đi đâu thì tùy.',
+  },
+  'greet-all': {
+    name: 'Một vòng chào xóm',
+    riddle: 'Tám người quen trong làng, kể cả mẹ. Chào đủ cả tám trong một lần dạo chơi.',
+  },
+  'bridge-bell': {
+    name: 'Kính coong cầu tre',
+    riddle: 'Giữa cầu tre mà bấm chuông xe thì cá dưới kênh cũng thức giấc.',
+  },
+  'five-hops': {
+    name: 'Lò cò sân đình',
+    riddle: 'Sân đình lát gạch phẳng phiu. Nhảy liền năm cái xem gạch có đếm theo không.',
+  },
+  'far-swim': {
+    name: 'Bờ chỉ còn một vệt',
+    riddle: 'Từ dãy ghế trên bãi biển, bơi thẳng ra tới khi bờ chỉ còn một vệt mỏng.',
+  },
+  'tea-basket': {
+    name: 'Gùi chè qua cầu ván',
+    riddle: 'Ngày xưa chè về làng bằng đôi vai, đi qua cây cầu ván bắc ngang con kênh.',
+  },
+  'shrine-flowers': {
+    name: 'Hoa cho miếu giữa đồng',
+    riddle: 'Cái miếu nhỏ dưới gốc đa giữa đồng lâu rồi chưa thấy ai mang hoa tới.',
+  },
+  'salt-mirror': {
+    name: 'Soi gương ruộng muối',
+    riddle: 'Ruộng muối là tấm gương to nhất làng. Đứng yên một lúc mà ngắm mây.',
+  },
+  'long-ride': {
+    name: 'Bánh xe không nghỉ',
+    riddle: 'Đạp một mạch chín mươi giây, đừng cho bánh xe kịp nghỉ.',
+  },
+  'home-wave': {
+    name: 'Vẫy về phía nhà',
+    riddle: 'Đứng ở bến bên cồn mà vẫy tay về làng. Biết đâu có người vẫy lại.',
+  },
+  'wave-back': {
+    name: 'Chào đi chào lại',
+    riddle: 'Một tiếng chào đi, một tiếng chào lại, hai người đứng ngay cạnh nhau.',
+  },
+  'two-on-bridge': {
+    name: 'Hai người một cầu tre',
+    riddle: 'Một chiếc xe, hai người, một cây cầu tre lắc lẻo.',
+  },
+  'float-together': {
+    name: 'Hai chiếc phao',
+    riddle: 'Hai chiếc phao trôi cạnh nhau thì biển bớt rộng.',
+  },
+  'same-boat': {
+    name: 'Cùng hội cùng thuyền',
+    riddle: 'Đi chung một chiếc ghe trên sông, chèo mới thấy vui.',
+  },
+  'photo-again': {
+    name: 'Chụp lại tấm ảnh cũ',
+    riddle: 'Dưới gốc đa giữa đồng, đứng im cạnh nhau như bốn đứa trẻ trong ảnh.',
+  },
+  'bell-choir': {
+    name: 'Dàn đồng ca chuông xe',
+    riddle: 'Hai cái chuông xe đạp reo cùng lúc thì thành một bài hát.',
+  },
+  'side-by-side': {
+    name: 'Sóng đôi đường đê',
+    riddle: 'Hai chiếc xe đạp chạy sát bên nhau, không ai để ai lại phía sau.',
+  },
+} as const satisfies Record<SecretId, SecretText>;
+
+/** What a friend has found, for whoever was looking for it as well. */
+const STORY_FINDS = {
+  'page-found': 'trang giấy bay mất',
+  'shortcut-yard': 'mũi tên phấn',
+  'shortcut-house': 'mũi tên phấn',
+  'den-found': 'kho báu của Mực',
+  'hat-steps': 'một cái nón',
+  'hat-urn': 'một cái nón',
+  'hat-tree': 'một cái nón',
+  'ball-found': 'quả bóng',
+  'last-page-found': 'trang cuối cùng',
+  'photo-seen': 'tấm ảnh cũ',
+  'corner-school': 'góc ảnh ở trống trường',
+  'corner-bridge': 'góc ảnh ở cầu tre',
+  'carving-pagoda': 'chữ khắc ở chùa: “DƯỚI”',
+  'carving-egrets': 'chữ khắc ở vườn cò: “GỐC ĐA”',
+  'carving-lighthouse': 'chữ khắc ở hải đăng: “GIỮA ĐỒNG”',
+  'box-found': 'chiếc hộp cũ',
+  'key-found': 'chìa khóa đồng',
+  'lamp-gate': 'cột đèn cổng làng',
+  'lamp-garden': 'cột đèn vườn rau',
+  'lamp-meadow': 'cột đèn bãi sông',
+  'lamp-landing': 'cột đèn bến đò',
+} as const satisfies Record<StoryThingFlag, string>;
 
 const RECORDS = {
   vang: 'Thoát khỏi Vàng',
@@ -307,6 +474,8 @@ export const viProgress = {
   missions: MISSIONS,
   lessons: LESSONS,
   outfits: OUTFITS,
+  secrets: SECRETS,
+  storyFinds: STORY_FINDS,
   records: RECORDS,
   saving: SAVING,
   keepsakeCount: 'Kỷ vật: {found} trên {total}',
@@ -320,6 +489,11 @@ export const viProgress = {
     mission: 'Xong nhiệm vụ: {name}',
     outfit: 'Có đồ mới: {name}',
     outfitDetail: 'Mở Sổ tay khi tạm dừng để thay đồ.',
+    secret: 'Nhiệm vụ ẩn: {name}',
+    secretDetail: 'Đã tìm ra {found}/{total}',
+    /** A friend has found something of the story. */
+    shared: '{name} tìm ra rồi!',
+    sharedDetail: 'Tính cho cả nhóm: {thing}',
     save: 'Lưu ý về bản lưu',
     /** Money that was earned, and with what. */
     pay: '+{amount}',
@@ -329,7 +503,16 @@ export const viProgress = {
       tea: 'Tiền công hái chè',
       delivery: 'Tiền công giao hàng',
     },
+    /** Another part of the day begins. */
+    day: {
+      morning: { title: 'Ò ó o o! Sáng rồi', detail: 'Ngày thứ {day} ở Xóm Quẹo' },
+      dusk: { title: 'Chiều xuống rồi', detail: 'Đèn trong làng sắp lên' },
+      dinner: { title: 'Loa xóm báo giờ cơm', detail: 'Khói bếp lên khắp xóm rồi kìa' },
+      night: { title: 'Khuya rồi, cả xóm đi ngủ', detail: 'Có việc gấp thì ra gõ cửa từng nhà' },
+    },
   },
+  /** The mission goes on after a night's sleep. */
+  waits: { title: 'Hết một ngày rồi', hint: 'Về nhà ngủ một giấc, sáng mai tính tiếp.' },
   journal: {
     open: 'Sổ tay',
     title: 'Sổ tay Xóm Quẹo',
@@ -338,6 +521,10 @@ export const viProgress = {
     missions: 'Nhiệm vụ',
     keepsakes: 'Kỷ vật ({found}/{total})',
     places: 'Địa điểm ({found}/{total})',
+    secrets: 'Nhiệm vụ ẩn ({found}/{total})',
+    secretsIntro: 'Danh sách cũ mực nhòe hết rồi, chỉ còn đọc được câu đố. Làm đúng là hiện ra.',
+    unknownSecret: '???',
+    together: 'Cùng bạn',
     records: 'Kỷ lục',
     outfits: 'Trang phục',
     state: { locked: 'Chưa mở', active: 'Đang làm', completed: 'Đã xong' },

@@ -138,6 +138,11 @@ Gifts at the two stalls BÁNH TRÁI: flowers 30,000 đ, sweets 45,000 đ, fruit 
 ### A day at the sea (D-197 to D-201)
 The beach is for bathing, not for fishing, and nobody is chased there. One wades in, swims from where it is too deep to stand (run makes it a crawl), hangs in a swim ring that is lent for nothing, and jumps from the jetty. In a ring one drifts and rides the waves. Crabs run off before one's feet. A line of floats is as far as anybody goes. Vườn cò in the north is the other quiet place: whoever walks may watch the egrets, whoever runs sees them fly.
 
+### Home, day and night (D-212 to D-222)
+The player has a name of their own and a home behind the village gate, where their mother is. A day takes 18 minutes: the sun goes down, lamps come on, fireflies and crickets come out, and the loudspeaker calls to dinner. One goes home, hangs up the hat, gets into bed, and it is morning; by day it is a nap until the evening. In the wardrobe hang the outfits that were earned, and what was found stands on the shelf.
+
+At night the village sleeps. Stalls are shut, the ferry is tied up, dogs lie before their houses, and over the doors rise Zs. Nothing is forbidden: one may fish, fly a kite or ride about under the moon, call a boat of the night market, and knock at a door if there is something to tell. The story goes on at any hour. Friends in a room live through the same day, and it is morning when all of them have gone to bed.
+
 ## 12. NPCs and world life
 Ambient residents may walk short loops, sit, sweep, or chat. Keep them non-interactive initially and use simple low-cost animation. A resident may react with a comic gesture when a chase passes, but must not encourage harming animals.
 
@@ -173,4 +178,4 @@ Ambient residents may walk short loops, sit, sweep, or chat. Keep them non-inter
 - Stable frame pacing on target devices.
 
 ## 18. Story
-The main narrative is “Mùa hè náo loạn”: on the first day of summer vacation, the player and friends Tí and Na create a neighborhood challenge sheet. A gust of wind scatters its pages and an accidental dog-bark misunderstanding starts a chain of funny neighborhood adventures. The player explores, completes errands, discovers shortcuts, survives a chase and follows a playful dog along checkpoints, then reunites with friends before dinner. See `docs/12_STORY_DESIGN.md` for the full cast, chapter beats, side stories, dialogue rules and acceptance criteria.
+The main narrative is “Mùa hè náo loạn”: on the first day of summer vacation, the player and friends Tí and Na create a neighborhood challenge sheet. A gust of wind scatters its pages and an accidental dog-bark misunderstanding starts a chain of funny neighborhood adventures. The player explores, completes errands, discovers shortcuts, survives a chase and follows a playful dog along checkpoints, then reunites with friends before dinner. Part Two, “Chiếc hộp bốn mươi năm”, follows it: an old photograph leads to a box that four children of the village hid forty years ago, and two old friends make up. Twenty hidden missions, seven of them for two, are found by riddles. See `docs/12_STORY_DESIGN.md` for the full cast, chapter beats, side stories, dialogue rules and acceptance criteria.

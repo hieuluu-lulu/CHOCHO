@@ -119,6 +119,8 @@ export interface DogMood {
 
 export type TransitionListener = (from: DogState, to: DogState, reason: TransitionReason) => void;
 
+/** Asleep it only notices whoever comes this much closer than otherwise. */
+const DROWSY = 0.55;
 /** After losing interest a dog does not notice the player again for this long. */
 const REFRACTORY = 1;
 /** The single yelp of a dog that runs from a player who is already too close. */
@@ -177,6 +179,8 @@ export class DogBrain {
     standOff: 0,
     leadSpeed: 0,
   };
+  /** Whether it is night: it stays where it is, sleeps, and has to be woken. */
+  drowsy = false;
   readonly #profile: DogProfile;
   readonly #home: Readonly<Spot>;
   readonly #terrain: DogTerrain;
@@ -471,8 +475,9 @@ export class DogBrain {
 
     switch (this.#state) {
       case 'IDLE':
-        if (notices) this.#enter('NOTICE_PLAYER', 'noticed-player');
-        else if (time >= this.#restTime) this.#startStroll();
+        if (notices && senses.distance <= range.detectionRadius * (this.drowsy ? DROWSY : 1))
+          this.#enter('NOTICE_PLAYER', 'noticed-player');
+        else if (!this.drowsy && time >= this.#restTime) this.#startStroll();
         break;
 
       case 'WANDER':

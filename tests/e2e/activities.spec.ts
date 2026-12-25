@@ -137,7 +137,7 @@ test('the list is pinned up in the evening, and a postcard ends the story but no
     ] as const,
   );
   await startWithTelemetry(page);
-  expect(await readTelemetry(page)).toMatchObject({ 'story.dusk': 1 });
+  expect(await readTelemetry(page)).toMatchObject({ 'story.hold': 1 });
   // The mission's line waits until the news that such a save brings along has been told.
   await expect(page.getByRole('region', { name: 'Nhiệm vụ' })).toContainText('Trước giờ loa xóm', {
     timeout: 30_000,
@@ -198,6 +198,8 @@ test('the ferry takes one over the river, and has to be bailed out on the way', 
   isMobile,
 }) => {
   test.skip(isMobile, 'The game is made for the keyboard (D-132)');
+  // Waiting for the boat and crossing take a minute of the game, and more where a processor draws.
+  test.setTimeout(240_000);
   const problems = watchProblems(page);
   await startWithTelemetry(page);
   const mover = keyboardMover(page);
@@ -224,7 +226,7 @@ test('the ferry takes one over the river, and has to be bailed out on the way', 
   }
   expect(Number((await readTelemetry(page))['pastime.gauge'])).toBeLessThanOrEqual(before + 0.05);
 
-  const ashore = await waitForTelemetry(page, 'ashore', (t) => t.pastime === '', 60_000);
+  const ashore = await waitForTelemetry(page, 'ashore', (t) => t.pastime === '', 120_000);
   expect(ashore.x).toBeLessThan(-170);
   await expect(page.getByText('Xong nhiệm vụ: Sang sông')).toBeVisible();
   expect(problems).toEqual([]);

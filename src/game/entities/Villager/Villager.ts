@@ -26,6 +26,15 @@ export interface VillagerPlacement {
   readonly sign?: Point3;
 }
 
+/** Where somebody of the village sleeps: where one stands to wake them. */
+export interface VillagerBed extends VillagerPlacement {
+  /**
+   * How high above the floor they lie, their feet the way they face. Left out for whoever sleeps
+   * behind a door, and is not to be seen.
+   */
+  readonly lies?: number;
+}
+
 /** How far a head turns to either side before the body has to follow. */
 const HEAD_TURN = 1;
 /** How fast a body turns to face somebody, in radians per second. */
@@ -39,15 +48,16 @@ const FACING = 0.9;
 
 /**
  * Somebody of the village: they stand where they stand and turn to look at whoever comes near.
- * Simulation only; `VillagersView` shows them.
+ * Where that is only changes while nobody looks. Simulation only; `VillagersView` shows them.
  */
 export class Villager {
-  readonly placement: VillagerPlacement;
+  readonly #home: VillagerPlacement;
+  #placement: VillagerPlacement;
   /** What their arms do for somebody they trade with. */
   readonly arms = restingArms();
   /** One goes up to them, not to a counter. */
   readonly sells = false;
-  readonly post: { readonly x: number; readonly z: number; readonly yaw: number };
+  #post: { readonly x: number; readonly z: number; readonly yaw: number };
   #dealing = 0;
   #facing: number;
   #previousFacing: number;
@@ -57,12 +67,55 @@ export class Villager {
   /** For how much longer they face whoever greeted them, and whether the wave is still to come. */
   #hailed = 0;
   #owesWave = false;
+  /** Where they sleep now; null while they are up. */
+  #bed: VillagerBed | null = null;
 
   constructor(placement: VillagerPlacement) {
-    this.placement = placement;
-    this.post = { x: placement.x, z: placement.z, yaw: placement.facing };
+    this.#home = placement;
+    this.#placement = placement;
+    this.#post = { x: placement.x, z: placement.z, yaw: placement.facing };
     this.#facing = placement.facing;
     this.#previousFacing = placement.facing;
+  }
+
+  /** Whether they stand where they can be found every day. */
+  get isHome(): boolean {
+    return this.#placement === this.#home;
+  }
+
+  get bed(): VillagerBed | null {
+    return this.#bed;
+  }
+
+  get asleep(): boolean {
+    return this.#bed !== null;
+  }
+
+  get placement(): VillagerPlacement {
+    return this.#placement;
+  }
+
+  get post(): { readonly x: number; readonly z: number; readonly yaw: number } {
+    return this.#post;
+  }
+
+  /** Good night: until they move somewhere else they lie there. */
+  goToBed(bed: VillagerBed): void {
+    this.moveTo(bed);
+    this.#bed = bed;
+  }
+
+  /** From now on they stand somewhere else. */
+  moveTo(placement: VillagerPlacement): void {
+    this.#bed = null;
+    this.#placement = placement;
+    this.#post = { x: placement.x, z: placement.z, yaw: placement.facing };
+    this.#facing = placement.facing;
+    this.#previousFacing = placement.facing;
+    this.#headYaw = 0;
+    this.#greeted = false;
+    this.#hailed = 0;
+    this.#owesWave = false;
   }
 
   /** For this step: they turn to the player, and their arms do this. */

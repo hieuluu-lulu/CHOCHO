@@ -4,10 +4,12 @@ import type { Offset, PropBuilder, WorldBuilder } from '../WorldBuilder';
 import { addCountryAnnex } from './countryHouseAnnex';
 import {
   COUNTRY_HOUSE_VERANDA,
+  DOOR,
   EAVE_UNDERSIDE,
   frameCountryHouse,
   OVERHANG,
   VERANDA_FLOOR,
+  WALL,
   type CountryHouseFrame,
 } from './countryHouseFrame';
 import { addCountryFront } from './countryHouseFront';
@@ -39,6 +41,8 @@ const COLUMN_SHAFT = [
 /** Rafters show under the roof of the veranda about this often. */
 const RAFTER = { every: 0.62, width: 0.06, height: 0.07 } as const;
 const BEAM_HEIGHT = 0.14;
+/** The walls stand on a footing of concrete that shows this high. */
+const FOOTING = 0.26;
 
 export interface CountryHouseOptions extends Offset {
   /** Width of the body along X: 7 to 11 m. */
@@ -51,6 +55,11 @@ export interface CountryHouseOptions extends Offset {
   readonly roof?: string;
   /** Thatched kitchen wing against the gable wall on the house's left (-X) or right (+X). */
   readonly annex?: 'left' | 'right';
+  /**
+   * Whether the door stands open and one can go in. This is only the outside of such a house: walls,
+   * porch and roof. The floor and everything on it is `addCountryRoom`.
+   */
+  readonly open?: boolean;
   /**
    * Whether the house blocks movement and the camera. Without it the house is backdrop and has to
    * stay out of reach.
@@ -72,32 +81,63 @@ export function addCountryHouse(
     wall,
     roof = PALETTE.white,
     annex,
+    open = false,
     solid = true,
     ...origin
   }: CountryHouseOptions,
 ): void {
   world.place(origin, (prop) => {
     const frame = frameCountryHouse(width, depth);
-    if (solid) prop.solidBox(width, frame.top, depth);
-    prop.box(wall, width, frame.wallHeight, depth, {}, 'plaster');
-    prop.box(PALETTE.concrete, width + 0.08, 0.26, depth + 0.08, {}, 'plaster');
-
-    addVeranda(prop, frame, solid);
-    addCountryFront(prop, frame);
+    if (open) addWalls(prop, frame, wall);
+    else {
+      if (solid) prop.solidBox(width, frame.top, depth);
+      prop.box(wall, width, frame.wallHeight, depth, {}, 'plaster');
+      prop.box(PALETTE.concrete, width + 0.08, FOOTING, depth + 0.08, {}, 'plaster');
+      addVerandaFloor(prop, frame, solid);
+    }
+    addPorch(prop, frame, solid);
+    addCountryFront(prop, frame, open);
     addCountryRoof(prop, frame, wall, roof);
     if (annex) addCountryAnnex(prop, frame, annex === 'left' ? -1 : 1, solid);
   });
 }
 
-/** The raised floor in front of the house, the columns along its edge and the beam they carry. */
-function addVeranda(prop: PropBuilder, frame: CountryHouseFrame, solid: boolean): void {
-  const { width, front, edge } = frame;
+/** Four walls with a doorway in the front one, each standing on its footing, and what is over them. */
+function addWalls(prop: PropBuilder, frame: CountryHouseFrame, color: string): void {
+  const { width, depth, front, wallHeight, top } = frame;
+  const wall = (wide: number, deep: number, x: number, z: number, y = 0): void => {
+    const height = wallHeight - y;
+    prop.solidBox(wide, height, deep, { x, y, z });
+    prop.box(color, wide, height, deep, { x, y, z }, 'plaster');
+    if (y > 0) return;
+    prop.box(PALETTE.concrete, wide + 0.08, FOOTING, deep + 0.08, { x, z }, 'plaster');
+  };
+  const beside = (width - DOOR.width) / 2;
+  wall(width, WALL, 0, depth / 2 - WALL / 2);
+  for (const side of [-1, 1]) {
+    wall(WALL, depth - WALL * 2, side * (width / 2 - WALL / 2), 0);
+    wall(beside, WALL, side * (width / 2 - beside / 2), front + WALL / 2);
+  }
+  wall(DOOR.width, WALL, 0, front + WALL / 2, VERANDA_FLOOR + DOOR.height);
+  prop.solidBox(width, top - wallHeight, depth, { y: wallHeight });
+}
+
+/** The raised floor in front of the house. */
+export function addVerandaFloor(
+  prop: PropBuilder,
+  { width, front, edge }: CountryHouseFrame,
+  solid: boolean,
+): void {
   const floor = { z: (front + edge) / 2 };
   if (solid) prop.solidBox(width, VERANDA_FLOOR, COUNTRY_HOUSE_VERANDA, floor);
   prop.box(PALETTE.stone, width, VERANDA_FLOOR, COUNTRY_HOUSE_VERANDA, floor, 'plaster');
   // A course of bricks on edge holds the floor together.
   prop.box(PALETTE.white, width + 0.04, VERANDA_FLOOR, 0.12, { z: edge + 0.04 }, 'brick');
+}
 
+/** The columns along the edge of the veranda, the beam they carry, and the roof above it. */
+function addPorch(prop: PropBuilder, frame: CountryHouseFrame, solid: boolean): void {
+  const { width, front, edge } = frame;
   const z = edge + COLUMN_INSET.front;
   const eave = frame.under(z);
   const beam = eave - BEAM_HEIGHT;

@@ -2,7 +2,7 @@ import { addUtilityPole, addWires, UTILITY_POLE_RADIUS } from '../kit/utilities'
 import type { WorldBuilder } from '../WorldBuilder';
 import { SOUTH } from '../countryside/southLayout';
 import { POND } from './buildPondBlock';
-import { BACK, DITCH, MAIN, ROAD, VERGE } from './layout';
+import { BACK, DITCH, FACING, MAIN, ROAD, VERGE } from './layout';
 
 type Spot = readonly [x: number, z: number];
 
@@ -38,11 +38,22 @@ const WIRES: readonly (readonly [keyof typeof POLES, keyof typeof POLES])[] = [
   ['pond', 'back'],
 ];
 
+/** The poles in the village carry a street lamp, which hangs out over the way beside them. */
+const LAMPS: Partial<Record<keyof typeof POLES, number>> = {
+  road: FACING.north,
+  gate: FACING.west,
+  laneSouth: FACING.west,
+  crossroads: FACING.east,
+  pond: FACING.west,
+  back: FACING.west,
+};
+
 /** Utility poles and the wires strung between them. */
 export function buildUtilities(world: WorldBuilder): void {
   for (const [name, [x, z]] of Object.entries(POLES)) {
     // The crossarm lies across the first wire that the pole carries.
     const wire = WIRES.find((ends) => ends.includes(name as keyof typeof POLES));
+    const lamp = LAMPS[name as keyof typeof POLES];
     const [from, to] = wire
       ? [POLES[wire[0]], POLES[wire[1]]]
       : [
@@ -50,7 +61,13 @@ export function buildUtilities(world: WorldBuilder): void {
           [0, 1],
         ];
     const yaw = Math.atan2(-(to[1] - from[1]), to[0] - from[0]) + Math.PI / 2;
-    addUtilityPole(world, { x, z, yaw, solid: z < SOUTH.south });
+    addUtilityPole(world, {
+      x,
+      z,
+      yaw,
+      solid: z < SOUTH.south,
+      ...(lamp === undefined ? {} : { lamp: lamp - yaw }),
+    });
   }
   for (const [from, to] of WIRES) addWires(world, POLES[from], POLES[to]);
 }

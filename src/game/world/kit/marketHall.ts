@@ -47,6 +47,8 @@ export function addMarketHall(
           z,
         });
         prop.shape(lump(0.07), '#FFF1C4', { x, y: 2.32, z });
+        prop.glow({ x, y: 2.3, z });
+        prop.pool(2.6, { x, y: floor + 0.01, z });
       }
   });
 }

@@ -9,6 +9,7 @@ import {
 import { DOG_PROFILES } from '../../src/data/dogs';
 import { LESSON_IDS, MISSIONS, type MissionDefinition } from '../../src/data/missions';
 import { OUTFITS } from '../../src/data/outfits';
+import { SECRET_IDS } from '../../src/data/secrets';
 import { STORY_CHAPTERS } from '../../src/data/story';
 import { STORY_FLAGS } from '../../src/data/storyFlags';
 import type { ProgressNews } from '../../src/game/ProgressView';
@@ -34,6 +35,7 @@ function finish(progress: ProgressSystem): void {
   for (const id of KEEPSAKE_IDS) progress.collect(id);
   for (const id of CHALLENGE_IDS) progress.recordChallenge(id, 200);
   for (const flag of STORY_FLAGS) progress.mark(flag);
+  for (const id of SECRET_IDS) progress.uncover(id);
 }
 
 describe('the catalogue', () => {
@@ -56,6 +58,15 @@ describe('the catalogue', () => {
     expect([...Object.keys(DOG_PROFILES), ...RUN_IDS]).toEqual(
       expect.arrayContaining([...CHALLENGE_IDS]),
     );
+  });
+
+  it('tells Part Two without a game with a dog, money or a friend', () => {
+    const missions: readonly MissionDefinition[] = MISSIONS;
+    const first = missions.findIndex(({ id }) => id === 'story-photo');
+    const last = missions.findIndex(({ id }) => id === 'story-festival');
+    expect(last - first).toBe(13);
+    // What is seen, found and said, and nothing else.
+    for (const { id, goal } of missions.slice(first, last + 1)) expect(goal.kind, id).toBe('flags');
   });
 
   it('can be completed', () => {
@@ -123,6 +134,7 @@ describe('missions', () => {
       done: 0,
       total: 5,
       lesson: 'walk',
+      waits: false,
     });
     progress.learn('jump');
     progress.learn('walk');
@@ -237,6 +249,13 @@ describe('the story', () => {
       ['chapter-4', 'locked', 0, 5],
       ['chapter-5', 'locked', 0, 4],
       ['epilogue', 'locked', 0, 1],
+      // Part Two.
+      ['chapter-6', 'locked', 0, 2],
+      ['chapter-7', 'locked', 0, 2],
+      ['chapter-8', 'locked', 0, 2],
+      ['chapter-9', 'locked', 0, 3],
+      ['chapter-10', 'locked', 0, 2],
+      ['epilogue-2', 'locked', 0, 3],
     ]);
     // Meeting the friends opens Chapter 1, also for whoever has not tried every button yet.
     progress.mark('met-friends');

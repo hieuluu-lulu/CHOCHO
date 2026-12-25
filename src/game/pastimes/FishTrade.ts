@@ -60,7 +60,8 @@ export class FishTrade implements Pastime {
   distanceFrom(player: Point3): number {
     if (this.#purse.fish === 0) return Infinity;
     const buyer = this.#nearest(player);
-    const distance = buyer ? away(player, buyer) : Infinity;
+    const open = buyer && !this.#exchange.isDeserted(buyer);
+    const distance = open ? away(player, buyer) : Infinity;
     return distance <= CONFIG.reach ? distance : Infinity;
   }
 

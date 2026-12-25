@@ -1,6 +1,7 @@
 import type { Bounds } from '../../physics/CollisionWorld';
 import { addCountryGate, COUNTRY_GATE_PILLAR } from '../kit/countryGate';
 import { addCountryHouse, COUNTRY_HOUSE_VERANDA } from '../kit/countryHouse';
+import { addCountryRoom } from '../kit/countryRoom';
 import { addBambooFence, addHedge } from '../kit/hedges';
 import { addLowWall } from '../kit/walls';
 import type { WorldBuilder } from '../WorldBuilder';
@@ -33,6 +34,11 @@ export interface CompoundOptions {
     readonly wall: string;
     readonly roof?: string;
     readonly annex?: 'left' | 'right';
+    /**
+     * What stands in the house, in the compound's own coordinates. Its door is open then, and one
+     * can go in; for a compound that is given a `House` to build it into.
+     */
+    readonly furnish?: (room: WorldBuilder) => void;
     /** From the lane to the edge of the veranda. */
     readonly yard: number;
   };
@@ -40,6 +46,15 @@ export interface CompoundOptions {
   readonly brick?: readonly [from: number, to: number];
   /** Places whatever else belongs to the compound, in the compound's own coordinates. */
   readonly furnish?: (world: WorldBuilder) => void;
+}
+
+/**
+ * The house that one can go into, in two parts: what is taken away for whoever is inside, and the
+ * room that is left.
+ */
+export interface HouseBuilders {
+  readonly shell: WorldBuilder;
+  readonly room: WorldBuilder;
 }
 
 /** A fence along a centre line that runs along X or along Z, in the current frame. */
@@ -63,25 +78,44 @@ export function addFence(
  * with a veranda behind. In its own coordinates the lane's edge runs along X through the origin
  * and the compound lies towards +Z. Its other sides are fenced by whoever lays out the block.
  */
-export function addCompound(world: WorldBuilder, compound: CompoundOptions): void {
+export function addCompound(
+  world: WorldBuilder,
+  compound: CompoundOptions,
+  open?: HouseBuilders,
+): void {
   const { width, gate, house, fence } = compound;
   const half = width / 2;
   const gateHalf = gate.width / 2 + COUNTRY_GATE_PILLAR;
   const line = HEDGE / 2;
 
-  world.within({ x: compound.x, z: compound.z, yaw: compound.yaw }, () => {
+  const frame = { x: compound.x, z: compound.z, yaw: compound.yaw };
+  const lot = {
+    x: house.offset ?? 0,
+    z: house.yard + COUNTRY_HOUSE_VERANDA + HOUSE_DEPTH / 2,
+    width: house.width,
+    depth: HOUSE_DEPTH,
+  };
+  const looks = {
+    wall: house.wall,
+    ...(house.roof === undefined ? {} : { roof: house.roof }),
+    ...(house.annex === undefined ? {} : { annex: house.annex }),
+  };
+  const { furnish } = house;
+  if (open && furnish) {
+    open.shell.within(frame, () => {
+      addCountryHouse(open.shell, { ...lot, ...looks, open: true });
+    });
+    open.room.within(frame, () => {
+      addCountryRoom(open.room, lot);
+      furnish(open.room);
+    });
+  }
+
+  world.within(frame, () => {
     addFence(world, fence, -half, line, gate.offset - gateHalf, line);
     addFence(world, fence, gate.offset + gateHalf, line, half, line);
     addCountryGate(world, { x: gate.offset, z: line, width: gate.width, style: gate.style });
-    addCountryHouse(world, {
-      x: house.offset ?? 0,
-      z: house.yard + COUNTRY_HOUSE_VERANDA + HOUSE_DEPTH / 2,
-      width: house.width,
-      depth: HOUSE_DEPTH,
-      wall: house.wall,
-      ...(house.roof === undefined ? {} : { roof: house.roof }),
-      ...(house.annex === undefined ? {} : { annex: house.annex }),
-    });
+    if (!open || !furnish) addCountryHouse(world, { ...lot, ...looks });
     compound.furnish?.(world);
   });
 }

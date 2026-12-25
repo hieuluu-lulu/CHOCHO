@@ -59,7 +59,7 @@ describe.each(LOOKS)('the figure of %s', (id) => {
     geometry.dispose();
   });
 
-  it('keeps nothing in memory that is not drawn: seven people stand about in the hamlet', () => {
+  it('keeps nothing in memory that is not drawn: eight people stand about in the hamlet', () => {
     const figure = new Figure('somebody', look(id));
     const [contour, body] = meshesOf(figure).map((mesh) => mesh.geometry);
     expect(Object.keys(body?.attributes ?? {}).sort()).toEqual(

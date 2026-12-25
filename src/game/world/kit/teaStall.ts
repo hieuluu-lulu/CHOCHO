@@ -33,6 +33,8 @@ export function addTeaStall(world: WorldBuilder, origin: Offset): void {
     addWalls(prop);
     addPosts(prop);
     addTeaStallFurniture(prop);
+    prop.glow({ y: EAVE - 0.2 });
+    prop.pool(2.8, { z: -HALF_Z });
   });
 }
 

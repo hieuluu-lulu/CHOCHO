@@ -1,8 +1,9 @@
-import { Color, DirectionalLight, Group, HemisphereLight, MathUtils, Vector3 } from 'three';
+import { DirectionalLight, Group, HemisphereLight, Vector3 } from 'three';
 import { QUALITY_PRESETS } from '../../data/settings';
 import { GAME_CONFIG } from '../GameConfig';
 import type { Bounds } from '../physics/CollisionWorld';
 import { SHADOW_LAYER } from '../rendering/shadowLayer';
+import { colorAt, daytimeColors, valueAt } from './daytime';
 
 /** The part of the world that receives shadows: a stretch of ground and how tall things on it are. */
 export interface LitVolume extends Bounds {
@@ -20,7 +21,10 @@ export interface Daylight {
   readonly object: Group;
   /** Sets the side of the sun's shadow map, in texels. 0 draws no shadows at all. */
   setShadowMapSize(size: number): void;
-  /** Turns the light from late morning, 0, to evening, 1. The sun stays where it is. */
+  /**
+   * Turns the light from late morning, 0, to evening, 1, and night, 2. The sun stays where it is,
+   * and at night the moon stands there.
+   */
   setDusk(dusk: number): void;
 }
 
@@ -38,6 +42,19 @@ const EVENING_LIGHT = {
   fill: 2.25,
   sun: '#FF9E54',
   glow: 2.9,
+} as const;
+/** Moonlight: blue, and only as dark as lets everybody see where they walk. */
+const MOONLIGHT = {
+  sky: '#7F97DC',
+  bounce: '#3C4A68',
+  fill: 1.35,
+  sun: '#B4C8FF',
+  glow: 0.95,
+} as const;
+const TINTS = {
+  sky: daytimeColors(MORNING.sky, EVENING_LIGHT.sky, MOONLIGHT.sky),
+  bounce: daytimeColors(MORNING.bounce, EVENING_LIGHT.bounce, MOONLIGHT.bounce),
+  sun: daytimeColors(MORNING.sun, EVENING_LIGHT.sun, MOONLIGHT.sun),
 } as const;
 
 /**
@@ -84,18 +101,12 @@ function createSunlight(lit: LitVolume): {
   const daylight = new Group();
   daylight.name = 'daylight';
   daylight.add(fill, sun, sun.target);
-  const [morning, evening] = [MORNING, EVENING_LIGHT].map(({ sky, bounce, sun: tint }) => ({
-    sky: new Color(sky),
-    bounce: new Color(bounce),
-    sun: new Color(tint),
-  }));
   const setDusk = (dusk: number): void => {
-    if (!morning || !evening) return;
-    fill.color.lerpColors(morning.sky, evening.sky, dusk);
-    fill.groundColor.lerpColors(morning.bounce, evening.bounce, dusk);
-    fill.intensity = MathUtils.lerp(MORNING.fill, EVENING_LIGHT.fill, dusk);
-    sun.color.lerpColors(morning.sun, evening.sun, dusk);
-    sun.intensity = MathUtils.lerp(MORNING.glow, EVENING_LIGHT.glow, dusk);
+    colorAt(fill.color, TINTS.sky, dusk);
+    colorAt(fill.groundColor, TINTS.bounce, dusk);
+    fill.intensity = valueAt(MORNING.fill, EVENING_LIGHT.fill, MOONLIGHT.fill, dusk);
+    colorAt(sun.color, TINTS.sun, dusk);
+    sun.intensity = valueAt(MORNING.glow, EVENING_LIGHT.glow, MOONLIGHT.glow, dusk);
   };
   return { object: daylight, sun, setDusk };
 }

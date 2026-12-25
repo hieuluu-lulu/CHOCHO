@@ -123,6 +123,34 @@ describe('RoomClient', () => {
     expect(broken.getSnapshot().problem).toBe('unreachable');
   });
 
+  it('asks a server that sleeps until it is awake, for as long as it has the patience', async () => {
+    const { wires } = setup();
+    wires.reach(false);
+    const client = new RoomClient(wires.open, 60_000);
+    let inside: boolean | null = null;
+    void client.create('Tí').then((is) => (inside = is));
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect([inside, client.getSnapshot().phase]).toEqual([null, 'knocking']);
+    wires.reach(true);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect([inside, client.getSnapshot().phase]).toEqual([true, 'together']);
+    // A room that does not exist is an answer, and no reason to go on asking.
+    expect(await client.join('ZZZZZ', 'Tí')).toBe(false);
+
+    wires.reach(false);
+    const tried = client.create('Tí');
+    await vi.advanceTimersByTimeAsync(70_000);
+    expect(await tried).toBe(false);
+    expect(client.getSnapshot().problem).toBe('unreachable');
+    // Whoever does not want to wait goes back, and nothing goes on behind their back.
+    const given = client.create('Tí');
+    client.leave();
+    expect(await given).toBe(false);
+    const { count } = wires;
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(wires.count).toBe(count);
+  });
+
   it('forgets the way it was on when it is sent elsewhere, or home', async () => {
     const { host, guest, codeOf, wires } = setup();
     await host.create('Tí');

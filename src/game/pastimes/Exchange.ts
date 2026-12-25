@@ -42,6 +42,8 @@ export interface Saddle {
 export interface ExchangeOptions {
   /** Who trades at a spot; null for nobody. */
   readonly dealerAt: (spot: Spot) => Dealer | null;
+  /** Whether whoever trades at a spot has gone out. Nobody ever does if left out. */
+  readonly isOut?: (spot: Spot) => boolean;
   /** Height of the ground. */
   readonly floorAt: (x: number, z: number) => number;
   readonly saddle: Saddle | null;
@@ -136,6 +138,11 @@ export class Exchange {
   /** Whether one of these is a part of the deal: then it is nowhere else to be seen. */
   involves(...goods: readonly Goods[]): boolean {
     return this.#handings.some((handing) => goods.includes(handing.goods));
+  }
+
+  /** Whether there is nobody at a spot to trade with for now. */
+  isDeserted(spot: Spot): boolean {
+    return this.#options.isOut?.(spot) ?? false;
   }
 
   /** Steps up to whoever trades at a spot, and hands these over, one after the other. */

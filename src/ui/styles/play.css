@@ -68,6 +68,44 @@
   color: var(--terracotta);
 }
 
+/* The time of the day, under the purse. */
+.time-badge {
+  position: absolute;
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 36px + 1.25rem);
+  right: max(var(--edge), env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 32px;
+  margin: 0;
+  padding: 0.05rem 0.75rem 0 0.5rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 0.8rem;
+  background: rgb(245 233 210 / 94%);
+  box-shadow: 0 3px 0 rgb(var(--shade) / 35%);
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.time-badge .icon {
+  width: 20px;
+  height: 20px;
+  color: #c9760b;
+}
+
+.time-badge--dark .icon {
+  color: #3a4f8c;
+}
+
+.time-badge__day {
+  font-weight: 600;
+}
+
+.time-badge__day::before {
+  content: '· ';
+}
+
 /* Banner and outcome share the top of the screen, below the buttons' row on narrow screens. */
 .play-status,
 .play-result {
@@ -222,7 +260,8 @@
 /* Where there is a keyboard: the keys for the sandals and for the bicycle, below the purse. */
 .kit {
   position: absolute;
-  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 36px + 1.3rem);
+  /* Under score, purse and time of the day. */
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 36px + 32px + 1.9rem);
   right: max(var(--edge), env(safe-area-inset-right));
   display: flex;
   flex-wrap: wrap;
@@ -318,6 +357,20 @@
   padding: 0.9rem;
 }
 
+/* A few words about something that was found lie low, and leave the thing itself to be seen. */
+.notice-card.notice-card--find:not(.notice-card--touch) {
+  top: auto;
+  bottom: 9rem;
+  width: min(30rem, calc(100% - 2rem));
+  transform: translateX(-50%) rotate(-1deg);
+}
+
+.notice-card--find p {
+  margin: 0 0 0.35rem;
+  line-height: 1.35;
+  text-align: center;
+}
+
 /*
  * With the on-screen controls: hung below the buttons' row and ending above the pill that names
  * what the interact button does, so that joystick and buttons never lie over the text.
@@ -379,7 +432,7 @@
   }
 
   /* The rules need the full height; the score would lie over them and can wait until they are read. */
-  .hud:has(.notice-card--touch) :is(.score-badge, .purse-badge) {
+  .hud:has(.notice-card--touch) :is(.score-badge, .purse-badge, .time-badge) {
     display: none;
   }
 

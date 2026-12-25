@@ -11,6 +11,11 @@ interface SolidBase {
    * and lines of sight pass through.
    */
   readonly unseen?: boolean;
+  /**
+   * Part of the house that one can go into: it stops everybody, but once the player is inside the
+   * camera looks through it.
+   */
+  readonly house?: boolean;
 }
 
 export interface BoxSolid extends SolidBase {

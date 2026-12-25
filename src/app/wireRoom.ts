@@ -1,10 +1,7 @@
-import { ROOM_PATH } from '../../shared/protocol';
-import { cleanName } from '../../shared/roomCode';
-import type { KeyValueStorage } from '../game/save/SaveStore';
 import type { RoomClient, Wire, WireEvents } from '../net/RoomClient';
 import type { GameStatusSource } from './gameStore';
+import { roomAddress } from './roomAddress';
 
-const NAME_KEY = 'choc-cho.name';
 /** Held by the one window of this browser that is in a room and keeps the progress. */
 const SAVE_LOCK = 'choc-cho.save';
 
@@ -14,10 +11,16 @@ interface RoomSources {
   readonly saves: { yield(): void };
 }
 
-/** A connection to the rooms, which are on the server that the page came from. */
+/**
+ * Rooms that nobody has used for a while may have gone to sleep. On a server of their own they
+ * need up to a minute to wake up, unless the build says otherwise. In milliseconds.
+ */
+export const ROOM_PATIENCE =
+  1000 * Number(import.meta.env.VITE_ROOMS_PATIENCE ?? (import.meta.env.VITE_ROOMS_URL ? 75 : 0));
+
+/** A connection to the rooms. */
 export function openRoomSocket({ opened, received, closed }: WireEvents): Wire {
-  const { protocol, host } = window.location;
-  const socket = new WebSocket(`${protocol === 'https:' ? 'wss' : 'ws'}://${host}${ROOM_PATH}`);
+  const socket = new WebSocket(roomAddress(import.meta.env.VITE_ROOMS_URL, window.location));
   socket.addEventListener('open', opened);
   socket.addEventListener('close', closed);
   socket.addEventListener('message', ({ data }) => {
@@ -37,23 +40,6 @@ export function openRoomSocket({ opened, received, closed }: WireEvents): Wire {
       socket.close();
     },
   };
-}
-
-/** The name somebody went by last time; empty if this is the first. */
-export function loadPlayerName(storage: KeyValueStorage | null): string {
-  try {
-    return cleanName(storage?.getItem(NAME_KEY) ?? '');
-  } catch {
-    return '';
-  }
-}
-
-export function savePlayerName(storage: KeyValueStorage | null, name: string): void {
-  try {
-    storage?.setItem(NAME_KEY, name);
-  } catch {
-    // Then it has to be typed again next time.
-  }
 }
 
 /**

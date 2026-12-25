@@ -33,10 +33,17 @@ export interface TradingOptions {
   readonly saddle?: Saddle | null;
   /** Nobody is there. */
   readonly deserted?: boolean;
+  /** Whose spot is empty for now. */
+  readonly isOut?: (spot: Spot) => boolean;
 }
 
 /** An exchange with somebody at every spot: behind it, seen from the south. */
-export function trading({ sells = true, saddle = null, deserted = false }: TradingOptions = {}) {
+export function trading({
+  sells = true,
+  saddle = null,
+  deserted = false,
+  isOut = () => false,
+}: TradingOptions = {}) {
   const events: PastimeEvent[] = [];
   const theirs: Arms = restingArms();
   const dealerAt = ({ x, z }: Spot): Dealer | null =>
@@ -47,7 +54,7 @@ export function trading({ sells = true, saddle = null, deserted = false }: Tradi
           sells,
           deal: (arms) => Object.assign(theirs, arms),
         };
-  const exchange = new Exchange({ dealerAt, floorAt: () => 0, saddle });
+  const exchange = new Exchange({ dealerAt, isOut, floorAt: () => 0, saddle });
   return { exchange, events, theirs, emit: (event: PastimeEvent) => void events.push(event) };
 }
 

@@ -106,7 +106,8 @@ export class GiftShop implements Pastime {
   /** Also from the saddle: one gets off for it. */
   distanceFrom(player: Point3): number {
     const stall = this.#nearest(player);
-    const distance = stall ? away(player, stall) : Infinity;
+    const open = stall && !this.#exchange.isDeserted(stall);
+    const distance = open ? away(player, stall) : Infinity;
     return distance <= CONFIG.stall ? distance : Infinity;
   }
 

@@ -15,7 +15,8 @@ import {
   type MissionId,
 } from '../../data/missions';
 import { DEFAULT_OUTFIT, OUTFITS, type OutfitDefinition, type OutfitId } from '../../data/outfits';
-import { STORY_CHAPTERS, type StoryChapter } from '../../data/story';
+import { SECRET_CONFIG, SECRET_IDS, SECRETS, takesTwo, type SecretId } from '../../data/secrets';
+import { STORY_CHAPTERS, type StoryChapter, type StoryThingFlag } from '../../data/story';
 import { STORY_FLAGS, type StoryFlag } from '../../data/storyFlags';
 import type {
   ChapterView,
@@ -28,6 +29,7 @@ import type {
 } from '../ProgressView';
 import type { SaveStore } from '../save/SaveStore';
 import { EMPTY_PROGRESS, type SavedProgress } from '../save/saveSchema';
+import { DayClock } from './DayClock';
 import type { ChallengeLedger, ChallengeRecord } from './EncounterSystem';
 import { Purse } from './Purse';
 
@@ -56,6 +58,10 @@ export class ProgressSystem implements ChallengeLedger {
     if (pay) this.#news.push({ kind: 'pay', ...pay });
     this.#commit();
   });
+  /** Which day it is in the village, and what time. */
+  readonly clock = new DayClock(() => {
+    this.#commit();
+  });
   readonly #store: SaveStore | undefined;
   readonly #missions: readonly MissionDefinition[];
   readonly #listeners = new Set<() => void>();
@@ -65,6 +71,7 @@ export class ProgressSystem implements ChallengeLedger {
   readonly #places = new Set<PlaceId>();
   readonly #lessons = new Set<LessonId>();
   readonly #flags = new Set<StoryFlag>();
+  readonly #secrets = new Set<SecretId>();
   readonly #completed = new Set<string>();
   readonly #best = new Map<ChallengeId, number>();
   readonly #outfits = new Set<OutfitId>();
@@ -139,6 +146,24 @@ export class ProgressSystem implements ChallengeLedger {
     this.#commit();
   }
 
+  hasSecret(id: SecretId): boolean {
+    return this.#secrets.has(id);
+  }
+
+  /** A hidden mission was found out, by doing it. */
+  uncover(id: SecretId): void {
+    if (this.#secrets.has(id)) return;
+    this.#secrets.add(id);
+    this.#news.push({
+      kind: 'secret',
+      id,
+      points: SECRET_CONFIG.score,
+      found: this.#secrets.size,
+      total: SECRET_IDS.length,
+    });
+    this.#commit();
+  }
+
   hasFlag(flag: StoryFlag): boolean {
     return this.#flags.has(flag);
   }
@@ -148,6 +173,13 @@ export class ProgressSystem implements ChallengeLedger {
     if (this.#flags.has(flag)) return;
     this.#flags.add(flag);
     this.#commit();
+  }
+
+  /** A friend of this name has found something that the player was looking for too. */
+  markFor(flag: StoryThingFlag, name: string): void {
+    if (this.#flags.has(flag)) return;
+    this.#news.push({ kind: 'shared', name, thing: flag });
+    this.mark(flag);
   }
 
   /** Whether a mission can be worked on, or is done already. */
@@ -169,6 +201,16 @@ export class ProgressSystem implements ChallengeLedger {
     this.#best.set(challenge, score);
     this.#commit();
     return { points: score - previous, best: score };
+  }
+
+  /** What there is to put on, in the order in which it hangs in the wardrobe. */
+  get closet(): readonly OutfitId[] {
+    return OUTFIT_LIST.map(({ id }) => id).filter((id) => this.#isUnlocked(id));
+  }
+
+  /** News that is none of the player's doing, like a new day. */
+  tell(news: ProgressNews): void {
+    this.#news.push(news);
   }
 
   /** Puts an outfit on. Returns false if it is still locked. */
@@ -205,11 +247,13 @@ export class ProgressSystem implements ChallengeLedger {
     info['progress.objective'] = objective?.mission ?? '';
     info['progress.lesson'] = objective?.lesson ?? '';
     info['progress.story'] = [...this.#flags].join(',');
+    info['progress.secrets'] = [...this.#secrets].join(',');
     info['progress.outfit'] = this.#worn;
     info['purse.money'] = this.purse.money;
     info['purse.fish'] = this.purse.fish;
     info['purse.gift'] = this.purse.gift ?? '';
     info['progress.saving'] = saving;
+    this.clock.describe(info);
   }
 
   /** Something was achieved: see what follows from it, save it and tell whoever shows it. */
@@ -279,6 +323,8 @@ export class ProgressSystem implements ChallengeLedger {
         for (const flag of goal.flags) if (this.#flags.has(flag)) done += 1;
         return { done, total: goal.flags.length };
       }
+      case 'secrets':
+        return { done: Math.min(this.#secrets.size, goal.count), total: goal.count };
       case 'challenge': {
         const best = this.#best.get(goal.challenge) ?? 0;
         return { done: best > 0 && best >= (goal.score ?? 0) ? 1 : 0, total: 1 };
@@ -293,7 +339,10 @@ export class ProgressSystem implements ChallengeLedger {
 
   #createView(): ProgressView {
     const { keepsakeScore, placeScore } = EXPLORATION_CONFIG;
-    let score = this.#keepsakes.size * keepsakeScore + this.#places.size * placeScore;
+    let score =
+      this.#keepsakes.size * keepsakeScore +
+      this.#places.size * placeScore +
+      this.#secrets.size * SECRET_CONFIG.score;
     for (const best of this.#best.values()) score += best;
     let objective: Objective | null = null;
     const missions = this.#missions.map((mission): MissionView => {
@@ -306,12 +355,14 @@ export class ProgressSystem implements ChallengeLedger {
           goal.kind === 'lessons'
             ? (goal.lessons.find((id) => !this.#lessons.has(id)) ?? null)
             : null;
-        objective = { mission: id, done, total, lesson };
+        const waits = mission.awaits !== undefined && !this.#flags.has(mission.awaits);
+        objective = { mission: id, done, total, lesson, waits };
       }
       // Once complete it stays so, also if the mission asks for more than it did back then.
       return { id, state, done: state === 'completed' ? total : done, total, reward };
     });
-    const facts = [this.#keepsakes, this.#places, this.#lessons, this.#flags, this.#best];
+    const found = [this.#keepsakes, this.#places, this.#lessons, this.#secrets];
+    const facts = [...found, this.#flags, this.#best];
     const { money, fish } = this.purse;
     return {
       started: !this.purse.isEmpty || facts.some(({ size }) => size > 0),
@@ -322,6 +373,11 @@ export class ProgressSystem implements ChallengeLedger {
       objective,
       keepsakes: KEEPSAKE_IDS.map((id) => ({ id, found: this.#keepsakes.has(id) })),
       places: PLACE_IDS.map((id) => ({ id, found: this.#places.has(id) })),
+      secrets: SECRETS.map((secret) => ({
+        id: secret.id,
+        found: this.#secrets.has(secret.id),
+        together: takesTwo(secret),
+      })),
       records: CHALLENGE_IDS.map((id) => ({ challenge: id, score: this.#best.get(id) ?? 0 })),
       outfits: OUTFIT_LIST.map(({ id, mission }) => ({
         id,
@@ -355,6 +411,7 @@ export class ProgressSystem implements ChallengeLedger {
     refill(this.#places, known(saved.discoveredPlaceIds, PLACE_IDS));
     refill(this.#lessons, known(saved.learnedLessonIds, LESSON_IDS));
     refill(this.#flags, known(saved.storyFlagIds, STORY_FLAGS));
+    refill(this.#secrets, known(saved.foundSecretIds, SECRET_IDS));
     refill(
       this.#completed,
       known(
@@ -369,6 +426,7 @@ export class ProgressSystem implements ChallengeLedger {
       if (best > 0) this.#best.set(id, best);
     }
     this.purse.restore(saved.purse);
+    this.clock.restore(saved.clock);
     const [worn] = known([saved.wornCosmeticId], OUTFIT_IDS);
     this.#worn = worn && this.#isUnlocked(worn) ? worn : DEFAULT_OUTFIT;
   }
@@ -385,6 +443,8 @@ export class ProgressSystem implements ChallengeLedger {
       wornCosmeticId: this.#worn,
       storyFlagIds: [...this.#flags],
       purse: this.purse.save(),
+      foundSecretIds: [...this.#secrets],
+      clock: this.clock.save(),
     });
     this.#reportHealth();
   }

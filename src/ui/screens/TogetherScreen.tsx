@@ -1,4 +1,4 @@
-import { useId, useState, type SyntheticEvent } from 'react';
+import { useEffect, useId, useState, type SyntheticEvent } from 'react';
 import { ROOM_CAPACITY } from '../../../shared/protocol';
 import { cleanName, CODE_LENGTH, NAME_LENGTH, readCode } from '../../../shared/roomCode';
 import type { CompanySource } from '../../app/gameStore';
@@ -6,10 +6,13 @@ import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { InvitePanel } from '../components/InvitePanel';
 import { MemberList } from '../components/MemberList';
+import { usePlayerName } from '../hooks/playerName';
 import { useCompany } from '../hooks/useGameStatus';
 import { fill, strings } from '../strings';
 
 const text = strings.together;
+/** Going in takes a moment. After so many milliseconds it is said why it takes longer. */
+const LONG_WAIT = 7000;
 
 export interface TogetherActions {
   /** Opens a room, under this name. */
@@ -21,8 +24,6 @@ export interface TogetherActions {
 
 interface TogetherScreenProps extends TogetherActions {
   readonly company: CompanySource;
-  /** The name used last time; empty for whoever is new to this. */
-  readonly playerName: string;
   /** The code in the link that the page was opened with. */
   readonly invite: string | null;
   readonly onPlay: () => void;
@@ -32,7 +33,6 @@ interface TogetherScreenProps extends TogetherActions {
 /** Where friends meet: open a room and hand out its code, or type the one somebody gave you. */
 export function TogetherScreen({
   company: source,
-  playerName,
   invite,
   onCreateRoom,
   onJoinRoom,
@@ -70,29 +70,24 @@ export function TogetherScreen({
       </Dialog>
     );
   }
+  const goBack = (): void => {
+    // Whoever goes back while on the way in does not want to be taken into the game.
+    if (phase === 'knocking') onLeaveRoom();
+    onClose();
+  };
   return (
-    <Dialog role="dialog" tone="pause" title={text.open} onEscape={onClose}>
+    <Dialog role="dialog" tone="pause" title={text.open} onEscape={goBack}>
       <p>
         {fill(text.intro, { count: ROOM_CAPACITY })} {text.own}
       </p>
       <Entrance
         busy={phase === 'knocking'}
         trouble={problem && text.problems[problem]}
-        playerName={playerName}
         invite={invite}
         onCreateRoom={onCreateRoom}
         onJoinRoom={onJoinRoom}
       />
-      <button
-        type="button"
-        className="button button--quiet"
-        data-sound="back"
-        onClick={() => {
-          // Whoever goes back while on the way in does not want to be taken into the game.
-          if (phase === 'knocking') onLeaveRoom();
-          onClose();
-        }}
-      >
+      <button type="button" className="button button--quiet" data-sound="back" onClick={goBack}>
         <Icon name="back" />
         {text.back}
       </button>
@@ -105,17 +100,17 @@ interface EntranceProps extends Omit<TogetherActions, 'onLeaveRoom'> {
   readonly busy: boolean;
   /** Why the last try led nowhere. */
   readonly trouble: string | null;
-  readonly playerName: string;
   readonly invite: string | null;
 }
 
 /** One's name, and then either a new room or the code of one. Enter does what is filled in. */
-function Entrance({ busy, trouble, playerName, invite, onCreateRoom, onJoinRoom }: EntranceProps) {
+function Entrance({ busy, trouble, invite, onCreateRoom, onJoinRoom }: EntranceProps) {
+  const { name: playerName } = usePlayerName();
   const [name, setName] = useState(playerName);
   const [typed, setTyped] = useState(invite ?? '');
   const [misspelt, setMisspelt] = useState(false);
   const [nameId, codeId, troubleId] = [useId(), useId(), useId()];
-  const called = (): string => cleanName(name) || text.someone;
+  const called = (): string => cleanName(name) || strings.menu.name.someone;
   const create = (): void => {
     setMisspelt(false);
     onCreateRoom(called());
@@ -141,7 +136,7 @@ function Entrance({ busy, trouble, playerName, invite, onCreateRoom, onJoinRoom 
           className="field__input"
           value={name}
           maxLength={NAME_LENGTH}
-          placeholder={text.someone}
+          placeholder={strings.menu.name.someone}
           autoComplete="nickname"
           onChange={(event) => {
             setName(event.target.value);
@@ -193,11 +188,25 @@ function Entrance({ busy, trouble, playerName, invite, onCreateRoom, onJoinRoom 
       <p id={troubleId} className="entrance__trouble" role="alert">
         {busy ? null : complaint}
       </p>
-      {busy && (
-        <p className="entrance__busy" role="status">
-          {text.knocking}
-        </p>
-      )}
+      {busy && <Knocking />}
     </form>
+  );
+}
+
+/** Said for as long as the player is on the way into a room. */
+function Knocking() {
+  const [isLong, setIsLong] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsLong(true);
+    }, LONG_WAIT);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, []);
+  return (
+    <p className="entrance__busy" role="status">
+      {isLong ? text.waking : text.knocking}
+    </p>
   );
 }

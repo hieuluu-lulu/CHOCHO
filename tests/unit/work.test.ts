@@ -38,7 +38,7 @@ import { createRandom } from '../../src/utils/createRandom';
 import { viPastimes } from '../../src/ui/strings/viPastimes';
 import { enPastimes } from '../../src/ui/strings/enPastimes';
 import { createNeighborhoodNav, HOP, roam } from './neighborhoodMap';
-import { Child, DT, finish, STILL, trading } from './trading';
+import { Child, DT, finish, STILL, trading, type TradingOptions } from './trading';
 
 describe('selling fish', () => {
   it('hands over the creel, also from the saddle, and is paid by the fish', () => {
@@ -200,8 +200,8 @@ describe('picking tea', () => {
 const NEAR = { id: 'near', x: 50, z: 0 };
 const FAR = { id: 'far', x: 0, z: -150 };
 
-function atTheDepot(isLaden = () => false, purse = new Purse()) {
-  const { exchange, events, emit } = trading();
+function atTheDepot(isLaden = () => false, purse = new Purse(), isOut?: TradingOptions['isOut']) {
+  const { exchange, events, emit } = trading(isOut ? { isOut } : {});
   const places = { depot: { x: 0, z: 0 }, customers: [NEAR, FAR] };
   const job = new Delivery(places, createRandom(3), purse, isLaden, exchange, emit);
   const child = new Child();
@@ -254,6 +254,23 @@ describe('delivering parcels', () => {
     const [near, far] = first === NEAR ? [amount, job.amount ?? 0] : [job.amount ?? 0, amount];
     expect(far).toBeGreaterThan(near);
     for (const pay of [near, far]) expect(pay % DELIVERY_CONFIG.pay.step).toBe(0);
+  });
+
+  it('keeps a parcel for somebody who is out until they are back', () => {
+    const out = new Set<string>([NEAR.id, FAR.id]);
+    const isOut: TradingOptions['isOut'] = ({ x }) => out.has(x === NEAR.x ? NEAR.id : FAR.id);
+    const { job, collect, arrive, deal } = atTheDepot(undefined, undefined, isOut);
+    out.delete(FAR.id);
+    // There is one for whoever is at home.
+    expect(collect()).toBe(FAR);
+    out.add(FAR.id);
+    arrive();
+    expect([job.action, job.amount]).toEqual(['giveBack', null]);
+    out.clear();
+    arrive();
+    expect(job.action).toBe('deliver');
+    deal();
+    expect(job.customer).toBeNull();
   });
 
   it('pays without the tip when it is late, or when a dog has been at the box', () => {

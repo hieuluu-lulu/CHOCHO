@@ -1,4 +1,4 @@
-import { Group, MathUtils, type Camera, type Object3D, type Vector3 } from 'three';
+import { Group, MathUtils, type Camera, type Color, type Object3D, type Vector3 } from 'three';
 import {
   BASKET_QUARTERS,
   BICYCLE_LEFT,
@@ -23,6 +23,7 @@ import { PlayerCharacter } from '../Player/PlayerCharacter';
 import { GiftBasket } from '../Pastimes/GiftBasket';
 import { HandPaddle } from '../Pastimes/HandPaddle';
 import { SandalView } from '../Sandals/SandalView';
+import { HandLantern } from '../Story/HandLantern';
 import { NameTag } from './NameTag';
 import { ReportedBicycle, ReportedSandal } from './reported';
 
@@ -62,6 +63,7 @@ export class FriendView {
   readonly #sandalView = new SandalView(this.#sandals, { rings: false });
   readonly #paddle = new HandPaddle();
   readonly #gift = new GiftBasket();
+  readonly #lantern = new HandLantern();
   readonly #back = new BackLoad();
   readonly #tag: NameTag;
   readonly #team: Team;
@@ -79,13 +81,18 @@ export class FriendView {
     this.#character.object.rotation.order = 'YXZ';
     if (this.#tag.object) this.object.add(this.#tag.object);
     this.object.add(this.#character.object, this.#bicycleView.object, this.#sandalView.object);
-    this.object.add(this.#paddle.object, this.#gift.object);
+    this.object.add(this.#paddle.object, this.#gift.object, this.#lantern.object);
     this.#character.attach('torso', this.#back.object);
   }
 
   /** Where they are, as they are drawn. */
   get position(): Readonly<Vector3> {
     return this.#character.object.position;
+  }
+
+  /** The light of a lamp they stand in, by which their colours are multiplied. */
+  setLight(light: Color): void {
+    this.#character.setLight(light);
   }
 
   /** Whoever has these shorts on; for the dog that has hold of them. */
@@ -128,9 +135,12 @@ export class FriendView {
 
     const outfit = OUTFITS[motion.outfit]?.id ?? DEFAULT_OUTFIT;
     this.#character.wear(outfit, this.#team);
-    this.#character.setSandals(motion.sandals);
+    const asleep = motion.asleep === 1;
+    this.#character.setAsleep(asleep);
+    this.#character.setSandals(asleep ? 0 : motion.sandals);
     this.#character.showPatches(motion.patches);
     this.#gift.show(GIFTS[motion.gift - 1] ?? null);
+    this.#lantern.object.visible = motion.lantern === 1;
     this.#shoulder(motion.load);
     this.#place(TAG_HEIGHT);
 
@@ -205,6 +215,7 @@ export class FriendView {
     this.#sandalView.dispose();
     this.#paddle.dispose();
     this.#gift.dispose();
+    this.#lantern.dispose();
     this.#back.dispose();
     this.#tag.dispose();
   }
@@ -221,6 +232,8 @@ export class FriendView {
     const { position, rotation } = this.#character.object;
     const { x, y, z } = position;
     if (this.#gift.object.visible) this.#gift.hang(position, rotation.y, this.#pose);
+    if (this.#lantern.object.visible)
+      this.#lantern.hang(position, rotation.y, this.#pose, this.#time);
     this.#tag.object?.position.set(x, y + height, z);
   }
 }

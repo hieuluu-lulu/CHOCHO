@@ -1,3 +1,5 @@
+import { DAY_LENGTH } from '../../data/day';
+
 /** Work that has been begun and not been paid for yet: whoever comes back goes on with it. */
 export interface SavedJobs {
   /** Whether the plot is planted, and the farmer still owes the wages for it. */
@@ -23,6 +25,14 @@ export interface SavedPurse {
 
 export const EMPTY_PURSE: SavedPurse = { money: 0, fish: {}, giftId: '', jobs: NO_JOBS };
 
+/** What time it is in the village: the day, from 1, and whole seconds of play since sunrise. */
+export interface SavedClock {
+  readonly day: number;
+  readonly time: number;
+}
+
+export const FIRST_MORNING: SavedClock = { day: 1, time: 0 };
+
 /** What a save remembers. Ids and numbers only: nothing about the person who plays. */
 export interface SavedProgress {
   readonly discoveredCollectibleIds: readonly string[];
@@ -36,6 +46,10 @@ export interface SavedProgress {
   readonly storyFlagIds: readonly string[];
   /** Money, the fish in the creel, a gift that has been bought and jobs. Since version 3. */
   readonly purse: SavedPurse;
+  /** The hidden missions that were found out. Since version 4. */
+  readonly foundSecretIds: readonly string[];
+  /** Which day it is, and what time. Since version 5. */
+  readonly clock: SavedClock;
 }
 
 export interface SaveData {
@@ -66,6 +80,18 @@ export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
     version: 3,
     progress: isObject(save.progress) ? { ...save.progress, purse: EMPTY_PURSE } : save.progress,
   }),
+  // 3 → 4: the hidden missions. What was done before there were any was not looked at.
+  (save) => ({
+    ...save,
+    version: 4,
+    progress: isObject(save.progress) ? { ...save.progress, foundSecretIds: [] } : save.progress,
+  }),
+  // 4 → 5: days and nights. Whoever played before there were any wakes up on a first morning.
+  (save) => ({
+    ...save,
+    version: 5,
+    progress: isObject(save.progress) ? { ...save.progress, clock: FIRST_MORNING } : save.progress,
+  }),
 ];
 
 export const EMPTY_PROGRESS: SavedProgress = {
@@ -78,6 +104,8 @@ export const EMPTY_PROGRESS: SavedProgress = {
   wornCosmeticId: '',
   storyFlagIds: [],
   purse: EMPTY_PURSE,
+  foundSecretIds: [],
+  clock: FIRST_MORNING,
 };
 
 export type SaveReading =
@@ -168,6 +196,12 @@ function validate(progress: JsonObject): SaveReading {
       jobs: jobs(value.jobs),
     };
   };
+  const clock = (value: unknown): SavedClock => {
+    const { day, time } = isObject(value) ? value : {};
+    if (isScore(day) && day > 0 && isScore(time) && time < DAY_LENGTH) return { day, time };
+    intact = false;
+    return FIRST_MORNING;
+  };
   const { wornCosmeticId: worn } = progress;
   if (typeof worn !== 'string') intact = false;
 
@@ -181,6 +215,8 @@ function validate(progress: JsonObject): SaveReading {
     wornCosmeticId: typeof worn === 'string' ? worn : '',
     storyFlagIds: ids(progress.storyFlagIds),
     purse: purse(progress.purse),
+    foundSecretIds: ids(progress.foundSecretIds),
+    clock: clock(progress.clock),
   };
   return { status: intact ? 'ok' : 'repaired', progress: read };
 }

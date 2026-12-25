@@ -132,7 +132,8 @@ export class RicePlanting implements Pastime {
   distanceFrom(player: Point3, riding: boolean): number {
     if (this.#owed) {
       const distance = away(player, this.#farmer);
-      return distance <= WAGE.reach ? distance : Infinity;
+      const open = !this.#exchange.isDeserted(this.#farmer);
+      return open && distance <= WAGE.reach ? distance : Infinity;
     }
     if (riding || !this.#holds(player)) return Infinity;
     return this.#nearest(player).distance;

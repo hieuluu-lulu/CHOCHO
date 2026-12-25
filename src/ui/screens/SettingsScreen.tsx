@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
+import { NAME_LENGTH } from '../../../shared/roomCode';
 import {
   GRAPHICS_QUALITIES,
   JOYSTICK_SIZES,
@@ -11,6 +12,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { Choice, Slider, Toggle } from '../components/SettingControls';
+import { usePlayerName } from '../hooks/playerName';
 import { fill, strings } from '../strings';
 
 interface SettingsScreenProps {
@@ -84,6 +86,9 @@ export function SettingsScreen({
         <p className="journal__saving">{text.saved}</p>
       </div>
       <div className="settings">
+        <Section title={text.player}>
+          <NameField />
+        </Section>
         <Section title={text.audio}>
           {volumes.map(([key, label]) => (
             <Slider
@@ -192,6 +197,33 @@ export function SettingsScreen({
         {text.done}
       </button>
     </Dialog>
+  );
+}
+
+/** The name holds as it is typed; one that was wiped out is not taken. */
+function NameField() {
+  const { name, onRename } = usePlayerName();
+  const [typed, setTyped] = useState(name);
+  const id = useId();
+  return (
+    <div className="setting setting--name">
+      <label htmlFor={id}>{text.name}</label>
+      <input
+        id={id}
+        className="field__input"
+        value={typed}
+        maxLength={NAME_LENGTH}
+        autoComplete="nickname"
+        onChange={(event) => {
+          setTyped(event.target.value);
+          onRename(event.target.value);
+        }}
+        onBlur={() => {
+          setTyped(name);
+        }}
+      />
+      <p className="setting__note">{text.nameNote}</p>
+    </div>
   );
 }
 

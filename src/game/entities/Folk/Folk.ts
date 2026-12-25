@@ -63,6 +63,8 @@ export class Folk {
   heed = 0;
   /** How much they shake their head at what somebody has done, 0 to 1. */
   dismay = 0;
+  /** They have gone home for the night, and are nowhere to be seen. */
+  home = false;
   /** The monk has knocked on the wooden fish in this step. */
   knocked = false;
   /** What their arms do for somebody they trade with. */

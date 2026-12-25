@@ -1,35 +1,48 @@
 import {
   BackSide,
+  BufferGeometry,
+  CircleGeometry,
   Color,
   Float32BufferAttribute,
   Group,
   IcosahedronGeometry,
   Mesh,
   MeshBasicMaterial,
+  Points,
+  PointsMaterial,
   SphereGeometry,
-  type BufferGeometry,
+  Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../../data/palette';
 import { SKY_ORDER } from '../entities/celShading';
+import { colorAt, daytimeColors, nightfall } from './daytime';
 
 /** Just inside the camera's far plane, and so behind everything there is. */
 const RADIUS = 180;
 const CLOUD_COUNT = 10;
 /** Radians per second that the cloud layer turns around the world. */
 const CLOUD_DRIFT = 0.004;
-const WHITE = new Color('#FFFFFF');
-/** What the clouds are tinted with in the evening. */
-const CLOUDS_AT_DUSK = new Color('#FFCFA8');
+/** What the clouds are tinted with: by day, in the evening and at night. */
+const CLOUD_TINTS = daytimeColors('#FFFFFF', '#FFCFA8', '#33467A');
+const HORIZON = daytimeColors(PALETTE.skyHorizon, PALETTE.duskHorizon, PALETTE.nightHorizon);
+const MIDDLE = daytimeColors(PALETTE.skyHigh, PALETTE.duskHigh, PALETTE.nightHigh);
+const ZENITH = daytimeColors(PALETTE.skyZenith, PALETTE.duskZenith, PALETTE.nightZenith);
+const STAR_COUNT = 260;
+/** Where the moon stands: over the river, so that whoever looks out on it has it before them. */
+const TOWARDS_MOON = new Vector3(-0.86, 0.42, 0.18).normalize();
 
 /**
- * Gradient sky dome with slowly drifting low-poly clouds: two draw calls, no textures. It goes
+ * Gradient sky dome with slowly drifting low-poly clouds: two draw calls, no textures; at night
+ * the moon and the stars are two more. It goes
  * with whoever looks at it, so that nobody gets nearer to its edge, let alone past it.
  */
 export class Sky {
   readonly object = new Group();
   readonly #dome: SphereGeometry;
   readonly #clouds: Mesh<BufferGeometry, MeshBasicMaterial>;
+  readonly #stars: Points<BufferGeometry, PointsMaterial>;
+  readonly #moon: Mesh<CircleGeometry, MeshBasicMaterial>;
   #dusk = 0;
 
   constructor(random: () => number) {
@@ -42,16 +55,30 @@ export class Sky {
     // After the scenery: only what it leaves of the picture has to be filled.
     dome.renderOrder = SKY_ORDER;
     this.#clouds = new Mesh(createClouds(random), new MeshBasicMaterial(unlit));
+    this.#stars = createStars(random);
+    this.#moon = new Mesh(
+      new CircleGeometry(7, 28),
+      new MeshBasicMaterial({ color: '#FFF6D8', fog: false, transparent: true, depthWrite: false }),
+    );
+    this.#moon.position.copy(TOWARDS_MOON).multiplyScalar(RADIUS * 0.95);
+    this.#moon.lookAt(0, 0, 0);
+    for (const light of [this.#stars, this.#moon]) {
+      light.renderOrder = SKY_ORDER;
+      light.visible = false;
+    }
     this.object.name = 'sky';
-    this.object.add(dome, this.#clouds);
+    this.object.add(dome, this.#clouds, this.#stars, this.#moon);
   }
 
-  /** Turns the sky from late morning, 0, to evening, 1. */
+  /** Turns the sky from late morning, 0, to evening, 1, and night, 2. */
   setDusk(dusk: number): void {
     if (dusk === this.#dusk) return;
     this.#dusk = dusk;
     paintDome(this.#dome, dusk);
-    this.#clouds.material.color.lerpColors(WHITE, CLOUDS_AT_DUSK, dusk);
+    colorAt(this.#clouds.material.color, CLOUD_TINTS, dusk);
+    const night = nightfall(dusk);
+    for (const { material } of [this.#stars, this.#moon]) material.opacity = night;
+    this.#stars.visible = this.#moon.visible = night > 0;
   }
 
   /** Poses the clouds for a point in simulation time (seconds), over someone at a place. */
@@ -69,11 +96,33 @@ function createDome(): SphereGeometry {
   return geometry;
 }
 
-/** Colours the dome from the horizon up, for a time between late morning and evening. */
+/** Stars over the upper part of the dome, thinner towards the horizon. */
+function createStars(random: () => number): Points<BufferGeometry, PointsMaterial> {
+  const spots = Array.from({ length: STAR_COUNT }, () => {
+    const [angle, height] = [random() * Math.PI * 2, 0.12 + random() ** 0.8 * 0.86];
+    const across = Math.sqrt(1 - height * height);
+    return new Vector3(Math.cos(angle) * across, height, Math.sin(angle) * across).multiplyScalar(
+      RADIUS * 0.97,
+    );
+  });
+  return new Points(
+    new BufferGeometry().setFromPoints(spots),
+    new PointsMaterial({
+      color: '#E8EEFF',
+      size: 2.2,
+      sizeAttenuation: false,
+      fog: false,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+}
+
+/** Colours the dome from the horizon up, for a time between late morning and night. */
 function paintDome(geometry: SphereGeometry, dusk: number): void {
-  const horizon = new Color(PALETTE.skyHorizon).lerp(new Color(PALETTE.duskHorizon), dusk);
-  const middle = new Color(PALETTE.skyHigh).lerp(new Color(PALETTE.duskHigh), dusk);
-  const zenith = new Color(PALETTE.skyZenith).lerp(new Color(PALETTE.duskZenith), dusk);
+  const horizon = colorAt(new Color(), HORIZON, dusk);
+  const middle = colorAt(new Color(), MIDDLE, dusk);
+  const zenith = colorAt(new Color(), ZENITH, dusk);
   const color = new Color();
   const positions = geometry.getAttribute('position');
   const colors = geometry.getAttribute('color');

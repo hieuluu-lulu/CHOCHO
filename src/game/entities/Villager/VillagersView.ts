@@ -1,10 +1,11 @@
-import { Group, type Camera, type DataTexture, type Vector3 } from 'three';
+import { Group, type Camera, type Color, type DataTexture, type Vector3 } from 'three';
 import { FIGURE_LOOKS } from '../../../data/figureLooks';
 import { QUALITY_PRESETS } from '../../../data/settings';
 import { SPEAKER_LOOKS, type SpeakerId } from '../../../data/story';
 import { ViewCuller } from '../../rendering/ViewCuller';
 import { Figure } from '../Figure/Figure';
 import { holdOut } from '../Figure/dealPoses';
+import { lounge } from '../Figure/sleepPoses';
 import { createPose, PlayerAnimator, type PlayerPose } from '../Player/PlayerAnimator';
 import type { Villager } from './Villager';
 
@@ -14,6 +15,8 @@ interface VillagerView {
   readonly animator: PlayerAnimator;
   /** What the animator goes by: they stand, unless they are on their way somewhere. */
   readonly motion: { horizontalSpeed: number; readonly grounded: true };
+  /** Whether they are behind the door of their house, in bed. */
+  hidden: boolean;
 }
 
 /** Where somebody is while they are away from their place, e.g. at the stern of a boat. */
@@ -44,18 +47,24 @@ export class VillagersView {
   readonly #views: readonly VillagerView[];
   readonly #pose = createPose();
   readonly #culler = new ViewCuller();
+  #time = 0;
   #outlineDistance: number = QUALITY_PRESETS.high.outlineDistance;
 
   /** `tones` is the shading ramp of whoever shows the people; it stays theirs. */
   constructor(villagers: readonly Villager[], tones: DataTexture) {
     this.object.name = 'villagers';
     this.#views = villagers.map((villager) => {
-      const { id, x, y = 0, z } = villager.placement;
+      const { id } = villager.placement;
       const figure = new Figure(`villager-${id}`, FIGURE_LOOKS[SPEAKER_LOOKS[id]], tones);
-      figure.object.position.set(x, y, z);
       this.object.add(figure.object);
       const motion = { horizontalSpeed: 0, grounded: true } as const;
-      return { villager, figure, animator: new PlayerAnimator(), motion: { ...motion } };
+      return {
+        villager,
+        figure,
+        animator: new PlayerAnimator(),
+        motion: { ...motion },
+        hidden: false,
+      };
     });
   }
 
@@ -77,14 +86,26 @@ export class VillagersView {
 
   /** Advances the animations by one simulation step. */
   step(dt: number): void {
+    this.#time += dt;
     for (const { animator, motion } of this.#views) animator.step(dt, motion);
   }
 
   /** Writes the villagers, between the last two steps, into the scene graph. */
   interpolate(alpha: number): void {
-    for (const { villager, figure, animator } of this.#views) {
+    for (const view of this.#views) {
+      const { villager, figure, animator } = view;
+      const { bed } = villager;
+      const { x, y = 0, z } = villager.placement;
+      const lies = bed?.lies;
+      view.hidden = bed !== null && lies === undefined;
+      if (view.hidden) continue;
+      figure.setAsleep(lies !== undefined);
+      figure.setSandals(lies === undefined ? 2 : 0);
+      figure.object.position.set(x, y + (lies ?? 0), z);
       figure.object.rotation.y = villager.facingAt(alpha);
-      figure.applyPose(this.#poseOf(villager, animator));
+      const pose = this.#poseOf(villager, animator);
+      if (lies !== undefined) lounge(pose, this.#time);
+      figure.applyPose(pose);
     }
   }
 
@@ -101,29 +122,32 @@ export class VillagersView {
     return this.#pose;
   }
 
-  /** Shows somebody elsewhere than at their place; null puts them back. Call after `interpolate`. */
+  /** Shows somebody elsewhere than at their place, unless null. Call after `interpolate`. */
   send(id: SpeakerId, errand: Errand | null): void {
     const view = this.#views.find(({ villager }) => villager.placement.id === id);
     if (!view) return;
     const { object } = view.figure;
     view.motion.horizontalSpeed = errand?.speed ?? 0;
-    if (errand) {
-      object.position.copy(errand.position);
-      object.rotation.y = errand.yaw;
-      if (errand.pose) view.figure.applyPose(errand.pose);
-    } else {
-      const { x, y = 0, z } = view.villager.placement;
-      object.position.set(x, y, z);
-    }
+    if (!errand) return;
+    view.hidden = false;
+    object.position.copy(errand.position);
+    object.rotation.y = errand.yaw;
+    if (errand.pose) view.figure.applyPose(errand.pose);
+  }
+
+  /** Lights whoever stands under a lamp. Call after `interpolate` and `send`. */
+  shine(lightAt: (spot: Vector3) => Color): void {
+    for (const { figure } of this.#views) figure.setLight(lightAt(figure.object.position));
   }
 
   /** Leaves out whoever the camera cannot see. Call after the camera has been placed. */
   cull(camera: Camera): void {
     this.#culler.set(camera);
-    for (const { figure } of this.#views) {
+    for (const { figure, hidden } of this.#views) {
       const { position } = figure.object;
       const away = position.distanceTo(camera.position);
-      figure.object.visible = away < DRAW_DISTANCE && this.#culler.sees(position, CULL_RADIUS);
+      figure.object.visible =
+        !hidden && away < DRAW_DISTANCE && this.#culler.sees(position, CULL_RADIUS);
       figure.setDetail(away < this.#outlineDistance, away < SHADOW_DISTANCE);
     }
   }

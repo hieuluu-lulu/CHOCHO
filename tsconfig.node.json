@@ -11,6 +11,7 @@
     "playwright.config.ts",
     "playwright.browsers.config.ts",
     "server",
+    "netlify",
     "tests"
   ]
 }

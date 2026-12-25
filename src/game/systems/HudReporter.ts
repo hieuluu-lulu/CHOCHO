@@ -1,4 +1,5 @@
 import type { RunId } from '../../data/collectibles';
+import type { DayPart } from '../../data/day';
 import type {
   ActiveEncounter,
   DialogueView,
@@ -27,6 +28,8 @@ export interface HudSources {
   readonly pillion: { readonly riding: boolean };
   /** What a dog is up to with a friend; the same object until that changes. */
   readonly friends: { readonly plight: FriendPlight | null };
+  /** Null where nobody lives, and the day stands still. */
+  readonly clock: { readonly part: DayPart; readonly day: number } | null;
 }
 
 /**
@@ -58,6 +61,8 @@ export class HudReporter {
   #pastime: PastimeView | null = null;
   #pillion = false;
   #plight: FriendPlight | null = null;
+  #part: DayPart | null = null;
+  #day = 0;
 
   constructor(sources: HudSources, publish: (hud: GameplayHud) => void) {
     this.#sources = sources;
@@ -85,6 +90,8 @@ export class HudReporter {
     const pastime = this.#sources.pastimes.view;
     const pillion = this.#sources.pillion.riding;
     const { plight } = this.#sources.friends;
+    const part = this.#sources.clock?.part ?? null;
+    const day = this.#sources.clock?.day ?? 0;
 
     const same =
       this.#started &&
@@ -107,7 +114,9 @@ export class HudReporter {
       dialogue === this.#dialogue &&
       pastime === this.#pastime &&
       pillion === this.#pillion &&
-      plight === this.#plight;
+      plight === this.#plight &&
+      part === this.#part &&
+      day === this.#day;
     if (same) return;
 
     this.#started = true;
@@ -131,6 +140,8 @@ export class HudReporter {
     this.#pastime = pastime;
     this.#pillion = pillion;
     this.#plight = plight;
+    this.#part = part;
+    this.#day = day;
 
     let encounter: ActiveEncounter | null = null;
     if (kind === 'escape' && dog !== null) {
@@ -165,6 +176,7 @@ export class HudReporter {
       pastime,
       pillion,
       plight,
+      time: part === null ? null : { part, day },
     });
   }
 }

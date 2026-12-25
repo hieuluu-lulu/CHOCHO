@@ -1,6 +1,9 @@
 import type { ChallengeId, KeepsakeId, PlaceId } from '../data/collectibles';
+import type { DayTurn } from '../data/day';
 import type { LessonId } from '../data/missions';
 import type { OutfitId } from '../data/outfits';
+import type { SecretId } from '../data/secrets';
+import type { StoryThingFlag } from '../data/story';
 import type { WorkId } from '../data/work';
 
 /**
@@ -19,6 +22,7 @@ export interface ProgressView {
   readonly objective: Objective | null;
   readonly keepsakes: readonly FindView<KeepsakeId>[];
   readonly places: readonly FindView<PlaceId>[];
+  readonly secrets: readonly SecretView[];
   readonly records: readonly { readonly challenge: ChallengeId; readonly score: number }[];
   readonly outfits: readonly OutfitView[];
   /** The story's chapters, in order. */
@@ -51,11 +55,19 @@ export interface Objective {
   readonly total: number;
   /** In the first mission: what to try next. */
   readonly lesson: LessonId | null;
+  /** Whether there is nothing to be done for it today: it goes on after a night's sleep. */
+  readonly waits: boolean;
 }
 
 export interface FindView<Id> {
   readonly id: Id;
   readonly found: boolean;
+}
+
+/** A hidden mission. */
+export interface SecretView extends FindView<SecretId> {
+  /** Whether it takes a friend. */
+  readonly together: boolean;
 }
 
 export interface OutfitView {
@@ -86,6 +98,17 @@ export type ProgressNews =
   | { readonly kind: 'place'; readonly id: PlaceId; readonly points: number }
   | { readonly kind: 'mission'; readonly id: string; readonly points: number }
   | { readonly kind: 'outfit'; readonly id: OutfitId }
+  | {
+      readonly kind: 'secret';
+      readonly id: SecretId;
+      readonly points: number;
+      readonly found: number;
+      readonly total: number;
+    }
+  /** A friend of this name has found something of the story, which counts for the player as well. */
+  | { readonly kind: 'shared'; readonly name: string; readonly thing: StoryThingFlag }
   /** They were paid for something. */
   | { readonly kind: 'pay'; readonly work: WorkId; readonly amount: number }
+  /** Another part of the day has begun: which, and of which day. */
+  | { readonly kind: 'day'; readonly turn: DayTurn; readonly day: number }
   | { readonly kind: 'save'; readonly health: Exclude<SaveHealth, 'ok'> };

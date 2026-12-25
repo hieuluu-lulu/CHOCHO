@@ -405,8 +405,9 @@ describe('the sounds themselves', () => {
 
   it('are short and soft: no sound is a bang, whatever the volume is set to', () => {
     expect(cues.length).toBeGreaterThanOrEqual(20);
-    // The story's wind and loudspeaker are heard once, and nobody hurries a flute or a temple bell.
-    const slow = ['gust', 'loudspeaker', 'flute', 'temple-bell'];
+    // The story's wind and loudspeaker are heard once, and nobody hurries a flute, a temple bell or
+    // somebody who sleeps.
+    const slow = ['gust', 'loudspeaker', 'flute', 'temple-bell', 'snore'];
     // A wave rolls in, breaks, and runs all the way up the sand and back.
     const longest = (name: string): number =>
       name === 'surf' ? 4.5 : slow.includes(name) ? 2.5 : 0.9;
@@ -473,6 +474,7 @@ describe('what makes the game heard', () => {
       update: vi.fn(),
       setAwake: vi.fn(),
       setTension: vi.fn(),
+      setNight: vi.fn(),
       play: vi.fn(),
     };
     const uiRoot = document.createElement('div');

@@ -125,6 +125,8 @@ function addOpenings(prop: PropBuilder, width: number, front: number): void {
   };
   frame(door, DECK, 0.94, 1.76);
   frame(window, DECK + 0.72, 0.9, 0.8);
+  prop.pane(0.85, 0.75, { x: window, y: DECK + 0.75, z: front - 0.034 });
+  prop.glow({ x: door, y: DECK + 1.95, z: front - 0.3 });
   for (let bar = 0; bar < 5; bar += 1)
     prop.box(PALETTE.wood, 0.035, 0.76, 0.035, {
       x: window + (bar - 2) * 0.17,

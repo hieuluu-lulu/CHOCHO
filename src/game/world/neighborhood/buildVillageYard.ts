@@ -30,6 +30,9 @@ export const H_FRONT = BACK + 0.1 + HOUSE_DEPTH + COUNTRY_HOUSE_VERANDA;
 const BANANA = 1.6;
 /** House F stands between the west lane and the yard, its veranda on the yard. */
 const F = { x: -LANE + 0.1 + HOUSE_DEPTH / 2, z: -28.35, width: 8.5 } as const;
+export const HOUSE_F = { x: F.x, z: F.z, yaw: FACING.east } as const;
+/** House H closes the yard in the north. */
+export const HOUSE_H = { x: -6.5, z: BACK + 0.1 + HOUSE_DEPTH / 2, yaw: FACING.south } as const;
 /** The garden's gate onto the passage. */
 const GARDEN_GATE = { z: -38.6, width: 1.8 } as const;
 
@@ -42,9 +45,7 @@ export function buildVillageYard(world: WorldBuilder): void {
     wall: PALETTE.sunlitCream,
   });
   addCountryHouse(world, {
-    x: -6.5,
-    z: BACK + 0.1 + HOUSE_DEPTH / 2,
-    yaw: FACING.south,
+    ...HOUSE_H,
     width: 7.6,
     depth: HOUSE_DEPTH,
     wall: PALETTE.wallBlue,

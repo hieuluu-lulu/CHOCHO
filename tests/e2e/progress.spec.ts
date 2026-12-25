@@ -76,7 +76,8 @@ test('what was found survives a reload, and erasing it is asked about and final'
   await expectPhase(page, 'running');
   const fresh = await waitForTelemetry(page, 'nothing is left', (t) => t.score === 0);
   expect(fresh).toMatchObject({ x: 0, z: 5.5, 'progress.keepsakes': 0, 'progress.places': 0 });
-  expect(await page.evaluate(() => window.localStorage.length)).toBe(0);
+  // As the settings say, the name stays.
+  expect(await page.evaluate(() => Object.keys(window.localStorage))).toEqual(['choc-cho.name']);
 
   await reloadGame(page);
   expect(await readTelemetry(page)).toMatchObject({ score: 0, 'progress.keepsakes': 0 });

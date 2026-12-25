@@ -5,10 +5,12 @@ import type { GameSettings, QualityLevel } from '../../data/settings';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { DogMascot } from '../components/DogMascot';
 import { Icon } from '../components/Icon';
+import { usePlayerName } from '../hooks/playerName';
 import { useProgress } from '../hooks/useGameStatus';
 import { strings } from '../strings';
 import { CreditsScreen } from './CreditsScreen';
 import { Journal } from './Journal';
+import { NameScreen } from './NameScreen';
 import { SettingsScreen } from './SettingsScreen';
 import { TogetherScreen, type TogetherActions } from './TogetherScreen';
 
@@ -18,8 +20,6 @@ interface TitleScreenProps extends TogetherActions {
   readonly settings: GameSettings;
   readonly quality: QualityLevel;
   readonly company: CompanySource;
-  /** The name for the others, from last time; empty if there is none. */
-  readonly playerName: string;
   /** The room that the page was opened to go into. */
   readonly invite: string | null;
   /** Enters the game, with whatever progress there is. */
@@ -31,7 +31,9 @@ interface TitleScreenProps extends TogetherActions {
   readonly onErase: () => void;
 }
 
-type Sheet = 'menu' | 'together' | 'collection' | 'settings' | 'credits' | 'new-game';
+/** `name` and `new-name` ask who plays, before the first game and before a new one. */
+type Sheet =
+  'menu' | 'name' | 'new-name' | 'together' | 'collection' | 'settings' | 'credits' | 'new-game';
 
 const text = strings.menu.title;
 
@@ -45,7 +47,6 @@ export function TitleScreen({
   settings,
   quality,
   company,
-  playerName,
   invite,
   onPlay,
   onCreateRoom,
@@ -57,17 +58,21 @@ export function TitleScreen({
   onErase,
 }: TitleScreenProps) {
   const progress = useProgress(source);
+  const { name } = usePlayerName();
   const [sheet, setSheet] = useState<Sheet>(invite === null ? 'menu' : 'together');
   const hintId = useId();
-  const toMenu = (): void => {
-    setSheet('menu');
+  const open = (next: Sheet) => () => {
+    setSheet(next);
   };
+  const toMenu = open('menu');
   switch (sheet) {
+    case 'name':
+    case 'new-name':
+      return <NameScreen onDone={sheet === 'name' ? onPlay : onNewGame} onClose={toMenu} />;
     case 'together':
       return (
         <TogetherScreen
           company={company}
-          playerName={playerName}
           invite={invite}
           onCreateRoom={onCreateRoom}
           onJoinRoom={onJoinRoom}
@@ -99,15 +104,14 @@ export function TitleScreen({
           confirm={text.newGameConfirm}
           cancel={strings.progress.erase.cancel}
           icon={<Icon name="trash" />}
-          onConfirm={onNewGame}
+          onConfirm={name === '' ? open('new-name') : onNewGame}
           onCancel={toMenu}
         />
       );
     case 'menu':
   }
-  const open = (next: Sheet) => () => {
-    setSheet(next);
-  };
+  // Nobody goes into the village without a name.
+  const play = name === '' ? open('name') : onPlay;
   return (
     <div className="screen title-screen">
       <section className="title">
@@ -126,7 +130,7 @@ export function TitleScreen({
                 type="button"
                 className="button title__primary"
                 data-sound="confirm"
-                onClick={onPlay}
+                onClick={play}
                 autoFocus
               >
                 <Icon name="play" />
@@ -143,7 +147,7 @@ export function TitleScreen({
                 type="button"
                 className="button title__primary"
                 data-sound="confirm"
-                onClick={onPlay}
+                onClick={play}
                 autoFocus
               >
                 <Icon name="play" />

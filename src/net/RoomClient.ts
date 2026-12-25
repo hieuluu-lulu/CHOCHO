@@ -35,6 +35,8 @@ export type OpenWire = (events: WireEvents) => Wire;
 
 /** For how long to wait for the server's answer, in milliseconds. */
 const ANSWER_TIME = 6000;
+/** So long after a server did not answer it is asked again, by whoever has the patience. */
+const KNOCK_PAUSE = 3000;
 /** Tries to mend a connection are this far apart, and a little further each time. */
 const RETRY = { first: 400, factor: 1.7, longest: 5000 } as const;
 /** With this many bytes unsent, a report is left out: the next one says it all again. */
@@ -57,6 +59,8 @@ interface Companion extends Friend {
 interface Errand {
   readonly message: ClientMessage;
   readonly done: (inside: boolean) => void;
+  /** When it was begun, in milliseconds. */
+  readonly since: number;
 }
 
 /**
@@ -66,6 +70,7 @@ interface Errand {
  */
 export class RoomClient implements Company {
   readonly #open: OpenWire;
+  readonly #patience: number;
   readonly #listeners = new Set<() => void>();
   readonly #companions = new Map<number, Companion>();
   #friends: readonly Friend[] = [];
@@ -85,8 +90,10 @@ export class RoomClient implements Company {
   /** When the connection broke, in milliseconds; null while it holds. */
   #brokenAt: number | null = null;
 
-  constructor(open: OpenWire) {
+  /** For `patience` milliseconds a server that does not answer is asked again, before giving up. */
+  constructor(open: OpenWire, patience = 0) {
     this.#open = open;
+    this.#patience = patience;
   }
 
   readonly getSnapshot = (): CompanyView => this.#view;
@@ -157,7 +164,7 @@ export class RoomClient implements Company {
   #knock(message: ClientMessage): Promise<boolean> {
     if (this.#view.phase !== 'alone') this.leave();
     return new Promise((done) => {
-      this.#errand = { message, done };
+      this.#errand = { message, done, since: Date.now() };
       this.#view = { ...NO_COMPANY, phase: 'knocking' };
       this.#announce();
       this.#connect(message);
@@ -265,7 +272,12 @@ export class RoomClient implements Company {
   #broke(): void {
     this.#hangUp();
     if (!this.#place) {
-      this.#end('unreachable');
+      const errand = this.#errand;
+      if (!errand || Date.now() - errand.since >= this.#patience) this.#end('unreachable');
+      else
+        this.#wait(KNOCK_PAUSE, () => {
+          this.#connect(errand.message);
+        });
       return;
     }
     const { code, token } = this.#place;

@@ -102,6 +102,7 @@ function addPorch(prop: PropBuilder): void {
     prop.cylinder(PALETTE.stone, COLUMN_RADIUS + 0.1, 0.16, { x, y: PLATFORM, z, sides: 8 });
     const shaft = { x, y: PLATFORM + 0.16, z, topRadius: COLUMN_RADIUS * 0.86, sides: 10 };
     prop.cylinder(LACQUER, COLUMN_RADIUS, top - PLATFORM - 0.16, shaft);
+    if (column % 2 === 1) prop.glow({ x: x + 0.6, y: top - 0.35, z: z + 0.3 });
     // A red couplet board on every other column.
     if (column % 5 !== 0) continue;
     prop.box(PALETTE.paperRed, 0.2, 1.3, 0.02, {
@@ -112,6 +113,7 @@ function addPorch(prop: PropBuilder): void {
   }
   prop.box(LACQUER, COMMUNAL_HOUSE_WIDTH - 0.6, 0.26, 0.2, { y: top - 0.02, z }, 'wood');
   prop.box(GILT, COMMUNAL_HOUSE_WIDTH - 0.8, 0.05, 0.22, { y: top + 0.06, z });
+  prop.pool(4.4, { z: z - 1.6 });
 }
 
 /** The hipped roof, the horns at its four corners and the ridge with its sun disc. */

@@ -98,6 +98,11 @@ export class Dog {
     this.#journeyState = this.brain.state;
   }
 
+  /** Whether it is asleep: at night, once it has nothing else to do. */
+  get asleep(): boolean {
+    return this.brain.drowsy && this.brain.state === 'IDLE' && this.body.speed < 0.05;
+  }
+
   /** Horizontal distance to the player, as of the last step. */
   get playerDistance(): number {
     return this.#senses.distance;

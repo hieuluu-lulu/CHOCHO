@@ -14,30 +14,46 @@ interface NoticeCardProps {
  */
 export function NoticeCard({ notice, touch }: NoticeCardProps) {
   const copy = notice === null ? undefined : strings.play.notices[notice];
-  return <div aria-live="polite">{copy && <Card copy={copy} touch={touch} />}</div>;
+  return (
+    <div aria-live="polite">
+      {notice !== null && copy && <Card notice={notice} copy={copy} touch={touch} />}
+    </div>
+  );
 }
 
-function Card({ copy, touch }: { readonly copy: NoticeText; readonly touch: boolean }) {
+interface CardProps {
+  readonly notice: string;
+  readonly copy: NoticeText;
+  readonly touch: boolean;
+}
+
+function Card({ notice, copy, touch }: CardProps) {
   const isPostcard = copy.signed !== undefined;
   const classes = ['notice-card'];
   if (touch) classes.push('notice-card--touch');
   if (isPostcard) classes.push('notice-card--postcard');
+  if (copy.find) classes.push('notice-card--find');
   return (
     <section className={classes.join(' ')} aria-label={copy.title}>
-      {isPostcard ? <Postcard copy={copy} heading="h2" /> : <Rules copy={copy} />}
+      {isPostcard ? <Postcard notice={notice} copy={copy} heading="h2" /> : <Sheet copy={copy} />}
     </section>
   );
 }
 
-function Rules({ copy }: { readonly copy: NoticeText }) {
+/** Rules are counted; what there is to say about a find is told. */
+function Sheet({ copy: { title, lines, find } }: { readonly copy: NoticeText }) {
   return (
     <>
-      <h2>{copy.title}</h2>
-      <ol>
-        {copy.lines.map((line) => (
-          <li key={line}>{line}</li>
-        ))}
-      </ol>
+      <h2>{title}</h2>
+      {find ? (
+        lines.map((line) => <p key={line}>{line}</p>)
+      ) : (
+        <ol>
+          {lines.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ol>
+      )}
     </>
   );
 }

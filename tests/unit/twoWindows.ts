@@ -1,5 +1,7 @@
+import type { StoryFlag } from '../../src/data/storyFlags';
 import type { GameplayHud } from '../../src/game/GameplayHud';
 import type { PlayerActions } from '../../src/game/input/PlayerActions';
+import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import type { SoundRequest } from '../../src/game/systems/SoundDirector';
 import type { Area } from '../../src/game/world/Area';
 import { createNeighborhood } from '../../src/game/world/neighborhood/createNeighborhood';
@@ -16,13 +18,16 @@ export const DT = 1 / 60;
 export type Changes = Partial<Pick<Area, 'spawn' | 'bicycle'>>;
 
 /** One of the windows of the game: its scene, and somebody who steers the player in it. */
-function openWindow(open: OpenWire, changes: Changes) {
+export function openWindow(open: OpenWire, changes: Changes, flags: readonly StoryFlag[]) {
   const room = new RoomClient(open);
   const huds: GameplayHud[] = [];
+  const progress = new ProgressSystem();
+  for (const flag of flags) progress.mark(flag);
   const sounds: SoundRequest[] = [];
   const area = { ...createNeighborhood(createFakeAssets()), ...changes };
   const scene = new AreaScene(area, {
     company: room,
+    progress,
     onHud: (hud) => huds.push(hud),
     onSound: (sound) => sounds.push(sound),
   });
@@ -44,18 +49,22 @@ function openWindow(open: OpenWire, changes: Changes) {
     };
   };
   const distanceTo = (x: number, z: number): number => Math.hypot(x - read('x'), z - read('z'));
-  return { room, scene, sounds, read, hud, towards, distanceTo };
+  return { room, scene, progress, sounds, read, hud, towards, distanceTo };
 }
 
 export type GameWindow = ReturnType<typeof openWindow>;
 type Input = Partial<PlayerActions> | (() => Partial<PlayerActions>);
 const IDLE: Input = {};
 
-/** Tí and Na in one room, each in a window of their own, with the real server between them. */
-export async function twoWindows(changes: Changes = {}) {
+/**
+ * Tí and Na in one room, each in a window of their own, with the real server between them. For
+ * both of them `flags` have happened in the story before they met.
+ */
+export async function twoWindows(changes: Changes = {}, flags: readonly StoryFlag[] = []) {
   const { hall, clock } = createHall();
   const wires = createWires(hall);
-  const [ti, na] = [openWindow(wires.open, changes), openWindow(wires.open, changes)];
+  const enter = (): GameWindow => openWindow(wires.open, changes, flags);
+  const [ti, na] = [enter(), enter()];
   if (!(await ti.room.create('Tí'))) throw new Error('No room');
   if (!(await na.room.join(ti.room.getSnapshot().code ?? '', 'Na'))) throw new Error('Not let in');
   for (const { room, scene } of [ti, na]) {

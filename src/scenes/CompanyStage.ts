@@ -1,8 +1,10 @@
-import { Group, Vector3, type Camera, type Object3D } from 'three';
+import { Group, Vector3, type Camera, type Color, type Object3D } from 'three';
 import type { Motion } from '../../shared/motion';
 import { REPORT_RATE } from '../../shared/protocol';
 import { FERRY } from '../../shared/village';
 import { seatOf, type Team } from '../data/company';
+import { timeAt, type Hold } from '../data/day';
+import { STORY_THINGS, type StoryThingFlag } from '../data/story';
 import { PLAYER_CONFIG } from '../data/playerConfig';
 import type { FriendSpot } from '../game/CompassView';
 import type { Scraps } from '../game/entities/Cloth/Scraps';
@@ -23,6 +25,7 @@ import { Companions, type Companion } from './Companions';
 import { FriendTugs } from './FriendTugs';
 import { PackKeeper } from './PackKeeper';
 import { ReportWriter, type ReportSources } from './ReportWriter';
+import type { DayCompany } from './DayStage';
 import type { RiverCompany, RiverStage } from './RiverStage';
 
 /** What of the player and of the place the stage tells the others, and shows them on. */
@@ -37,6 +40,8 @@ export interface CompanySources extends ReportSources {
   readonly rack: Object3D | null;
   /** A friend rings the bell of their bicycle, here. */
   readonly onRing: (spot: Spot) => void;
+  /** A friend of this name has found something of the story. */
+  readonly onFind: (flag: StoryThingFlag, name: string) => void;
 }
 
 /** A friend this far off the ground has jumped, or stands on something: look no further down. */
@@ -58,6 +63,8 @@ export class CompanyStage {
   readonly #tugs: FriendTugs;
   readonly #views = new Map<Friend, FriendView>();
   readonly #spots: FriendSpot[] = [];
+  /** What each friend had found when it was looked at last. */
+  readonly #finds = new WeakMap<Friend, number>();
   readonly #berth = new Vector3();
   readonly #rack = new Vector3();
   /** What the ferry is told; used again for every step. */
@@ -71,6 +78,8 @@ export class CompanyStage {
     guests: this.#crossing.guests,
     told: null,
   };
+  /** And the clock of the village. */
+  readonly #day: { told: number | null; hold: Hold } = { told: null, hold: 0 };
   #sinceReport = Infinity;
   /** The simulation time that was drawn last. */
   #time = 0;
@@ -83,6 +92,11 @@ export class CompanyStage {
     this.#tugs = new FriendTugs({ dogs: sources.dogViews, scraps: sources.scraps });
     this.object.name = 'company';
     this.object.add(this.#tugs.object);
+  }
+
+  /** The player's own place in the room; null outside of one. */
+  get seat(): number | null {
+    return this.#sources.company.seat;
   }
 
   /** What tells the player from the others in this room; null outside of one. */
@@ -111,6 +125,21 @@ export class CompanyStage {
   get burdened(): boolean {
     const { seat } = this.#sources.company;
     return seat !== null && this.#companions.all.some((one) => one.behind === seat && one.held);
+  }
+
+  /** Everybody else, as they are in this step. */
+  get others(): readonly Companion[] {
+    return this.#companions.all;
+  }
+
+  /** Those of them who are neither in a menu nor out of reach, as of this step. */
+  get present(): readonly Companion[] {
+    return this.#crossing.guests;
+  }
+
+  /** What the others have to say about the time of the day. */
+  get day(): DayCompany {
+    return this.#day;
   }
 
   /** Where everybody else is, for the compass. The list is reused. */
@@ -153,8 +182,14 @@ export class CompanyStage {
     this.#companions.step(dt, Math.max(time - this.#time, 0), friends, seat, pillion.behind);
     pillion.racks = this.#companions.all;
     this.#pack.step(dt, dogs, player.position, pillion.riding);
+    this.#crossing.guests.length = 0;
+    if (seat !== null)
+      for (const one of this.#companions.all)
+        if (one.known && !one.friend.away) this.#crossing.guests.push(one);
     this.#shareFerry(seat);
     this.#shareRiver(seat);
+    this.#shareDay();
+    this.#hearOfFinds();
   }
 
   /** One step of play is over: tells the others about it, if it is time. */
@@ -201,6 +236,11 @@ export class CompanyStage {
       if (track.known) this.#carry(view, seat, track.motion, alpha);
   }
 
+  /** Lights whoever stands under a lamp. Call after `interpolate`. */
+  shine(lightAt: (spot: Readonly<Vector3>) => Color): void {
+    for (const view of this.#views.values()) view.setLight(lightAt(view.position));
+  }
+
   /** The bicycle behind whose rider somebody sits, as it is drawn; null if that is not known. */
   rackOf(seat: number): Object3D | null {
     const { company, rack } = this.#sources;
@@ -242,6 +282,8 @@ export class CompanyStage {
       info[`${key}.held`] = motion.held;
       info[`${key}.afloat`] = motion.afloat;
       info[`${key}.lift`] = motion.lift;
+      info[`${key}.waves`] = motion.waves;
+      info[`${key}.lantern`] = motion.lantern;
       info[`${key}.rightArmSpread`] = motion.rightArmSpread;
     }
   }
@@ -250,6 +292,20 @@ export class CompanyStage {
     for (const view of this.#views.values()) view.dispose();
     this.#views.clear();
     this.#tugs.dispose();
+  }
+
+  /** Whatever friends have found since the last step. What they had before one met them is theirs. */
+  #hearOfFinds(): void {
+    for (const { friend, known, moment } of this.#companions.all) {
+      if (!known) continue;
+      const { finds } = moment.motion;
+      const before = this.#finds.get(friend) ?? finds;
+      this.#finds.set(friend, finds);
+      const news = finds & ~before;
+      if (news === 0) continue;
+      for (const [index, { flag }] of STORY_THINGS.entries())
+        if ((news & (1 << index)) !== 0) this.#sources.onFind(flag, friend.name);
+    }
   }
 
   /** Tells the ferry with whom it is shared, and where it is if another window keeps it. */
@@ -264,10 +320,16 @@ export class CompanyStage {
     const moment = this.#pack.keeperOf(FERRY)?.moment;
     crossing.seat = seat;
     crossing.told = moment?.hasFerry === true ? moment.ferry : null;
-    crossing.guests.length = 0;
-    for (const one of this.#companions.all)
-      if (one.known && !one.friend.away) crossing.guests.push(one);
     ferry.company = crossing;
+  }
+
+  /** One window keeps the time for all: the one that keeps the ferry. */
+  #shareDay(): void {
+    const keeper = this.#pack.keeperOf(FERRY);
+    this.#day.told = keeper?.known === true ? timeAt(keeper.moment.motion.clock) : null;
+    let darkest = 0;
+    for (const { moment } of this.present) darkest = Math.max(darkest, moment.motion.hold);
+    this.#day.hold = darkest === 0 ? 0 : darkest === 1 ? 1 : 2;
   }
 
   /** The same for the boats of the river, which are kept along with the ferry. */

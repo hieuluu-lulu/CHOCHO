@@ -90,12 +90,16 @@ function ear({ colors, face: { ears } }: FigureLook, skull: Skull, side: -1 | 1)
 
 const EYE_Y = -0.02;
 
-function addEye(painter: FacePainter, { colors, face: { eyes } }: FigureLook, side: -1 | 1): void {
+function addEye(painter: FacePainter, look: FigureLook, side: -1 | 1): void {
+  const { colors, asleep = false } = look;
+  const { eyes } = look.face;
   const x = side * eyes.apart;
   const s = eyes.size;
-  if (eyes.kind === 'smiling') {
+  if (eyes.kind === 'smiling' || asleep) {
     const arc = new TorusGeometry(0.038 * s, 0.0085, 5, 14, Math.PI).scale(1, 0.8, 1);
-    painter.add(arc, colors.eye, x, EYE_Y - 0.012, 0.004);
+    // A lid that is shut hangs down, and one that laughs is pushed up.
+    if (asleep) arc.rotateZ(Math.PI);
+    painter.add(arc, colors.eye, x, EYE_Y + (asleep ? 0.004 : -0.012), 0.004);
     return;
   }
   const [width, height] = {

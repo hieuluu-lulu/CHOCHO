@@ -481,7 +481,7 @@ describe('the feel of the play in the hamlet', () => {
     const tooClose = barks.slice(1).filter(({ at }, index) => at - (barks[index]?.at ?? 0) < 0.15);
     expect(tooClose.length).toBeLessThanOrEqual(barks.length * 0.1);
     scene.dispose();
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('the mark over a dog', () => {

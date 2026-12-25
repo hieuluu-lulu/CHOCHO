@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { OUTFITS, type OutfitColors, type OutfitId } from '../../data/outfits';
+import { STORY_MEMENTOS } from '../../data/story';
 import type { FindView, ProgressView } from '../../game/ProgressView';
 import { fill, lookUp, strings } from '../strings';
 import { Icon } from './Icon';
@@ -29,12 +30,16 @@ const CHAPTER_ICONS = {
 } as const;
 
 /**
- * The story: its chapters, the one being played, and those that wait for it to be done. Once it
- * has been told, the postcard that ended it is kept here.
+ * The story: its chapters, the one being played, and those that wait for it to be done. What each
+ * part of it ended with is kept here.
  */
 export function StoryList({ story }: Pick<ProgressView, 'story'>) {
   const { chapters, title } = strings.story;
-  const postcard = strings.play.notices.postcard;
+  const mementos = STORY_MEMENTOS.flatMap(({ chapter, notice }) => {
+    const copy = strings.play.notices[notice];
+    const isDone = story.some(({ id, state }) => id === chapter && state === 'completed');
+    return copy && isDone ? [{ notice, copy }] : [];
+  });
   return (
     <Section title={title}>
       <ul className="mission-list">
@@ -55,9 +60,9 @@ export function StoryList({ story }: Pick<ProgressView, 'story'>) {
           );
         })}
       </ul>
-      {postcard && story.every(({ state }) => state === 'completed') && (
-        <Postcard copy={postcard} heading="h3" />
-      )}
+      {mementos.map(({ notice, copy }) => (
+        <Postcard key={notice} notice={notice} copy={copy} heading="h3" />
+      ))}
     </Section>
   );
 }
@@ -86,6 +91,36 @@ export function MissionList({ missions }: Pick<ProgressView, 'missions'>) {
             </li>
           );
         })}
+      </ul>
+    </Section>
+  );
+}
+
+/** Hidden missions: a riddle for each, and what it was once somebody has done it. */
+export function SecretList({ secrets }: Pick<ProgressView, 'secrets'>) {
+  const { unknownSecret, together, secretsIntro } = text.journal;
+  return (
+    <Section title={fill(text.journal.secrets, countOf(secrets))}>
+      <p className="journal__intro">{secretsIntro}</p>
+      <ul className="mission-list">
+        {secrets.map(({ id, found, together: takesFriend }) => (
+          <li key={id} className={found ? 'mission mission--completed' : 'mission mission--secret'}>
+            <Icon name={found ? 'star' : 'lock'} />
+            <p>
+              <strong>
+                {found ? text.secrets[id].name : unknownSecret}
+                {!found && <span className="visually-hidden">{text.journal.notFound}</span>}
+              </strong>
+              <span>{text.secrets[id].riddle}</span>
+            </p>
+            {takesFriend && (
+              <p className="mission__friends">
+                <Icon name="friends" />
+                {together}
+              </p>
+            )}
+          </li>
+        ))}
       </ul>
     </Section>
   );

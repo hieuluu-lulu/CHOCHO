@@ -112,6 +112,26 @@ const ICONS = {
       <circle cx="14.4" cy="10" r="2" />
     </>
   ),
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4.6" />
+      <path
+        d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.8 1.8M16.8 16.8l1.8 1.8M18.6 5.4l-1.8 1.8M7.2 16.8l-1.8 1.8"
+        {...ROUND}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        fill="none"
+      />
+    </>
+  ),
+  moon: <path d="M19.6 14.6A8.3 8.3 0 0 1 9.4 4.4a8.3 8.3 0 1 0 10.2 10.2z" {...ROUND} />,
+  shirt: (
+    <path
+      d="M8.6 3.6 3.4 6.4l1.9 4.3 1.9-.7v10.2h9.6V10l1.9.7 1.9-4.3-5.2-2.8a3.6 3.6 0 0 1-6.8 0z"
+      {...ROUND}
+      strokeWidth="1.4"
+    />
+  ),
   coin: (
     <>
       <path

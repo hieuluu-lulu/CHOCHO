@@ -112,11 +112,30 @@ ESLint enforces the two important boundaries: the game never imports React, `ui`
 - A person is a `Figure` built from a `FigureLook` in `src/data/figureLooks.ts`: one skinned mesh and its contour (D-087). A new person is a look and a speaker id; a new piece of clothing or hair is an option of the look, built in `figureModel.ts` and skinned to one bone. Skinned meshes are not culled by the renderer: whoever shows them culls them (`ViewCuller`).
 - Everybody has a face of their own: a `FaceLook` in `src/data/faceLooks.ts`, from which both the figure (`figureFace.ts`, `figureSkull.ts`) and the portrait (`PortraitFace.tsx`) are made (D-135). A test fails if two share one. Mood is brows and mouth, and is in the portrait only.
 
+- An evening of the story (`EVENING`, `FESTIVAL` in `src/data/story.ts`) begins with a flag, ends some time after another one, and says how dark it gets: `dusk` is 0 by day, 1 in the evening and 2 at night. Whatever has a colour of its own under the sky takes it from `daytime.ts` (`daytimeColors`, `colorAt`), with one for each of the three. Such an evening is a `hold` on the clock and no time of its own; a mission that `awaits` a flag like `morning-after-list` begins once the sun is up again (D-216).
+- People may stand somewhere else for an evening: `gathering` in the area's story. They go there only while the player is more than `STORY_CONFIG.unseen` away from both places, and `VillagerBodies` moves what one bumps into. At night they are in their `beds`. Ask `Villager.placement` where somebody is, never the area's list.
+- Light at night is painted: `CandleLight` has the glow in the air and the pool on the ground. Do not add a lamp to the scene for it (D-210).
+- A thing of the story with a `note` hands over that notice when it is found. All things but arrows count for friends who are looking for them too (`isShared`, D-208). `FIND_COUNT` in `shared/village.ts` is how many there are: raise it, and `PROTOCOL`, with every new one.
+
+## Day, night and home
+- The time is `DayClock` on the `ProgressSystem`. Ask it for the `part` of the day or `dusk`; never keep a time of your own. `DayStage` lets it go on and says whether the village is `asleep`: at night, unless somebody's story holds the clock or everybody is at the river.
+- Whoever comes or goes with the night asks `Hush`: `asleep` for whether, and `sees(x, z)` for whether the player would see it. Nobody vanishes before the player's eyes. A solid that belongs to somebody who is away is sunk far below the ground, not removed.
+- A new person of the story needs a bed (`NEIGHBORHOOD_BEDS`), behind a door that can be reached on foot and that no dog who gives chase lives at, and a talk with `abed: true` of two lines: the first is also said before any news. A test fails without them.
+- A pastime with somebody at the other end is out of reach while `exchange.isDeserted(spot)`; one without anybody (fishing, the kite, the bell) is open all night.
+- A lamp is a `prop.glow`, and a lit window or a pool on the ground its like, wherever the thing itself is built; `NightLights` draws them all, and no light source is added (D-210, D-217). Windows of houses go dark while the village sleeps, the player's own does not.
+- What stands in the room at home is in `homePlan.ts`, measured from the house. Solids of the house itself have `house: true`, so that the camera looks through them from inside.
+- `{name}` in a line is the player's name, twelve letters at most: `Story.test.ts` measures lines with the longest one.
+
+## Hidden missions
+- They are data in `src/data/secrets.ts`: what is done (`deed`), where, for how long or how often, and how close a friend has to be who does the same. The riddle and the name are in the `Progress` strings, the places on the `Area` as `secrets`. Only ever add to the end of the list: the ids are in saves.
+- `SecretSystem` judges `Doings`, a plain description of what somebody is up to; `SecretStage` fills one in for the player and one for every friend from their reports. A new kind of deed is a field there, a case in `isDoing`, and a field of the report if friends have to see it.
+- None may need a dog to be teased, startled or chased, and at least twelve must be possible alone: that is what `old-list-long` asks for.
+
 ## Progress and saving
 - `ProgressSystem` (`src/game/systems/`) is created once in `bootstrap` and outlives the scene. It stores facts; the score, the state of missions and unlocked outfits follow from them. Never add points directly: add a fact that counts once, or a challenge with a best score (D-067).
 - What there is to find and do is data: `collectibles.ts`, `missions.ts` and `outfits.ts` in `src/data/`. Where it lies is on the `Area` as `finds`; the hamlet's is in `neighborhoodFinds.ts`. `tests/unit/exploration.test.ts` checks that every keepsake and place is there once and can be reached.
 - Ids of keepsakes, places, missions, lessons, challenges and outfits are written into saves. Never rename or reuse one. An id the game does not know is ignored on loading.
-- To change the save format: append a step to `SAVE_MIGRATIONS` in `src/game/save/saveSchema.ts`, which raises the version by itself, and add a test with a real save of the version before, as `tests/unit/save.test.ts` has for version 1. Never change a step that was released. The format is at version 2 (D-088).
+- To change the save format: append a step to `SAVE_MIGRATIONS` in `src/game/save/saveSchema.ts`, which raises the version by itself, and add a test with a real save of the version before, as `tests/unit/save.test.ts` has for version 1. Never change a step that was released. The format is at version 5 (D-088, D-190, D-209, D-215).
 - Only `SaveStore` touches LocalStorage, and it lets no storage error out. Save ids and numbers, nothing about the person who plays.
 - `restart()` on `Game` and `GameScene` starts the running scene over after the progress was erased. A system that remembers anything about the visit has to be reset there.
 

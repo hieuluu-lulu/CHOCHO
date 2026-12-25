@@ -21,6 +21,17 @@ export interface Offset {
   readonly yaw?: number;
 }
 
+/**
+ * Light that is seen once it is dark: a window with a lamp behind it, the glow round a lamp, or the
+ * circle that it throws on the ground. All of it is painted: it lights nothing.
+ */
+export type LightSpot = Required<Offset> &
+  (
+    | { readonly kind: 'pane'; readonly width: number; readonly height: number }
+    | { readonly kind: 'glow' }
+    | { readonly kind: 'pool'; readonly radius: number }
+  );
+
 /** Marks the geometry whose coordinates are those of the sheet of leaves. */
 const ON_SHEET = 'on-sheet';
 
@@ -32,6 +43,25 @@ interface SurfacePart extends ColoredPart {
 export class PropBuilder {
   readonly parts: SurfacePart[] = [];
   readonly solids: Solid[] = [];
+  readonly lights: LightSpot[] = [];
+
+  /** A window that is lit at night, its front towards -Z; `y` is its lower edge. */
+  pane(width: number, height: number, { x = 0, y = 0, z = 0, yaw = 0 }: Offset): this {
+    this.lights.push({ kind: 'pane', width, height, x, y: y + height / 2, z, yaw });
+    return this;
+  }
+
+  /** The glow round a lamp that burns at night. */
+  glow({ x = 0, y = 0, z = 0 }: Offset): this {
+    this.lights.push({ kind: 'glow', x, y, z, yaw: 0 });
+    return this;
+  }
+
+  /** The circle of light that it throws on flat ground. */
+  pool(radius: number, { x = 0, y = 0, z = 0 }: Offset): this {
+    this.lights.push({ kind: 'pool', radius, x, y, z, yaw: 0 });
+    return this;
+  }
 
   /**
    * Visible box without collision. A textured surface is projected onto it at real-world scale; as
@@ -156,9 +186,17 @@ export function blank(geometry: BufferGeometry): void {
  */
 export class WorldBuilder {
   readonly solids: Solid[] = [];
+  /** What is lit at night, in world coordinates. */
+  readonly lights: LightSpot[] = [];
   readonly #parts = new Map<Surface, ColoredPart[]>();
+  readonly #house: boolean;
   /** Where the coordinates of everything placed are measured from; see `within`. */
   #frame: Required<Offset> = { x: 0, y: 0, z: 0, yaw: 0 };
+
+  /** `house`: all of it belongs to the house that one can go into, see `Solid`. */
+  constructor({ house = false }: { readonly house?: boolean } = {}) {
+    this.#house = house;
+  }
 
   /**
    * Gives everything that `build` places a frame of its own, so a house lot or a whole street can
@@ -190,12 +228,21 @@ export class WorldBuilder {
       parts.push(part);
       this.#parts.set(part.surface, parts);
     }
+    for (const light of prop.lights)
+      this.lights.push({
+        ...light,
+        x: x + light.x * cos + light.z * sin,
+        y: y + light.y,
+        z: z - light.x * sin + light.z * cos,
+        yaw: yaw + light.yaw,
+      });
     for (const solid of prop.solids) {
       const placed = {
         x: x + solid.x * cos + solid.z * sin,
         z: z - solid.x * sin + solid.z * cos,
         minY: solid.minY + y,
         maxY: solid.maxY + y,
+        ...(this.#house ? { house: true } : {}),
       };
       this.solids.push(
         solid.kind === 'box'

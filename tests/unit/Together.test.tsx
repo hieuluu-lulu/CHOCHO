@@ -8,6 +8,7 @@ import { NO_COMPANY, type CompanyView } from '../../src/net/CompanyView';
 import { CompanyPanel } from '../../src/ui/components/CompanyPanel';
 import { Compass } from '../../src/ui/components/Compass';
 import { invitedTo, isLocalPage, linkToRoom } from '../../src/ui/inviteLink';
+import { PlayerNameContext } from '../../src/ui/hooks/playerName';
 import { TogetherScreen } from '../../src/ui/screens/TogetherScreen';
 
 afterEach(() => {
@@ -43,7 +44,9 @@ describe('the way into a room', () => {
     };
     const { company, tell } = createCompany(view);
     render(
-      <TogetherScreen company={company} playerName={playerName} invite={invite} {...actions} />,
+      <PlayerNameContext value={{ name: playerName, onRename: vi.fn() }}>
+        <TogetherScreen company={company} invite={invite} {...actions} />
+      </PlayerNameContext>,
     );
     return { tell, ...actions };
   }
@@ -98,14 +101,33 @@ describe('the way into a room', () => {
     expect(screen.getByRole('status').textContent).toBe('Đang vào phòng…');
     expect(screen.getByRole('button', { name: 'Tạo phòng mới' })).toHaveProperty('disabled', true);
     press('Quay lại');
-    // On the way in is no longer wanted either.
+    // On the way in is no longer wanted either, however one goes back.
     expect([onLeaveRoom.mock.calls.length, onClose.mock.calls.length]).toEqual([1, 1]);
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect([onLeaveRoom.mock.calls.length, onClose.mock.calls.length]).toEqual([2, 2]);
     tell({ problem: 'no-room' });
     expect(screen.getByRole('alert').textContent).toMatch(/Không có phòng nào/);
     tell({ problem: 'unreachable' });
     expect(screen.getByRole('alert').textContent).toMatch(/Không gọi được máy chủ/);
     press('Quay lại');
-    expect(onLeaveRoom).toHaveBeenCalledOnce();
+    expect(onLeaveRoom).toHaveBeenCalledTimes(2);
+  });
+
+  it('explains a long wait: the server may be asleep', () => {
+    vi.useFakeTimers();
+    try {
+      open({ phase: 'knocking' }, { playerName: 'Na' });
+      act(() => {
+        vi.advanceTimersByTime(6000);
+      });
+      expect(screen.getByRole('status').textContent).toBe('Đang vào phòng…');
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+      expect(screen.getByRole('status').textContent).toMatch(/Máy chủ đang ngủ/);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('shows the code of the room, who is there, and the way in and out', () => {

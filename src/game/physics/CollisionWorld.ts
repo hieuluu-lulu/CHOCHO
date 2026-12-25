@@ -47,10 +47,13 @@ function extentOf(solid: Solid): readonly [x: number, z: number] {
 }
 
 /**
- * Collision geometry, static but for a few movers, on the lie of the land, which is a plane at y = 0 unless a terrain is
- * given; queried by upright round characters and by the camera. Queries do not allocate.
+ * Collision geometry, static but for a few movers, on the lie of the land, which is a plane at
+ * y = 0 unless a terrain is given; queried by upright round characters and by the camera. Queries
+ * do not allocate.
  */
 export class CollisionWorld {
+  /** Whether the player is in the house that one can go into, so that it is not in the way. */
+  indoors = false;
   readonly #solids: Solid[];
   /** What blocks the view: every solid that is not an invisible barrier. */
   readonly #opaque: Solid[];
@@ -179,6 +182,7 @@ export class CollisionWorld {
   castSphere(origin: Vector3, direction: Vector3, maxDistance: number, clearance: number): number {
     let nearest = maxDistance;
     for (const solid of this.#opaque) {
+      if (this.indoors && solid.house === true) continue;
       let hit = this.#rayEntry(solid, origin, direction, clearance);
       if (hit < 0) {
         // The sphere already touches this solid. Fall back to its actual surface, so that a camera

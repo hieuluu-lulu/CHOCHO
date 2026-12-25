@@ -15,16 +15,18 @@ export function ObjectivePanel({
 }) {
   const mission = lookUp(text.missions, objective.mission);
   if (!mission) return null;
-  const { lesson, done, total } = objective;
+  const { lesson, done, total, waits } = objective;
   const hint = lesson ? text.lessons[lesson][touch ? 'touch' : 'desktop'] : mission.hint;
   return (
     <section className="objective" aria-label={text.objectiveLabel}>
-      <Icon name="flag" />
+      <Icon name={waits ? 'moon' : 'flag'} />
       <p>
-        <strong>{mission.title}</strong>
-        <span>{hint}</span>
+        <strong>{waits ? text.waits.title : mission.title}</strong>
+        <span>{waits ? text.waits.hint : hint}</span>
       </p>
-      {total > 1 && <span className="objective__count">{fill(text.count, { done, total })}</span>}
+      {total > 1 && !waits && (
+        <span className="objective__count">{fill(text.count, { done, total })}</span>
+      )}
     </section>
   );
 }
@@ -36,6 +38,9 @@ export function NewsToast({ news }: { readonly news: ProgressNews }) {
     <div className="toast toast--news">
       {news.kind === 'keepsake' && <KeepsakeIcon id={news.id} found />}
       {news.kind === 'pay' && <Icon name="coin" />}
+      {news.kind === 'secret' && <Icon name="star" />}
+      {news.kind === 'shared' && <Icon name="friends" />}
+      {news.kind === 'day' && <Icon name={news.turn === 'morning' ? 'sun' : 'moon'} />}
       <p>
         <strong>{title}</strong>
         {detail !== null && <span>{detail}</span>}
@@ -69,12 +74,28 @@ function describe(news: ProgressNews): { title: string; detail: string | null; p
         detail: text.news.outfitDetail,
         points: 0,
       };
+    case 'secret':
+      return {
+        title: fill(text.news.secret, { name: text.secrets[news.id].name }),
+        detail: fill(text.news.secretDetail, { found: news.found, total: news.total }),
+        points: news.points,
+      };
+    case 'shared':
+      return {
+        title: fill(text.news.shared, { name: news.name }),
+        detail: fill(text.news.sharedDetail, { thing: text.storyFinds[news.thing] }),
+        points: 0,
+      };
     case 'pay':
       return {
         title: fill(text.news.pay, { amount: money(news.amount) }),
         detail: text.news.payFor[news.work],
         points: 0,
       };
+    case 'day': {
+      const { title, detail } = text.news.day[news.turn];
+      return { title, detail: fill(detail, { day: news.day }), points: 0 };
+    }
     case 'save':
       return { title: text.news.save, detail: text.saving[news.health], points: 0 };
   }

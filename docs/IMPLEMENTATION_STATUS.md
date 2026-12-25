@@ -33,7 +33,7 @@ Not a roadmap phase. The owner asked why the player has no name and cannot go ho
 |---|---|
 | Typecheck, lint, format, build | Pass |
 | Unit tests | 1,965 pass in 97 files, on the final code |
-| End-to-end, Chromium desktop, before the five corrections below | 47 pass, 19 for phones skipped (D-132), in 9.6 minutes with three workers. An earlier run with four workers, beside other work, had 20 failures: 14 ran out of time on the overloaded laptop and passed when repeated as they were, and 6 were for the tests themselves to correct (outdated expectations, a walk past its goal, a button looked for in the wrong language, a limit that was too short) |
+| End-to-end, Chromium desktop, on the final code | 47 pass, 19 for phones skipped (D-132), in 8.8 minutes with three workers; the same before the five corrections below. An earlier run with four workers, beside other work, had 20 failures: 14 ran out of time on the overloaded laptop and passed when repeated as they were, and 6 were for the tests themselves to correct (outdated expectations, a walk past its goal, a button looked for in the wrong language, a limit that was too short) |
 | Rooms apart from the game | Two windows of a build with `VITE_ROOMS_URL` met over `npm run rooms` on another port, the first one after waiting for the server to be started |
 | Rooms on Netlify's own runtime (`@netlify/dev` 5.3.0, Node 26, on this laptop) | The entry starts, two connections meet in a room, a page from elsewhere is refused. Not deployed yet |
 | Frames, standing at the gate, high level, 1280×720, Core i5-12500H with Iris Xe, one run of 6 s each, without a limit | Version before by day 70 a second, this one 80 by day and 70 at night; 186, 201 and 203 draw calls. Scripts are 692 kB gzipped, 651 before |

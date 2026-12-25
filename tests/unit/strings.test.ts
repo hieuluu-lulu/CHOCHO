@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NAME_LENGTH } from '../../shared/roomCode';
 import { DIALOGUE_LINES } from '../../src/data/dialogues';
 import { LANGUAGES } from '../../src/data/settings';
 import { language, storedLanguage, strings, stringsOf } from '../../src/ui/strings';
@@ -70,7 +71,7 @@ describe('the English words', () => {
     // What is left in Vietnamese are names: the game, the hamlet, people, dogs, the other language.
     for (const path of vietnamese) {
       expect(en.get(path), path).toMatch(
-        /CHỌC CHÓ|Xóm Quẹo|Tí|Tư|Bảy|Hạnh|Sáu|Lái|Vàng|Mực|Ú|Bông|Lu|Đốm|Mít|Bờm|Tèo|Năm|xóm Đồng|Tiếng Việt/,
+        /CHỌC CHÓ|Xóm Quẹo|Tí|Tư|Bảy|Hạnh|Sáu|Lái|Vện|Vàng|Mực|Ú|Bông|Lu|Đốm|Mít|Bờm|Tèo|Năm|xóm Đồng|Tiếng Việt/,
       );
     }
   });
@@ -79,7 +80,8 @@ describe('the English words', () => {
     const lines = stringsOf('en').story.lines;
     for (const { textKey } of DIALOGUE_LINES) {
       expect(lines[textKey]?.length, textKey).toBeGreaterThan(10);
-      expect(lines[textKey]?.length, textKey).toBeLessThanOrEqual(120);
+      const longest = lines[textKey]?.replace('{name}', 'M'.repeat(NAME_LENGTH));
+      expect(longest?.length, textKey).toBeLessThanOrEqual(120);
     }
     expect(Object.keys(lines).sort()).toEqual(DIALOGUE_LINES.map((line) => line.textKey).sort());
   });

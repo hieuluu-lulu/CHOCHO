@@ -33,14 +33,13 @@ export class Dealers {
     this.#story = story;
   }
 
-  /** Whoever stands at a spot and looks at it; null for nobody. */
-  readonly at = (spot: Spot): Dealer | null => {
-    let person = this.#known.get(spot);
-    if (person === undefined) {
-      person = this.#find(spot);
-      this.#known.set(spot, person);
-    }
-    return person;
+  /** Whoever stands at a spot and looks at it; null for nobody, or while they are out. */
+  readonly at = (spot: Spot): Dealer | null => (this.isOut(spot) ? null : this.#whoseIs(spot));
+
+  /** Whether whoever trades at a spot is somewhere else for the evening, or in bed. */
+  readonly isOut = (spot: Spot): boolean => {
+    const person = this.#whoseIs(spot);
+    return person instanceof Villager ? !person.isHome : person?.home === true;
   };
 
   /** Where their hands are, as they are drawn `alpha` of the way between the last two steps. */
@@ -68,6 +67,15 @@ export class Dealers {
     hands.object.rotation.y = dealer.facingAt(alpha);
     hands.take(pose);
     return hands;
+  }
+
+  #whoseIs(spot: Spot): Person | null {
+    let person = this.#known.get(spot);
+    if (person === undefined) {
+      person = this.#find(spot);
+      this.#known.set(spot, person);
+    }
+    return person;
   }
 
   #handsFor(person: Person, scale: () => number): Hands {

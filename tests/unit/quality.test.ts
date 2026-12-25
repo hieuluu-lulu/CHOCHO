@@ -1,5 +1,6 @@
 import { Box3, Fog, Frustum, Matrix4, Mesh, Vector3, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
+import { DAY_CONFIG } from '../../src/data/day';
 import { PALETTE } from '../../src/data/palette';
 import { QUALITY_LEVELS, QUALITY_PRESETS, type QualityLevel } from '../../src/data/settings';
 import { STORY_FLAGS, type StoryFlag } from '../../src/data/storyFlags';
@@ -13,9 +14,10 @@ import { createFakeAssets } from './fakeAssets';
 
 const DT = 1 / 60;
 
-function setup(flags: readonly StoryFlag[] = []) {
+function setup(flags: readonly StoryFlag[] = [], time = 0) {
   const progress = new ProgressSystem();
   for (const flag of flags) progress.mark(flag);
+  progress.clock.restore({ day: 1, time });
   const scene = new NeighborhoodScene(createFakeAssets(), { progress });
   scene.resize(16 / 9);
   scene.present('play');
@@ -144,10 +146,11 @@ describe('the sky', () => {
 });
 
 describe('the evening', () => {
-  it('colours sky, haze and light once the list is complete, and not before', () => {
+  it('colours sky, haze and light, and stays as long as the list is complete', () => {
     const day = setup();
     day.run(1);
-    const evening = setup(STORY_FLAGS.slice(0, STORY_FLAGS.indexOf('list-complete') + 1));
+    const listed = STORY_FLAGS.slice(0, STORY_FLAGS.indexOf('list-complete') + 1);
+    const evening = setup(listed, DAY_CONFIG.held[1]);
     evening.run(1);
     const colours = ({ scene, named }: ReturnType<typeof setup>): string[] => {
       const { fog } = scene.scene;

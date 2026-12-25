@@ -72,7 +72,7 @@ export class FerryCrewView {
       this.#seated[index] = seated;
       const spot = this.#spot.lerpVectors(person.previousPosition, person.position, alpha);
       const away = spot.distanceTo(camera.position);
-      if (away > FOLK_CONFIG.draw || !this.#culler.sees(spot, CULL_RADIUS)) {
+      if (person.abed || away > FOLK_CONFIG.draw || !this.#culler.sees(spot, CULL_RADIUS)) {
         this.#crew.hide(index);
         return;
       }

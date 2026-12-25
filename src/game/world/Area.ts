@@ -18,6 +18,7 @@ import type { EncounterRules } from '../systems/EncounterSystem';
 import type { AreaFinds } from '../systems/ExplorationSystem';
 import type { AreaNotice } from '../systems/InteractionSystem';
 import type { NavigationSystem } from '../systems/NavigationSystem';
+import type { SecretPlaces } from '../systems/SecretSystem';
 import type { AreaStory } from '../systems/StorySystem';
 import type { FerryPlacement } from '../pastimes/Ferry';
 import type { FishingSpot } from '../pastimes/Fishing';
@@ -28,6 +29,8 @@ import type { KiteStand } from '../pastimes/KiteFlying';
 import type { DrumPlacement } from '../pastimes/SchoolDrum';
 import type { FootballPlacement } from '../pastimes/football/Football';
 import type { DeliveryPlaces } from '../pastimes/Delivery';
+import type { HomePlaces } from '../pastimes/HomePlaces';
+import type { OpenHouse } from './OpenHouse';
 import type { PlantingPlaces } from '../pastimes/RicePlanting';
 import type { BathingPlaces } from '../pastimes/RingLending';
 import type { TeaPlaces } from '../pastimes/TeaPicking';
@@ -146,6 +149,14 @@ export interface Area {
   readonly bicycle: BicyclePlacement | null;
   /** Who of the story stands here, and what of it lies about; `NO_STORY` where it does not reach. */
   readonly story: AreaStory;
+  /** Where hidden missions are done; those of a place that is not here cannot be. */
+  readonly secrets: SecretPlaces;
+  /** Where the player lives; null where nobody does, and where the day stands still. */
+  readonly home: HomePlaces | null;
+  /** And the house itself, which one can go into. */
+  readonly house: OpenHouse | null;
+  /** The ground at a spot over which fireflies fly at night; null on water and on what is paved. */
+  readonly glowAt: (x: number, z: number) => number | null;
   /** How the area is shown behind the title: where the camera circles, and where a dog strolls. */
   readonly title: TitleShot;
   /** What the ground is made of at a spot, for the sound of a step on it. */
@@ -156,6 +167,8 @@ export interface Area {
   setQuality(quality: QualityPreset): void;
   /** Turns the light from late morning, 0, to evening, 1. */
   setDusk(dusk: number): void;
+  /** The village goes to bed: so many of the lamps behind its windows are out, from 0 to 1. */
+  setSlumber(share: number): void;
   /**
    * Poses whatever moves on its own, for a point in simulation time (seconds). `around` is where
    * the player is: the sky goes along, and a large area keeps its shadows there and leaves out what

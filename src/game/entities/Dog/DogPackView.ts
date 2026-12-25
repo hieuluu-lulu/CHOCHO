@@ -59,6 +59,7 @@ export class DogPackView {
       motion.turnSpeed = dog.body.turnSpeed;
       motion.attention = dog.attention;
       motion.trophy = dog.brain.hasTrophy;
+      motion.asleep = dog.asleep;
       animator.step(dt, motion);
     }
   }
@@ -75,6 +76,7 @@ export class DogPackView {
       object.position.lerpVectors(dog.body.previousPosition, dog.body.position, alpha);
       object.rotation.y = dog.body.facingAt(alpha);
       character.applyPose(animator.pose);
+      character.shutEyes(animator.asleep);
     }
   }
 

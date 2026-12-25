@@ -10,6 +10,7 @@ interface SoundSources {
     update(): void;
     setAwake(awake: boolean): void;
     setTension(tension: number): void;
+    setNight(night: boolean): void;
     play(cue: SoundCue): void;
   };
   /** The element the UI is rendered into: its buttons and inputs are heard. */
@@ -88,11 +89,14 @@ export function wireSounds({ audio, uiRoot, hud, status }: SoundSources): () => 
     const now = hud.getSnapshot();
     if (now.result && now.result !== last.result) {
       audio.play(isSuccess(now.result.outcome) ? 'win' : 'lose');
-    } else if (now.news && now.news !== last.news && !now.result) {
+    } else if (now.news && now.news !== last.news && !now.result && now.news.kind !== 'day') {
+      // A new part of the day is heard in the village itself.
       audio.play('chime');
     }
     // While a dog warns or a game with one runs, the tune and the village stand back.
     audio.setTension(now.warning || now.encounter ? 1 : 0);
+    // Birds by day, and crickets once it is dark.
+    audio.setNight(now.time?.part === 'night' || now.time?.part === 'evening');
     last = now;
   });
   let phase: GameStatus['phase'] = status.getSnapshot().phase;

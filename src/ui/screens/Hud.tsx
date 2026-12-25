@@ -14,6 +14,7 @@ import {
   PastimePanel,
   PurseBadge,
   ScoreBadge,
+  TimeBadge,
   type Seat,
 } from '../components/PlayPanels';
 import { ObjectivePanel } from '../components/ProgressPanels';
@@ -62,6 +63,7 @@ export function Hud({
       <CompanyPanel source={company} compass={compass} plight={hud.plight} />
       <ScoreBadge score={hud.score} keepsakes={hud.keepsakes} />
       <PurseBadge amount={hud.money} fish={hud.fish} />
+      {hud.time && <TimeBadge time={hud.time} />}
       <button
         type="button"
         className="pause-button"

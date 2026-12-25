@@ -53,6 +53,8 @@ export type MissionGoal =
   | { readonly kind: 'flags'; readonly flags: readonly StoryFlag[] }
   /** Win the challenge once, with at least this score if one is given. */
   | { readonly kind: 'challenge'; readonly challenge: ChallengeId; readonly score?: number }
+  /** Find this many of the hidden missions. */
+  | { readonly kind: 'secrets'; readonly count: number }
   /** Complete all of these other missions. */
   | { readonly kind: 'missions'; readonly missions: readonly string[] };
 
@@ -64,6 +66,8 @@ export interface MissionDefinition {
   readonly reward: number;
   /** Stays locked until this mission, or every one of these, is complete. */
   readonly requires?: string | readonly string[];
+  /** Nothing can be done for it before this has happened: a new morning, as a rule. */
+  readonly awaits?: StoryFlag;
 }
 
 /**
@@ -186,6 +190,104 @@ const STORY_MISSIONS = [
   },
 ] as const satisfies readonly MissionDefinition[];
 
+/**
+ * Part Two, "Chiếc hộp bốn mươi năm": Chapters 6 to 10 and a night by the river. All of it can be
+ * done alone; what lies far apart is found sooner by friends who split up.
+ */
+const STORY_PART_TWO = [
+  // Chapter 6: a photograph behind the list.
+  {
+    id: 'story-photo',
+    goal: { kind: 'flags', flags: ['photo-noticed', 'photo-seen'] },
+    reward: 40,
+    requires: 'story-ending',
+    awaits: 'morning-after-list',
+  },
+  {
+    id: 'story-photo-ask',
+    goal: { kind: 'flags', flags: ['photo-asked'] },
+    reward: 20,
+    requires: 'story-photo',
+  },
+  // Chapter 7: the two at the market.
+  {
+    id: 'story-market-tales',
+    goal: { kind: 'flags', flags: ['tale-sau', 'tale-bay'] },
+    reward: 40,
+    requires: 'story-photo-ask',
+  },
+  {
+    id: 'story-corners',
+    goal: { kind: 'flags', flags: ['corner-school', 'corner-bridge'] },
+    reward: 80,
+    requires: 'story-market-tales',
+  },
+  // Chapter 8: two sides of a river.
+  {
+    id: 'story-two-sides',
+    goal: { kind: 'flags', flags: ['tale-lai', 'tale-tu'] },
+    reward: 60,
+    requires: 'story-corners',
+  },
+  {
+    id: 'story-mend-photo',
+    goal: { kind: 'flags', flags: ['photo-mended'] },
+    reward: 40,
+    requires: 'story-two-sides',
+  },
+  // Chapter 9: a map that children drew.
+  {
+    id: 'story-carvings',
+    goal: { kind: 'flags', flags: ['carving-pagoda', 'carving-egrets', 'carving-lighthouse'] },
+    reward: 120,
+    requires: 'story-mend-photo',
+  },
+  {
+    id: 'story-box',
+    goal: { kind: 'flags', flags: ['box-found'] },
+    reward: 80,
+    requires: 'story-carvings',
+  },
+  {
+    id: 'story-box-told',
+    goal: { kind: 'flags', flags: ['box-told'] },
+    reward: 20,
+    requires: 'story-box',
+  },
+  // Chapter 10: a culprit on four paws.
+  {
+    id: 'story-key',
+    goal: { kind: 'flags', flags: ['key-found'] },
+    reward: 60,
+    requires: 'story-box-told',
+  },
+  {
+    id: 'story-make-up',
+    goal: { kind: 'flags', flags: ['told-tu', 'told-lai'] },
+    reward: 80,
+    requires: 'story-key',
+  },
+  // The ending: a night by the river.
+  {
+    id: 'story-lanterns',
+    goal: { kind: 'flags', flags: ['lantern-taken'] },
+    reward: 20,
+    requires: 'story-make-up',
+  },
+  {
+    id: 'story-lamps',
+    goal: { kind: 'flags', flags: ['lamp-gate', 'lamp-garden', 'lamp-meadow', 'lamp-landing'] },
+    reward: 80,
+    requires: 'story-lanterns',
+  },
+  {
+    id: 'story-festival',
+    goal: { kind: 'flags', flags: ['box-opened'] },
+    reward: 250,
+    requires: 'story-lamps',
+  },
+] as const satisfies readonly MissionDefinition[];
+
 /** In the order in which the HUD suggests them; all that are not locked can be worked on at once. */
 export const MISSIONS = [
   {
@@ -216,6 +318,7 @@ export const MISSIONS = [
   // The way to the market and to the river is long: first the bicycle.
   { id: 'bike-and-sandals', goal: { kind: 'lessons', lessons: ['ride', 'throw'] }, reward: 50 },
   ...STORY_MISSIONS,
+  ...STORY_PART_TWO,
   // Beside the story, in any order.
   { id: 'over-the-river', goal: { kind: 'lessons', lessons: ['cross-river'] }, reward: 50 },
   {
@@ -284,6 +387,14 @@ export const MISSIONS = [
     },
     reward: 300,
     requires: 'story-ending',
+  },
+  // The hidden missions. Both can be done alone: there are more of them than need a friend.
+  { id: 'old-list', goal: { kind: 'secrets', count: 5 }, reward: 100 },
+  {
+    id: 'old-list-long',
+    goal: { kind: 'secrets', count: 12 },
+    reward: 250,
+    requires: 'old-list',
   },
 ] as const satisfies readonly MissionDefinition[];
 

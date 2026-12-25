@@ -20,6 +20,9 @@ export const PASTIME_IDS = [
   'tea',
   'delivery',
   'swim-ring',
+  /** At home: a night's sleep, and something else to put on. */
+  'sleep',
+  'wardrobe',
 ] as const;
 export type PastimeId = (typeof PASTIME_IDS)[number];
 
@@ -69,6 +72,11 @@ export type PastimeAction =
   /** At the beach: a swim ring is lent, and brought back. */
   | 'borrowRing'
   | 'returnRing'
+  /** At home: to bed, for the night or by day, and up again; and into other clothes. */
+  | 'sleep'
+  | 'nap'
+  | 'getUp'
+  | 'dress'
   /** What a day in the paddy has earned is paid by whoever it belongs to. */
   | 'wages';
 
@@ -149,6 +157,24 @@ export const SEAT_CONFIG = {
   push: 0.35,
   patience: 0.16,
   behind: 0.62,
+} as const;
+
+export const SLEEP_CONFIG = {
+  reach: 1.35,
+  /** Lying down takes so long, and falling asleep once one lies there. */
+  lieDown: 0.85,
+  doze: 1,
+  /** The hours until morning, and until the evening, fly by in so many seconds. */
+  nightFlies: 3.6,
+  napFlies: 2.2,
+  /** Of two on one bed each lies so far from its middle. */
+  abreast: 0.2,
+} as const;
+
+export const WARDROBE_CONFIG = {
+  reach: 1.1,
+  /** What one has put on is told for so long. */
+  told: 3.5,
 } as const;
 
 export const FISHING_CONFIG = {

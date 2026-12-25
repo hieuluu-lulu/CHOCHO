@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createGameStore } from '../../src/app/gameStore';
-import { loadPlayerName, savePlayerName, wireRoom } from '../../src/app/wireRoom';
+import { wireRoom } from '../../src/app/wireRoom';
 import { SAVE_KEY, SaveStore } from '../../src/game/save/SaveStore';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import { RoomClient } from '../../src/net/RoomClient';
@@ -97,23 +97,5 @@ describe('the room and the window it is played in', () => {
     await vi.waitFor(() => {
       expect(locks.held.size).toBe(0);
     });
-  });
-
-  it('remembers the name, where the browser remembers anything', () => {
-    const { storage } = createFakeStorage();
-    expect(loadPlayerName(storage)).toBe('');
-    savePlayerName(storage, 'Bé Út');
-    expect(loadPlayerName(storage)).toBe('Bé Út');
-    const full = {
-      getItem: () => {
-        throw new Error('No');
-      },
-      setItem: () => {
-        throw new Error('No');
-      },
-      removeItem: () => undefined,
-    };
-    savePlayerName(full, 'Tí');
-    expect([loadPlayerName(full), loadPlayerName(null)]).toEqual(['', '']);
   });
 });

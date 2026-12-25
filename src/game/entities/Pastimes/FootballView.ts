@@ -135,6 +135,10 @@ export class FootballView {
     this.#football.kids.forEach((kid, index) => {
       const animator = this.#animators[index];
       if (!animator) return;
+      if (this.#football.deserted) {
+        this.#crew.hide(index);
+        return;
+      }
       const { pose } = animator;
       const yaw = lerp(kid.previousFacing, kid.facing, alpha);
       // Both arms up: for a dive, and for joy.

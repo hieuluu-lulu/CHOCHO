@@ -5,7 +5,7 @@ import { addKiosk } from '../kit/kiosk';
 import { addTree } from '../kit/plants';
 import { addBarrel, addCrate } from '../kit/props';
 import type { WorldBuilder } from '../WorldBuilder';
-import { addCompound, addFence } from './compounds';
+import { addCompound, addFence, type HouseBuilders } from './compounds';
 import { A_NORTH, BLOCK_SPLIT, D_NORTH, SHOP, SOUTH_COMPOUNDS } from './compoundPlan';
 import { BAMBOO, CROSS, EDGE, FACING, FENCE, HEDGE, MAIN } from './layout';
 
@@ -17,10 +17,10 @@ const BICYCLES = [PALETTE.accentTurquoise, PALETTE.plasticRed, PALETTE.plasticBl
 
 /**
  * Everything south of the cross lane: five compounds, and on the corner of the crossroads the
- * village shop with its yard, where the bicycles are left.
+ * village shop with its yard, where the bicycles are left. The player's house goes into `open`.
  */
-export function buildSouthBlocks(world: WorldBuilder): void {
-  for (const compound of SOUTH_COMPOUNDS) addCompound(world, compound);
+export function buildSouthBlocks(world: WorldBuilder, open: HouseBuilders): void {
+  for (const compound of SOUTH_COMPOUNDS) addCompound(world, compound, open);
 
   // West of the main lane: between A and B, B's wall on the cross lane, and C's side.
   addFence(world, 'hedge', -BLOCK_SPLIT + FENCE / 2, A_NORTH, -MAIN - HEDGE, A_NORTH);

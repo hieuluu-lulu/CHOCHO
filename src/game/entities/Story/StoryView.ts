@@ -13,8 +13,9 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { Spot } from '../../navigation/Spot';
-import type { StorySystem } from '../../systems/StorySystem';
+import type { FestivalPlacement, StorySystem } from '../../systems/StorySystem';
 import { BODY_ORDER } from '../celShading';
+import { FestivalView } from './FestivalView';
 import { createBubble, createGroundPaw, createPage, PAPER } from './storyModels';
 import { StoryThings } from './StoryThings';
 
@@ -30,7 +31,8 @@ const STRADDLE = 0.13;
 /**
  * What the story puts into the world: a speech bubble over whoever has something new to say, the
  * things that lie about to be found, Mực's paw prints, the finished list on the shop's wall, and
- * for a moment the sheets that a gust of wind carries off. It only reads the `StorySystem`.
+ * for a moment the sheets that a gust of wind carries off, and the lights of the night by the
+ * river. It only reads the `StorySystem`.
  */
 export class StoryView {
   readonly object = new Group();
@@ -40,13 +42,14 @@ export class StoryView {
   readonly #trail: InstancedMesh;
   readonly #pinned: Mesh;
   readonly #sheets: InstancedMesh;
+  readonly #festival: FestivalView | null;
   readonly #pose = new Object3D();
   /** Simulation time at which the wind got up; a long time ago if it never did. */
   #gustAt = -Infinity;
   #time = 0;
 
   /** `tones` is the shading ramp of whoever shows the story; it stays theirs. */
-  constructor(story: StorySystem, tones: DataTexture) {
+  constructor(story: StorySystem, tones: DataTexture, festival?: FestivalPlacement) {
     this.#story = story;
     this.object.name = 'story';
     const toon = new MeshToonMaterial({
@@ -81,6 +84,8 @@ export class StoryView {
     this.#sheets.frustumCulled = false;
     this.#sheets.visible = false;
     this.object.add(this.#signs, this.#things.object, this.#trail, this.#pinned, this.#sheets);
+    this.#festival = festival ? new FestivalView(story, festival, toon) : null;
+    if (this.#festival) this.object.add(this.#festival.object);
   }
 
   /** The wind gets up where somebody stands: the sheets of the list are off. */
@@ -122,6 +127,7 @@ export class StoryView {
     this.#trail.visible = story.trailShown;
     this.#pinned.visible = story.board !== null && story.pinned;
     this.#poseSheets(time);
+    this.#festival?.update(time);
   }
 
   /** Things are drawn with their outline up to this far from the camera. */
@@ -132,6 +138,11 @@ export class StoryView {
   /** Leaves out what is too far off to be made out. Call after `update`. */
   cull(camera: Camera): void {
     this.#things.cull(camera);
+  }
+
+  /** Releases what `disposeObject3D` cannot reach. */
+  dispose(): void {
+    this.#festival?.dispose();
   }
 
   /** Sheets whirled up from between the friends and carried off down the lane, towards the page. */

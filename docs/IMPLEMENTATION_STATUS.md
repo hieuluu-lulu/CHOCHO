@@ -1,6 +1,6 @@
 # Implementation Status
 
-- Current phase: Phase 09 complete, and after it "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand" and "The sea, the garden, the north and the canals" (all below): up to four players by room code, nine pastimes and a beach to bathe at, 392 people, a second market quarter, a town across the river, a pagoda
+- Current phase: Phase 09 complete, and after it "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, up to four players by room code, nine pastimes and a beach to bathe at, 392 people, a second market quarter, a town across the river, a pagoda
 - Current build status: Passing
 - Last updated: 2026-12-25
 
@@ -15,6 +15,59 @@
 - [x] Phase 08 — Audio/polish
 - [x] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
+
+## A name, a home, day and night, and a village asleep (2026-12-25, owner requests after Part Two)
+Not a roadmap phase. The owner asked why the player has no name and cannot go home to sleep when it gets dark, then for sleeping indoors without a hat, and for everybody else to sleep at night as well. Decisions D-212 to D-223.
+- [x] A name, asked for before the first game, changed in the settings, used by the village and seen by friends (D-212)
+- [x] A home behind the gate: a room to walk into, a bed for two and a mat for two more, a wardrobe with the outfits, a shelf with the keepsakes, mother, who has something to say through the whole story (D-213)
+- [x] Going to bed: hat on the wall, sandals beside the bed, eyes shut (D-214)
+- [x] A day of 18 minutes with morning, noon, afternoon, evening, night and dawn, on the HUD and in the save (D-215); painted light in the whole village at night (D-217)
+- [x] Part Two begins in the morning after Part One; the two evenings of the story hold the clock (D-216)
+- [x] One clock for everybody in a room, and a night that passes when all of them lie in bed (D-218)
+- [x] At night everybody sleeps: the crowd, the people of the story behind the doors of their own houses, mother in the hammock, the dogs where they live; stalls, jobs, feast, football and ferry are closed, and the feast's band is silent (D-219, D-221, D-222)
+- [x] Whoever has something to tell can be woken by a knock, so that the story never waits for the morning (D-220)
+- [x] Save version 5 with a migration; room protocol 7
+- [x] Rooms that run by themselves, for a game on a host that only hands out files (D-223). The owner had put it on Vercel, where "Chơi cùng bạn" found no server. The owner chose Netlify, which runs game and rooms at one address
+
+| Check | Result |
+|---|---|
+| Typecheck, lint, format, build | Pass |
+| Unit tests | 1,965 pass in 97 files, on the final code |
+| End-to-end, Chromium desktop, on the final code | 47 pass, 19 for phones skipped (D-132), in 8.8 minutes with three workers; the same before the five corrections below. An earlier run with four workers, beside other work, had 20 failures: 14 ran out of time on the overloaded laptop and passed when repeated as they were, and 6 were for the tests themselves to correct (outdated expectations, a walk past its goal, a button looked for in the wrong language, a limit that was too short) |
+| Rooms apart from the game | Two windows of a build with `VITE_ROOMS_URL` met over `npm run rooms` on another port, the first one after waiting for the server to be started |
+| Rooms on Netlify's own runtime (`@netlify/dev` 5.3.0, Node 26, on this laptop) | The entry starts, two connections meet in a room, a page from elsewhere is refused. Not deployed yet |
+| Frames, standing at the gate, high level, 1280×720, Core i5-12500H with Iris Xe, one run of 6 s each, without a limit | Version before by day 70 a second, this one 80 by day and 70 at night; 186, 201 and 203 draw calls. Scripts are 692 kB gzipped, 651 before |
+| Time until the title, the version before against this one, on the same laptop | 9.4 to 10.5 s and 9.7 to 9.8 s |
+| Pictures | The name, the first game, evening, night, settings, the room by night, mother awake at the door and asleep in the hammock, the yard by day and night, dawn, the wait for a sleeping server |
+
+A second reader went through rooms, saves and the night before the merge. Five faults were found, repeated in a test where one could be written, and put right:
+- Whoever was refused by the rooms and broke the connection off at once ended the whole server. It had been so before, but only on the developer's own machine.
+- Two friends who went to bed within three minutes of a story's ending woke up at sunset, and one of them on the day before: the window that keeps the time heard once more what the other had wanted of the night. What friends want now counts after two seconds of the same day.
+- Where an evening of the story began at dawn, a friend's window went back and forth between night and dawn, and told of it each time.
+- Escape left the screen of the rooms, but not the way into one.
+- On Netlify the game would have given up on rooms that sleep.
+
+Not checked: two people at two real computers going to bed together. For the owner to say: whether 18 minutes are a good length for a day, how the snoring sounds, and whether mother talks like a mother.
+
+## Part Two: the box of forty years (2026-12-25, owner request after the sea, the garden, the north and the canals)
+Not a roadmap phase. The owner asked for a new story, one that is attractive for several players together and has many hidden missions. Decisions D-206 to D-211; the script is in `docs/12_STORY_DESIGN.md` 8b, the hidden missions with their answers in 8c.
+- [x] Six more chapters and fourteen more missions after the postcard: a torn photograph, two old friends who have not spoken for forty years, a map on its back, a box under the banyan (D-206)
+- [x] The night by the river: a lantern to carry, four lamps to light, everybody round the box, lanterns on the water; it comes back after a reload in the middle of it (D-210, D-211)
+- [x] Twenty hidden missions with riddles in the journal, thirteen for one and seven for two (D-207); two missions and two outfits for finding many
+- [x] What one finds in the story, friends who look for the same thing have found as well (D-208); friends see each other's lantern; room protocol 6
+- [x] A mended photograph in the journal as a second memento, the notes of the four friends to read, news of finds by oneself and by friends, all in both languages
+- [x] Save version 4 with a migration (D-209); 60 missions in all
+
+| Check | Result |
+|---|---|
+| Typecheck, lint, format, build | Pass |
+| Unit tests | 1,896 in 91 files. In the last full run 1,892 passed and 4 ran out of time on a busy laptop; each of the 4 passed by itself right after. The time limit of the tests with two windows was raised since |
+| End-to-end, Chromium desktop | 46 run, 19 for phones skipped (D-132). In the full run 44 passed and 2 failed. One was a mistake in the new test's own save. The other, the ferry, ran into its limit of two minutes, for which it needs almost all of them on the version before, too: the browser of the tests draws on the processor, at one to two frames a second. With the mistake put right and a longer limit both passed |
+| Frames, the version before against this one, in that same browser at the gate | 14 to 15 frames in 9 s for both, 188 draw calls and 0.91 million triangles for both. Not measured: the night by the river on a real graphics card |
+| Hidden missions done in the village itself | Tea hill, bare feet, long swim, tea basket, two on the bamboo bridge (`secrets.play.test.ts`), one boat and the ferry together (`together.play.test.ts`), a wave returned (`partTwo.play.test.ts`). The others by the rules alone |
+| Pictures | The road by night, the gathering, the open box, the river, the lantern in the hand, the scratched stones, the photograph, the journal |
+
+Not checked: two people at two real computers, and whether the riddles can be guessed and the talks sound right. Both are for the owner to say.
 
 ## The sea, the garden, the north and the canals (2026-12-25, owner requests after money, and trades by hand)
 Not a roadmap phase. The owner wanted boats that arrive, tea that looks like tea, vegetables, a larger map where barriers stood, a sea to bathe in, and water that flows. Decisions D-194 to D-205.
@@ -834,7 +887,8 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - Sound starts at the first press, as browsers demand, so the title is silent until something is pressed.
 - "Auto" quality tries a higher level again after a while (D-103). On a machine that cannot do better, that is a few seconds of slow frames once every five minutes at the worst. It was only ever watched with made-up frame times.
 - A person is as finely built at a distance as close by: about 5,000 triangles and as many again for the outline. Leaving the outline out far away is what the quality levels do; there is no coarser model.
-- The evening comes once, for the visit in which the story ends. There is no clock and no change of light before that, although the story speaks of dinner time from the start.
+- A day takes 18 minutes and cannot be made longer or shorter in the settings. Whoever plays alone stops it by pausing or closing the game.
+- At night there is little to do besides the story, swimming, the bicycle, the boats of the market and going to bed: that is meant (D-219, D-221).
 - The ride with the bell lends its own bicycle; the one from the village gate stands where it was left and is not brought along.
 - The three runs have one route each, always the same.
 - Mực lets the player pass while Chapter 2 leads past it, and lets every runner pass (D-119). After the chapter somebody who strolls by startles it as before.
@@ -920,7 +974,7 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - Keys cannot be remapped (D-100).
 
 - Playing together is a trial. Missions, records, keepsakes, the crowd, football, the leaves and what stands on the altar are each player's own; a friend's fishing rod, bowl and kite are not shown. There is no chat.
-- It was tried in several windows of one computer, not between two computers and not over the internet, for which nothing is hosted. A window that is covered completely is paused by the browser, and its player stands still for the others.
+- It was tried in several windows of one computer, not between two computers and not over the internet, for which no rooms are hosted yet (D-223). A window that is covered completely is paused by the browser, and its player stands still for the others.
 - How many people a room's server can carry was not measured; it is made for a handful of friends.
 
 ## Blockers
@@ -928,11 +982,11 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 
 ## Next phase readiness
 Phases 01 to 09 pass their gates, and everything the owner asked for since is in. Next is **the owner's turn to play it with a friend**. After that there are three ways on, all the owner's to order:
-- **More to do together**: hide and seek, things that happen by surprise; then the festival as a second part of the story.
-- **Friends over the internet.** Needed first: where the rooms are hosted and what that may cost (`docs/07_DEPLOYMENT.md`).
+- **More to do together**: hide and seek, things that happen by surprise.
+- **Friends over the internet.** The server is ready (`npm run rooms`). Needed: the owner's Netlify account, connected to this repository (`docs/07_DEPLOYMENT.md`).
 - **Phase 10, the release.**
 
 What a release still needs besides, and is not code:
-- **Somebody has to play it through**, from the prologue to the postcard, with the sound on. Scripts and screenshots did so far.
-- **The words.** 52 talks in Vietnamese, written by the developer; their tone is the owner's to judge. They are in `src/ui/strings/viStory.ts`.
+- **Somebody has to play it through**, from the prologue to the lanterns on the river, with the sound on. Scripts and screenshots did so far.
+- **The words.** 113 talks in Vietnamese, written by the developer; their tone is the owner's to judge. They are in `src/ui/strings/viStory.ts`.
 - **For the release itself**, by `.claude/phases/phase-10.md`: a place to host it (Cloudflare Pages or GitHub Pages, the owner's choice and account), a preview picture for shared links, release notes, and a last run of the checklist on the published address.

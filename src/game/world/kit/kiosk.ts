@@ -89,8 +89,10 @@ function addShell(prop: PropBuilder, front: number): void {
   }
 }
 
-/** Flat tin roof with an overhang all around. */
+/** Flat tin roof with an overhang all around, and the lamp that burns under it. */
 function addRoof(prop: PropBuilder): void {
+  prop.glow({ y: AWNING_UNDERSIDE + 0.1, z: -KIOSK_DEPTH / 2 - 0.2 });
+  prop.pool(3, { z: -KIOSK_DEPTH / 2 - 1.1 });
   const [width, depth] = [KIOSK_WIDTH + 0.3, KIOSK_DEPTH + 0.3];
   const fold = 0.025;
   prop.box(PALETTE.gateCharcoal, width, 0.06, depth, { y: BODY_HEIGHT });

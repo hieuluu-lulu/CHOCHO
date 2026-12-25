@@ -87,9 +87,12 @@ function addTiledRoof(prop: PropBuilder, plan: RoofPlan): number {
   return plan.rise + 0.04;
 }
 
+/** The door is this share of the width to the left of the middle. */
+export const SHED_DOOR = 0.14;
+
 /** Plank door to the left and a small barred opening to the right. */
 function addFront(prop: PropBuilder, front: number, width: number): void {
-  const door = -width * 0.14;
+  const door = -width * SHED_DOOR;
   prop.box(PALETTE.woodDark, 0.92, 1.86, 0.05, { x: door, z: front - 0.015 }, 'wood');
   prop.box(PALETTE.wood, 0.76, 1.76, 0.04, { x: door, y: 0.02, z: front - 0.035 }, 'wood');
   for (const y of [0.38, 1.36]) {

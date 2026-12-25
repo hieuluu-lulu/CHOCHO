@@ -28,7 +28,8 @@ export default defineConfig({
     // The simulation needs no browser; a test of the UI asks for one with `@vitest-environment`.
     environment: 'node',
     restoreMocks: true,
-    // Some tests play whole chapters of the game; on a busy laptop those take a while.
-    testTimeout: 40_000,
+    // Some tests play whole chapters of the game: half a minute each on a laptop that has nothing
+    // else to do, and twice that on a busy one.
+    testTimeout: 100_000,
   },
 });

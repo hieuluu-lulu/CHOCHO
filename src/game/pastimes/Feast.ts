@@ -25,6 +25,8 @@ export class Feast implements Pastime {
   readonly #emit: OnPastime;
   readonly #guest: () => FeastGuest;
   readonly #seat = new Seat();
+  /** Whether the hosts have gone to bed. */
+  readonly #isOver: () => boolean;
   #spot: FeastSpot | null = null;
   #phase: FeastPhase = 'idle';
   #timer = 0;
@@ -38,7 +40,9 @@ export class Feast implements Pastime {
     spots: readonly FeastSpot[],
     emit: OnPastime,
     guest: () => FeastGuest = () => 'welcome',
+    isOver: () => boolean = () => false,
   ) {
+    this.#isOver = isOver;
     this.#spots = spots;
     this.#emit = emit;
     this.#guest = guest;
@@ -110,7 +114,7 @@ export class Feast implements Pastime {
   }
 
   distanceFrom(player: Point3, riding: boolean): number {
-    const spot = riding ? null : this.#nearest(player);
+    const spot = riding || this.#isOver() ? null : this.#nearest(player);
     return spot ? away(player, spot) : Infinity;
   }
 

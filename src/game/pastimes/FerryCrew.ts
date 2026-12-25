@@ -23,6 +23,8 @@ export interface FerryState {
   /** Whether it is about to cast off: whoever belongs aboard comes aboard. */
   readonly leaving: boolean;
   readonly heading: number;
+  /** Whether it is tied up for the night: then the passengers have gone home. */
+  readonly resting?: boolean;
 }
 
 /** So many passengers go together, and so many such parties there are: one of them aboard. */
@@ -54,6 +56,8 @@ export class FerryPerson {
   pace = 0;
   /** Whether they are in their place in the boat. */
   aboard = false;
+  /** Whether they are at home in bed, and nowhere to be seen. */
+  abed = false;
   /** Seconds for which they still face whoever greeted them, and where that was. */
   greeting = 0;
   readonly greeter = { x: 0, z: 0 };
@@ -111,6 +115,8 @@ export class FerryCrew {
   readonly #home: Way;
   /** Seconds after mooring at which everybody is where they belong. */
   readonly settledAfter: number;
+  /** Whether the player would see somebody at a spot come or go; whoever knows sets it. */
+  isSeen: (x: number, z: number) => boolean = () => false;
   /** How far along his way ashore the ferryman is, in meters. */
   #ashore: number;
   readonly #seat = new Vector3();
@@ -173,7 +179,7 @@ export class FerryCrew {
 
   /** One step. Call it when the boat has moved. */
   update(dt: number, state: FerryState): void {
-    const { trip, since, crossing, heading } = state;
+    const { trip, since, crossing, heading, resting = false } = state;
     const step = CONFIG.walk * dt;
     this.#ashore = MathUtils.clamp(
       this.#ashore + (this.#isExpected(state) ? step : -step),
@@ -201,13 +207,18 @@ export class FerryCrew {
         const gone = crossing ? off.length : walked(since, OFF + number * NEXT);
         this.#move(dt, person, off, gone, along, place, heading);
       }
+      if (person.abed !== resting && !this.isSeen(person.position.x, person.position.z))
+        person.abed = resting;
+      if (person.abed) sink(person.solid);
     });
+    if (this.ferryman.abed) sink(this.ferryman.solid);
   }
 
   /** The player waves: passengers near enough wave back, those ashore and those in the boat. */
   hail(x: number, z: number): void {
     const { hail, stay } = FOLK_CONFIG.greet;
     for (const person of this.passengers) {
+      if (person.abed) continue;
       if (Math.hypot(person.position.x - x, person.position.z - z) >= hail) continue;
       person.greeting = stay;
       person.greeter.x = x;
@@ -297,6 +308,12 @@ export class FerryCrew {
   #nowhere(): never {
     throw new Error('A passenger without a way');
   }
+}
+
+/** Nobody bumps into somebody who is not there. */
+function sink(solid: MovingCylinder): void {
+  solid.minY = BODY.sunk;
+  solid.maxY = BODY.sunk + BODY.height;
 }
 
 /** How far to the left somebody would have to turn to face whoever greeted them. */

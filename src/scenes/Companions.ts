@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import { BICYCLE_RIDDEN } from '../../shared/motion';
+import { DEFAULT_OUTFIT, OUTFITS, type OutfitId } from '../data/outfits';
 import type { FerryGuest } from '../game/pastimes/Ferry';
 import type { RiverGuest } from './RiverStage';
 import type { Rack } from '../game/systems/PillionSystem';
@@ -66,6 +67,20 @@ export class Companion implements Rack, FerryGuest, RiverGuest {
 
   get strokes(): number {
     return this.moment.motion.strokes;
+  }
+
+  /** Whether they lie in bed. */
+  get asleep(): boolean {
+    return this.moment.motion.asleep === 1;
+  }
+
+  /** What they have on, and how many sandals. */
+  get outfit(): OutfitId {
+    return OUTFITS[this.moment.motion.outfit]?.id ?? DEFAULT_OUTFIT;
+  }
+
+  get sandals(): number {
+    return this.moment.motion.sandals;
   }
 
   /** Works out how things are with them `ahead` seconds after what was drawn last. */

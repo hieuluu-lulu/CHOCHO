@@ -587,5 +587,5 @@ describe('NeighborhoodScene', () => {
     expect(highest).toBeLessThan(HOP + 1.2);
     scene.dispose();
     // Three and a half minutes of play: eight seconds alone, but longer beside other tests.
-  }, 60_000);
+  }, 120_000);
 });

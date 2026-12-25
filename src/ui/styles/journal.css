@@ -192,6 +192,42 @@
   color: var(--ink-soft);
 }
 
+.journal__section .journal__intro {
+  margin: 0 0 0.5rem;
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+
+/* Nobody knows yet what it is: only the riddle can be read. */
+.mission--secret {
+  border-style: dashed;
+  background: none;
+}
+
+.mission--secret strong,
+.mission--secret .icon {
+  color: var(--ink-soft);
+}
+
+.mission .mission__friends {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.55rem 0.05rem;
+  border-radius: 999px;
+  background: rgb(77 154 145 / 18%);
+  color: var(--turquoise-dark);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.mission .mission__friends .icon {
+  width: 16px;
+  height: 16px;
+  color: inherit;
+}
+
 .keepsake-grid,
 .outfit-grid {
   display: grid;

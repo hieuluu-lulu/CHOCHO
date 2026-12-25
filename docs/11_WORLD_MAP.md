@@ -138,6 +138,12 @@ See the map in `layout.ts`. Vàng guards the yard at the crossroads, Mực leads
 ## Faces and creatures
 Nobody shares a face (D-135), and what lives in the village besides people and dogs goes about its day by itself (D-136): `neighborhoodAnimals.ts` says who and where.
 
+## Who sleeps where (D-213, D-219)
+The player and their mother live in the first compound west of the main lane, right behind the gate: the way in is by the gate of the yard at (−4.6, −4.05), the door at (−7.4, −5.65), and the bed stands at the far end of the room. At night the others are behind their front doors: bà Sáu across the lane from there, Tí, Na, bác Tư, cô Hạnh and chú Bảy each in a house of their own, and ông Lái in the fishermen's hut by the landing. The doors are in `bedrooms.ts`; each can be walked up to, and none is close to a dog that gives chase. Bông sleeps beside ông Lái's hut.
+
+## Where Part Two of the story plays
+The photograph hangs beside the counter of the shop. Its corners lie under the drum of the school and at the foot of the bamboo bridge; the carved stones stand beside the bodhi tree of the pagoda, in the hut of the egrets' garden and at the foot of the lighthouse; the box lies behind the banyan in the fields, and the key in Mực's hiding place. On the last night four lamp posts stand along the dike road between the gate and the landing (x −14 to −64), where everybody gathers round the box (−76.4, 2.9) under two lines of lanterns, and lanterns drift on the river in front of it (`neighborhoodStory.ts`). Where the hidden missions are done is in `neighborhoodSecrets.ts`.
+
 ## To the horizon
 The land goes on for 100 m beyond wherever a player can stand (`LAND` in `layout.ts`): paddies in three directions, the river in the west. The haze ends before that at every quality (D-124, D-125). Only the plots within 16 m of the hamlet, the market and the meadow have rows of rice; the others are flat colour. Six other hamlets stand out there.
 

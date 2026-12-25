@@ -127,6 +127,38 @@ On a PC in Chromium (D-132), on a Mac.
 - [x] Water runs towards the river and lies within its banks; the lake and the ponds are full. (Unit tests; pictures by day and in the evening)
 - [ ] The sounds of the surf, of swimming and of steps on sand are right. (For the owner to say)
 
+## Part Two and the hidden missions: acceptance (2026-12-25, D-206 to D-211)
+On a PC in Chromium (D-132).
+- [x] Part Two begins by itself after the postcard, and every step of it can be done in order, with the compass leading there. (Unit tests over all chapters)
+- [x] It never asks for a dog to be teased, for money or for a friend. (Unit tests)
+- [x] Everything to be found or lit stands where one can walk up to it. (Unit tests)
+- [x] The night falls with the lantern, the lamps come on one by one, everybody comes to the landing, and the box ends the story; day comes back. (Unit tests and play tests in the village; pictures)
+- [x] After a reload in the middle of the night it is still night, and the journal keeps its riddles. (End-to-end test)
+- [x] A parcel for somebody who is at the landing waits until they are home. (Unit tests)
+- [x] A hidden mission shows its riddle and no name until it is done, pays once, and survives a reload. (Unit tests)
+- [x] Whoever only passes by finds nothing by accident. (Unit test)
+- [x] The ride down the tea hill, bare feet in the sand, the long swim, the basket over the plank bridge, two on the bamboo bridge, two in one boat or on the ferry, and a wave returned can be done in the village itself. (Play tests)
+- [x] Friends find the things of the story for each other, and nobody is told of what they have not come to yet. (Unit tests; play test with two windows)
+- [x] A save from before Part Two loads with everything in it. (Unit test)
+- [ ] The riddles can be guessed, and are fun to guess. (For the owner to say)
+- [ ] The talks sound right, and the end is touching. (For the owner to say)
+- [ ] It works between two real computers. (Not tried)
+
+## A name, a home, and day and night: acceptance (2026-12-25, D-212 to D-222)
+On a PC in Chromium (D-132).
+- [x] Whoever plays for the first time is asked for a name, by keyboard alone if they like, and is not asked again. The settings change it. (Unit and end-to-end tests)
+- [x] One walks home from the gate, into the room, and to bed; the hat hangs on the wall, the sandals stand by the bed, and the eyes are shut. (Play and end-to-end tests; pictures)
+- [x] Part One, home to bed, and Part Two begins in the morning. (Play test in the village)
+- [x] The day goes by itself through all its parts, is saved, and is shown on the screen, where nothing covers it. (Unit and end-to-end tests)
+- [x] At night all 392 people, the eight of the story and the dogs are asleep, and nobody was seen to vanish. In the morning everybody is back. (Unit and play tests; pictures)
+- [x] Everybody's door can be reached and knocked at, and whoever has news tells it at night too. (Unit and play tests)
+- [x] Nobody sleeps on the night by the river. (Play test; picture)
+- [x] The ferry goes home at bedtime, and a boat comes for whoever calls at night. (Unit tests)
+- [x] Two friends sleep side by side, and it is morning for both once both lie down. (Play test with two windows)
+- [x] A save from before there was a clock begins on the first morning, with everything in it. (Unit test)
+- [ ] 18 minutes are the right length for a day. (For the owner to say)
+- [ ] Snoring, crickets and the evening's tune sound right. (For the owner to say)
+
 ## Device/browser matrix
 What to cover: desktop Chrome, Edge, Firefox and Safari (current stable), Android Chrome on a mid-range device, iOS Safari on a recent iPhone; mouse, trackpad, touch, keyboard and orientation change.
 

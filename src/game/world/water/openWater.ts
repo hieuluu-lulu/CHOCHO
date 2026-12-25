@@ -1,8 +1,12 @@
 import { Color, type IUniform } from 'three';
 import { PALETTE } from '../../../data/palette';
+import { colorAt, daytimeColors } from '../daytime';
 import { SPOT_NOISE } from '../ground/spotNoise';
 
-/** The two colours of the sky that lie in open water, from late morning, 0, to evening, 1. */
+const HIGH = daytimeColors(PALETTE.skyHigh, PALETTE.duskHigh, PALETTE.nightHigh);
+const LOW = daytimeColors(PALETTE.skyHorizon, PALETTE.duskHorizon, PALETTE.nightHorizon);
+
+/** The two colours of the sky that lie in open water, from late morning, 0, to night, 2. */
 export interface MirroredSky {
   readonly uniforms: {
     readonly uSkyLow: IUniform<Color>;
@@ -14,9 +18,9 @@ export interface MirroredSky {
 export function mirrorSky(): MirroredSky {
   const [low, high] = [new Color(), new Color()];
   const setDusk = (dusk: number): void => {
-    high.set(PALETTE.skyHigh).lerp(new Color(PALETTE.duskHigh), dusk);
+    colorAt(high, HIGH, dusk);
     // As pale as the horizon itself, it would look like banks of sand.
-    low.set(PALETTE.skyHorizon).lerp(new Color(PALETTE.duskHorizon), dusk).lerp(high, 0.3);
+    colorAt(low, LOW, dusk).lerp(high, 0.3);
   };
   setDusk(0);
   return { uniforms: { uSkyLow: { value: low }, uSkyHigh: { value: high } }, setDusk };

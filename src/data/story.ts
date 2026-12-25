@@ -4,10 +4,10 @@ import type { MissionId } from './missions';
 import type { StoryFlag } from './storyFlags';
 
 /**
- * The story "Mùa hè náo loạn" as data: who speaks, which chapters there are with the missions
- * that make them up, and what of the story lies about in the world. What is said is in
- * `dialogues.ts`. See `docs/12_STORY_DESIGN.md`. Ids are written into saves and looked up in the
- * UI strings: never rename one.
+ * The story as data, "Mùa hè náo loạn" and its second part, "Chiếc hộp bốn mươi năm": who speaks,
+ * which chapters there are with the missions that make them up, and what of the story lies about in
+ * the world. What is said is in `dialogues.ts`. See `docs/12_STORY_DESIGN.md`. Ids are written into
+ * saves and looked up in the UI strings: never rename one.
  */
 
 /** People who speak. What they are called is in the UI strings. */
@@ -19,6 +19,7 @@ export const SPEAKER_IDS = [
   'chu-bay',
   'ba-sau',
   'ong-lai',
+  'mother',
 ] as const;
 export type SpeakerId = (typeof SPEAKER_IDS)[number];
 
@@ -31,6 +32,7 @@ export const SPEAKER_LOOKS: Readonly<Record<SpeakerId, FigureLookId>> = {
   'chu-bay': 'chuBay',
   'ba-sau': 'baSau',
   'ong-lai': 'ongLai',
+  mother: 'mother',
 };
 
 /** How high each of them speaks: 1 is the middle, children are above it. */
@@ -42,6 +44,7 @@ export const SPEAKER_VOICES: Readonly<Record<SpeakerId, number>> = {
   'chu-bay': 0.9,
   'ba-sau': 1.05,
   'ong-lai': 0.7,
+  mother: 1.1,
 };
 
 export type Emotion = 'happy' | 'worried' | 'surprised' | 'annoyed' | 'curious';
@@ -49,9 +52,10 @@ export type Emotion = 'happy' | 'worried' | 'surprised' | 'annoyed' | 'curious';
 /**
  * What happens in the world when a talk ends. `wind` takes the sheets of the list; `gust` blows
  * through the yard of the communal house; `bark` is Ú, heard all the way from the market;
- * `dinner` is the loudspeaker, and the postcard.
+ * `dinner` is the loudspeaker, and the postcard; `festival` opens the box, and sets lanterns
+ * afloat on the river.
  */
-export type StoryEvent = 'wind' | 'gust' | 'bark' | 'dinner';
+export type StoryEvent = 'wind' | 'gust' | 'bark' | 'dinner' | 'festival';
 
 /** When something of the story is there: everything named has to hold. */
 export interface StoryCondition {
@@ -61,10 +65,25 @@ export interface StoryCondition {
   readonly since?: MissionId;
   /** This mission is done. */
   readonly done?: MissionId;
+  /** Only from the evening on, until the sun is up. */
+  readonly dark?: true;
+  /** Only to whoever wakes them up at night: their first words then, and the only ones. */
+  readonly abed?: true;
 }
 
 /** What a thing of the story looks like. */
-export type StoryThingKind = 'page' | 'arrow' | 'stash' | 'hat' | 'ball';
+export type StoryThingKind =
+  | 'page'
+  | 'arrow'
+  | 'stash'
+  | 'hat'
+  | 'ball'
+  | 'photo'
+  | 'corner'
+  | 'carving'
+  | 'box'
+  | 'key'
+  | 'lamp';
 
 /**
  * Something of the story that lies, or is drawn, somewhere in the world until the player has
@@ -73,6 +92,8 @@ export type StoryThingKind = 'page' | 'arrow' | 'stash' | 'hat' | 'ball';
 export interface StoryThing extends StoryCondition {
   readonly flag: StoryFlag;
   readonly kind: StoryThingKind;
+  /** What there is to read, or to look at, on whatever was found: the id of a notice. */
+  readonly note?: string;
 }
 
 export const STORY_THINGS = [
@@ -86,10 +107,45 @@ export const STORY_THINGS = [
   { flag: 'hat-tree', kind: 'hat', since: 'story-hats' },
   { flag: 'ball-found', kind: 'ball', since: 'story-ball' },
   { flag: 'last-page-found', kind: 'page', after: ['page-fell'] },
+  // Part Two.
+  { flag: 'photo-seen', kind: 'photo', after: ['photo-noticed'], note: 'torn-photo' },
+  { flag: 'corner-school', kind: 'corner', after: ['tale-sau'] },
+  { flag: 'corner-bridge', kind: 'corner', after: ['tale-bay'] },
+  {
+    flag: 'carving-pagoda',
+    kind: 'carving',
+    since: 'story-carvings',
+    note: 'carving-pagoda',
+  },
+  {
+    flag: 'carving-egrets',
+    kind: 'carving',
+    since: 'story-carvings',
+    note: 'carving-egrets',
+  },
+  {
+    flag: 'carving-lighthouse',
+    kind: 'carving',
+    since: 'story-carvings',
+    note: 'carving-lighthouse',
+  },
+  { flag: 'box-found', kind: 'box', since: 'story-box', note: 'old-box' },
+  { flag: 'key-found', kind: 'key', since: 'story-key', note: 'old-key' },
+  // Along the dike road, from the village gate to the landing.
+  { flag: 'lamp-gate', kind: 'lamp', since: 'story-lamps' },
+  { flag: 'lamp-garden', kind: 'lamp', since: 'story-lamps' },
+  { flag: 'lamp-meadow', kind: 'lamp', since: 'story-lamps' },
+  { flag: 'lamp-landing', kind: 'lamp', since: 'story-lamps' },
 ] as const satisfies readonly StoryThing[];
 
 /** The flags that are set by reaching something, as opposed to by a talk. */
 export type StoryThingFlag = (typeof STORY_THINGS)[number]['flag'];
+
+/**
+ * Among friends one who finds something has found it for everybody who is looking for it too. An
+ * arrow is not found but followed: whoever has not been there does not know the way.
+ */
+export const isShared = (kind: StoryThingKind): boolean => kind !== 'arrow';
 
 /**
  * Dogs that the way of these missions leads past, as near as a step: while one of them is to be
@@ -97,7 +153,7 @@ export type StoryThingFlag = (typeof STORY_THINGS)[number]['flag'];
  * Whoever teases it still gets what they asked for.
  */
 export const DOGS_AT_EASE: Readonly<Partial<Record<DogId, readonly MissionId[]>>> = {
-  muc: ['story-shortcuts', 'story-den', 'story-run'],
+  muc: ['story-shortcuts', 'story-den', 'story-run', 'story-key'],
 };
 
 export interface StoryChapter {
@@ -158,16 +214,89 @@ export const STORY_CHAPTERS = [
     titleKey: 'epilogue',
     summaryKey: 'epilogue',
     missionIds: ['story-ending'],
+    unlocks: ['chapter-6'],
+  },
+  // Part Two: "Chiếc hộp bốn mươi năm".
+  {
+    id: 'chapter-6',
+    titleKey: 'chapter-6',
+    summaryKey: 'chapter-6',
+    missionIds: ['story-photo', 'story-photo-ask'],
+    unlocks: ['chapter-7'],
+  },
+  {
+    id: 'chapter-7',
+    titleKey: 'chapter-7',
+    summaryKey: 'chapter-7',
+    missionIds: ['story-market-tales', 'story-corners'],
+    unlocks: ['chapter-8'],
+  },
+  {
+    id: 'chapter-8',
+    titleKey: 'chapter-8',
+    summaryKey: 'chapter-8',
+    missionIds: ['story-two-sides', 'story-mend-photo'],
+    unlocks: ['chapter-9'],
+  },
+  {
+    id: 'chapter-9',
+    titleKey: 'chapter-9',
+    summaryKey: 'chapter-9',
+    missionIds: ['story-carvings', 'story-box', 'story-box-told'],
+    unlocks: ['chapter-10'],
+  },
+  {
+    id: 'chapter-10',
+    titleKey: 'chapter-10',
+    summaryKey: 'chapter-10',
+    missionIds: ['story-key', 'story-make-up'],
+    unlocks: ['epilogue-2'],
+  },
+  {
+    id: 'epilogue-2',
+    titleKey: 'epilogue-2',
+    summaryKey: 'epilogue-2',
+    missionIds: ['story-lanterns', 'story-lamps', 'story-festival'],
     unlocks: [],
   },
 ] as const satisfies readonly StoryChapter[];
 
 export type ChapterId = (typeof STORY_CHAPTERS)[number]['id'];
 
-/** The last day of the story turns to evening here, and it is evening until the next visit. */
-export const EVENING: { readonly from: StoryFlag; readonly ending: StoryFlag } = {
+/** What the end of each part leaves in the journal, once that chapter is done: a notice. */
+export const STORY_MEMENTOS = [
+  { chapter: 'epilogue', notice: 'postcard' },
+  { chapter: 'epilogue-2', notice: 'mended-photo' },
+] as const satisfies readonly { chapter: ChapterId; notice: string }[];
+
+/** An evening that the story brings. */
+export interface StoryEvening {
+  /** It gets dark once this has happened. */
+  readonly from: StoryFlag;
+  /** And the day stands still for this many seconds after this has; then it goes on by itself. */
+  readonly ending: StoryFlag;
+  readonly lingers: number;
+  /** It is over on the morning after, which sets this. */
+  readonly over: StoryFlag;
+  /** How dark it gets, if it is not darker already: 1 is the golden hour, 2 is night. */
+  readonly dusk: 1 | 2;
+}
+
+/** The last day of Part One turns to evening here. */
+export const EVENING: StoryEvening = {
   from: 'last-page-missing',
   ending: 'list-pinned',
+  lingers: 75,
+  over: 'morning-after-list',
+  dusk: 1,
+};
+/** And the last of Part Two to night: everybody goes down to the river. */
+export const FESTIVAL: StoryEvening = {
+  from: 'lantern-taken',
+  ending: 'box-opened',
+  lingers: 180,
+  over: 'morning-after-box',
+  dusk: 2,
 };
 
 export const STORY_CONFIG = {
@@ -184,6 +313,6 @@ export const STORY_CONFIG = {
   talkPause: 0.6,
   /** Seconds that something takes to come flying, or rolling, to where it will lie. */
   arrivalTime: 1.8,
-  /** Seconds in which day turns to evening. */
-  duskTime: 8,
+  /** Nobody is seen to vanish: people go elsewhere while the player is this far from here and there. */
+  unseen: 36,
 } as const;

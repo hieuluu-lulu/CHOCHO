@@ -127,7 +127,7 @@ function hair({ colors, hair: style, hat: worn }: FigureLook, skull: Skull): Col
 }
 
 /** Conical leaf hat (nón lá) with stitched rings, worn pushed back. */
-function hat(colors: FigureColors): ColoredPart[] {
+export function hat(colors: Pick<FigureColors, 'straw' | 'strawShade'>): ColoredPart[] {
   const lean = (geometry: BufferGeometry): BufferGeometry => geometry.rotateX(HAT_TILT);
   const ring = (lift: number): ColoredPart => ({
     geometry: lean(

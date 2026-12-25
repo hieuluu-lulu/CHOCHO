@@ -19,6 +19,8 @@ export interface DogMotion {
   readonly attention: number | null;
   /** Whether it has a scrap of cloth in its mouth, and is very pleased with itself. */
   readonly trophy?: boolean;
+  /** Whether it sleeps. */
+  readonly asleep?: boolean;
 }
 
 /**
@@ -66,6 +68,8 @@ interface Mood {
   /** 0 to 1: how far the dog sits, and how far it is down in a play bow. */
   readonly sit: number;
   readonly bow: number;
+  /** 0 to 1: how far it lies down. */
+  readonly lie: number;
   readonly bark: number;
   readonly pant: number;
   /** Hauling at something with its teeth: leaning back, shaking its head. */
@@ -93,6 +97,7 @@ interface Mood {
 const CALM: Mood = {
   sit: 0,
   bow: 0,
+  lie: 0,
   bark: 0,
   pant: 0,
   tug: 0,
@@ -112,6 +117,8 @@ const CALM: Mood = {
 
 const MOODS = {
   sitting: { ...CALM, sit: 1, browse: 1, ears: 0.2, wag: 0.25 },
+  // Flat on its belly, its chin on the ground.
+  sleeping: { ...CALM, lie: 1, headPitch: -0.52, ears: -0.45, tailLift: -0.35, wag: 0 },
   standing: { ...CALM, browse: 1, fidget: 1, ears: 0.4, tailLift: 0.3, wag: 0.35, wagRate: 3 },
   strolling: { ...CALM, sniff: 'sometimes', tailLift: 0.25, wag: 0.3, wagRate: 2 },
   alert: { ...CALM, gaze: 1, headPitch: 0.3, tilt: 0.3, ears: 1, tailLift: 0.7, wag: 0 },
@@ -209,6 +216,8 @@ const HEAVES_PER_SECOND = 1.7;
 /** How far it leans back from its paws while it hauls, and how much more with every heave. */
 const HAUL = [0.07, 0.06] as const;
 const PANTS_PER_SECOND = 4.5;
+/** Lying down it sinks so far, its hind legs folded under it, and leans a little to one side. */
+const LYING = { sink: 0.2, thigh: 1.35, roll: 0.1, damping: 3.5, breath: 0.006 } as const;
 /** Ground covered by one cycle of the legs of a medium dog, walking and at full speed. */
 const STRIDE_LENGTH = [0.7, 1.8] as const;
 /** Share of full speed where the trot starts to turn into a gallop, and where it is one. */
@@ -269,6 +278,7 @@ export class DogAnimator {
   #gallop = 0;
   #sit: number;
   #bow = 0;
+  #lie = 0;
   #bark = 0;
   #pant = 0;
   #tug = 0;
@@ -309,10 +319,18 @@ export class DogAnimator {
     this.#updatePose();
   }
 
+  /** Whether it lies there with its eyes shut. */
+  get asleep(): boolean {
+    return this.#lie > 0.8;
+  }
+
   step(dt: number, motion: DogMotion): void {
     const { damp, clamp, lerp, smoothstep } = MathUtils;
     const { speed, turnSpeed } = motion;
-    const mood = this.#moodFor(motion.state, speed < STANDING_SPEED, motion.trophy === true);
+    const mood =
+      motion.asleep === true
+        ? MOODS.sleeping
+        : this.#moodFor(motion.state, speed < STANDING_SPEED, motion.trophy === true);
     const effort = clamp(speed / this.#runSpeed, 0, 1);
     this.#time += dt;
 
@@ -335,6 +353,8 @@ export class DogAnimator {
     const [sits, bows] = [this.#sit > UPRIGHT, this.#bow > UPRIGHT];
     this.#sit = damp(this.#sit, bows ? 0 : mood.sit, BLEND_DAMPING, dt);
     this.#bow = damp(this.#bow, sits ? 0 : mood.bow, BLEND_DAMPING, dt);
+    // Down slowly, and up in no time.
+    this.#lie = damp(this.#lie, mood.lie, mood.lie > 0 ? LYING.damping : BLEND_DAMPING, dt);
     this.#bark = damp(this.#bark, mood.bark, BLEND_DAMPING, dt);
     this.#pant = damp(this.#pant, mood.pant, BLEND_DAMPING, dt);
     this.#tug = damp(this.#tug, mood.tug, BLEND_DAMPING, dt);
@@ -425,19 +445,28 @@ export class DogAnimator {
       DOG_LEGS.drop * (Math.cos(posture) - 1) +
       (seated ? DOG_LEGS.shoulderZ : DOG_LEGS.hipZ) * Math.sin(posture);
 
+    // Flat on the ground the forelegs reach ahead, and the hind legs fold: thigh forward, hock back.
+    const lie = this.#lie * (1 - this.#sit) * (1 - this.#bow);
+    const { segment } = DOG_LEGS;
+    const down = LYING.sink * lie;
+    const forelegs = Math.acos(clamp(1 - down / (segment * 2), -1, 1));
+    const thigh = LYING.thigh * lie;
+    const hock = Math.acos(clamp(2 - down / segment - Math.cos(thigh), -1, 1));
+
     pose.bodyLift =
-      settle +
+      settle -
+      down +
       // Two small bumps per cycle at a trot, one long bound at a gallop.
       Math.abs(Math.cos(stride)) * 0.012 * gait * (1 - gallop) +
       Math.sin(stride) * 0.04 * gallop * gait +
-      breathing * 0.004 +
+      breathing * (0.004 + LYING.breath * lie) +
       heave * 0.005 +
       snap * 0.045 -
       crouch * 0.03 +
       Math.abs(Math.sin(this.#time * 5)) * 0.008 * this.#fidget * (1 - gait);
     pose.bodyBack = back;
     pose.bodyPitch = posture + rock + snap * 0.1 - this.#sniff * 0.05;
-    pose.bodyRoll = this.#roll + shake * 0.09;
+    pose.bodyRoll = this.#roll + shake * 0.09 + LYING.roll * lie;
 
     // Diagonal pairs move together at a trot; at a gallop the front pair, then the hind pair.
     const reach = lerp(0.3, 0.85, effort) * gait;
@@ -450,8 +479,8 @@ export class DogAnimator {
     const hindFold = seated ? fold : 0;
     // Paws that are dug in stay where they are while the body leans back from them.
     const dug = Math.asin(back / (DOG_LEGS.segment * 2));
-    const frontRest = frontFold - posture + dug;
-    const hindRest = hindFold - posture + dug;
+    const frontRest = frontFold - posture + dug + forelegs;
+    const hindRest = hindFold - posture + dug + thigh;
     // The forepaws tuck up as a bark lifts the chest.
     const tuck = frontFold + snap * 0.5;
     pose.frontLeftLeg = frontRest + Math.sin(frontLeft) * reach;
@@ -461,8 +490,8 @@ export class DogAnimator {
     // A leg is bent most while it swings forward, and straight when it pushes off.
     pose.frontLeftKnee = tuck + (0.5 + 0.5 * Math.cos(frontLeft)) * bend;
     pose.frontRightKnee = tuck + (0.5 + 0.5 * Math.cos(frontRight)) * bend;
-    pose.hindLeftKnee = hindFold + (0.5 + 0.5 * Math.cos(hindLeft)) * bend;
-    pose.hindRightKnee = hindFold + (0.5 + 0.5 * Math.cos(hindRight)) * bend;
+    pose.hindLeftKnee = hindFold + thigh + hock + (0.5 + 0.5 * Math.cos(hindLeft)) * bend;
+    pose.hindRightKnee = hindFold + thigh + hock + (0.5 + 0.5 * Math.cos(hindRight)) * bend;
 
     pose.headYaw = this.#headYaw + shake * 0.42;
     // The head stays level while the body tips back to sit, bows or rocks along.

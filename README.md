@@ -54,7 +54,13 @@ The game has sound from the first press on: steps that differ on brick, earth an
 
 The compass in the top left corner turns with the camera. Its golden pointer shows the way to where the current mission leads, with the distance below; it does not point at keepsakes, which are for finding.
 
-It is the first day of the summer holidays. Tí and Na wait at the crossroads by the village shop with a list, "Xóm Mình Có Gì Vui?", to be done before the loudspeaker calls everybody home for dinner. Walk up to them and press interact. A gust of wind takes a page of the list and drops it before the gate of Vàng's yard: fetch it, and if Vàng barks, run for the village gate. Bring the page back, and say hello to bác Tư behind his counter. That is the prologue and Chapter 1. Four more chapters lead through the shortcuts of the hamlet, round the football field behind Bông, to the market and the communal house with a parcel, and, as the evening comes, after the last page of the list; then it is pinned up at the shop, and there is a postcard to keep in the journal. The village stays open after that. A speech bubble hangs over whoever has something new to say. Every talk can be skipped, and nothing in the story asks you to tease a dog.
+It is the first day of the summer holidays. Tí and Na wait at the crossroads by the village shop with a list, "Xóm Mình Có Gì Vui?", to be done before the loudspeaker calls everybody home for dinner. Walk up to them and press interact. A gust of wind takes a page of the list and drops it before the gate of Vàng's yard: fetch it, and if Vàng barks, run for the village gate. Bring the page back, and say hello to bác Tư behind his counter. That is the prologue and Chapter 1. Four more chapters lead through the shortcuts of the hamlet, round the football field behind Bông, to the market and the communal house with a parcel, and, as the evening comes, after the last page of the list; then it is pinned up at the shop, and there is a postcard to keep in the journal. The village stays open after that.
+
+Part Two begins on the next morning, so go home and sleep: behind the list there was an old photograph with its corners torn off. Four children, two of whom have not spoken to each other for forty years, and a box that nobody has found since. The way leads over the whole country, to the pagoda, the egrets and the lighthouse, and ends with a night by the river.
+
+You are asked for a name the first time, and the village calls you by it; it can be changed in the settings. You live in the first house on the left behind the gate. A day takes 18 minutes, and it says under your purse what time it is. Press interact at the bed to sleep until the morning; the wardrobe has the outfits you have earned, and the shelf what you have found. At night the whole village sleeps: stalls are shut and the ferry is tied up, but boats still come when they are called. Knock at a door to wake somebody; whoever has something new to say will say it at any hour.
+
+A speech bubble hangs over whoever has something new to say. Every talk can be skipped, and nothing in the story asks you to tease a dog.
 
 Three runs against the clock start at posts with pennants: through the shortcuts on foot, from the main lane by the village yard; along the dike road from the market to the river, on a bicycle that stands ready there, ringing its bell at every mark; and once round the whole village, also on a bicycle, from the post west of the village gate. All pay more the more time is left, and running out of time costs nothing. Bà Sáu at the market has a snack to be taken to the ferryman by the river.
 
@@ -70,7 +76,9 @@ A basket for the feast costs 30,000 to 60,000 đ, and money is earned: sell the 
 
 You have two sandals to throw. A sandal lands beside a dog, never on it: Vàng takes it as a tease, Mực runs off with it and gives it back to whoever wins its round, and a Vàng that is chasing you turns off to sniff at one, which gets you away. Walk over a sandal to put it back on; one that is left lying comes back by itself.
 
-Sixteen childhood keepsakes lie in the yards and lanes, at the market and by the river, and twenty-eight places in the whole country are waiting to be discovered. The line at the top of the screen names the current mission. The journal (pause menu, Sổ tay; "Bộ sưu tập" on the title) shows the story's chapters, missions, keepsakes with a hint for each one missing, records and outfits; missions unlock six outfits.
+Sixteen childhood keepsakes lie in the yards and lanes, at the market and by the river, and twenty-eight places in the whole country are waiting to be discovered. The line at the top of the screen names the current mission. The journal (pause menu, Sổ tay; "Bộ sưu tập" on the title) shows the story's chapters, missions, keepsakes with a hint for each one missing, records and outfits; missions unlock eight outfits.
+
+Twenty hidden missions are not named anywhere. The journal has a riddle for each; do what it speaks of, in the right place, and it shows itself. Thirteen can be done alone, and seven take a friend.
 
 Progress is saved in this browser only, as ids and numbers. "Xóa tiến trình" in the settings erases it.
 
@@ -79,7 +87,9 @@ Up to four can walk about in the same village. Press "Chơi cùng bạn" on the 
 
 You see each other walk, wave, ride and row, in shirts with numbers of your own, and the compass points to everybody. Stand beside a friend on a bicycle and press interact to get on behind them; jump gets you off. You tease the same dogs, and one that catches the bicycle holds on to whoever sits behind. You cross the river in the same boats.
 
-Missions, records and keepsakes stay your own, and so do the crowd, the football game and the leaves: each window has its own. A friend's fishing rod, bowl and kite are not shown yet. The link works on your own computer, and in your network if the game was started with `npm run dev -- --host`; for the internet the rooms would need a server, see `docs/07_DEPLOYMENT.md`.
+You live through the same day, and it is morning as soon as everybody has gone to bed. In the story you look for things together: whoever finds a page, a corner of the photograph or a carving has found it for everybody who is looking for it too. Seven of the hidden missions can only be done by two.
+
+The rest of the missions, records and keepsakes stay your own, and so do the crowd, the football game and the leaves: each window has its own. A friend's fishing rod, bowl and kite are not shown yet. The link works on your own computer, and in your network if the game was started with `npm run dev -- --host`; for the internet the rooms need a small server of their own (`npm run rooms`), see `docs/07_DEPLOYMENT.md`.
 
 The dike road runs on past the hamlet: west to a meadow with a football field and the river, where Bông leads a round of the field, and east to the market and the communal house, where little Ú has the biggest bark of all. A signpost at the gate points both ways. The road itself is safe everywhere.
 

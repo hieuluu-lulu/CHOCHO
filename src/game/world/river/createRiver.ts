@@ -25,7 +25,8 @@ export interface River {
   setDusk(dusk: number): void;
 }
 
-const SURFACE = 0.04;
+/** Height of the water. */
+export const RIVER_SURFACE = 0.04;
 
 /**
  * The river: one flat sheet whose waves are painted. Broad swells and small ripples run down with
@@ -38,7 +39,10 @@ export function createRiver(plan: RiverPlan, clock: IUniform<number>): River {
   const corners = [minX, minZ, minX, maxZ, maxX, minZ, maxX, maxZ];
   const [positions, up] = [new Float32Array(12), new Float32Array(12)];
   for (let corner = 0; corner < 4; corner += 1) {
-    positions.set([corners[corner * 2] ?? 0, SURFACE, corners[corner * 2 + 1] ?? 0], corner * 3);
+    positions.set(
+      [corners[corner * 2] ?? 0, RIVER_SURFACE, corners[corner * 2 + 1] ?? 0],
+      corner * 3,
+    );
     up[corner * 3 + 1] = 1;
   }
   geometry.setAttribute('position', new BufferAttribute(positions, 3));

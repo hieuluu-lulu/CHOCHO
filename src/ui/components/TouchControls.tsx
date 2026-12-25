@@ -30,6 +30,7 @@ const ACTION_ICONS: Readonly<Record<InteractionAction, IconName>> = {
   mount: 'bicycle',
   ring: 'bell',
   talk: 'chat',
+  wake: 'chat',
   run: 'flag',
   bell: 'bell',
   hop: 'bicycle',
@@ -74,6 +75,10 @@ const ACTION_ICONS: Readonly<Record<InteractionAction, IconName>> = {
   borrowRing: 'swimRing',
   returnRing: 'swimRing',
   wages: 'coin',
+  sleep: 'moon',
+  nap: 'moon',
+  getUp: 'sun',
+  dress: 'shirt',
 };
 
 /**

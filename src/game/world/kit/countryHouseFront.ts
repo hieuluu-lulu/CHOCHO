@@ -1,21 +1,34 @@
 import { PALETTE } from '../../../data/palette';
 import type { PropBuilder } from '../WorldBuilder';
-import { VERANDA_FLOOR, type CountryHouseFrame } from './countryHouseFrame';
+import {
+  DOOR,
+  EAVE_UNDERSIDE,
+  VERANDA_FLOOR,
+  WALL,
+  WINDOW,
+  type CountryHouseFrame,
+} from './countryHouseFrame';
 
-const DOOR = { width: 1.5, height: 2.05, frame: 0.1 };
-const WINDOW = { size: 1, lift: 0.95, bars: 5 };
 const SHUTTER = { width: 0.5, height: 1.04 };
 
 /**
  * The front wall behind the veranda, in three bays: a panelled double door between two red paper
- * couplets, and a barred window with open shutters on either side.
+ * couplets, and a barred window with open shutters on either side. At night there is light behind
+ * the windows, and a lamp under the eaves. In an `open` house there is a way in instead of the door.
  */
-export function addCountryFront(prop: PropBuilder, { front, width }: CountryHouseFrame): void {
-  addDoor(prop, front);
+export function addCountryFront(
+  prop: PropBuilder,
+  { front, edge, width }: CountryHouseFrame,
+  open = false,
+): void {
+  if (open) addDoorway(prop, front);
+  else addDoor(prop, front);
   for (const side of [-1, 1]) {
     addCouplet(prop, side * (DOOR.width / 2 + DOOR.frame + 0.19), front);
     addWindow(prop, (side * width) / 3, front);
   }
+  prop.glow({ y: EAVE_UNDERSIDE - 0.12, z: edge + 0.3 });
+  prop.pool(3.1, { z: edge - 0.9 });
 }
 
 function addDoor(prop: PropBuilder, front: number): void {
@@ -34,6 +47,18 @@ function addDoor(prop: PropBuilder, front: number): void {
   }
 }
 
+/** The frame of a door that stands open, as deep as the wall. */
+function addDoorway(prop: PropBuilder, front: number): void {
+  const { width, height, frame } = DOOR;
+  const z = front + WALL / 2 - 0.02;
+  const depth = WALL + 0.06;
+  for (const side of [-1, 1]) {
+    const x = side * (width / 2 + frame / 2);
+    prop.box(PALETTE.woodDark, frame, height + frame, depth, { x, y: VERANDA_FLOOR, z }, 'wood');
+  }
+  prop.box(PALETTE.woodDark, width, frame, depth, { y: VERANDA_FLOOR + height, z }, 'wood');
+}
+
 /** Strip of red paper with a line of gilded characters, pasted beside the door. */
 function addCouplet(prop: PropBuilder, x: number, front: number): void {
   const y = VERANDA_FLOOR + 0.5;
@@ -49,6 +74,7 @@ function addWindow(prop: PropBuilder, x: number, front: number): void {
   const { size } = WINDOW;
   prop.box(PALETTE.woodDark, size + 0.16, size + 0.16, 0.06, { x, y: y - 0.08, z: front - 0.02 });
   prop.box(PALETTE.soil, size, size, 0.02, { x, y, z: front - 0.045 });
+  prop.pane(size, size, { x, y, z: front - 0.06 });
   for (let bar = 1; bar <= WINDOW.bars; bar += 1) {
     const across = x - size / 2 + (bar / (WINDOW.bars + 1)) * size;
     prop.box(PALETTE.wood, 0.05, size, 0.05, { x: across, y, z: front - 0.07 });

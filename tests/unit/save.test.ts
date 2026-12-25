@@ -4,6 +4,7 @@ import {
   currentVersion,
   EMPTY_PROGRESS,
   EMPTY_PURSE,
+  FIRST_MORNING,
   readSave,
   SAVE_MIGRATIONS,
   serializeSave,
@@ -27,6 +28,8 @@ const PROGRESS: SavedProgress = {
     giftId: 'sweets',
     jobs: { planted: true, tea: 5, parcelFor: 'hall', dented: true },
   },
+  foundSecretIds: ['wave-back'],
+  clock: { day: 3, time: 640 },
 };
 
 /** A save exactly as version 1 of the game wrote it, before there was a story. */
@@ -87,6 +90,7 @@ describe('the save format', () => {
           giftId: 7,
           jobs: { planted: 'yes', tea: -2, parcelFor: 4, dented: 1 },
         },
+        clock: { day: 2, time: 99_999 },
       },
     };
     expect(readSave(JSON.stringify(damaged))).toEqual({
@@ -99,6 +103,7 @@ describe('the save format', () => {
         wornCosmeticId: '',
         storyFlagIds: [],
         purse: { ...EMPTY_PURSE, fish: { ro: 2 } },
+        clock: FIRST_MORNING,
       },
     });
   });
@@ -111,17 +116,41 @@ describe('the save format', () => {
 
 describe('migration', () => {
   it('brings a save from before the story along: everything in it, and no story yet', () => {
-    expect(currentVersion()).toBe(3);
+    expect(currentVersion()).toBe(5);
     expect(readSave(VERSION_1_SAVE)).toEqual({
       status: 'ok',
-      progress: { ...PROGRESS, storyFlagIds: [], purse: EMPTY_PURSE },
+      progress: {
+        ...PROGRESS,
+        storyFlagIds: [],
+        purse: EMPTY_PURSE,
+        foundSecretIds: [],
+        clock: FIRST_MORNING,
+      },
     });
   });
 
   it('brings one from before there was money along, with empty pockets', () => {
     expect(readSave(VERSION_2_SAVE)).toEqual({
       status: 'ok',
-      progress: { ...PROGRESS, purse: EMPTY_PURSE },
+      progress: { ...PROGRESS, purse: EMPTY_PURSE, foundSecretIds: [], clock: FIRST_MORNING },
+    });
+  });
+
+  it('brings one from before the hidden missions along, with none of them found', () => {
+    const { foundSecretIds, ...before } = PROGRESS;
+    expect(foundSecretIds).not.toEqual([]);
+    expect(readSave(JSON.stringify({ version: 3, progress: before }))).toEqual({
+      status: 'ok',
+      progress: { ...PROGRESS, foundSecretIds: [], clock: FIRST_MORNING },
+    });
+  });
+
+  it('brings one from before there were nights along, on a first morning', () => {
+    const { clock, ...before } = PROGRESS;
+    expect(clock).not.toEqual(FIRST_MORNING);
+    expect(readSave(JSON.stringify({ version: 4, progress: before }))).toEqual({
+      status: 'ok',
+      progress: { ...PROGRESS, clock: FIRST_MORNING },
     });
   });
 
@@ -132,9 +161,15 @@ describe('migration', () => {
     expect(store.health).toBe('ok');
     store.write(progress);
     expect(JSON.parse(items.get(SAVE_KEY) ?? '')).toEqual({
-      version: 3,
+      version: currentVersion(),
       updatedAt: 9,
-      progress: { ...PROGRESS, storyFlagIds: [], purse: EMPTY_PURSE },
+      progress: {
+        ...PROGRESS,
+        storyFlagIds: [],
+        purse: EMPTY_PURSE,
+        foundSecretIds: [],
+        clock: FIRST_MORNING,
+      },
     });
   });
 

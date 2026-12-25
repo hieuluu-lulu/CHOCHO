@@ -2,9 +2,10 @@ import type { DialogueLine } from '../../data/dialogues';
 import type { ChapterId, SpeakerId } from '../../data/story';
 
 /**
- * Vietnamese copy of the story "Mùa hè náo loạn". Lines are found by the `textKey` of a
+ * Vietnamese copy of the story, "Mùa hè náo loạn" and "Chiếc hộp bốn mươi năm". Lines are found by the `textKey` of a
  * `DialogueLine`; keep each under 120 characters, so that it fits the box on a phone held
- * sideways. The friends call the player "cậu", which fits a girl as well as a boy.
+ * sideways. `{name}` is what the player is called; else
+ * the friends say "cậu", which fits a girl as well as a boy.
  */
 
 const SPEAKERS = {
@@ -15,11 +16,12 @@ const SPEAKERS = {
   'chu-bay': 'Chú Bảy',
   'ba-sau': 'Bà Sáu',
   'ong-lai': 'Ông Lái',
+  mother: 'Mẹ',
 } as const satisfies Record<SpeakerId, string>;
 
 const LINES: Readonly<Record<DialogueLine['textKey'], string | undefined>> = {
   // The friends by the shop: the list, the deadline, and the gust of wind.
-  'intro-1': 'A, cậu đây rồi! Nghỉ hè rồi đấy! Tớ viết hẳn một danh sách: “Xóm Mình Có Gì Vui?”',
+  'intro-1': 'A, {name} đây rồi! Nghỉ hè rồi đấy! Tớ viết hẳn một danh sách: “Xóm Mình Có Gì Vui?”',
   'intro-2':
     'Tìm cây đa, bấm chuông xe đạp, ngắm chú chó sủa to nhất… Toàn trò vui mà chẳng phiền ai.',
   'intro-3':
@@ -31,14 +33,14 @@ const LINES: Readonly<Record<DialogueLine['textKey'], string | undefined>> = {
   'ti-waiting-1': 'Trang giấy rơi ngay trước cổng nhà Vàng, bên kia ngõ ấy. Cậu thấy chưa?',
   'na-waiting-1':
     'Trang giấy ở trước cổng nhà Vàng. Nhặt xong mà Vàng sủa thì chạy thẳng ra cổng làng nhé.',
-  'page-back-1': 'Cậu nhặt được rồi! Tờ danh sách lại đủ trang.',
+  'page-back-1': '{name} nhặt được rồi! Tờ danh sách lại đủ trang.',
   'page-back-2':
     'Vàng sủa to thế mà cậu vẫn mang về được á? Tớ sẽ kể là nó đuổi cậu ba vòng quanh xóm!',
   'page-back-3':
     'Vàng chỉ giật mình thôi mà. Mai mình đi tiếp nhé: nghe nói ngõ này thông sang ngõ kia…',
   'ti-chatter-1': 'Lúc Vàng sủa, tớ nhảy cao ngang nóc tạp hóa luôn. Thật đấy!',
   'na-chatter-1': 'Chó nào cũng có chỗ riêng của nó. Mình đứng xa xa mà ngắm cũng vui rồi.',
-  'bac-tu-hello-1': 'Ô, cháu nhà ai mà nhanh nhẹn thế! Bác Tư đây. Tạp hóa của bác cái gì cũng có.',
+  'bac-tu-hello-1': 'Ô, {name} đấy à, nhanh nhẹn thế! Bác Tư đây. Tạp hóa của bác cái gì cũng có.',
   'bac-tu-hello-2':
     'Chợ với sân đình ở phía đông, bờ sông ở phía tây. Cứ theo đường đê trước cổng làng mà đi.',
   'bac-tu-hello-3':
@@ -56,7 +58,7 @@ const LINES: Readonly<Record<DialogueLine['textKey'], string | undefined>> = {
     'Thuộc đường rồi thì chạy một mạch xem! Xuất phát ở cột cờ đuôi nheo ngay ngã tư nhé.',
   'na-ran-1': 'Cậu thuộc đường như người trong xóm rồi! Tí đang nghĩ ra trò thách cậu kìa.',
   // Tí dares the player to keep up with Bông.
-  'dare-1': 'Cậu thuộc hết lối tắt rồi á? Vậy tớ thách: đố cậu theo kịp Bông ở bờ sông!',
+  'dare-1': '{name} thuộc hết lối tắt rồi á? Vậy tớ thách: đố cậu theo kịp Bông ở bờ sông!',
   'dare-2': 'Bông mê chạy lắm. Nó dẫn trước, mình theo các dấu chân vàng, đừng chặn đường nó nhé.',
   'dare-3': 'Theo đường đê về phía tây là tới sân bóng. Về kể tớ nghe đấy!',
   'ti-race-1': 'Bông ở cạnh chòi câu cá ven sông. Cậu cứ lại gần là nó chạy trước dẫn đường.',
@@ -67,7 +69,7 @@ const LINES: Readonly<Record<DialogueLine['textKey'], string | undefined>> = {
   'ti-parcel-1': 'Bác Tư gọi cậu nãy giờ kìa. Chắc có việc gì hay lắm!',
   'na-parcel-1': 'Chợ với sân đình ở phía đông. Ra đường đê rồi rẽ trái là thấy cổng chợ.',
   // The parcel, and the uproar at the communal house.
-  'parcel-1': 'Cháu đây rồi! Giúp bác mang gói chè này sang sân đình cho cô Hạnh nhé.',
+  'parcel-1': '{name} đây rồi! Giúp bác mang gói chè này sang sân đình cho cô Hạnh nhé.',
   'parcel-2': 'Ra đường đê, rẽ trái, qua cổng chợ là thấy đình. Đi chậm thôi kẻo rơi.',
   'ti-yard-1': 'Sân đình lộng gió lắm đấy. Giúp cô Hạnh xong thì về kể tớ nghe với nhé!',
   'bac-tu-parcel-1': 'Cô Hạnh ở sân đình, ngay sau chợ. Ra đường đê rồi rẽ trái nhé cháu.',
@@ -80,10 +82,11 @@ const LINES: Readonly<Record<DialogueLine['textKey'], string | undefined>> = {
   'hanh-tidy-1':
     'Ba cái nón trong sân, quả bóng ngoài chợ. Ú mà sủa thì cháu cứ lùi lại là nó thôi.',
   'calm-1': 'Nón đủ, bóng cũng về rồi. Sân đình lại gọn như chưa có gì xảy ra!',
-  'calm-2': 'Cháu biết giúp một tay thế này, lần sau có lỡ ồn ào cô cũng bỏ qua.',
+  'calm-2': '{name} biết giúp một tay thế này, lần sau có lỡ ồn ào cô cũng bỏ qua.',
   'hanh-calm-1': 'Ú sủa to thế thôi chứ nhát lắm. Đứng yên một lúc là nó quen hơi cháu.',
   // The last page, and who saw Tí with it.
-  'missing-1': 'Nguy rồi! Trang cuối của danh sách biến đâu mất. Sắp tới giờ loa xóm rồi!',
+  'missing-1':
+    '{name} ơi, nguy rồi! Trang cuối của danh sách biến đâu mất. Sắp tới giờ loa xóm rồi!',
   'missing-2': 'Tớ… tớ nhớ là để đâu đó mà. Hay là để quên ở chỗ mọi người?',
   'missing-3': 'Cậu hỏi bác Tư, chú Bảy sửa xe và cô Hạnh giúp bọn tớ nhé.',
   'ti-missing-1': 'Ba lô tớ à? Tớ lục rồi… chắc thế. Toàn vỏ kẹo thôi.',
@@ -103,9 +106,9 @@ const LINES: Readonly<Record<DialogueLine['textKey'], string | undefined>> = {
   'pin-it-1': 'Mang danh sách ra quầy bác Tư đi cậu. Nhanh kẻo loa xóm gọi giờ cơm!',
   // The ending, and the days after it.
   'ending-1': '“Xóm Mình Có Gì Vui?” Khá lắm! Bác ghim ngay cạnh quầy cho ai cũng thấy.',
-  'ending-2': 'Cả xóm cười suốt chiều nay đấy. Tặng cháu tấm bưu thiếp làm kỷ niệm này.',
+  'ending-2': 'Cả xóm cười suốt chiều nay đấy. Tặng {name} tấm bưu thiếp làm kỷ niệm này.',
   'ending-3': 'Loa xóm gọi giờ cơm rồi! Về thôi không mẹ tớ ra tận đây mất!',
-  'ending-4': 'Mai chơi tiếp nhé. Nhưng nhớ… đừng làm phiền mấy bạn chó!',
+  'ending-4': 'Mai chơi tiếp nhé {name}. Nhưng nhớ… đừng làm phiền mấy bạn chó!',
   'bac-tu-after-1': 'Danh sách vẫn ghim ở đây này. Ai vào mua hàng cũng đứng đọc rồi cười.',
   'ti-after-1': 'Mai mình viết danh sách mới nhé! Trang đầu tiên: thi xem ai dậy sớm nhất.',
   'na-after-1': 'Mấy bạn chó về chỗ ngủ cả rồi. Mình cứ dạo quanh xóm, còn khối thứ chưa xem.',
@@ -119,9 +122,122 @@ const LINES: Readonly<Record<DialogueLine['textKey'], string | undefined>> = {
   'sau-waiting-1': 'Bánh còn nóng đấy, mang ra bến đò cho ông Lái nhanh kẻo nguội nhé cháu.',
   'sau-thanks-1': 'Ông Lái khen bánh bà ngon à? Thế thì mai bà rán thêm!',
   'lai-hello-1': 'Đò qua sông còn lâu mới chạy. Cháu cứ ngồi đây ngắm nước cho mát.',
-  'lai-snack-1': 'Bánh rán của bà Sáu! Còn nóng nguyên. Cháu đi nhanh thật đấy.',
+  'lai-snack-1': 'Bánh rán của bà Sáu! Còn nóng nguyên. {name} đi nhanh thật đấy.',
   'lai-snack-2': 'Cháu ghé đây lúc nào cũng được. Hoàng hôn trên sông là đẹp nhất xóm.',
   'lai-after-1': 'Bông hay chạy quanh sân bóng kia kìa. Nó chỉ thích có người chạy cùng thôi.',
+
+  // Part Two. The photograph behind the list.
+  'photo-1': '{name} ơi! Gió lật tờ danh sách trên tường, tớ thấy có gì kẹp phía sau ấy.',
+  'photo-2': 'Bản đồ kho báu! Tớ cá ba viên kẹo là bản đồ kho báu!',
+  'photo-3': 'Ra cạnh quầy bác Tư xem nhé. Đứng sát vào chỗ mình ghim danh sách là thấy thôi.',
+  'ti-photo-1': 'Kho báu mà không có hộp thì gọi là gì? Gọi là… kho thôi!',
+  'na-photo-1': 'Ở bức tường cạnh quầy bác Tư ấy. Tờ danh sách của mình đang ghim ở đó.',
+  'photo-ask-1': 'Ơ… cháu lấy tấm này ở đâu ra? Lâu lắm rồi bác không nhìn thấy nó.',
+  'photo-ask-2': 'Bốn đứa trẻ con ấy mà. Ảnh rách rồi, xem làm gì. Cháu ăn kẹo không?',
+  'photo-ask-3': 'Muốn nghe chuyện cũ thì ra chợ hỏi bà Sáu với chú Bảy. Hai người đó nhớ dai lắm.',
+  'bac-tu-photo-1': 'Bác bận lắm, để hôm khác nhé. Ơ kìa, hộp kẹo này ai xếp lộn xộn thế nhỉ…',
+  // The two at the market.
+  'ti-corners-1': 'Bốn góc ảnh, bốn chỗ giấu. Đi đông thì chia nhau mà tìm, nhanh gấp mấy lần!',
+  'na-corners-1': 'Bác Tư giấu chuyện gì đó. Mà bác càng giấu thì tớ lại càng muốn biết.',
+  'tale-sau-1': 'Trời đất, bốn đứa bà đây mà! Bà, thằng Tư, thằng Lái, với thằng Bảy còn sún răng.',
+  'tale-sau-2':
+    'Hồi ấy bọn bà cũng có một tờ danh sách: “Xóm Mình Có Gì Vui?”. Y hệt các cháu vậy!',
+  'tale-sau-3': 'Bọn bà chôn một cái hộp, hẹn lớn lên cùng mở. Ảnh thì xé tư, mỗi đứa giữ một góc.',
+  'tale-sau-4': 'Góc của bà, bà giấu dưới chân trống trường. Chắc nó vẫn ở đó đấy, cháu tìm xem!',
+  'sau-corner-1': 'Trống trường ấy à? Từ chợ cứ theo đường đê đi tiếp về phía đông là tới.',
+  'tale-bay-1': 'À, cái đứa bé nhất, sún răng kia là chú đấy! Chú được giao canh hộp, mà ngủ quên.',
+  'tale-bay-2': 'Góc ảnh của chú, chú giấu dưới chân cầu tre, sợ để trong nhà mẹ giặt mất.',
+  'tale-bay-3': 'Từ hồi mất chìa khóa hộp, anh Tư với anh Lái chẳng nói với nhau câu nào nữa.',
+  'bay-corner-1': 'Cầu tre bắc qua con kênh ngoài đồng, mạn bắc ấy. Đi xe đạp cho nhanh cháu ạ.',
+  // Two sides of a river.
+  'tale-lai-1': 'Cái hộp ấy à? Lão Tư giữ chìa, rồi lão làm mất. Có thế mà không chịu nhận.',
+  'tale-lai-2': 'Ông đợi một câu xin lỗi bốn mươi năm rồi. Con sông này còn trôi nhanh hơn.',
+  'tale-lai-3': 'Góc ảnh đây, cháu cầm đi. Ông có ngắm nó mỗi ngày đâu… thỉnh thoảng thôi.',
+  'lai-tale-1': 'Đò của ông chở ai cũng được. Kể cả người bán tạp hóa, nếu người ta chịu hỏi.',
+  'tale-tu-1': 'Ông Lái bảo bác làm mất chìa á? Chính ông ấy cầm nó sau cùng!',
+  'tale-tu-2': 'Bốn mươi năm bác đợi ông ấy ghé mua gói chè. Ông ấy toàn nhờ người khác mua.',
+  'tale-tu-3': 'Góc của bác đây, ép trong sổ nợ. Ép cho phẳng thế thôi, chứ bác quên lâu rồi.',
+  'bac-tu-tale-1': 'Ông Lái dạo này có… khỏe không cháu? Bác hỏi cho biết thế thôi.',
+  'ti-sides-1': 'Giận nhau bốn mươi năm á? Tớ giận Na lâu nhất là một buổi chiều.',
+  'na-sides-1': 'Ông Lái kể một kiểu, bác Tư kể một kiểu. Mình cứ nghe cả hai đã nhé.',
+  'mend-1': 'Đủ bốn góc rồi! Khoan… lật lại xem. Mặt sau có hình vẽ này!',
+  'mend-2': 'BẢN ĐỒ! Tớ nói rồi mà! Cậu nợ tớ ba viên kẹo!',
+  'mend-3': 'Có ba dấu: một mái chùa, một con cò, một ngọn đèn biển. Mỗi chỗ khắc một chữ.',
+  'mend-4': 'Chùa ở phía đông, vườn cò trên mạn bắc, hải đăng tít ngoài biển. Lên đường thôi!',
+  // A map that children drew.
+  'ti-map-1': 'Con cò vẽ xấu quá, tớ tưởng con gà đi cà kheo. Ngày xưa ai vẽ thế không biết?',
+  'na-map-1': 'Chùa, vườn cò, hải đăng. Có bạn thì mỗi người đi một nơi, ai thấy cũng tính chung.',
+  'ti-box-1': 'Dưới gốc đa giữa đồng! Ra lối sau xóm, thấy cây nào đứng một mình thì là nó.',
+  'na-box-1': 'Chờ bốn mươi năm dưới gốc cây, chắc cái hộp cũng sốt ruột lắm rồi.',
+  'box-told-1': 'Đúng cái hộp này rồi! Khóa đồng còn tốt nguyên, chú không nỡ cạy đâu.',
+  'box-told-2': 'Khoan… mấy vết lõm này là dấu răng chó! Hồi ấy nhà anh Tư có con Vện hay tha đồ.',
+  'box-told-3': 'Mực là cháu chắt của Vện đấy. Nhà nó nhặt được gì cũng đem giấu đúng một chỗ.',
+  'bay-box-1': 'Đống rơm trong vườn rau ấy. Cả dòng họ nhà nó đều mê cái đống rơm đó.',
+  // A culprit on four paws.
+  'ti-key-1': 'Mực là cháu của Vện á? Thảo nào dép của tớ chưa bao giờ về nhà đủ đôi!',
+  'na-key-1': 'Hóa ra chẳng ai có lỗi cả. Chỉ có một bạn chó rất chăm nhặt đồ.',
+  'told-tu-1': 'Chìa khóa! Trong kho báu của Mực á? Vậy là… con Vện nhà bác tha đi?',
+  'told-tu-2': 'Thế mà bác giận ông ấy bốn mươi năm. Chỉ cần hỏi lại một câu, mà bác không hỏi.',
+  'told-tu-3': '{name} ra bến đò trước nhé. Nói hộ bác là… à thôi, câu này để bác tự nói.',
+  'bac-tu-key-1': 'Bác đang tập nói câu xin lỗi trước gương. Khó hơn tính sổ nhiều cháu ạ.',
+  'told-lai-1': 'Con Vện á? Ha ha! Nó ngồi ngay đấy nghe hai đứa cãi nhau mà chẳng nói gì!',
+  'told-lai-2': 'Bốn mươi năm… Thôi, tối nay cả xóm ra bến đò. Mình mở hộp!',
+  'told-lai-3': 'Cô Hạnh còn giữ đèn lồng của đình. Cháu xin cô một cái, soi đường cho mọi người.',
+  'lai-key-1': 'Tối nay sông lặng gió. Thả hoa đăng là đẹp nhất đấy cháu.',
+  // A night by the river.
+  'lanterns-1': 'Tối nay mở hộp à? Đèn lồng đây, cô lau sạch từ hôm hội làng rồi.',
+  'lanterns-2': 'Dọc đường đê có bốn cột đèn. Cháu đi qua thì ghé lửa, cho cả xóm thấy lối ra bến.',
+  'lanterns-3': 'Cháu cứ đi trước đi. Cô khóa cổng đình rồi ra ngay!',
+  'hanh-night-1': 'Bốn cột đèn nằm dọc đường đê, từ cổng làng ra tới bến đò. Đi từ từ thôi nhé.',
+  'bac-tu-night-1': 'Suỵt… bác đang đợi đủ đèn. Với lại đợi ông Lái nhìn sang đây một cái.',
+  'ti-night-1': 'Tối om mà tớ không sợ tí nào. Cậu đứng gần tớ một chút… cho cậu đỡ sợ!',
+  'na-night-1': 'Thắp đủ bốn cột đèn là mở hộp được rồi. Nhìn về phía cổng làng mà xem!',
+  'sau-night-1': 'Bà rán hẳn hai chảo bánh. Đêm nay ai cũng phải ăn, không cãi nhau gì hết.',
+  'bay-night-1': 'Chú tra dầu cái khóa rồi. Bốn mươi năm mà vặn vẫn êm ru.',
+  'lai-night-1': 'Bốn mươi năm ông chưa run tay chèo lần nào. Tối nay tự nhiên lại run.',
+  // At home.
+  'mother-hello-1': '{name} dậy rồi đấy à? Nghỉ hè rồi, ra xóm mà chơi với Tí và Na đi con.',
+  'mother-hello-2': 'Tủ áo ở góc nhà ấy. Nhặt được món gì hay thì cứ bày lên cái kệ bên cạnh nhé.',
+  'mother-hello-3':
+    'Tối thì về giường mà ngủ. Ham chơi thêm chút cũng được, cửa nhà mình không khóa.',
+  'mother-day-1': 'Nắng đấy, đội nón vào rồi hẵng đi. Trưa mệt thì về ngả lưng một lát nhé con.',
+  'mother-photo-1':
+    'Tấm ảnh ở bảng tin à? Hồi bé mẹ có nghe bà ngoại kể, mấy đứa trong ảnh chôn một cái hộp đấy.',
+  'mother-after-1': 'Bốn mươi năm người lớn không làm nổi, thế mà các con làm được. Mẹ tự hào lắm.',
+  'mother-dark-1': 'Đèn mẹ thắp sẵn rồi. Buồn ngủ thì vào giường, mẹ buông màn cho.',
+  'mother-list-1':
+    'Cả xóm khen tờ danh sách của mấy đứa! Ngủ một giấc đi con, mai chắc lại có chuyện.',
+  'mother-festival-1': 'Mẹ mang cơm nắm muối vừng ra đây. Cả xóm đông đủ thế này, vui quá con ạ.',
+  // Woken up at night.
+  'abed-ti-1': '(ngáp) Ơ… {name} à? Tớ đang mơ sút tung lưới Bờm…',
+  'abed-ti-2': 'Khuya rồi, mai chơi tiếp nhé. Tớ ngủ đây… khò… khò…',
+  'abed-na-1': 'Suỵt… nhỏ thôi {name}, cả nhà tớ ngủ hết rồi.',
+  'abed-na-2': 'Mai tớ dậy sớm chờ cậu ở ngã tư. Ngủ ngon nhé!',
+  'abed-bac-tu-1': 'Ai gõ cửa đấy? À, {name}. Tiệm bác đóng cửa rồi.',
+  'abed-bac-tu-2': 'Kẹo bánh để sáng mai nhé. Về ngủ đi, kẻo mẹ mong.',
+  'abed-co-hanh-1': 'Ơi, {name} đấy à? Cô vừa mới chợp mắt.',
+  'abed-co-hanh-2': 'Đêm sương xuống lạnh lắm, về ngủ đi. Mai ra sân đình với cô.',
+  'abed-chu-bay-1': 'Khò… hả? Xe {name} xịt lốp à?',
+  'abed-chu-bay-2': 'Không à? Thế thì mai nhé. Chú đang mơ vá đến cái săm thứ chín mươi chín.',
+  'abed-ba-sau-1': 'Giờ này còn ai mua trái cây… Ơ, {name} đấy à?',
+  'abed-ba-sau-2': 'Chợ tan từ lâu rồi. Về ngủ đi, mai bà để phần cho quả ngon nhất.',
+  'abed-ong-lai-1': 'Đò nghỉ rồi… Ơ, {name} đấy à? Ông vừa mới thiu thiu.',
+  'abed-ong-lai-2': 'Cần qua sông thì ra bến gọi một tiếng, ghe chợ đêm ghé chở cho.',
+  'abed-mother-1': 'Hửm… {name} về rồi à con? Mẹ nằm võng chờ con đấy.',
+  'abed-mother-2': 'Khuya rồi, tháo nón rồi vào giường ngủ đi con. Mai lại chơi.',
+  'festival-1': 'Đèn sáng đủ bốn cột rồi. Này Tư… tôi xin lỗi nhé. Tận bốn mươi năm.',
+  'festival-2': 'Tôi cũng xin lỗi. Mai ông sang uống chè. Giờ thì cùng mở: một, hai, ba!',
+  'festival-3': 'Con quay, bi ve, cả tờ danh sách ngày xưa! Trời ơi, mực nhòe hết cả rồi.',
+  'festival-4': 'Toàn trò tớ chưa chơi bao giờ! Đứng im trong vườn cò? Chào ngọn hải đăng?',
+  'festival-5': 'Thế thì mai mình chơi tiếp! Giờ thả đèn thôi, mỗi người một điều ước.',
+  'hanh-festival-1': 'Đèn sáng cả khúc sông. Lâu lắm cô mới thấy xóm mình đông đủ thế này.',
+  'bac-tu-festival-1':
+    'Ảnh dán lại rồi, bác treo cạnh danh sách của các cháu. Hai tờ giống nhau lắm.',
+  'ti-festival-1': 'Tớ ước… thôi không nói đâu. Nói ra là Na cười đấy.',
+  'na-festival-1': 'Xem mục nhiệm vụ ẩn trong sổ tay đi. Mỗi câu đố là một trò của ngày xưa đấy.',
+  'sau-festival-1': 'Danh sách cũ còn khối trò bí mật. Có trò phải đủ hai người mới chơi được đấy.',
+  'bay-festival-1': 'Chú vẫn là đứa bé nhất trong ảnh. Nhưng giờ chú có đủ răng rồi nhé!',
+  'lai-festival-1': 'Lần sau có giận ai thì hỏi lại một câu đã, cháu nhé. Đỡ được bốn mươi năm.',
 };
 
 interface ChapterText {
@@ -155,8 +271,32 @@ const CHAPTERS = {
     summary: 'Tìm trang cuối của danh sách và về tạp hóa trước giờ loa xóm.',
   },
   epilogue: {
-    title: 'Kết — Chuyện kể đầu ngõ',
+    title: 'Kết phần 1 — Chuyện kể đầu ngõ',
     summary: 'Danh sách ghim cạnh quầy, loa xóm gọi cơm, và cả làng vẫn mở cửa cho bạn dạo chơi.',
+  },
+  'chapter-6': {
+    title: 'Chương 6 — Tấm ảnh sau tờ danh sách',
+    summary: 'Một tấm ảnh cũ rách góc, bốn đứa trẻ, và một câu chuyện bác Tư không muốn kể.',
+  },
+  'chapter-7': {
+    title: 'Chương 7 — Hai người ở chợ',
+    summary: 'Bà Sáu và chú Bảy nhớ ra cái hộp, tờ danh sách và chỗ giấu hai góc ảnh.',
+  },
+  'chapter-8': {
+    title: 'Chương 8 — Hai phía dòng sông',
+    summary: 'Ông Lái kể một kiểu, bác Tư kể một kiểu. Tấm ảnh thì chỉ có một.',
+  },
+  'chapter-9': {
+    title: 'Chương 9 — Bản đồ con nít',
+    summary: 'Ba chữ khắc ở ba góc trời chỉ tới chiếc hộp chôn bốn mươi năm trước.',
+  },
+  'chapter-10': {
+    title: 'Chương 10 — Thủ phạm bốn chân',
+    summary: 'Hộp khóa, chìa mất, và những dấu răng nói lên tất cả.',
+  },
+  'epilogue-2': {
+    title: 'Kết phần 2 — Đêm hội bên sông',
+    summary: 'Thắp đèn dọc đường đê, mở chiếc hộp cũ và thả hoa đăng cùng cả xóm.',
   },
 } as const satisfies Record<ChapterId, ChapterText>;
 

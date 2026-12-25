@@ -120,6 +120,11 @@ export class DogAISystem {
     if (lure) keeping.lure(index, lure.x, lure.z);
   }
 
+  /** At night they sleep wherever they are at home, and wake up only for whoever comes close. */
+  doze(asleep: boolean): void {
+    for (const { brain } of this.dogs) brain.drowsy = asleep;
+  }
+
   /** The player is out of play for now, e.g. back at the safe spawn: every dog lets go. */
   releasePlayer(): void {
     for (const dog of this.dogs) dog.releasePlayer();
@@ -136,6 +141,7 @@ export class DogAISystem {
       info[`${id}.z`] = position.z;
       info[`${id}.speed`] = speed;
       info[`${id}.sees`] = dog.brain.seesPlayer;
+      info[`${id}.asleep`] = dog.asleep;
       info[`${id}.distance`] = dog.playerDistance;
       info[`${id}.travel`] = dog.navigator.status;
     }

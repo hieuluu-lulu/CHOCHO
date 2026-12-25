@@ -62,6 +62,7 @@ src/
   utils/
 shared/           what a window and the server say to each other
 server/           rooms and places; knows `shared/` only
+netlify/          hands `server/` to Netlify
 tests/
 ```
 
@@ -75,6 +76,8 @@ tests/
 - `src/net/RoomClient.ts` holds the connection and comes back to its place after a break; `Company` is what the scene sees of it. `CompanyStage` draws the friends, `ReportWriter` tells of the player, `PackKeeper` and `RiverStage` take over or follow what is shared.
 - The server names a keeper for each dog and for the river, and another one as soon as that window pauses or leaves. It does not simulate anything.
 - Messages carry a protocol number (`PROTOCOL` in `shared/protocol.ts`). Raise it whenever `shared/` changes; an old page is told to reload.
+- A report also counts how often the player has waved and says what of the story they have found themselves in this visit, a bit for each thing. Whoever is looking for the same thing marks it as found (D-208). Progress itself is never sent.
+- The time of the day is told by whoever keeps the river, as an angle, so that midnight is no jump. A report says how dark the player's story wants the evening and whether they lie in bed: the darkest of all holds, and the night passes once everybody sleeps (D-218).
 - A name and the motion of the player are all that is ever sent. Nothing is written down on the server.
 
 ### Water and what is dug for it (D-197, D-202 to D-204)
@@ -92,6 +95,14 @@ Exchange --> ExchangeView (things), dealPoses (arms), the trade camera
 - Prices, wages and times are in `src/data/work.ts`, where people trade in `workPlaces.ts` and `giftStalls.ts`. `Dealers` finds who stands at such a spot.
 - A new trade is a list of steps for `Exchange` and the change to the `Purse` that belongs to each. Put money and goods of one deal into the same step (`taken`): breaking off runs the steps that are left at once, and a save in between must not hold the half of it.
 - `WorkStage` holds the jobs of a scene, what is on the player's back and hip, and where the compass leads for them.
+
+### The day, the night and the village asleep (D-215 to D-222)
+`DayClock` (in `ProgressSystem`, saved) says what time it is. In a scene three stages go by it, in this order each step:
+- `DayStage` lets it go on, or follows the window that keeps it; it tells of the parts of the day and knows whether it is a night on which people sleep.
+- `SlumberStage` hands that on as `Hush`, together with where the camera looks, and shows Zs and dark windows. `FolkSystem`, `StorySystem`, `Football` and `FerryCrew` ask `Hush` before anybody comes or goes; `Dealers` says which stalls are deserted.
+- `HomeStage` is the player's home: bed, wardrobe, shelf, the house that opens (`OpenHouse`), and what its lamp shines on.
+
+The colours of a time are mixed from three (`daytime.ts`: day, dusk, night) by `DayClock.dusk`, in 200 steps from one to the next, so that nothing is recoloured in a frame in which nothing has changed.
 
 ### The river (D-173 to D-179)
 `src/game/river/` knows nothing of what is drawn. `RiverRoute` is a round, `Passage` a way gone once, `Boat` one boat on either; `Harbour` finds ways, `Lookout` says who waits, `RiverTraffic` sends the boats and moves them. `BoatLift` and `Ferry` in `src/game/pastimes/` are what the player does with them. Where wharves and rounds are is data (`riverLayout.ts`, `riverBerths.ts`).

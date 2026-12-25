@@ -146,6 +146,62 @@ export const enProgress: UiStrings['progress'] = {
       title: 'Before the loudspeaker',
       hint: 'Take the list to the counter and ask Uncle Tư to pin it up.',
     },
+    'story-photo': {
+      title: 'What’s behind the list?',
+      hint: 'By daylight meet Na at the crossroads, then look at the wall beside Uncle Tư’s counter.',
+    },
+    'story-photo-ask': {
+      title: 'Four children in a photo',
+      hint: 'Show the photo to Uncle Tư.',
+    },
+    'story-market-tales': {
+      title: 'When they were small',
+      hint: 'At the market, hear what Granny Sáu and Uncle Bảy have to tell.',
+    },
+    'story-corners': {
+      title: 'Two corners of a photo',
+      hint: 'Look at the foot of the school drum and of the bamboo bridge. With friends, split up.',
+    },
+    'story-two-sides': {
+      title: 'Who lost the key?',
+      hint: 'Hear old Lái at the landing first, then Uncle Tư.',
+    },
+    'story-mend-photo': {
+      title: 'Mending the photo',
+      hint: 'Bring the four corners to Na and Tí.',
+    },
+    'story-carvings': {
+      title: 'A pagoda, an egret and a lighthouse',
+      hint: 'Find a carved word at each of the three. With friends, everybody takes one.',
+    },
+    'story-box': {
+      title: 'The forty-year box',
+      hint: 'Look under the lonely banyan in the middle of the fields.',
+    },
+    'story-box-told': {
+      title: 'A lock of brass',
+      hint: 'Take the box to Uncle Bảy at the end of the market.',
+    },
+    'story-key': {
+      title: 'Tooth marks on the lid',
+      hint: 'Follow Mực’s paw prints into the kitchen garden, to where it hides things.',
+    },
+    'story-make-up': {
+      title: 'One question would have done',
+      hint: 'Show the key to Uncle Tư, then tell old Lái at the landing.',
+    },
+    'story-lanterns': {
+      title: 'A lantern to borrow',
+      hint: 'Ask Aunt Hạnh at the communal house for a lantern.',
+    },
+    'story-lamps': {
+      title: 'Lamps along the dike',
+      hint: 'Carry the light past four lamp posts, from the village gate to the landing.',
+    },
+    'story-festival': {
+      title: 'A night by the river',
+      hint: 'Everybody is waiting at the landing. Talk to Uncle Tư to open the box.',
+    },
     'bike-and-sandals': {
       title: 'Bicycle and honeycomb sandals',
       hint: 'Try riding the bicycle and throwing a sandal.',
@@ -217,6 +273,14 @@ export const enProgress: UiStrings['progress'] = {
     'best-friend': {
       title: "The hamlet's best friend",
       hint: 'Help everybody, find every keepsake and visit every place.',
+    },
+    'old-list': {
+      title: 'An old list, its ink all run',
+      hint: 'Find out five hidden missions. The riddles are in the journal.',
+    },
+    'old-list-long': {
+      title: 'The games they used to play',
+      hint: 'Find out twelve hidden missions, alone or with friends.',
     },
   },
   lessons: {
@@ -331,6 +395,119 @@ export const enProgress: UiStrings['progress'] = {
     moonlight: 'Moonlit night',
     evening: 'Dinner-time sky',
     'best-friend': "The hamlet's best friend",
+    'lantern-night': 'Night of lanterns',
+    'old-days': 'As in the old days',
+  },
+  secrets: {
+    'egret-hush': {
+      name: 'As still as a post',
+      riddle: 'Stand in the bird hut as still as a post, and the egrets forget that you are there.',
+    },
+    'lighthouse-wave': {
+      name: 'Good day, lighthouse',
+      riddle: 'The biggest lamp of all stands alone by the sea. Has anybody ever greeted it?',
+    },
+    'tea-rush': {
+      name: 'Wind on the tea hill',
+      riddle:
+        'Up the tea hill you puff, down it you fly. Take the bicycle, and never mind the slope!',
+    },
+    'bare-sand': {
+      name: 'Barefoot on the sand',
+      riddle:
+        'Sand tells its stories to bare feet only. Where you throw your sandals is up to you.',
+    },
+    'greet-all': {
+      name: 'Hello, everybody',
+      riddle: 'Eight people know you here, and one is Mom. Greet all eight on one stroll.',
+    },
+    'bridge-bell': {
+      name: 'A bell on the bamboo bridge',
+      riddle: 'Ring your bell on the bamboo bridge, and even the fish in the canal wake up.',
+    },
+    'five-hops': {
+      name: 'Hopscotch at the communal house',
+      riddle:
+        'The yard of the communal house is all smooth tiles. Do they count along to five hops?',
+    },
+    'far-swim': {
+      name: 'The shore is but a line',
+      riddle: 'From the chairs on the beach swim straight out, until the shore is but a thin line.',
+    },
+    'tea-basket': {
+      name: 'Tea over the plank bridge',
+      riddle: 'Tea used to come home on somebody’s back, over the plank bridge across the canal.',
+    },
+    'shrine-flowers': {
+      name: 'Flowers for the field shrine',
+      riddle:
+        'Nobody has brought flowers to the small shrine under the lonely banyan for a long time.',
+    },
+    'salt-mirror': {
+      name: 'A mirror of salt',
+      riddle:
+        'The salt pans are the biggest mirror of all. Stand still a while and watch the clouds.',
+    },
+    'long-ride': {
+      name: 'Wheels that never rest',
+      riddle: 'Ride for ninety seconds on end, and do not let the wheels rest.',
+    },
+    'home-wave': {
+      name: 'A wave towards home',
+      riddle:
+        'From the landing on the islet wave to the village. Who knows, somebody may wave back.',
+    },
+    'wave-back': {
+      name: 'Hello, and hello again',
+      riddle: 'One hello there, one hello back, from two who stand side by side.',
+    },
+    'two-on-bridge': {
+      name: 'Two on a bamboo bridge',
+      riddle: 'One bicycle, two riders, and a bridge of wobbly bamboo.',
+    },
+    'float-together': {
+      name: 'Two swim rings',
+      riddle: 'With two swim rings side by side the sea is not so wide.',
+    },
+    'same-boat': {
+      name: 'All in the same boat',
+      riddle: 'Two in one boat on the river: only then is it fun to row.',
+    },
+    'photo-again': {
+      name: 'The old photo, taken again',
+      riddle: 'Under the lonely banyan stand still side by side, like the children in the photo.',
+    },
+    'bell-choir': {
+      name: 'A choir of bells',
+      riddle: 'Two bicycle bells that ring together make a song.',
+    },
+    'side-by-side': {
+      name: 'Side by side on the dike',
+      riddle: 'Two bicycles close together, and neither leaves the other behind.',
+    },
+  },
+  storyFinds: {
+    'page-found': 'the page that blew away',
+    'shortcut-yard': 'a chalk arrow',
+    'shortcut-house': 'a chalk arrow',
+    'den-found': 'Mực’s treasure',
+    'hat-steps': 'a hat',
+    'hat-urn': 'a hat',
+    'hat-tree': 'a hat',
+    'ball-found': 'the ball',
+    'last-page-found': 'the last page',
+    'photo-seen': 'the old photo',
+    'corner-school': 'the corner at the school drum',
+    'corner-bridge': 'the corner at the bamboo bridge',
+    'carving-pagoda': 'the word at the pagoda: “UNDER”',
+    'carving-egrets': 'the word at the egrets: “THE BANYAN”',
+    'carving-lighthouse': 'the word at the lighthouse: “IN THE FIELDS”',
+    'box-found': 'the old box',
+    'key-found': 'the brass key',
+    'lamp-gate': 'the lamp at the village gate',
+    'lamp-garden': 'the lamp at the garden',
+    'lamp-meadow': 'the lamp at the meadow',
+    'lamp-landing': 'the lamp at the landing',
   },
   records: {
     vang: 'Getting away from Vàng',
@@ -362,6 +539,10 @@ export const enProgress: UiStrings['progress'] = {
     mission: 'Mission done: {name}',
     outfit: 'New outfit: {name}',
     outfitDetail: 'Open the Journal while paused to change clothes.',
+    secret: 'Hidden mission: {name}',
+    secretDetail: 'Found {found} of {total}',
+    shared: '{name} has found it!',
+    sharedDetail: 'It counts for all of you: {thing}',
     save: 'About the save',
     pay: '+{amount}',
     payFor: {
@@ -370,7 +551,20 @@ export const enProgress: UiStrings['progress'] = {
       tea: 'Wages for picking tea',
       delivery: 'For delivering a parcel',
     },
+    day: {
+      morning: { title: 'Cock-a-doodle-doo! Morning', detail: 'Day {day} in Xóm Quẹo' },
+      dusk: { title: 'The sun goes down', detail: 'Soon the lamps of the village are lit' },
+      dinner: {
+        title: 'The loudspeaker calls to dinner',
+        detail: 'Smoke rises from every kitchen',
+      },
+      night: {
+        title: 'The village goes to bed',
+        detail: 'If it cannot wait, knock at their doors',
+      },
+    },
   },
+  waits: { title: 'The day is over', hint: 'Go home and sleep. It goes on in the morning.' },
   journal: {
     open: 'Journal',
     title: 'Xóm Quẹo journal',
@@ -379,6 +573,11 @@ export const enProgress: UiStrings['progress'] = {
     missions: 'Missions',
     keepsakes: 'Keepsakes ({found}/{total})',
     places: 'Places ({found}/{total})',
+    secrets: 'Hidden missions ({found}/{total})',
+    secretsIntro:
+      'The ink of the old list has run: only riddles are left. Do it right, and it shows.',
+    unknownSecret: '???',
+    together: 'With a friend',
     records: 'Records',
     outfits: 'Outfits',
     state: { locked: 'Locked', active: 'In progress', completed: 'Done' },

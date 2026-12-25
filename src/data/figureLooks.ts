@@ -34,6 +34,8 @@ export interface FigureLook {
    */
   readonly hair: 'bowl' | 'cropped' | 'pigtails' | 'bun' | 'crew' | 'receding';
   readonly face: FaceLook;
+  /** Their eyes are shut. */
+  readonly asleep?: boolean;
   /** Colour of an apron worn over the shirt; null for none. */
   readonly apron: string | null;
   /** Long trousers instead of shorts. */
@@ -191,6 +193,24 @@ export const FIGURE_LOOKS = {
       shorts: '#6A5A48',
       trim: '#D9DFE6',
       sandal: '#4A3A30',
+    },
+  },
+  /** Mẹ: the player's mother. A knot of brown hair, a coral blouse, and an apron from the kitchen. */
+  mother: {
+    ...GROWN_UP,
+    scale: 1.2,
+    hair: 'bun',
+    face: FACE_LOOKS.mother,
+    apron: '#F6E7C6',
+    colors: {
+      ...PLAYER_COLORS,
+      skin: '#EDBB90',
+      skinShade: '#D9A176',
+      hair: '#4A2E22',
+      shirt: '#E07F6C',
+      shorts: '#4A3550',
+      trim: '#FFF3DE',
+      sandal: '#3E8E8A',
     },
   },
   /** Tèo: plays up front against the player. A red shirt, white shorts, hair cut at home. */

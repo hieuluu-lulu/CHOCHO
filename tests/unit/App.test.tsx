@@ -32,7 +32,7 @@ afterEach(() => {
 
 function renderApp(
   initial?: GameStatus,
-  { invite = null, playerName = '' }: { invite?: string | null; playerName?: string } = {},
+  { invite = null, playerName = 'Bi' }: { invite?: string | null; playerName?: string } = {},
 ) {
   const store = createGameStore();
   if (initial) store.setStatus(initial);
@@ -51,6 +51,7 @@ function renderApp(
     onLeaveRoom: vi.fn(),
   };
   const company = createValueStore<CompanyView>(NO_COMPANY);
+  const names = createValueStore(playerName);
   /** What the room would tell the UI. */
   const meet = (view: Partial<CompanyView>): void => {
     act(() => {
@@ -85,7 +86,10 @@ function renderApp(
       compass={compass}
       company={company}
       invite={invite}
-      playerName={playerName}
+      playerName={names}
+      onRename={(name) => {
+        names.set(name);
+      }}
       progress={progress}
       settings={settings}
       quality={{
@@ -598,7 +602,7 @@ describe('a talk', () => {
     expect(document.querySelector('.dialogue')).toBeNull();
     play({
       dialogue: line,
-      objective: { mission: 'first-steps', done: 0, total: 5, lesson: 'walk' },
+      objective: { mission: 'first-steps', done: 0, total: 5, lesson: 'walk', waits: false },
     });
     const box = document.querySelector('.dialogue');
     expect(box?.className).toContain('dialogue--ti');
@@ -678,7 +682,13 @@ describe('a talk', () => {
 });
 
 describe('progress', () => {
-  const objective = { mission: 'first-steps', done: 1, total: 5, lesson: 'look' } as const;
+  const objective = {
+    mission: 'first-steps',
+    done: 1,
+    total: 5,
+    lesson: 'look',
+    waits: false,
+  } as const;
 
   it('points to the current mission, and says how for the device in use', () => {
     const { play } = renderApp({ phase: 'running' });
@@ -688,8 +698,27 @@ describe('progress', () => {
     firePointer(document.body, 'pointerdown', { pointerType: 'touch' });
     expect(panel.textContent).toMatch(/Kéo màn hình/);
     // One thing to do needs no count.
-    play({ objective: { mission: 'follow-muc', done: 0, total: 1, lesson: null } });
-    expect(screen.getByRole('region', { name: 'Nhiệm vụ' }).textContent).not.toContain('0/1');
+    const next = { mission: 'follow-muc', done: 0, total: 1, lesson: null, waits: false };
+    play({ objective: next });
+    expect(panel.textContent).not.toContain('0/1');
+    // One that goes on tomorrow sends the player home to bed.
+    play({ objective: { ...next, mission: 'story-photo', total: 2, waits: true } });
+    expect(panel.textContent).toMatch(/Hết một ngày rồi.*Về nhà ngủ/);
+    expect(panel.textContent).not.toContain('0/2');
+  });
+
+  it('shows what time of the day it is, and tells of a new one', () => {
+    const { play } = renderApp({ phase: 'running' });
+    expect(document.querySelector('.time-badge')).toBeNull();
+    play({ time: { part: 'morning', day: 1 } });
+    const badge = document.querySelector('.time-badge');
+    expect(badge?.textContent).toBe('SángNgày 1');
+    play({ time: { part: 'night', day: 2 }, news: { kind: 'day', turn: 'night', day: 2 } });
+    expect(badge?.textContent).toBe('ĐêmNgày 2');
+    expect(badge?.className).toContain('time-badge--dark');
+    expect(document.querySelector('.toast--news')?.textContent).toMatch(/Khuya rồi.*gõ cửa/);
+    play({ news: { kind: 'day', turn: 'morning', day: 3 } });
+    expect(document.querySelector('.toast--news')?.textContent).toMatch(/Sáng rồi.*Ngày thứ 3/);
   });
 
   it.each<Partial<GameplayHud>>([
@@ -749,7 +778,7 @@ describe('progress', () => {
     expect(section('Câu chuyện')).toMatch(/Mở đầu — Nghỉ hè rồi!.*Đang làm.*0\/2/);
     expect(section('Câu chuyện')).toMatch(/Chương 1 — Cả xóm thức giấc.*Chưa mở.*0\/3/);
     expect(section('Câu chuyện')).toMatch(
-      /Chương 5 — Trước giờ cơm tối.*Chưa mở.*0\/4.*Kết — Chuyện kể đầu ngõ.*Chưa mở.*0\/1/,
+      /Chương 5 — Trước giờ cơm tối.*Chưa mở.*0\/4.*Kết phần 1 — Chuyện kể đầu ngõ.*Chưa mở.*0\/1/,
     );
     expect(section('Nhiệm vụ')).toMatch(/Nghỉ hè rồi!.*Đang làm.*\+50 điểm/);
     expect(section('Nhiệm vụ')).toMatch(/Dạo một vòng.*Đã xong.*\+50 điểm/);
@@ -823,6 +852,45 @@ describe('the title', () => {
     // No HUD and no pause menu at the title.
     expect(document.querySelector('.hud')).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('asks whoever has no name for one before the first game, and once only', () => {
+    const { onPlay } = renderApp({ phase: 'title' }, { playerName: '' });
+    press('Chơi ngay');
+    expect(onPlay).not.toHaveBeenCalled();
+    const field = screen.getByLabelText<HTMLInputElement>('Tên của bạn');
+    expect(document.activeElement).toBe(field);
+    const enter = screen.getByRole<HTMLButtonElement>('button', { name: 'Vào xóm chơi' });
+    expect(enter.disabled).toBe(true);
+    fireEvent.change(field, { target: { value: '   ' } });
+    expect(enter.disabled).toBe(true);
+    // An idea can be taken, and changed.
+    press('Bống');
+    expect(field.value).toBe('Bống');
+    expect(screen.getByRole('button', { name: 'Bống' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.change(field, { target: { value: ' Bống  Bang ' } });
+    fireEvent.click(enter);
+    expect(onPlay).toHaveBeenCalledOnce();
+    // The settings know it now, and the next game begins at once.
+    press('Quay lại');
+    press('Chơi ngay');
+    expect(onPlay).toHaveBeenCalledTimes(2);
+    press('Cài đặt');
+    const setting = screen.getByLabelText<HTMLInputElement>('Tên');
+    expect(setting.value).toBe('Bống Bang');
+    fireEvent.change(setting, { target: { value: 'Tèo' } });
+    press('Quay lại');
+    press('Chơi cùng bạn');
+    expect(screen.getByLabelText<HTMLInputElement>('Tên của bạn').value).toBe('Tèo');
+  });
+
+  it('has everybody call the player by that name', () => {
+    const { store, play } = renderApp({ phase: 'running' }, { playerName: 'Bống' });
+    play({ dialogue: { speaker: 'ti', line: 'intro-1', emotion: null, last: false } });
+    expect(document.querySelector('.dialogue__line')?.textContent).toMatch(/^A, Bống đây rồi!/);
+    play({ notice: 'postcard' });
+    expect(screen.getByText('Gửi Bống của xóm,')).toBeTruthy();
+    expect(store.getSnapshot().phase).toBe('running');
   });
 
   it('continues for whoever has played, and starts over only after asking', () => {
@@ -985,7 +1053,7 @@ describe('settings', () => {
 
   it('erases the progress only after asking, with the safe answer in focus', () => {
     const { onErase } = openSettings();
-    expect(screen.getByText(/Cài đặt được giữ nguyên/)).toBeTruthy();
+    expect(screen.getByText(/Tên và cài đặt được giữ nguyên/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Xóa tiến trình' }));
     const dialog = screen.getByRole('alertdialog', { name: 'Xóa hết tiến trình?' });
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Giữ lại' }));

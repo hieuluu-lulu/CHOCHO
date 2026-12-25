@@ -12,6 +12,7 @@ const PUT_DOWN: Partial<Readonly<Record<Posture, number>>> = {
   dining: SEAT_CONFIG.height,
   // On the thwart, which is as high as they sit.
   paddling: 0,
+  lying: 0,
   praying: 0,
   kneeling: 0,
   offering: 0,

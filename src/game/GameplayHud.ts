@@ -1,4 +1,5 @@
 import type { RunId } from '../data/collectibles';
+import type { DayPart } from '../data/day';
 import type { PastimeAction, PastimeId } from '../data/pastimes';
 import type { Emotion, SpeakerId } from '../data/story';
 import type { Objective, ProgressNews } from './ProgressView';
@@ -39,6 +40,8 @@ export interface GameplayHud {
   readonly pillion: boolean;
   /** What a dog is up to with a friend who plays along; null while they are left alone. */
   readonly plight: FriendPlight | null;
+  /** The part of the day, and which day it is; null where the day stands still. */
+  readonly time: { readonly part: DayPart; readonly day: number } | null;
 }
 
 /** A dog is after a friend, or has them by the shorts. */
@@ -83,12 +86,22 @@ export interface DogWarning {
 
 /**
  * `tease`: set off a dog. `read`: read a notice; `close`: put it away again. `mount`: get onto the
- * bicycle. `ring`: set off a dog with the bicycle's bell. `talk`: talk to somebody. `run`: set
- * off on a run. `bell`: ring the bell at a marker of the run that is on. `hop`: get on behind a
- * friend. The others belong to the pastimes.
+ * bicycle. `ring`: set off a dog with the bicycle's bell. `talk`: talk to somebody; `wake`: the
+ * same, to whoever is in bed. `run`: set off on a run. `bell`: ring the bell at a marker of the run
+ * that is on. `hop`: get on behind a friend. The others belong to the pastimes.
  */
 export type InteractionAction =
-  'tease' | 'read' | 'close' | 'mount' | 'ring' | 'talk' | 'run' | 'bell' | 'hop' | PastimeAction;
+  | 'tease'
+  | 'read'
+  | 'close'
+  | 'mount'
+  | 'ring'
+  | 'talk'
+  | 'wake'
+  | 'run'
+  | 'bell'
+  | 'hop'
+  | PastimeAction;
 
 export interface InteractionPrompt {
   readonly action: InteractionAction;
@@ -174,6 +187,7 @@ export const EMPTY_HUD: GameplayHud = {
   pastime: null,
   pillion: false,
   plight: null,
+  time: null,
 };
 
 /** Whether an outcome is a win for the player. */

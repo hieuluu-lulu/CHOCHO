@@ -13,9 +13,11 @@ export const enStory: UiStrings['story'] = {
     'chu-bay': 'Uncle Bảy',
     'ba-sau': 'Grandma Sáu',
     'ong-lai': 'Grandpa Lái',
+    mother: 'Mom',
   },
   lines: {
-    'intro-1': 'There you are! School is out! I wrote a whole list: “What Is Fun in Our Hamlet?”',
+    'intro-1':
+      'There you are, {name}! School is out! I wrote a whole list: “What Is Fun in Our Hamlet?”',
     'intro-2':
       'Find the banyan, ring a bicycle bell, watch the dog with the loudest bark… All fun, and no bother to anybody.',
     'intro-3':
@@ -27,7 +29,7 @@ export const enStory: UiStrings['story'] = {
     'ti-waiting-1': 'The page came down right in front of Vàng’s gate, across the lane. See it?',
     'na-waiting-1':
       'The page is in front of Vàng’s gate. If Vàng barks once you have it, run straight for the village gate.',
-    'page-back-1': 'You got it! The list has all its pages again.',
+    'page-back-1': 'You got it, {name}! The list has all its pages again.',
     'page-back-2':
       'Vàng barked that loud and you still brought it back? I’ll say it chased you three times round the hamlet!',
     'page-back-3':
@@ -36,7 +38,7 @@ export const enStory: UiStrings['story'] = {
     'na-chatter-1':
       'Every dog has a place of its own. Watching from a little way off is fun enough.',
     'bac-tu-hello-1':
-      'Well, whose child is this, so quick on their feet! I’m Uncle Tư. My shop has everything.',
+      'Well, {name}, aren’t you quick on your feet! I’m Uncle Tư. My shop has everything.',
     'bac-tu-hello-2':
       'The market and the communal house are to the east, the river to the west. Just follow the dike road.',
     'bac-tu-hello-3':
@@ -56,7 +58,7 @@ export const enStory: UiStrings['story'] = {
       'Now that you know the way, run it in one go! Start at the pennants here by the crossroads.',
     'na-ran-1': 'You know the lanes like one of us now! Tí is thinking up a dare for you.',
     'dare-1':
-      'You know all the shortcuts? Then I dare you: bet you can’t keep up with Bông by the river!',
+      'You know all the shortcuts, {name}? Then I dare you: keep up with Bông by the river!',
     'dare-2':
       'Bông loves to run. It goes ahead, you follow the golden paw prints. Just don’t block its way.',
     'dare-3':
@@ -71,7 +73,8 @@ export const enStory: UiStrings['story'] = {
     'ti-parcel-1': 'Uncle Tư has been calling for you. It must be something good!',
     'na-parcel-1':
       'The market and the communal house are east. Turn left on the dike road and you will see the arch.',
-    'parcel-1': 'There you are! Would you take this tea to Aunt Hạnh at the communal house for me?',
+    'parcel-1':
+      'There you are, {name}! Would you take this tea to Aunt Hạnh at the communal house?',
     'parcel-2':
       'Left on the dike road, through the market arch, and there it is. Take it slowly, don’t drop it.',
     'ti-yard-1': 'It gets windy in that yard. Tell me all about it when you have helped Aunt Hạnh!',
@@ -89,12 +92,11 @@ export const enStory: UiStrings['story'] = {
     'hanh-tidy-1':
       'Three hats in the yard, the ball in the market. If Ú barks, just step back and it will stop.',
     'calm-1': 'All the hats, and the ball too. The yard looks as if nothing had ever happened!',
-    'calm-2':
-      'You really know how to lend a hand. If it gets loud next time, I will look the other way.',
+    'calm-2': 'You know how to lend a hand, {name}. If it gets loud next time, I will look away.',
     'hanh-calm-1':
       'Ú barks loudly, but it is really shy. Stand still for a while and it gets used to you.',
     'missing-1':
-      'Oh no! The last page of the list is gone. And the loudspeaker will call any minute!',
+      'Oh no, {name}! The last page of the list is gone. And the loudspeaker will call any minute!',
     'missing-2': 'I… I know I put it somewhere. Maybe I left it with somebody?',
     'missing-3': 'Could you ask Uncle Tư, Uncle Bảy who mends bicycles, and Aunt Hạnh for us?',
     'ti-missing-1': 'My backpack? I looked there already… I think. Nothing but sweet wrappers.',
@@ -121,10 +123,10 @@ export const enStory: UiStrings['story'] = {
     'ending-1':
       '“What Is Fun in Our Hamlet?” Very good! I’ll pin it by the counter for all to see.',
     'ending-2':
-      'You had the whole hamlet laughing all afternoon. Here, a postcard to remember it by.',
+      'You had the whole hamlet laughing all afternoon. Here, {name}, a postcard to keep.',
     'ending-3':
       'The loudspeaker is calling dinner! Home, or my mother will come all the way out here!',
-    'ending-4': 'More tomorrow. But remember… don’t bother our dog friends!',
+    'ending-4': 'More tomorrow, {name}. But remember… don’t bother our dog friends!',
     'bac-tu-after-1':
       'The list still hangs right here. Everybody who comes in reads it and laughs.',
     'ti-after-1': 'Tomorrow we write a new list! First page: who can get up the earliest.',
@@ -145,11 +147,158 @@ export const enStory: UiStrings['story'] = {
     'sau-thanks-1': 'Grandpa Lái liked my cakes? Then I will fry some more tomorrow!',
     'lai-hello-1':
       'The ferry won’t leave for a good while. Sit down and watch the water, it is cool here.',
-    'lai-snack-1': 'Grandma Sáu’s fried cakes! Still hot, too. You really are quick on your feet.',
+    'lai-snack-1': 'Grandma Sáu’s fried cakes! Still hot, too. You really are quick, {name}.',
     'lai-snack-2':
       'Come by whenever you like. Sunset on the river is the prettiest thing in the hamlet.',
     'lai-after-1':
       'Bông likes to run round the football field over there. All it wants is somebody to run with.',
+
+    'photo-1':
+      'Hey, {name}! The wind lifted our list on the wall, and there is something tucked behind it.',
+    'photo-2': 'A treasure map! I bet you three sweets that it’s a treasure map!',
+    'photo-3':
+      'Go and look beside Uncle Tư’s counter. Stand close to where we pinned the list, you’ll see.',
+    'ti-photo-1': 'What do you call a treasure chest without the treasure? Just… a chest!',
+    'na-photo-1': 'On the wall beside Uncle Tư’s counter. That’s where our list is pinned.',
+    'photo-ask-1': 'Oh… where did you get this? I haven’t set eyes on it for years and years.',
+    'photo-ask-2': 'Just four children. It’s torn, why look at it? Would you like a sweet?',
+    'photo-ask-3':
+      'If you want old stories, ask Granny Sáu and Uncle Bảy at the market. They never forget.',
+    'bac-tu-photo-1': 'I’m very busy, some other day. Now who put these sweets in such a muddle…',
+    'ti-corners-1':
+      'Four corners, four hiding places. If there are more of you, split up. It’s so much quicker!',
+    'na-corners-1': 'Uncle Tư is hiding something. The more he hides it, the more I want to know.',
+    'tale-sau-1':
+      'Good heavens, that’s the four of us! Me, Tư, Lái, and little Bảy with his missing teeth.',
+    'tale-sau-2':
+      'We had a list in those days as well: “What Is Fun in Our Hamlet?”. Exactly like yours!',
+    'tale-sau-3':
+      'We buried a box, to open when we were grown. And tore the photo in four, a corner each.',
+    'tale-sau-4':
+      'I hid my corner at the foot of the school drum. It must be there still, go and see!',
+    'sau-corner-1': 'The school drum? From the market just follow the dike road on to the east.',
+    'tale-bay-1':
+      'The smallest, with no front teeth? That’s me! I was to guard the box, and fell asleep.',
+    'tale-bay-2':
+      'I hid my corner at the foot of the bamboo bridge, so that Mum wouldn’t wash it by mistake.',
+    'tale-bay-3':
+      'Ever since the key got lost, Tư and Lái haven’t said a single word to each other.',
+    'bay-corner-1':
+      'The bamboo bridge crosses the canal in the fields up north. Take the bicycle, it’s quicker.',
+    'tale-lai-1': 'That box? Tư kept the key, and Tư lost it. And he won’t admit it, that’s all.',
+    'tale-lai-2':
+      'Forty years I’ve been waiting for a sorry. This river gets along faster than that.',
+    'tale-lai-3':
+      'Here’s my corner, take it. It’s not as if I looked at it every day… only sometimes.',
+    'lai-tale-1': 'My ferry takes anybody across. Even a shopkeeper, if he would only ask.',
+    'tale-tu-1': 'Old Lái says that I lost the key? He was the last one to hold it!',
+    'tale-tu-2':
+      'Forty years I’ve waited for him to come and buy his tea. He always sends somebody else.',
+    'tale-tu-3':
+      'Here’s mine, pressed in the account book. To keep it flat, that’s all. I’d quite forgotten it.',
+    'bac-tu-tale-1': 'And old Lái, is he… keeping well? I’m only asking.',
+    'ti-sides-1': 'Cross for forty years? The longest I was ever cross with Na was one afternoon.',
+    'na-sides-1': 'Old Lái tells it one way, Uncle Tư another. Let’s hear both of them out first.',
+    'mend-1': 'All four corners! Wait… turn it over. There’s a drawing on the back!',
+    'mend-2': 'A MAP! I told you so! You owe me three sweets!',
+    'mend-3':
+      'Three marks: a pagoda roof, an egret and a lighthouse. A word is carved at each of them.',
+    'mend-4':
+      'The pagoda is in the east, the egrets up north, the lighthouse out by the sea. Off we go!',
+    'ti-map-1': 'What an egret! I took it for a chicken on stilts. Whoever drew that, back then?',
+    'na-map-1':
+      'Pagoda, egrets, lighthouse. With friends, each takes one: whatever one finds counts for all.',
+    'ti-box-1':
+      'Under the banyan in the fields! Out by the back of the hamlet, the tree that stands alone.',
+    'na-box-1': 'Forty years under a tree. That box must be getting quite impatient by now.',
+    'box-told-1':
+      'That’s the very box! The brass lock is as good as new, I can’t bear to force it.',
+    'box-told-2':
+      'Wait… these dents are tooth marks! Tư had a dog then, Vện, that carried everything off.',
+    'box-told-3':
+      'Mực is Vện’s great-grandchild, you know. That family hides whatever it finds in one place.',
+    'bay-box-1': 'The haystack in the kitchen garden. That whole family has always loved it.',
+    'ti-key-1': 'Mực is related to Vện? No wonder my sandals never come home in pairs!',
+    'na-key-1': 'So it was nobody’s fault. Just a dog that worked hard at picking things up.',
+    'told-tu-1': 'The key! In Mực’s treasure? Then it was… my own Vện who carried it off?',
+    'told-tu-2':
+      'And I was cross with him for forty years. One question would have done, and I never asked.',
+    'told-tu-3':
+      '{name}, you go ahead to the ferry. Tell him that I… no, this one I have to say myself.',
+    'bac-tu-key-1':
+      'I’m practising my sorry in the mirror. It’s a lot harder than doing the accounts.',
+    'told-lai-1': 'Vện? Ha ha! It sat right there while we quarrelled, and never said a word!',
+    'told-lai-2': 'Forty years… Well then. Tonight we all meet at the landing, and open that box!',
+    'told-lai-3':
+      'Aunt Hạnh keeps the lanterns of the communal house. Ask her for one, and light our way.',
+    'lai-key-1': 'No wind on the river tonight. Just right for setting lanterns afloat.',
+    'lanterns-1':
+      'You are opening it tonight? Here’s a lantern, I cleaned them all after the fair.',
+    'lanterns-2':
+      'There are four lamp posts along the dike. Light them as you pass, so that all find the way.',
+    'lanterns-3': 'You go ahead. I’ll just lock the gate, and then I’m right behind you!',
+    'hanh-night-1':
+      'Four lamp posts along the dike road, from the village gate to the landing. Take your time.',
+    'bac-tu-night-1':
+      'Shh… I’m waiting for the lamps. And for old Lái to look this way, just the once.',
+    'ti-night-1':
+      'So dark, and I’m not scared a bit. Stand close to me… so that you aren’t scared!',
+    'na-night-1': 'Once all four lamps are lit we can open the box. Look back towards the gate!',
+    'sau-night-1': 'I fried two whole pans of cakes. Tonight everybody eats, and nobody quarrels.',
+    'bay-night-1': 'I oiled the lock. Forty years, and it turns as smoothly as anything.',
+    'lai-night-1':
+      'Forty years at the oar and my hands never shook. And tonight, all at once, they do.',
+    'mother-hello-1': 'Up already, {name}? School is out: go and play with Tí and Na.',
+    'mother-hello-2':
+      'Your clothes are in the wardrobe over there. Put whatever you find on the shelf beside it.',
+    'mother-hello-3':
+      'When it gets dark, your bed is made. Stay out longer if you like: our door is never locked.',
+    'mother-day-1': 'Take your hat, the sun is strong. And lie down for a while if you get tired.',
+    'mother-photo-1':
+      'The photo on the notice board? Granny used to say that those children buried a box.',
+    'mother-after-1':
+      'What the grown-ups could not do in forty years, you did. I am so proud of you.',
+    'mother-dark-1':
+      'I left the lamp on for you. Off to bed when you are sleepy; I’ll see to the net.',
+    'mother-list-1':
+      'Everybody loves your list! Get some sleep now. Tomorrow will have a story of its own.',
+    'mother-festival-1':
+      'I brought rice balls with sesame. All of us together: how lovely this is!',
+    // Woken up at night.
+    'abed-ti-1': '(yawns) Huh… {name}? I was just scoring against Bờm in my dream…',
+    'abed-ti-2': 'It is so late. Let’s play tomorrow. Back to sleep… zzz…',
+    'abed-na-1': 'Shh… not so loud, {name}. Everybody here is asleep.',
+    'abed-na-2': 'I’ll be up early and wait at the crossroads. Good night!',
+    'abed-bac-tu-1': 'Who is knocking? Ah, {name}. The shop is closed.',
+    'abed-bac-tu-2': 'Sweets are for tomorrow. Off home with you, before your mother worries.',
+    'abed-co-hanh-1': 'Oh, is that you, {name}? I had only just closed my eyes.',
+    'abed-co-hanh-2': 'The night air is chilly. Go to bed, and come to the yard tomorrow.',
+    'abed-chu-bay-1': 'Zzz… what? A flat tire, {name}?',
+    'abed-chu-bay-2': 'No? Tomorrow, then. I was dreaming of my ninety-ninth inner tube.',
+    'abed-ba-sau-1': 'Who buys fruit at this hour… Oh, is that you, {name}?',
+    'abed-ba-sau-2': 'The market closed long ago. Go to bed, and I’ll keep you the best one.',
+    'abed-ong-lai-1': 'The ferry is closed… Oh, {name}? I was just dozing off.',
+    'abed-ong-lai-2': 'To get across, call from the landing: the night boats will take you.',
+    'abed-mother-1': 'Hm… are you back, {name}? I lay down here to wait for you.',
+    'abed-mother-2': 'It is late. Off with your hat and into bed. Tomorrow is another day.',
+    'festival-1': 'All four lamps are lit. Listen, Tư… I’m sorry. For forty whole years.',
+    'festival-2': 'So am I. Come over for tea tomorrow. And now together: one, two, three!',
+    'festival-3':
+      'A spinning top, marbles, and our old list! Oh dear, the ink has run all over it.',
+    'festival-4':
+      'I’ve never played any of these! Stand still among the egrets? Greet the lighthouse?',
+    'festival-5': 'Then we play on tomorrow! Now for the lanterns. Everybody gets one wish.',
+    'hanh-festival-1': 'Lights all along the river. It’s been years since I saw us all together.',
+    'bac-tu-festival-1':
+      'The photo is mended, it hangs beside your list now. The two look very much alike.',
+    'ti-festival-1': 'I wished for… no, I won’t say. Na would only laugh.',
+    'na-festival-1':
+      'Look at the hidden missions in your journal. Every riddle there is a game from back then.',
+    'sau-festival-1':
+      'That old list is full of secret games. Some of them can only be played by two, mind you.',
+    'bay-festival-1': 'I’m still the smallest in the photo. But I do have all my teeth now!',
+    'lai-festival-1':
+      'Next time you’re cross with somebody, ask them first. It can save you forty years.',
   },
   chapters: {
     prologue: {
@@ -178,9 +327,33 @@ export const enStory: UiStrings['story'] = {
         'Find the last page of the list and be back at the shop before the loudspeaker calls.',
     },
     epilogue: {
-      title: 'Epilogue — A story for the corner shop',
+      title: 'End of Part 1 — A story for the corner shop',
       summary:
         'The list hangs by the counter, dinner is called, and the whole village stays open to you.',
+    },
+    'chapter-6': {
+      title: 'Chapter 6 — The photo behind the list',
+      summary: 'An old torn photo, four children, and a story that Uncle Tư would rather not tell.',
+    },
+    'chapter-7': {
+      title: 'Chapter 7 — The two at the market',
+      summary: 'Granny Sáu and Uncle Bảy remember a box, a list, and where two corners are hidden.',
+    },
+    'chapter-8': {
+      title: 'Chapter 8 — Two sides of a river',
+      summary: 'Old Lái tells it one way, Uncle Tư another. But there is only one photo.',
+    },
+    'chapter-9': {
+      title: 'Chapter 9 — A map that children drew',
+      summary: 'Three words, carved in three far corners, lead to a box buried forty years ago.',
+    },
+    'chapter-10': {
+      title: 'Chapter 10 — A culprit on four paws',
+      summary: 'A locked box, a lost key, and tooth marks that say it all.',
+    },
+    'epilogue-2': {
+      title: 'End of Part 2 — A night by the river',
+      summary: 'Light the lamps along the dike, open the old box and set lanterns afloat.',
     },
   },
   next: 'Next',

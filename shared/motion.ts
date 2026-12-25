@@ -1,5 +1,5 @@
 import { across, createTable, line, step, turn, upwards, type Row } from './table.ts';
-import { BOAT_COUNT, LANDING_COUNT } from './village.ts';
+import { BOAT_COUNT, FIND_COUNT, LANDING_COUNT } from './village.ts';
 
 /**
  * What one player's window tells the others about how that player looks right now: where they
@@ -75,6 +75,13 @@ const TABLE = createTable({
   sandals: step(2),
   /** How often the bell was rung; one more than before is a ring. */
   bells: step(65_535),
+  /** And how often they have waved. */
+  waves: step(65_535),
+  /** What of the story they have found themselves in this visit: a bit for each thing. */
+  finds: step(2 ** FIND_COUNT - 1),
+  /** Whether they carry a lantern, and whether they swim. */
+  lantern: step(1),
+  swimming: step(1),
   /** On the rack of whose bicycle they sit: that place in the room, and one more. 0: nobody's. */
   aboard: step(4),
   /** Whether a dog has them by the shorts. */
@@ -85,6 +92,11 @@ const TABLE = createTable({
   /** In which boat of the river they sit, and one more; 0: in none. How often they rowed along. */
   lift: step(BOAT_COUNT),
   strokes: step(65_535),
+  /** What time it is with them, a day being once round; and how dark their story wants it. */
+  clock: turn,
+  hold: step(2),
+  /** Whether they lie in bed. */
+  asleep: step(1),
   bicycle: step(BICYCLE_LEFT),
   bicycleX: across,
   bicycleY: upwards,

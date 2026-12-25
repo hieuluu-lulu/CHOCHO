@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { STORY_FLAGS } from '../../src/data/storyFlags';
 import {
   createFingers,
   readTelemetry,
@@ -108,14 +109,14 @@ test('the friends tell of the list, a talk can be skipped, and the story survive
   expect(await readTelemetry(page)).toMatchObject({
     'progress.story': 'met-friends',
     'story.things': 'page-found',
-    'story.news': 'bac-tu,ba-sau',
+    'story.news': 'bac-tu,mother,ba-sau',
   });
   await button(page, 'Tạm dừng').click();
   await button(page, 'Sổ tay').click();
   const story = page.getByRole('region', { name: 'Câu chuyện' });
   await expect(story).toContainText('Chương 1 — Cả xóm thức giấc');
   await expect(story.locator('.mission--active')).toHaveCount(2);
-  await expect(story.locator('.mission--locked')).toHaveCount(5);
+  await expect(story.locator('.mission--locked')).toHaveCount(11);
   expect(problems).toEqual([]);
 });
 
@@ -152,7 +153,7 @@ test('the page is handed back to the friends, which ends their part of Chapter 1
   expect(await readTelemetry(page)).toMatchObject({
     score: 150,
     'story.things': '',
-    'story.news': 'ti,na,bac-tu,ba-sau',
+    'story.news': 'ti,na,bac-tu,mother,ba-sau',
   });
   // The mission is to bring the page back: the compass points up the lane, to the friends.
   const compass = page.locator('.compass');
@@ -178,10 +179,64 @@ test('the page is handed back to the friends, which ends their part of Chapter 1
   );
   expect(done.score).toBe(before + 100);
   expect(done['progress.story']).toBe('met-friends,page-found,page-returned');
-  expect(done['story.news']).toBe('bac-tu,ba-sau');
+  expect(done['story.news']).toBe('bac-tu,mother,ba-sau');
   await expect(page.getByText('Xong nhiệm vụ: Đủ trang rồi nhé')).toBeVisible({ timeout: 10_000 });
   expect(await page.evaluate((key) => window.localStorage.getItem(key), SAVE_KEY)).toContain(
     'page-returned',
   );
+  expect(problems).toEqual([]);
+});
+
+/** Everything that happens before the last night of Part Two, in the order in which it does. */
+const UP_TO_THE_NIGHT: readonly string[] = STORY_FLAGS.slice(
+  0,
+  STORY_FLAGS.indexOf('lantern-taken') + 1,
+);
+
+test('the night by the river is there after a reload, and the journal keeps its riddles', async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  await page.addInitScript(
+    ([key, text]) => {
+      if (window.localStorage.getItem(key) === null) window.localStorage.setItem(key, text);
+    },
+    [
+      SAVE_KEY,
+      JSON.stringify({
+        version: 4,
+        updatedAt: 0,
+        progress: {
+          discoveredCollectibleIds: ['marbles', 'spinning-top', 'star-lantern'],
+          discoveredPlaceIds: [],
+          learnedLessonIds: ['walk', 'look', 'sprint', 'jump', 'greet', 'ride', 'throw'],
+          completedMissionIds: [],
+          bestScores: { 'shortcut-run': 100, bong: 100 },
+          unlockedCosmeticIds: [],
+          wornCosmeticId: '',
+          storyFlagIds: UP_TO_THE_NIGHT,
+          purse: { money: 0, fish: {}, giftId: '', jobs: {} },
+          foundSecretIds: ['egret-hush'],
+        },
+      }),
+    ] as const,
+  );
+  await startWithTelemetry(page);
+  expect(await readTelemetry(page)).toMatchObject({
+    'story.festive': true,
+    'story.hold': 2,
+    lantern: true,
+    'progress.objective': 'story-lamps',
+    'progress.secrets': 'egret-hush',
+  });
+  await button(page, 'Tạm dừng').click();
+  await button(page, 'Sổ tay').click();
+  const secrets = page.getByRole('region', { name: 'Nhiệm vụ ẩn (1/20)' });
+  await expect(secrets.getByRole('listitem')).toHaveCount(20);
+  await expect(secrets.getByText('???')).toHaveCount(19);
+  await expect(secrets.getByText('Cùng bạn')).toHaveCount(7);
+  // Part One is over, and what it ended with is kept; the photograph has yet to be mended.
+  const story = page.getByRole('region', { name: 'Câu chuyện' });
+  await expect(story.locator('.postcard')).toHaveCount(1);
   expect(problems).toEqual([]);
 });

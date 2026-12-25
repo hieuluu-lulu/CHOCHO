@@ -69,6 +69,8 @@ export function addVillageHall(world: WorldBuilder, origin: Offset): void {
       color: PALETTE.gold,
       depth: 0.04,
     });
+    for (const x of [-3.3, 3.3]) prop.glow({ x, y: CANOPY.y - 0.15, z: FRONT - porch / 2 });
+    prop.pool(4.6, { z: FRONT - porch - 1.2 });
   });
 }
 
@@ -91,6 +93,7 @@ function addFacade(prop: PropBuilder): void {
       const at = { x: x + (leaf - 1.5) * 0.52, y, z: FRONT - 0.05 };
       prop.box(PALETTE.woodDark, 0.49, 2.2, 0.05, at, 'wood');
       prop.box(PALETTE.glass, 0.33, 0.8, 0.02, { ...at, y: y + 1.15, z: FRONT - 0.08 });
+      prop.pane(0.33, 0.8, { ...at, y: y + 1.15, z: FRONT - 0.1 });
       prop.box(PALETTE.wood, 0.33, 0.75, 0.02, { ...at, y: y + 0.2, z: FRONT - 0.08 }, 'wood');
     }
   }

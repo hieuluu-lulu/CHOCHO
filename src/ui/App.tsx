@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type {
   CompanySource,
   CompassSource,
   GameplayHudSource,
   GameStatusSource,
+  NameSource,
   ProgressSource,
   QualitySource,
   SettingsSource,
@@ -12,7 +13,8 @@ import type { OutfitId } from '../data/outfits';
 import { JOYSTICK_SCALES, type GameSettings, type QualityLevel } from '../data/settings';
 import type { GameStatus } from '../game/GameStatus';
 import type { VirtualControls } from '../game/input/VirtualControls';
-import { useGameStatus, useQuality, useSettings } from './hooks/useGameStatus';
+import { PlayerNameContext } from './hooks/playerName';
+import { useGameStatus, useName, useQuality, useSettings } from './hooks/useGameStatus';
 import { useTouchInput } from './hooks/useTouchInput';
 import { ErrorScreen } from './screens/ErrorScreen';
 import { Hud } from './screens/Hud';
@@ -34,6 +36,8 @@ interface AppActions extends TogetherActions {
   readonly onTitle: () => void;
   readonly onWear: (id: OutfitId) => void;
   readonly onSettings: (change: Partial<GameSettings>) => void;
+  /** The player wants to be called something else. */
+  readonly onRename: (name: string) => void;
   /** Erases all progress and starts over where the player is: in the game, or at the title. */
   readonly onErase: () => void;
   readonly onRetry: () => void;
@@ -46,8 +50,6 @@ interface ScreenProps extends AppActions {
   readonly hud: GameplayHudSource;
   readonly compass: CompassSource;
   readonly company: CompanySource;
-  /** The name for the others, from last time; empty if there is none. */
-  readonly playerName: string;
   /** The room that the page was opened to go into, from the link of an invitation. */
   readonly invite: string | null;
   readonly progress: ProgressSource;
@@ -55,6 +57,7 @@ interface ScreenProps extends AppActions {
 
 interface AppProps extends ScreenProps {
   readonly status: GameStatusSource;
+  readonly playerName: NameSource;
   readonly settings: SettingsSource;
   /** The level of quality in use. */
   readonly quality: QualitySource;
@@ -68,8 +71,18 @@ interface Preferences {
 }
 
 /** DOM overlay above the canvas. `data-phase` exposes the current phase to tests and tooling. */
-export function App({ status: source, settings, quality, invite, ...props }: AppProps) {
+export function App({
+  status: source,
+  playerName,
+  settings,
+  quality,
+  invite,
+  onRename,
+  ...props
+}: AppProps) {
   const status = useGameStatus(source);
+  const name = useName(playerName);
+  const player = useMemo(() => ({ name, onRename }), [name, onRename]);
   const preferences: Preferences = {
     touch: useTouchInput(),
     settings: useSettings(settings),
@@ -78,8 +91,12 @@ export function App({ status: source, settings, quality, invite, ...props }: App
   // An invitation is for the first visit to the title, not for coming back from the game.
   const [entered, setEntered] = useState(false);
   if (status.phase === 'running' && !entered) setEntered(true);
-  const screenProps = { ...props, invite: entered ? null : invite };
-  return <div data-phase={status.phase}>{renderScreen(status, preferences, screenProps)}</div>;
+  const screenProps = { ...props, onRename, invite: entered ? null : invite };
+  return (
+    <PlayerNameContext value={player}>
+      <div data-phase={status.phase}>{renderScreen(status, preferences, screenProps)}</div>
+    </PlayerNameContext>
+  );
 }
 
 function renderScreen(
@@ -100,7 +117,6 @@ function renderScreen(
           settings={settings}
           quality={quality}
           company={props.company}
-          playerName={props.playerName}
           invite={props.invite}
           onPlay={props.onPlay}
           onCreateRoom={props.onCreateRoom}

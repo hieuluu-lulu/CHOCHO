@@ -20,7 +20,8 @@
     "assets:generate": "node scripts/generate-textures.mjs && node scripts/generate-foliage.mjs",
     "measure": "node scripts/measure-performance.mjs",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "rooms": "node server/standalone.ts"
   },
   "dependencies": {
     "@fontsource-variable/baloo-2": "5.3.1",

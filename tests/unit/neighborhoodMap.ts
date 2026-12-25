@@ -35,8 +35,8 @@ export interface Roaming {
   readonly spots: readonly { readonly x: number; readonly y: number; readonly z: number }[];
   /** Spots that can be got to but not back from. */
   readonly traps: readonly string[];
-  /** Whether the player got to within a grid cell of a spot on the ground. */
-  reaches(x: number, z: number): boolean;
+  /** Whether the player got to within a grid cell of a spot on the ground, or at height `y`. */
+  reaches(x: number, z: number, y?: number): boolean;
 }
 
 /**
@@ -98,15 +98,21 @@ export function roam(
     }
   }
 
-  const ground = new Set(
-    [...seen.values()].filter(({ y }) => y < 0.2).map(({ i, j }) => `${String(i)}|${String(j)}`),
-  );
+  const heights = new Map<string, number[]>();
+  for (const { i, j, y } of seen.values()) {
+    const cell = `${String(i)}|${String(j)}`;
+    heights.set(cell, [...(heights.get(cell) ?? []), y]);
+  }
   return {
     spots: [...seen.values()].map(({ i, j, y }) => ({ x: i * CELL, y, z: j * CELL })),
     traps: [...seen.keys()].filter((spot) => !canReturn.has(spot)),
-    reaches(x, z) {
+    reaches(x, z, y = 0) {
       const [i, j] = [Math.round(x / CELL), Math.round(z / CELL)];
-      return STEPS.some(([di, dj]) => ground.has(`${String(i + di)}|${String(j + dj)}`));
+      return STEPS.some(([di, dj]) =>
+        heights
+          .get(`${String(i + di)}|${String(j + dj)}`)
+          ?.some((height) => (y === 0 ? height < 0.2 : Math.abs(height - y) < 0.4)),
+      );
     },
   };
 }

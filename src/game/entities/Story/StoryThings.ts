@@ -24,11 +24,28 @@ const HEIGHTS: Readonly<Record<StoryThingKind, number>> = {
   ball: BALL_RADIUS,
   stash: 0.02,
   arrow: 0.065,
+  photo: 1.15,
+  corner: 0.62,
+  carving: 0,
+  box: 0,
+  key: 0.62,
+  lamp: 0,
 };
 /** These turn on the spot to be seen from every side. */
-const FLOATS: ReadonlySet<StoryThingKind> = new Set(['page', 'hat']);
+const FLOATS: ReadonlySet<StoryThingKind> = new Set(['page', 'hat', 'photo', 'corner', 'key']);
 /** These are ringed in gold: they are to be picked up. */
-const RINGED: ReadonlySet<StoryThingKind> = new Set(['page', 'hat', 'ball', 'stash']);
+const RINGED: ReadonlySet<StoryThingKind> = new Set([
+  'page',
+  'hat',
+  'ball',
+  'stash',
+  'photo',
+  'corner',
+  'carving',
+  'box',
+  'key',
+  'lamp',
+]);
 const { arrivalTime: ARRIVAL } = STORY_CONFIG;
 /** Beyond this distance nobody makes them out. */
 const DRAW_DISTANCE = 55;
@@ -131,8 +148,8 @@ export class StoryThings {
     const floats = FLOATS.has(kind);
     const bob = floats ? Math.sin(time * 2.2 + index) * 0.07 : 0;
     mesh.position.set(x, y + HEIGHTS[kind] + bob, z);
-    if (kind === 'page') mesh.rotation.set(0.25, time * 1.3, Math.sin(time * 1.7) * 0.12);
-    else if (kind === 'hat') mesh.rotation.set(0.35, time * 1.1 + index, 0);
+    if (kind === 'hat') mesh.rotation.set(0.35, time * 1.1 + index, 0);
+    else if (floats) mesh.rotation.set(0.25, time * 1.3, Math.sin(time * 1.7) * 0.12);
     else mesh.rotation.set(0, yaw, 0);
 
     const come = (time - since) / ARRIVAL;

@@ -10,12 +10,17 @@ import { RoomHall } from './RoomHall.ts';
 const SWEEP_INTERVAL = 5000;
 const PING_INTERVAL = 10_000;
 
+export interface RoomsOptions {
+  /** Pages from elsewhere that may come in too, as `https://game.example`. */
+  readonly origins?: readonly string[];
+}
+
 /**
- * Lets the windows of a game meet in rooms on the HTTP server that also hands out the game: it
- * answers WebSockets on `ROOM_PATH` and leaves everything else alone. Returns how to stop, which
- * also happens when the server closes.
+ * Lets the windows of a game meet in rooms on an HTTP server, as a rule the one that also hands
+ * out the game: it answers WebSockets on `ROOM_PATH` and leaves everything else alone. Returns how
+ * to stop, which also happens when the server closes.
  */
-export function attachRooms(host: EventEmitter): () => void {
+export function attachRooms(host: EventEmitter, { origins = [] }: RoomsOptions = {}): () => void {
   const hall = new RoomHall({
     now: () => performance.now() / 1000,
     pick: (below) => randomInt(below),
@@ -56,12 +61,20 @@ export function attachRooms(host: EventEmitter): () => void {
   });
 
   const onUpgrade = (request: IncomingMessage, stream: Duplex, head: Buffer): void => {
+    // Node listens no longer by now, and an error that nobody hears of ends the whole process.
+    stream.on('error', () => {
+      stream.destroy();
+    });
     if (pathOf(request) !== ROOM_PATH) {
       // Vite's updates come over a socket of their own. With nobody else to answer, nobody would.
       if (host.listenerCount('upgrade') === 1) stream.destroy();
       return;
     }
-    if (!isOwnPage(request)) {
+    if (!isOwnPage(request) && !origins.includes(request.headers.origin ?? '')) {
+      // Whoever is refused does not keep the connection either.
+      stream.once('finish', () => {
+        stream.destroy();
+      });
       stream.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
       return;
     }

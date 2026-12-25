@@ -21,7 +21,8 @@ import { invitedTo } from '../ui/inviteLink';
 import { createRandom } from '../utils/createRandom';
 import { RoomClient } from '../net/RoomClient';
 import { createCompassStore, createGameStore, createHudStore } from './gameStore';
-import { loadPlayerName, openRoomSocket, savePlayerName, wireRoom } from './wireRoom';
+import { createNameStore } from './playerName';
+import { openRoomSocket, ROOM_PATIENCE, wireRoom } from './wireRoom';
 import { wirePreferences } from './wirePreferences';
 import { wireSounds } from './wireSounds';
 
@@ -55,8 +56,9 @@ export function bootstrap(): void {
   const progress = practice
     ? new ProgressSystem({ missions: [] })
     : new ProgressSystem({ store: saves });
-  const room = new RoomClient(openRoomSocket);
+  const room = new RoomClient(openRoomSocket, ROOM_PATIENCE);
   const settings = new SettingsStore(storage);
+  const playerName = createNameStore(storage);
   // The birds of the village sing by a seed, so that every visit sounds alike.
   const audio = new AudioSystem(
     () => (typeof AudioContext === 'undefined' ? null : new AudioContext()),
@@ -141,17 +143,18 @@ export function bootstrap(): void {
     settings,
     quality,
     company: room,
-    playerName: loadPlayerName(storage),
+    playerName,
+    onRename: playerName.rename,
     invite: invitedTo(window.location),
     onPlay: () => {
       game.play();
     },
     onCreateRoom: (name) => {
-      savePlayerName(storage, name);
+      playerName.rename(name);
       void room.create(name);
     },
     onJoinRoom: (code, name) => {
-      savePlayerName(storage, name);
+      playerName.rename(name);
       void room.join(code, name).then((inside) => {
         if (inside) game.play();
       });

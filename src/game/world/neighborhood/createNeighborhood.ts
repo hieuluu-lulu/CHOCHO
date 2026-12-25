@@ -95,7 +95,9 @@ import { createSea } from '../sea/createSea';
 import { SeaCraft } from '../sea/SeaCraft';
 import { swellAt, wavesBroken } from '../sea/swell';
 import { createInlandWater } from '../water/createInlandWater';
-import { WorldBuilder } from '../WorldBuilder';
+import { NightLights } from '../night/NightLights';
+import { OpenHouse } from '../OpenHouse';
+import { WorldBuilder, type LightSpot } from '../WorldBuilder';
 import { buildBackdrop, isRiceLand, NEIGHBORHOOD_PADDIES, RIVER } from './buildBackdrop';
 import { buildMarket } from './buildMarket';
 import { buildMarketSouth } from './buildMarketSouth';
@@ -109,6 +111,8 @@ import { buildVillageYard } from './buildVillageYard';
 import { isPaved, NEIGHBORHOOD_GROUND, NEIGHBORHOOD_LIT } from './ground';
 import { INLAND_WATERS } from './inlandWaters';
 import { area, EAST_LAND, NEIGHBORHOOD_BOUNDS, NEIGHBORHOOD_SPAWN } from './layout';
+import type { HouseBuilders } from './compounds';
+import { NEIGHBORHOOD_HOME } from './home';
 import { NEIGHBORHOOD_ANIMALS } from './neighborhoodAnimals';
 import { NEIGHBORHOOD_FOLK } from './neighborhoodFolk';
 import { createNeighborhoodNavigation, NEIGHBORHOOD_DOGS } from './neighborhoodDogs';
@@ -120,7 +124,8 @@ import {
   NEIGHBORHOOD_NOTICES,
   NEIGHBORHOOD_TITLE,
 } from './neighborhoodPlay';
-import { NEIGHBORHOOD_STORY, villagerSolids } from './neighborhoodStory';
+import { NEIGHBORHOOD_SECRETS } from './neighborhoodSecrets';
+import { NEIGHBORHOOD_STORY } from './neighborhoodStory';
 import { NEIGHBORHOOD_WATERS } from './neighborhoodWaters';
 import { TEA_PLACES } from './workPlaces';
 
@@ -131,7 +136,8 @@ const TUFT_RADIUS = 0.12;
 
 interface District {
   readonly name: string;
-  readonly build: (world: WorldBuilder) => void;
+  /** `open` is for the house that one can go into, which is baked apart from its district. */
+  readonly build: (world: WorldBuilder, open: HouseBuilders) => void;
   /** Whether what stands here throws a shadow where somebody can see it. */
   readonly castShadow: boolean;
 }
@@ -257,17 +263,32 @@ const DISTRICTS: readonly District[] = [
 export function buildNeighborhood(materials: SurfaceMaterials): {
   readonly object: Group;
   readonly solids: readonly Solid[];
+  /** Those of the people of the story, who do not always stand in the same place. */
+  readonly bodies: VillagerBodies;
+  /** What is lit once it is dark. */
+  readonly lights: readonly LightSpot[];
+  /** The house that one can go into, whose solids are among the others. */
+  readonly open: HouseBuilders;
 } {
   const object = new Group();
   object.name = 'neighborhood';
-  const solids: Solid[] = [...VILLAGE_GATE_SOLIDS, ...villagerSolids(NEIGHBORHOOD_STORY)];
+  const { villagers, gathering = [] } = NEIGHBORHOOD_STORY;
+  const bodies = new VillagerBodies(villagers, gathering);
+  const solids: Solid[] = [...VILLAGE_GATE_SOLIDS, ...bodies.solids];
+  const lights: LightSpot[] = [];
+  const open: HouseBuilders = {
+    shell: new WorldBuilder({ house: true }),
+    room: new WorldBuilder({ house: true }),
+  };
   for (const { name, build, castShadow } of DISTRICTS) {
     const world = new WorldBuilder();
-    build(world);
+    build(world, open);
     object.add(world.build(name, materials, { castShadow }));
     solids.push(...world.solids);
+    lights.push(...world.lights);
   }
-  return { object, solids };
+  solids.push(...open.shell.solids, ...open.room.solids);
+  return { object, solids, bodies, lights, open };
 }
 
 /** The ferry: a broad boat, for people and a bicycle. */
@@ -399,6 +420,19 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
       standIn: district.children.find(({ layers }) => !layers.isEnabled(0)),
     })),
   );
+  const lights = new NightLights([...built.lights, ...built.open.room.lights]);
+  const { shell, room } = built.open;
+  // Its own, since a lamp lights them at night.
+  const indoors = createSurfaceMaterials(assets, wind);
+  const eaves = new NightLights(shell.lights);
+  const { x: homeX, z: homeZ } = NEIGHBORHOOD_HOME.mat;
+  const house = new OpenHouse({
+    shell: [shell.build('home-shell', materials), eaves.object],
+    room: room.build('home-room', indoors, { castShadow: false }),
+    materials: indoors,
+    x: homeX,
+    z: homeZ,
+  });
   const surfaceOnPlan = surfaceOf(NEIGHBORHOOD_GROUND.plan);
 
   const object = new Group();
@@ -429,6 +463,8 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     buildBackdrop(materials),
     gate.object,
     built.object,
+    house.object,
+    lights.object,
   );
   return {
     object,
@@ -455,7 +491,14 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     notices: NEIGHBORHOOD_NOTICES,
     finds: NEIGHBORHOOD_FINDS,
     bicycle: NEIGHBORHOOD_BICYCLE,
-    story: NEIGHBORHOOD_STORY,
+    story: { ...NEIGHBORHOOD_STORY, bodies: built.bodies },
+    secrets: NEIGHBORHOOD_SECRETS,
+    home: NEIGHBORHOOD_HOME,
+    house,
+    glowAt: (x, z) => {
+      if (isRiver(x, z) || isPaved(x, z) || isBareCoast(x, z) || isWorkedCoast(x, z)) return null;
+      return Math.max(COUNTRY_LANDSCAPE.heightAt(x, z), 0);
+    },
     title: NEIGHBORHOOD_TITLE,
     surfaceAt(x, z) {
       if (COUNTRY_LANDSCAPE.isMire(x, z)) return 'water';
@@ -485,12 +528,20 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
       sea.setDusk(dusk);
       waters.setDusk(dusk);
       salt.setDusk(dusk);
+      lights.setDusk(dusk);
+      eaves.setDusk(dusk);
+      house.setDusk(dusk);
+    },
+    setSlumber(share) {
+      // At home the lamp is left on for whoever is still out.
+      lights.putOut(share);
     },
     pose(time, around) {
       gate.pose(time, Math.hypot(around.x, around.z));
       sky.pose(time, around);
       daylight.follow(around.x, around.z);
       focus.set(around.x, around.y, around.z);
+      house.pose(around.x, around.z, viewDistance);
       for (const { district, bounds, standIn } of districts) {
         const away = bounds.distanceToPoint(focus);
         district.visible = away < viewDistance;
@@ -519,3 +570,4 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     },
   };
 }
+import { VillagerBodies } from '../../entities/Villager/VillagerBodies';

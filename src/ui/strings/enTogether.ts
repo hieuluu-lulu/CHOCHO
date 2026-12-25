@@ -4,15 +4,15 @@ import type { UiStrings } from './vi';
 export const enTogether: UiStrings['together'] = {
   open: 'Play with friends',
   intro: 'Bring friends to Xóm Quẹo, up to {count} of you. Everybody sees each other there.',
-  own: 'You share the dogs, and can ride on one bicycle. Missions and points stay your own.',
+  own: 'You share the dogs, and can ride on one bicycle. What one finds for the story counts for all.',
   name: 'Your name',
-  someone: 'Kiddo',
   create: 'Open a room',
   or: 'or go into one',
   code: 'Room code',
   join: 'Go in',
   badCode: 'A room code has {count} letters and digits.',
   knocking: 'Going in…',
+  waking: 'The server is asleep and has to wake up. That can take a minute…',
   back: 'Back',
   problems: {
     'no-room': 'There is no room with this code. Have another look at it.',

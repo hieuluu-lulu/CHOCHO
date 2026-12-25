@@ -96,6 +96,7 @@ export class AudioSystem {
   #played = 0;
   #dropped = 0;
   #tension = 0;
+  #night = false;
   /** What goes on for as long as it is asked for, and how far the tune stands back for it. */
   readonly #held = new HeldSounds();
   #hush = 0;
@@ -149,6 +150,13 @@ export class AudioSystem {
     if (tension === this.#tension) return;
     this.#tension = tension;
     this.#standBack();
+  }
+
+  /** By day birds sing in the village, and at night there are crickets. */
+  setNight(night: boolean): void {
+    if (night === this.#night) return;
+    this.#night = night;
+    this.#birdTime = 0;
   }
 
   /** Plays one of the short sounds, if sound has been let start and there is room for it. */
@@ -375,7 +383,8 @@ export class AudioSystem {
   #scheduleVillage(now: number): void {
     const village = this.#village;
     if (!village) return;
-    const { wind, birds } = AMBIENCE;
+    const { wind } = AMBIENCE;
+    const birds = this.#night ? AMBIENCE.crickets : AMBIENCE.birds;
     if (this.#windTime < now) this.#windTime = now;
     while (this.#windTime < now + LOOKAHEAD) {
       const half = wind.period / 2;

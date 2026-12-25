@@ -160,6 +160,20 @@ export const FACE_LOOKS = {
     blush: 0.7,
     marks: ['crow-feet', 'laugh-lines'],
   },
+  /** Mẹ: a soft oval with the player's own round eyes, and a smile that has waited all day. */
+  mother: {
+    head: { width: 0.99, height: 1.01 },
+    cheeks: 0.11,
+    jaw: -0.05,
+    ears: 0.95,
+    eyes: { kind: 'round', size: 1.02, apart: 0.114 },
+    brows: { thick: 0.009, length: 0.056, tilt: -0.14, cocked: 0 },
+    nose: { kind: 'button', size: 0.95 },
+    mouth: 'smile',
+    beard: 'none',
+    blush: 1.25,
+    marks: ['earrings', 'laugh-lines'],
+  },
   /** Tèo: a wedge of a face, brows pulled down over the ball, a plaster and a smirk. */
   teo: {
     head: { width: 0.95, height: 1.02 },

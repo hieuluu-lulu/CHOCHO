@@ -126,6 +126,8 @@ export function addShophouse(
         y: SHOP,
         z: front - BALCONY.depth / 2,
       });
+    prop.glow({ y: AWNING.top - 0.12, z: front - 0.2 });
+    prop.pool(width * 0.62, { z: front - 1.1 });
     if (roof === 'gable') addGable(prop, width, depth, top, trim);
     else addParapet(prop, width, depth, top, wall, trim);
   });
@@ -173,6 +175,7 @@ function addStorey(
   for (const x of doors) {
     prop.box(trim, 1.12, 2.02, 0.1, { x, y: y + 0.1, z: front - 0.02 }, 'plaster');
     prop.box(PALETTE.glass, 0.86, 1.86, 0.12, { x, y: y + 0.12, z: front - 0.03 });
+    prop.pane(0.86, 1.86, { x, y: y + 0.12, z: front - 0.093 });
     prop.box(PALETTE.sunlitCream, 0.05, 1.86, 0.14, { x, y: y + 0.12, z: front - 0.03 });
     prop.box(PALETTE.sunlitCream, 0.86, 0.05, 0.14, { x, y: y + 1.45, z: front - 0.03 });
     prop.box(trim, 1.3, 0.12, 0.24, { x, y: y + 2.12, z: front - 0.08 }, 'plaster');

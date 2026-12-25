@@ -17,6 +17,10 @@ export const PALETTE = {
   duskZenith: '#5B7FB4',
   duskHigh: '#D99A8C',
   duskHorizon: '#FFC98C',
+  /** And on the night by the river, with the moon up: dark, but not too dark to find one's way. */
+  nightZenith: '#0E1A3C',
+  nightHigh: '#1E3266',
+  nightHorizon: '#41598F',
 
   // Additions that extend the art bible's guidance palette.
   limewash: '#EBCB7F',

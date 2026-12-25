@@ -3,6 +3,7 @@ import { BALL, FOOTBALL_CONFIG as CONFIG, GOAL, type FootballLine } from '../../
 import type { PastimeAction } from '../../../data/pastimes';
 import type { Bounds, Point3 } from '../../physics/CollisionWorld';
 import type { CylinderSolid } from '../../physics/Solid';
+import { Hush } from '../../systems/Hush';
 import type { OnPastime, Pastime, Performer } from '../Pastime';
 import { Ball, type Bystander } from './Ball';
 import { GoalFrame } from './GoalFrame';
@@ -28,6 +29,8 @@ const WATCHED = 75;
 const NOTE = 1.7;
 const KICK_TIME = 0.36;
 const BODY = { radius: 0.27, height: 1.5 } as const;
+/** So far under the ground is the body of somebody who is not there. */
+const NOWHERE = -500;
 /** Behind a goal line the ball may get this far: behind the goal, but not onto the path. */
 const BEHIND = 2.2;
 const HALF_GOAL = GOAL.width / 2;
@@ -54,6 +57,9 @@ export class Football implements Pastime {
   readonly #solids: readonly MovingCylinder[];
   readonly #random: () => number;
   readonly #emit: OnPastime;
+  readonly #hush: Hush;
+  /** Whether the children have gone home to bed: the ball lies where they have left it. */
+  #deserted = false;
   #phase: Phase = 'alone';
   #ours = 0;
   #theirs = 0;
@@ -78,8 +84,10 @@ export class Football implements Pastime {
     animals: readonly Bystander[],
     random: () => number,
     emit: OnPastime,
+    hush = new Hush(),
   ) {
     const { x, north, south, halfWidth } = field;
+    this.#hush = hush;
     this.#field = field;
     this.#random = random;
     this.#emit = emit;
@@ -114,6 +122,11 @@ export class Football implements Pastime {
 
   get active(): boolean {
     return this.#phase !== 'alone';
+  }
+
+  /** Whether there is nobody on the field to play with. */
+  get deserted(): boolean {
+    return this.#deserted;
   }
 
   get action(): PastimeAction | null {
@@ -157,7 +170,7 @@ export class Football implements Pastime {
   }
 
   distanceFrom(player: Point3, riding: boolean): number {
-    if (riding || this.active) return Infinity;
+    if (riding || this.active || this.#deserted) return Infinity;
     return this.#outside(player) <= CONFIG.join ? 1.5 : Infinity;
   }
 
@@ -197,6 +210,7 @@ export class Football implements Pastime {
   update(dt: number, player: Performer): void {
     for (const kid of this.kids) kid.remember();
     this.ball.remember();
+    if (this.#goToBed()) return;
     if (
       !this.active &&
       Math.hypot(player.position.x - this.#field.x, player.position.z - this.#middle) > WATCHED
@@ -237,6 +251,19 @@ export class Football implements Pastime {
       kid.giveRoom(player.position.x, player.position.z, CONFIG.striker.room);
     }
     this.#follow();
+  }
+
+  /** Off the field at bedtime and back in the morning, unseen. Returns whether they are away. */
+  #goToBed(): boolean {
+    const { asleep } = this.#hush;
+    if (asleep === this.#deserted || this.active) return this.#deserted;
+    if (this.kids.some(({ x, z }) => this.#hush.sees(x, z))) return this.#deserted;
+    this.#deserted = asleep;
+    for (const solid of this.#solids) {
+      solid.minY = asleep ? NOWHERE : 0;
+      solid.maxY = solid.minY + BODY.height;
+    }
+    return asleep;
   }
 
   // --- How a game goes ---

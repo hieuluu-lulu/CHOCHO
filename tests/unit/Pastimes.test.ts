@@ -13,6 +13,7 @@ import {
 } from '../../src/data/pastimes';
 import { FEAST_CONFIG, FEAST_DISHES, GIFTS } from '../../src/data/feast';
 import { RITES, WORSHIP_CONFIG } from '../../src/data/worship';
+import { OUTFITS } from '../../src/data/outfits';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { Feast } from '../../src/game/pastimes/Feast';
 import type { Cargo } from '../../src/game/pastimes/Cargo';
@@ -686,7 +687,7 @@ describe('what is said of it', () => {
     const { about, ways } = stringsOf(language).play.pastimes;
     const lines: Record<PastimeId, string[]> = {
       ferry: [
-        ...['away', 'called', 'coming', 'board'],
+        ...['away', 'called', 'coming', 'board', 'asleep'],
         ...['leave', 'leak', 'flood', 'help', 'sail', 'arrive'],
       ],
       lift: [
@@ -716,6 +717,8 @@ describe('what is said of it', () => {
         ...['lighting', 'greeting', 'planting', 'kneeling', 'upright', 'bowing', 'rising'],
         ...['raising', 'placing', 'blessed', ...RITES.map((rite) => `next-${rite}`)],
       ],
+      sleep: ['down', 'wait', 'sleep', 'nap'],
+      wardrobe: ['only', ...OUTFITS.map(({ id }) => id)],
     };
     for (const id of PASTIME_IDS) {
       expect(Object.keys(about[id].lines).sort(), id).toEqual([...lines[id]].sort());

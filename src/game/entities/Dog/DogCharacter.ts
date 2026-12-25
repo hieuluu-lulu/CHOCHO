@@ -3,7 +3,9 @@ import {
   Bone,
   Group,
   Matrix4,
+  Mesh,
   MeshBasicMaterial,
+  MeshToonMaterial,
   Object3D,
   Skeleton,
   SkinnedMesh,
@@ -12,6 +14,7 @@ import {
 import type { DogLook } from '../../../data/dogLooks';
 import { BODY_ORDER, CONTOUR_ORDER, createContour } from '../celShading';
 import type { DogPose } from './DogAnimator';
+import { lids } from './dogHead';
 import { createDogGeometry } from './dogModel';
 import { BODY_HEIGHT, createDogRig, DOG_BONES, type DogBoneName, type DogRig } from './dogRig';
 import { createFurMaterial } from './furMaterial';
@@ -36,11 +39,15 @@ export class DogCharacter {
   readonly #skeleton: Skeleton;
   readonly #look: DogLook;
   readonly #meshes: { readonly body: SkinnedMesh; readonly contour: SkinnedMesh };
+  readonly #tones: DataTexture;
+  /** Its lids, once it has slept. */
+  #lids: Mesh | null = null;
 
   /** `tones` is the shared shading ramp; it stays the caller's to dispose. */
   constructor(id: string, look: DogLook, tones: DataTexture) {
     this.object.name = `dog-${id}`;
     this.#look = look;
+    this.#tones = tones;
     this.#bones = createBones(createDogRig(look));
     // The bind pose is taken while the skeleton is still unscaled and at the origin.
     this.#bones.root.updateMatrixWorld(true);
@@ -110,6 +117,16 @@ export class DogCharacter {
     bones.legFR2.rotation.x = -pose.frontRightKnee;
     bones.legHL2.rotation.x = -pose.hindLeftKnee;
     bones.legHR2.rotation.x = -pose.hindRightKnee;
+  }
+
+  shutEyes(shut: boolean): void {
+    if (!this.#lids && shut) {
+      const fur = new MeshToonMaterial({ vertexColors: true, gradientMap: this.#tones });
+      this.#lids = new Mesh(lids(this.#look), fur);
+      this.#lids.renderOrder = BODY_ORDER;
+      this.#bones.head.add(this.#lids);
+    }
+    if (this.#lids) this.#lids.visible = shut;
   }
 
   /** Releases what `disposeObject3D` cannot reach: the skeleton's bone texture. */

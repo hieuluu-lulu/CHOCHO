@@ -1,0 +1,8 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+  # The rooms sleep while nobody plays, and may need a moment to wake up.
+  VITE_ROOMS_PATIENCE = "40"

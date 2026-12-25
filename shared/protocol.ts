@@ -8,7 +8,7 @@ import { DOG_COUNT, KEPT_COUNT } from './village.ts';
  */
 
 /** Goes up whenever the messages change, so that an old page and a new server notice. */
-export const PROTOCOL = 5;
+export const PROTOCOL = 7;
 /** Where the server of the game answers. */
 export const ROOM_PATH = '/room';
 /** How many can be in a room. */

@@ -123,6 +123,8 @@ export class Ferry implements Pastime {
   company: FerryCompany | null = null;
   /** Whether somebody lies right in its way; whoever knows that sets it before every step. */
   held = false;
+  /** Whether the village sleeps: then so does the ferryman, and his boat lies at the landing. */
+  hushed = false;
   /** How much of its way it still has: it neither stops dead nor sets off at once. */
   #way = 1;
   readonly #placement: FerryPlacement;
@@ -217,8 +219,19 @@ export class Ferry implements Pastime {
     return this.#leaks && this.#water > CONFIG.leak.visible ? 'bail' : null;
   }
 
+  /** Where the boat goes from wherever the player gets on: a call at night is no crossing yet. */
   get target(): string {
     return this.side === 'village' ? 'islet' : 'village';
+  }
+
+  /** Whether it has been tied up for the night. Whoever is not fetched otherwise wakes him. */
+  get resting(): boolean {
+    const guests = this.company?.guests ?? NO_GUESTS;
+    const wanted =
+      this.#aboard ||
+      this.#called !== null ||
+      guests.some(({ afloat, calls }) => afloat || calls !== CALLS_NOBODY);
+    return this.hushed && !this.#crossing && this.side === 'village' && !wanted;
   }
 
   /** Whoever waits on a landing is told where the boat is. */
@@ -229,6 +242,7 @@ export class Ferry implements Pastime {
 
   get line(): string {
     if (this.attended) {
+      if (this.resting) return 'asleep';
       if (this.#crossing && this.side !== this.#near) return 'coming';
       return this.#called === null ? 'away' : 'called';
     }
@@ -309,6 +323,7 @@ export class Ferry implements Pastime {
   /** In how many seconds it can be at a side, if it hurries: whoever calls there wants to know. */
   arrivalAt(side: FerrySide): number {
     if (this.#isAt(side)) return 0;
+    if (this.resting) return Infinity;
     const over = this.#length / (CONFIG.speed * CONFIG.usual);
     if (!this.#crossing) return over + this.crew.notice;
     const rest = (1 - this.#gone) * over;
@@ -399,12 +414,13 @@ export class Ferry implements Pastime {
       crossing: this.#crossing,
       leaving: this.#leaving,
       heading: this.#heading,
+      resting: this.resting,
     };
   }
 
   /** Whether it lies at a landing, so that one can get on. */
   #isAt(side: FerrySide): boolean {
-    return !this.#crossing && this.side === side;
+    return !this.#crossing && this.side === side && !this.resting;
   }
 
   /** Whichever boat of the river is there first fetches whoever calls, and that may be this one. */
@@ -442,11 +458,13 @@ export class Ferry implements Pastime {
       const { stay, patience } = CONFIG;
       const { notice } = this.crew;
       // Somebody on the other side has called; or somebody here looks as if they wanted to come.
-      const due = this.#isCalled(guests)
-        ? 0
-        : stay - notice + (this.#isAwaited(guests) ? patience : 0);
+      // At bedtime he goes home from over there, and nowhere from here.
+      const due =
+        this.#isCalled(guests) || (this.hushed && this.side === 'islet')
+          ? 0
+          : stay - notice + (this.#isAwaited(guests) ? patience : 0);
       const busy = this.#options.isBusy?.() === true;
-      this.#leaving = !busy && this.#since >= due;
+      this.#leaving = !busy && !this.resting && this.#since >= due;
     }
     if (this.#leaving && this.crew.isReady(this.#state)) this.#castOff();
   }

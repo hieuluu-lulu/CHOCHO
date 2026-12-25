@@ -144,7 +144,8 @@ export class TeaPicking implements Pastime {
     this.#near = null;
     if (riding) return Infinity;
     const distance = away(player, this.#places.stand);
-    if (distance <= CONFIG.reach && !this.#isLaden()) {
+    const open = !this.#isLaden() && !this.#exchange.isDeserted(this.#places.stand);
+    if (distance <= CONFIG.reach && open) {
       this.#near = 'stand';
       return distance;
     }

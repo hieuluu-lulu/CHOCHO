@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { DAY_BEGINS, DAY_CONFIG } from '../../src/data/day';
 import { DIALOGUES, lineId } from '../../src/data/dialogues';
 import { DOG_PROFILES } from '../../src/data/dogs';
 import { LESSON_IDS, MISSIONS, type MissionDefinition } from '../../src/data/missions';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import {
+  EVENING,
   SPEAKER_IDS,
   STORY_CHAPTERS,
   STORY_CONFIG,
@@ -12,6 +14,7 @@ import {
 } from '../../src/data/story';
 import { STORY_FLAGS } from '../../src/data/storyFlags';
 import { SaveStore } from '../../src/game/save/SaveStore';
+import { Hush } from '../../src/game/systems/Hush';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import { StorySystem } from '../../src/game/systems/StorySystem';
 import { NEIGHBORHOOD_DOGS } from '../../src/game/world/neighborhood/neighborhoodDogs';
@@ -32,9 +35,17 @@ const AWAY = { x: 0, y: 0, z: 200 };
 function telling(progress = new ProgressSystem()) {
   const events: StoryEvent[] = [];
   const said = new Set<string>();
-  const story = new StorySystem(progress, NEIGHBORHOOD_STORY, {
-    onEvent: (event) => events.push(event),
-  });
+  const hush = new Hush();
+  hush.blind = true;
+  const story = new StorySystem(
+    progress,
+    NEIGHBORHOOD_STORY,
+    { onEvent: (event) => events.push(event) },
+    hush,
+  );
+  const pass = (seconds: number): void => {
+    for (let i = 0; i < Math.round(seconds / DT); i += 1) story.update(DT, AWAY);
+  };
   const hear = (id: SpeakerId): string => {
     expect(story.talkTo(id), id).toBe(true);
     const [first] = [story.dialogue?.line ?? ''];
@@ -53,8 +64,23 @@ function telling(progress = new ProgressSystem()) {
   };
   const openMission = (): string | undefined =>
     STORY_ORDER.find((id) => progress.isOpen(id) && !progress.isDone(id));
+  /** Everybody has gone to bed, and is asked how they do all the same. */
+  const knock = (): void => {
+    hush.asleep = true;
+    pass(DT);
+    chat();
+    hush.asleep = false;
+    pass(DT);
+  };
+  /** Morning comes, and somebody is up to see it. */
+  const sleep = (): void => {
+    progress.clock.restore({ day: progress.clock.day + 1, time: 0 });
+    pass(DT);
+  };
   /** Does what a mission of the story asks for next, where the compass says it can be done. */
   const work = (id: string): void => {
+    // Part Two begins on another day: nobody has time for old photographs at dinner.
+    if (id === 'story-photo') sleep();
     const goal = DEFINITIONS.find((mission) => mission.id === id)?.goal;
     if (goal?.kind === 'challenge') progress.recordChallenge(goal.challenge, 100);
     else if (goal?.kind === 'lessons') for (const lesson of goal.lessons) progress.learn(lesson);
@@ -67,39 +93,61 @@ function telling(progress = new ProgressSystem()) {
       const spot = story.spotOf(next) ?? AWAY;
       const somebody = story.villagers.find(({ placement }) => placement === spot);
       if (somebody) hear(somebody.placement.id);
-      else story.update(DT, { x: spot.x, y: 0, z: spot.z });
+      else {
+        const lies = NEIGHBORHOOD_STORY.things.find(({ flag }) => flag === next);
+        story.update(DT, { x: spot.x, y: lies?.y ?? 0, z: spot.z });
+      }
       expect(progress.hasFlag(next), next).toBe(true);
     }
   };
-  return { progress, story, events, said, hear, chat, openMission, work };
+  return { progress, story, events, said, pass, hear, chat, knock, sleep, openMission, work };
 }
 
 describe('the whole story', () => {
   it('can be told from beginning to end by doing what the missions say, in their order', () => {
-    const { progress, events, said, hear, chat, openMission, work } = telling();
+    const { progress, events, said, hear, chat, knock, sleep, openMission, work } = telling();
+    const dark = (): void => {
+      progress.clock.restore({ day: progress.clock.day, time: DAY_BEGINS.night - DT });
+      progress.clock.step(DT * 2);
+    };
     const order: string[] = [];
     chat();
     for (let id = openMission(); id !== undefined; id = openMission()) {
       if (order.at(-1) !== id) order.push(id);
-      expect(order.length).toBeLessThan(40);
+      expect(order.length).toBeLessThan(60);
+      // The favours beside the story, on the evening of Part One: the ferryman's snack, and the bell.
+      if (id === 'story-photo' && !progress.hasFlag('snack-taken')) {
+        dark();
+        chat();
+        hear('ba-sau');
+        chat();
+        hear('ong-lai');
+        chat();
+        progress.recordChallenge('bell-ride', 100);
+        chat();
+      }
+      // At home: what one's mother says by day, and what in the dark.
+      if (!progress.hasFlag('met-mother')) {
+        hear('mother');
+        chat();
+        dark();
+        chat();
+        progress.clock.restore({ day: 1, time: 0 });
+      }
+      if (id === 'story-missing' || id === 'story-lamps') dark();
       // Whoever asks bác Tư first is sent on to the others.
       if (id === 'story-clues' && !progress.hasFlag('clue-shop')) hear('bac-tu');
       else work(id);
       chat();
     }
+    knock();
+    sleep();
+    chat();
     expect(order).toEqual(STORY_ORDER);
     expect(progress.getSnapshot().story.map(({ state }) => state)).toEqual(
       STORY_CHAPTERS.map(() => 'completed'),
     );
-    expect(events).toEqual(['wind', 'gust', 'bark', 'dinner']);
-
-    // The favours beside it: the ferryman's snack, and the bell.
-    hear('ba-sau');
-    chat();
-    hear('ong-lai');
-    chat();
-    progress.recordChallenge('bell-ride', 100);
-    chat();
+    expect(events).toEqual(['wind', 'gust', 'bark', 'dinner', 'festival']);
     // By now every line there is has been heard: nothing was written that nobody ever says.
     const written = DIALOGUES.flatMap(({ id, lines }) =>
       lines.map((_, index) => lineId(id, index)),
@@ -108,36 +156,36 @@ describe('the whole story', () => {
     expect(STORY_FLAGS.filter((flag) => !progress.hasFlag(flag))).toEqual([]);
   });
 
-  it('is evening from the last page on, and the next visit begins a new day', () => {
+  it('wants an evening from the last page on, and is done with it in the morning', () => {
     const { storage } = createFakeStorage();
     const progress = new ProgressSystem({ store: new SaveStore(storage) });
-    const { story, openMission, work } = telling(progress);
-    const pass = (seconds: number): void => {
-      for (let i = 0; i < Math.round(seconds / DT); i += 1) story.update(DT, AWAY);
-    };
+    const { story, pass, sleep, openMission, work } = telling(progress);
     while (openMission() !== 'story-missing') work(openMission() ?? '');
     pass(20);
-    expect([story.dusk, story.pinned]).toEqual([0, false]);
+    expect([story.hold, story.restless, story.pinned]).toEqual([0, false, false]);
     work('story-missing');
-    expect(story.dusk).toBeLessThan(0.3);
-    pass(STORY_CONFIG.duskTime / 2);
-    expect(story.dusk).toBeGreaterThan(0.4);
-    expect(story.dusk).toBeLessThan(0.8);
-    pass(STORY_CONFIG.duskTime);
-    expect(story.dusk).toBe(1);
+    expect([story.hold, story.restless]).toEqual([EVENING.dusk, true]);
     // Whoever comes back in the middle of the chapter comes back to the evening.
     const back = () =>
       new StorySystem(new ProgressSystem({ store: new SaveStore(storage) }), NEIGHBORHOOD_STORY);
-    expect(back().dusk).toBe(1);
+    expect(back().hold).toBe(EVENING.dusk);
 
-    for (let id = openMission(); id !== undefined; id = openMission()) work(id);
-    expect([story.dusk, story.pinned]).toEqual([1, true]);
+    // By then the sun is low: the clock hurries there as soon as the page is missed.
+    progress.clock.restore({ day: 1, time: DAY_CONFIG.held[1] });
+    for (let id = openMission() ?? ''; id !== 'story-photo'; id = openMission() ?? '') work(id);
+    expect([story.hold, story.restless, story.pinned]).toEqual([EVENING.dusk, false, true]);
     pass(30);
-    expect(story.dusk).toBe(1);
-    // After the ending a new visit is a new day; the list stays where it was pinned.
-    expect([back().dusk, back().pinned]).toEqual([0, true]);
+    expect(story.hold).toBe(EVENING.dusk);
+    // Whoever comes back after the ending finds the evening go on by itself; the list stays.
+    expect([back().hold, back().pinned]).toEqual([0, true]);
+    pass(EVENING.lingers - 30);
+    expect([story.hold, story.hasNews('na')]).toEqual([0, false]);
+    // The sun comes up, and with it the next part begins.
+    sleep();
+    expect(progress.hasFlag('morning-after-list')).toBe(true);
+    expect([story.hold, story.hasNews('na')]).toEqual([0, true]);
     story.restart();
-    expect(story.dusk).toBe(0);
+    expect(story.hold).toBe(0);
   });
 
   it('shows the paw prints and the chalk arrows only while somebody follows them', () => {
@@ -183,6 +231,7 @@ describe('the whole story', () => {
       'story-den',
       'story-keepsakes',
       'story-run',
+      'story-key',
     ]);
   });
 });
@@ -196,10 +245,10 @@ describe('where the story plays', () => {
     expect(new Set(things.map(({ flag }) => flag)).size).toBe(things.length);
   });
 
-  it.each(things)('$flag lies in the open and can be walked to', ({ x, z }) => {
-    expect(world.isCircleFree(x, z, radius, 0.1, height)).toBe(true);
-    expect(world.groundHeight(x, z, radius, 0.5)).toBe(0);
-    expect(walk.reaches(x, z)).toBe(true);
+  it.each(things)('$flag lies in the open and can be walked to', ({ x, y = 0, z }) => {
+    expect(world.isCircleFree(x, z, radius, y + 0.1, y + height)).toBe(true);
+    expect(world.groundHeight(x, z, radius, y + 0.3)).toBeCloseTo(y, 1);
+    expect(walk.reaches(x, z, y)).toBe(true);
   });
 
   it.each(villagers)('$id can be walked up to, from more than one side of the crowd', (person) => {
@@ -379,13 +428,15 @@ describe('Chapters 2 to 5 in the hamlet', () => {
     run(STORY_CONFIG.talkPause);
     step({ interactPressed: true });
     expect(hud().notice).toBeNull();
-    expect(info()['story.dusk']).toBe(1);
-    expect(progress.getSnapshot().story.every(({ state }) => state === 'completed')).toBe(true);
+    expect(info()['day.dusk']).toBe(1);
+    const partOne = progress.getSnapshot().story.slice(0, 7);
+    expect(partOne.map(({ id }) => id).at(-1)).toBe('epilogue');
+    expect(partOne.every(({ state }) => state === 'completed')).toBe(true);
     expect(progress.wear('evening')).toBe(true);
     // Nobody was frightened for it, on purpose or by accident: Bông is the one that likes to run.
     expect([...game.ran]).toEqual(['bong']);
-    // And the hamlet stays open: there is still something to do.
-    expect(objective()).toBeDefined();
+    // And the hamlet stays open: another day will come, and with it an old photograph.
+    expect(objective()).toBe('story-photo');
     scene.dispose();
-  }, 120_000);
+  }, 300_000);
 });

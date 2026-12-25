@@ -245,6 +245,173 @@ export const DIALOGUES = [
   { id: 'bac-tu-after', by: ['bac-tu'], after: ['list-pinned'], lines: [['bac-tu', 'happy']] },
   { id: 'ti-after', by: ['ti'], after: ['list-pinned'], lines: [['ti', 'happy']] },
   { id: 'na-after', by: ['na'], after: ['list-pinned'], lines: [['na', 'happy']] },
+  // --- Part Two, Chapter 6: an old photograph behind the list ---
+  {
+    id: 'photo',
+    by: ['na', 'ti'],
+    since: 'story-photo',
+    after: ['morning-after-list'],
+    lines: [
+      ['na', 'curious'],
+      ['ti', 'surprised'],
+      ['na', 'happy'],
+    ],
+    grants: ['photo-noticed'],
+  },
+  { id: 'ti-photo', by: ['ti'], after: ['photo-noticed'], lines: [['ti', 'happy']] },
+  { id: 'na-photo', by: ['na'], after: ['photo-noticed'], lines: [['na', 'curious']] },
+  {
+    id: 'photo-ask',
+    by: ['bac-tu'],
+    after: ['photo-seen'],
+    lines: [
+      ['bac-tu', 'surprised'],
+      ['bac-tu', 'worried'],
+      ['bac-tu', 'curious'],
+    ],
+    grants: ['photo-asked'],
+  },
+  { id: 'bac-tu-photo', by: ['bac-tu'], after: ['photo-asked'], lines: [['bac-tu', 'worried']] },
+  // --- Chapter 7: the two at the market ---
+  { id: 'ti-corners', by: ['ti'], after: ['photo-asked'], lines: [['ti', 'happy']] },
+  { id: 'na-corners', by: ['na'], after: ['photo-asked'], lines: [['na', 'curious']] },
+  {
+    id: 'tale-sau',
+    by: ['ba-sau'],
+    after: ['photo-asked'],
+    lines: [
+      ['ba-sau', 'surprised'],
+      ['ba-sau', 'happy'],
+      ['ba-sau', 'curious'],
+      ['ba-sau', 'happy'],
+    ],
+    grants: ['tale-sau'],
+  },
+  {
+    id: 'tale-bay',
+    by: ['chu-bay'],
+    after: ['photo-asked'],
+    lines: [
+      ['chu-bay', 'happy'],
+      ['chu-bay', 'curious'],
+      ['chu-bay', 'worried'],
+    ],
+    grants: ['tale-bay'],
+  },
+  // --- Chapter 8: two sides of a river ---
+  {
+    id: 'tale-lai',
+    by: ['ong-lai'],
+    since: 'story-two-sides',
+    lines: [
+      ['ong-lai', 'annoyed'],
+      ['ong-lai', 'worried'],
+      ['ong-lai', 'curious'],
+    ],
+    grants: ['tale-lai'],
+  },
+  {
+    id: 'tale-tu',
+    by: ['bac-tu'],
+    after: ['tale-lai'],
+    lines: [
+      ['bac-tu', 'annoyed'],
+      ['bac-tu', 'worried'],
+      ['bac-tu', 'curious'],
+    ],
+    grants: ['tale-tu'],
+  },
+  { id: 'bac-tu-tale', by: ['bac-tu'], after: ['tale-tu'], lines: [['bac-tu', 'worried']] },
+  { id: 'ti-sides', by: ['ti'], since: 'story-two-sides', lines: [['ti', 'surprised']] },
+  { id: 'na-sides', by: ['na'], since: 'story-two-sides', lines: [['na', 'curious']] },
+  {
+    id: 'mend',
+    by: ['na', 'ti'],
+    since: 'story-mend-photo',
+    lines: [
+      ['na', 'surprised'],
+      ['ti', 'happy'],
+      ['na', 'curious'],
+      ['ti', 'happy'],
+    ],
+    grants: ['photo-mended'],
+  },
+  // --- Chapter 9: a map that children drew ---
+  { id: 'ti-map', by: ['ti'], after: ['photo-mended'], lines: [['ti', 'curious']] },
+  { id: 'na-map', by: ['na'], after: ['photo-mended'], lines: [['na', 'happy']] },
+  { id: 'ti-box', by: ['ti'], since: 'story-box', lines: [['ti', 'surprised']] },
+  { id: 'na-box', by: ['na'], since: 'story-box', lines: [['na', 'curious']] },
+  {
+    id: 'box-told',
+    by: ['chu-bay'],
+    since: 'story-box-told',
+    lines: [
+      ['chu-bay', 'surprised'],
+      ['chu-bay', 'curious'],
+      ['chu-bay', 'happy'],
+    ],
+    grants: ['box-told'],
+  },
+  // --- Chapter 10: a culprit on four paws ---
+  { id: 'ti-key', by: ['ti'], since: 'story-key', lines: [['ti', 'surprised']] },
+  { id: 'na-key', by: ['na'], after: ['key-found'], lines: [['na', 'happy']] },
+  {
+    id: 'told-tu',
+    by: ['bac-tu'],
+    after: ['key-found'],
+    lines: [
+      ['bac-tu', 'surprised'],
+      ['bac-tu', 'worried'],
+      ['bac-tu', 'happy'],
+    ],
+    grants: ['told-tu'],
+  },
+  { id: 'bac-tu-key', by: ['bac-tu'], after: ['told-tu'], lines: [['bac-tu', 'worried']] },
+  {
+    id: 'told-lai',
+    by: ['ong-lai'],
+    after: ['told-tu'],
+    lines: [
+      ['ong-lai', 'surprised'],
+      ['ong-lai', 'happy'],
+      ['ong-lai', 'curious'],
+    ],
+    grants: ['told-lai'],
+  },
+  // --- The ending of Part Two: a night by the river ---
+  {
+    id: 'lanterns',
+    by: ['co-hanh'],
+    since: 'story-lanterns',
+    lines: [
+      ['co-hanh', 'happy'],
+      ['co-hanh', 'curious'],
+      ['co-hanh', 'happy'],
+    ],
+    grants: ['lantern-taken'],
+  },
+  { id: 'hanh-night', by: ['co-hanh'], after: ['lantern-taken'], lines: [['co-hanh', 'happy']] },
+  { id: 'bac-tu-night', by: ['bac-tu'], after: ['lantern-taken'], lines: [['bac-tu', 'worried']] },
+  { id: 'ti-night', by: ['ti'], after: ['lantern-taken'], lines: [['ti', 'happy']] },
+  { id: 'na-night', by: ['na'], after: ['lantern-taken'], lines: [['na', 'curious']] },
+  {
+    id: 'festival',
+    by: ['bac-tu', 'ong-lai'],
+    since: 'story-festival',
+    lines: [
+      ['ong-lai', 'happy'],
+      ['bac-tu', 'happy'],
+      ['ba-sau', 'surprised'],
+      ['ti', 'surprised'],
+      ['na', 'happy'],
+    ],
+    grants: ['box-opened'],
+    event: 'festival',
+  },
+  { id: 'hanh-festival', by: ['co-hanh'], after: ['box-opened'], lines: [['co-hanh', 'happy']] },
+  { id: 'bac-tu-festival', by: ['bac-tu'], after: ['box-opened'], lines: [['bac-tu', 'happy']] },
+  { id: 'ti-festival', by: ['ti'], after: ['box-opened'], lines: [['ti', 'happy']] },
+  { id: 'na-festival', by: ['na'], after: ['box-opened'], lines: [['na', 'curious']] },
   // --- Beside the story: a bell to try out, and a snack for the ferryman ---
   {
     id: 'bay-hello',
@@ -278,6 +445,126 @@ export const DIALOGUES = [
     grants: ['snack-delivered'],
   },
   { id: 'lai-after', by: ['ong-lai'], after: ['snack-delivered'], lines: [['ong-lai', 'happy']] },
+  // --- Part Two again: what these three have to say in between, over their thanks from before ---
+  { id: 'sau-corner', by: ['ba-sau'], after: ['tale-sau'], lines: [['ba-sau', 'happy']] },
+  { id: 'bay-corner', by: ['chu-bay'], after: ['tale-bay'], lines: [['chu-bay', 'curious']] },
+  { id: 'lai-tale', by: ['ong-lai'], after: ['tale-lai'], lines: [['ong-lai', 'annoyed']] },
+  { id: 'bay-box', by: ['chu-bay'], after: ['box-told'], lines: [['chu-bay', 'happy']] },
+  { id: 'lai-key', by: ['ong-lai'], after: ['told-lai'], lines: [['ong-lai', 'happy']] },
+  { id: 'sau-night', by: ['ba-sau'], after: ['lantern-taken'], lines: [['ba-sau', 'happy']] },
+  { id: 'bay-night', by: ['chu-bay'], after: ['lantern-taken'], lines: [['chu-bay', 'curious']] },
+  { id: 'lai-night', by: ['ong-lai'], after: ['lantern-taken'], lines: [['ong-lai', 'worried']] },
+  { id: 'sau-festival', by: ['ba-sau'], after: ['box-opened'], lines: [['ba-sau', 'curious']] },
+  { id: 'bay-festival', by: ['chu-bay'], after: ['box-opened'], lines: [['chu-bay', 'happy']] },
+  { id: 'lai-festival', by: ['ong-lai'], after: ['box-opened'], lines: [['ong-lai', 'happy']] },
+  // --- At home. By day the last of these that holds, then what there is to say in the dark. ---
+  {
+    id: 'mother-hello',
+    by: ['mother'],
+    lines: [
+      ['mother', 'happy'],
+      ['mother', 'curious'],
+      ['mother', 'happy'],
+    ],
+    grants: ['met-mother'],
+  },
+  { id: 'mother-day', by: ['mother'], after: ['met-mother'], lines: [['mother', 'happy']] },
+  { id: 'mother-photo', by: ['mother'], after: ['photo-seen'], lines: [['mother', 'curious']] },
+  { id: 'mother-after', by: ['mother'], after: ['box-opened'], lines: [['mother', 'happy']] },
+  {
+    id: 'mother-dark',
+    by: ['mother'],
+    after: ['met-mother'],
+    dark: true,
+    lines: [['mother', 'curious']],
+  },
+  {
+    id: 'mother-list',
+    by: ['mother'],
+    since: 'story-photo',
+    dark: true,
+    lines: [['mother', 'happy']],
+  },
+  {
+    id: 'mother-festival',
+    by: ['mother'],
+    after: ['lantern-taken'],
+    dark: true,
+    lines: [['mother', 'happy']],
+  },
+  // --- Woken up at night: the first line before whatever they have to say, both with nothing new. ---
+  {
+    id: 'abed-ti',
+    by: ['ti'],
+    abed: true,
+    lines: [
+      ['ti', 'curious'],
+      ['ti', 'happy'],
+    ],
+  },
+  {
+    id: 'abed-na',
+    by: ['na'],
+    abed: true,
+    lines: [
+      ['na', 'worried'],
+      ['na', 'happy'],
+    ],
+  },
+  {
+    id: 'abed-bac-tu',
+    by: ['bac-tu'],
+    abed: true,
+    lines: [
+      ['bac-tu', 'curious'],
+      ['bac-tu', 'happy'],
+    ],
+  },
+  {
+    id: 'abed-co-hanh',
+    by: ['co-hanh'],
+    abed: true,
+    lines: [
+      ['co-hanh', 'surprised'],
+      ['co-hanh', 'happy'],
+    ],
+  },
+  {
+    id: 'abed-chu-bay',
+    by: ['chu-bay'],
+    abed: true,
+    lines: [
+      ['chu-bay', 'surprised'],
+      ['chu-bay', 'happy'],
+    ],
+  },
+  {
+    id: 'abed-ba-sau',
+    by: ['ba-sau'],
+    abed: true,
+    lines: [
+      ['ba-sau', 'surprised'],
+      ['ba-sau', 'happy'],
+    ],
+  },
+  {
+    id: 'abed-ong-lai',
+    by: ['ong-lai'],
+    abed: true,
+    lines: [
+      ['ong-lai', 'surprised'],
+      ['ong-lai', 'happy'],
+    ],
+  },
+  {
+    id: 'abed-mother',
+    by: ['mother'],
+    abed: true,
+    lines: [
+      ['mother', 'curious'],
+      ['mother', 'happy'],
+    ],
+  },
 ] as const satisfies readonly StoryDialogue[];
 
 export type DialogueId = (typeof DIALOGUES)[number]['id'];

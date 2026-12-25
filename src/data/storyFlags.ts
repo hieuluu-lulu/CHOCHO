@@ -37,5 +37,40 @@ export const STORY_FLAGS = [
   // An errand beside the story: a snack for the ferryman.
   'snack-taken',
   'snack-delivered',
+  // Part Two, Chapter 6: an old photograph behind the list.
+  'photo-noticed',
+  'photo-seen',
+  'photo-asked',
+  // Chapter 7: what the two at the market remember, and where their corners of it are.
+  'tale-sau',
+  'tale-bay',
+  'corner-school',
+  'corner-bridge',
+  // Chapter 8: both sides of an old quarrel.
+  'tale-lai',
+  'tale-tu',
+  'photo-mended',
+  // Chapter 9: a map that children drew.
+  'carving-pagoda',
+  'carving-egrets',
+  'carving-lighthouse',
+  'box-found',
+  'box-told',
+  // Chapter 10: who had the key all along.
+  'key-found',
+  'told-tu',
+  'told-lai',
+  // The ending of Part Two: a night by the river.
+  'lantern-taken',
+  'lamp-gate',
+  'lamp-garden',
+  'lamp-meadow',
+  'lamp-landing',
+  'box-opened',
+  // What was slept on: the morning after the last evening of each part.
+  'morning-after-list',
+  'morning-after-box',
+  // At home, where the player lives with their mother.
+  'met-mother',
 ] as const;
 export type StoryFlag = (typeof STORY_FLAGS)[number];

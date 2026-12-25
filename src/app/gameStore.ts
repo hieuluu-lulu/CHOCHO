@@ -19,6 +19,8 @@ export type ProgressSource = ValueSource<ProgressView>;
 /** Who plays along, if anybody. */
 export type CompanySource = ValueSource<CompanyView>;
 export type SettingsSource = ValueSource<GameSettings>;
+/** What the player is called; empty until they have been asked. */
+export type NameSource = ValueSource<string>;
 /** The level of quality in use, which may be one that `auto` chose. */
 export type QualitySource = ValueSource<QualityLevel>;
 

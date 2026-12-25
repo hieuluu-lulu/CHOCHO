@@ -1,7 +1,8 @@
 import type { DialogueView } from '../../game/GameplayHud';
 import type { MouseEvent } from 'react';
 import type { VirtualControls } from '../../game/input/VirtualControls';
-import { lookUp, strings } from '../strings';
+import { useCalled } from '../hooks/playerName';
+import { fill, lookUp, strings } from '../strings';
 import { Keys } from './Keys';
 import { SpeakerPortrait } from './SpeakerPortrait';
 
@@ -21,6 +22,7 @@ interface DialogueBoxProps {
  */
 export function DialogueBox({ dialogue, touch, controls }: DialogueBoxProps) {
   const name = text.speakers[dialogue.speaker];
+  const called = useCalled();
   /** Like the game's own buttons: at once on touch-down, and on a click that no pointer made. */
   const pressing = (action: 'interact' | 'skip') => ({
     onPointerDown: () => {
@@ -38,7 +40,9 @@ export function DialogueBox({ dialogue, touch, controls }: DialogueBoxProps) {
           {name}
           <span className="visually-hidden"> {text.says}</span>
         </strong>
-        <p className="dialogue__line">{lookUp(text.lines, dialogue.line)}</p>
+        <p className="dialogue__line">
+          {fill(lookUp(text.lines, dialogue.line) ?? '', { name: called })}
+        </p>
       </div>
       <div className="dialogue__actions">
         <button

@@ -78,6 +78,9 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
     waters: [],
     pastimes: NO_PASTIMES,
     leaves: null,
+    home: null,
+    house: null,
+    glowAt: () => null,
     river: null,
     // A dog that chases can be got away from here too; there is no safe zone, route or notice,
     // and nothing to find.
@@ -86,6 +89,7 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
     finds: NO_FINDS,
     bicycle: null,
     story: NO_STORY,
+    secrets: {},
     // The yard from above its gate; nobody strolls through a test arena.
     title: {
       focus: { x: 0, y: 1, z: -6 },
@@ -107,6 +111,9 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
     setDusk(dusk) {
       daylight.setDusk(dusk);
       sky.setDusk(dusk);
+    },
+    setSlumber() {
+      // Nobody lives here.
     },
     pose(time, around) {
       gate.pose(time);

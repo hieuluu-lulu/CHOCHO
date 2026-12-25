@@ -1,4 +1,4 @@
-import { expect, type CDPSession, type Page } from '@playwright/test';
+import { expect, type CDPSession, type Locator, type Page } from '@playwright/test';
 
 /** Collects everything the browser would report as a problem. */
 export function watchProblems(page: Page): string[] {
@@ -34,14 +34,20 @@ export async function expectPhase(page: Page, phase: string, timeout?: number): 
 /**
  * Waits for the title and presses the button that plays: "Chơi ngay" for whoever is new,
  * "Tiếp tục" where there is a save. With a finger where the device has a touch screen, so that
- * the game keeps to its touch layout.
+ * the game keeps to its touch layout. Whoever has no name yet is asked for one, and takes the first
+ * that is suggested, in whatever language the game is.
  */
 export async function pressPlay(page: Page): Promise<void> {
   await expectPhase(page, 'title', LOAD_TIMEOUT);
   const play = page.locator('.title__primary');
   const handheld = await page.evaluate(() => window.matchMedia('(pointer: coarse)').matches);
-  if (handheld) await play.tap();
-  else await play.click();
+  const press = (what: Locator): Promise<void> => (handheld ? what.tap() : what.click());
+  await press(play);
+  await expect(page.locator('[data-phase="running"], .name-ideas').first()).toBeAttached();
+  if ((await page.locator('.name-ideas').count()) > 0) {
+    await press(page.locator('.name-ideas__one').first());
+    await press(page.locator('.entrance button[type="submit"]'));
+  }
   await expectPhase(page, 'running');
 }
 
@@ -104,7 +110,8 @@ export interface Telemetry {
    * `.speed`, `sandals.states`, `.x` and `.z`. Of the progress: `encounter.points` and
    * `progress.keepsakes`, `.places`, `.missions`, `.objective`, `.lesson`, `.outfit`, `.saving` and
    * `.story` (the story's flags). Of the story: `story.things` (what of it lies about, by the flag
-   * that finding it sets), `story.news` (who has something new to say) and `story.dusk`. Of the sound:
+   * that finding it sets), `story.news` (who has something new to say) and `story.hold` (how dark it wants
+   * the evening). Of the day: `day.count`, `.time`, `.part` and `.dusk`. Of the sound:
    * `audio.state`, `.master`, `.music`, `.sfx` and `.ambience` (the gains; the last goes down
    * during a chase), `.played`, `.dropped`, `.voices` and `.level`. Of the feel of the play:
    * `feel.dust`, `.rush` and `.mark` (over a dog: `warn`, `chase` or `search`).

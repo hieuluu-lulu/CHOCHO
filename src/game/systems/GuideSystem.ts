@@ -15,6 +15,10 @@ import type { ProgressSystem } from './ProgressSystem';
 /** What of an area and of the play the guide looks at; systems and placements are all of these. */
 export interface GuideSources {
   readonly progress: ProgressSystem;
+  /** Where the player goes to sleep; null or left out where they do not live. */
+  readonly home?: Spot | null;
+  /** Whether everybody is asleep; nobody ever is if left out. */
+  readonly hush?: { readonly asleep: boolean };
   /** Knows where a thing of the story can be made to happen now. */
   readonly story: { spotOf(flag: StoryFlag): Spot | null };
   /** Where each dog lives. */
@@ -58,8 +62,9 @@ const isSameWay = (a: CompassTarget | null, b: CompassTarget | null): boolean =>
 /**
  * Knows where the current mission leads, for the compass: to somebody of the story or to
  * something of it that lies about, to the dog a mission is about, to the post of a run, to the
- * bicycle, to the nearest place not yet discovered, or along a route to its next marker. A mission that is a search, like the keepsakes, leads
- * nowhere: finding them is the game. Simulation only; it reads, and changes nothing.
+ * bicycle, to the nearest place not yet discovered, or along a route to its next marker. A mission
+ * that is a search, like the keepsakes, or the hidden ones, leads nowhere: finding them is the
+ * game. Simulation only; it reads, and changes nothing.
  */
 export class GuideSystem {
   readonly #sources: GuideSources;
@@ -82,9 +87,11 @@ export class GuideSystem {
     const { errand } = pastimes;
     const spot = errand
       ? nearest(errand, player)
-      : mission
-        ? this.#goalOf(mission, objective?.lesson ?? null, player)
-        : null;
+      : objective?.waits === true
+        ? (this.#sources.home ?? null)
+        : mission
+          ? this.#goalOf(mission, objective?.lesson ?? null, player)
+          : null;
     const near = spot && Math.hypot(spot.x - player.x, spot.z - player.z) < ARRIVED;
     return near ? null : spot;
   }
@@ -118,6 +125,12 @@ export class GuideSystem {
     return same ? before : now;
   }
 
+  /** At night, with nobody up who could teach anything, there is only one place to go. */
+  get #bed(): Spot | null {
+    const { hush, home } = this.#sources;
+    return hush?.asleep === true ? (home ?? null) : null;
+  }
+
   #goalOf(mission: MissionDefinition, lesson: LessonId | null, player: Point3): Spot | null {
     const { progress, story, dogs, places, ride, encounters, pastimes } = this.#sources;
     const { goal } = mission;
@@ -143,8 +156,9 @@ export class GuideSystem {
         if (lesson === 'ride') return ride.riding ? null : (ride.bicycle?.position ?? null);
         if (lesson === 'ring' || lesson === 'lure')
           return dogs.find(({ profile }) => profile.id === 'vang') ?? nearest(dogs, player);
-        return lesson && nearest(pastimes.spotsFor(lesson), player);
+        return lesson && (nearest(pastimes.spotsFor(lesson), player) ?? this.#bed);
       case 'keepsakes':
+      case 'secrets':
       case 'missions':
         return null;
     }

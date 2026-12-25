@@ -5,7 +5,7 @@ import { addShadeTree } from '../kit/plants';
 import { addBambooGoal, addPitchLines } from '../kit/playground';
 import { addFishingPlace } from '../kit/fishingPlace';
 import { addBoat, addFishRack, addJetty, addReeds, JETTY_HEIGHT } from '../kit/riverside';
-import { addShed } from '../kit/sheds';
+import { addShed, SHED_DOOR } from '../kit/sheds';
 import { addWharf } from '../kit/wharf';
 import { VILLAGE_WHARF } from '../countryside/riverLayout';
 import { SOUTH } from '../countryside/southLayout';
@@ -124,9 +124,17 @@ function addField(world: WorldBuilder): void {
   addBananaPlant(world, { x: -78.6, z: -4.6, yaw: 2.6, scale: 1.7, solid: true });
 }
 
+/** The fisherman's hut, where ông Lái sleeps as well: its place, and its door. */
+const HUT = { x: -76.6, z: -20.9, yaw: FACING.east, depth: 2.6, width: 3.2 } as const;
+export const FISHER_HUT = {
+  x: HUT.x + HUT.depth / 2,
+  z: HUT.z - SHED_DOOR * HUT.width,
+  yaw: HUT.yaw,
+} as const;
+
 /** The fisherman's hut with its door to the field, his catch on a rack, and a boat ashore. */
 function addHut(world: WorldBuilder): void {
-  addShed(world, { x: -76.6, z: -20.9, yaw: FACING.east });
+  addShed(world, HUT);
   addFishRack(world, { x: -75.9, z: -16.9 });
   addBoat(world, { x: -76.6, y: 0.12, z: -7.4, yaw: 1.2, length: 4, solid: true });
 }

@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DOG_COUNT, FERRY } from '../../shared/village';
 import type { SpawnPoint } from '../../src/game/entities/Player/PlayerController';
 import { insideIslet } from '../../src/game/world/countryside/isletLayout';
 import { VILLAGE_WHARF } from '../../src/game/world/countryside/riverLayout';
 import { NEIGHBORHOOD_PASTIMES } from '../../src/game/world/neighborhood/neighborhoodPastimes';
 import { twoWindows, type Changes, type GameWindow } from './twoWindows';
+
+// Two whole villages at once: half a minute each on a machine that has nothing else to do.
+vi.setConfig({ testTimeout: 120_000 });
 
 const open: { dispose: () => void }[] = [];
 afterEach(() => {
@@ -179,6 +182,7 @@ describe('the ferry that friends share', () => {
     expect(apart(ti, na)).toBeLessThan(1.6);
     until('both are over', () => isOver(ti)() && isOver(na)(), 40);
     expect(apart(ti, na)).toBeGreaterThan(0.4);
+    for (const { progress } of [ti, na]) expect(progress.hasSecret('same-boat')).toBe(true);
 
     // Tí looks into the menu: the boat is Na's from now on, and takes Na back as if nothing was.
     ti.room.setAway(true);
@@ -190,7 +194,7 @@ describe('the ferry that friends share', () => {
       () => !afloat(na) && na.distanceTo(village.board.x, village.board.z) < 5,
       60,
     );
-  }, 60000);
+  });
 
   it('takes two on one bicycle, who ride on together over there', async () => {
     const bicycle = { x: LANDING.x + 1.2, z: LANDING.z, yaw: Math.PI / 2 };
@@ -251,7 +255,8 @@ describe('the boats that friends share', () => {
     expect(apart(ti, na)).toBeLessThan(1.8);
     expect(apart(ti, na)).toBeGreaterThan(0.3);
     until('both are over', () => line(ti) === null && line(na) === null, 90);
+    for (const { progress } of [ti, na]) expect(progress.hasSecret('same-boat')).toBe(true);
     expect(insideIslet(ti.read('x'), ti.read('z'))).toBeGreaterThan(-14);
     expect(apart(ti, na)).toBeLessThan(4);
-  }, 60000);
+  });
 });

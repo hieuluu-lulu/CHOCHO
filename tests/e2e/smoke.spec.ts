@@ -109,8 +109,9 @@ test('shows the loading bar filling up, then the title, and plays at one press',
   await recordLoading(page);
   await page.goto('/', { waitUntil: 'commit' });
 
+  // It is painted at once, but a page that builds the village answers nobody for some seconds.
   const bar = page.getByRole('progressbar', { name: /Đang/ });
-  await expect(bar).toBeVisible();
+  await expect(bar).toBeVisible({ timeout: LOAD_TIMEOUT });
 
   // Nobody touches anything: the title is simply there once the bar is full.
   await expectPhase(page, 'title', LOAD_TIMEOUT);

@@ -4,6 +4,7 @@ import { BICYCLE_SHAPE } from '../Bicycle/bicycleShape';
 import { holdOut, restingArms, type Arms } from '../Figure/dealPoses';
 import { holdInPrayer, kneelInPrayer, reachInPrayer, standInPrayer } from '../Figure/prayerPoses';
 import { coverUp, scramble } from '../Figure/tugPoses';
+import { lie } from '../Figure/sleepPoses';
 import { cannonball, holdRing, swim } from '../Figure/swimPoses';
 import { paddle } from './paddlePose';
 import { pluck, PLUCK_DURATION, stoop, STOOP_DURATION } from './workPoses';
@@ -22,11 +23,12 @@ import {
 /**
  * Sitting on something: broad, like the back of a buffalo, with dangling legs; or on a stool,
  * with a fishing rod in both hands or with a bowl and chopsticks; or in a boat, with a paddle.
- * `pillion`: astride the rack of a
- * bicycle, holding on to whoever rides it. At the pagoda: the palms together,
- * on one's feet or knees, or both hands around something that is offered and then put down.
+ * `pillion`: astride the rack of a bicycle, holding on to whoever rides it. `lying`: in bed, on
+ * one's back. At the pagoda: the palms together, on one's feet or knees, or both hands around
+ * something that is offered and then put down.
  */
-export type Posture = 'perched' | 'angling' | 'dining' | 'paddling' | 'pillion' | DevoutPosture;
+export type Posture =
+  'perched' | 'angling' | 'dining' | 'paddling' | 'pillion' | 'lying' | DevoutPosture;
 export type DevoutPosture = 'praying' | 'kneeling' | 'offering' | 'reaching';
 
 /** What the animation is derived from; a `PlayerController` provides the first two. */
@@ -249,6 +251,7 @@ export class PlayerAnimator {
   #steering = 0;
   /** 0 on their own feet, 1 on a seat; and how much of that is with a rod, or at a table. */
   #perch = 0;
+  #lying = 0;
   #rod = 0;
   #dine = 0;
   #paddle = 0;
@@ -381,6 +384,7 @@ export class PlayerAnimator {
     this.#startleTimer = Math.max(this.#startleTimer - dt, 0);
     this.#throwTimer = Math.max(this.#throwTimer - dt, 0);
     const pillion = player.posture === 'pillion';
+    const lying = player.posture === 'lying';
     const riding = player.riding === true && !pillion;
     this.#seating = MathUtils.clamp(this.#seating + (riding ? dt : -dt) / RIDE_TIME, 0, 1);
     this.#ride = MathUtils.smoothstep(this.#seating, 0, 1);
@@ -390,7 +394,9 @@ export class PlayerAnimator {
     const held = (what: number, which: Posture): number =>
       MathUtils.damp(what, posture === which ? 1 : 0, 16, dt);
     const devout = posture !== null && posture in DEVOUT;
-    this.#perch = MathUtils.damp(this.#perch, posture && !devout && !pillion ? 1 : 0, 16, dt);
+    const sits = posture !== null && !devout && !pillion && !lying;
+    this.#perch = MathUtils.damp(this.#perch, sits ? 1 : 0, 16, dt);
+    this.#lying = MathUtils.damp(this.#lying, lying ? 1 : 0, lying ? 5 : 16, dt);
     this.#pillion = held(this.#pillion, 'pillion');
     this.#gesture = player.gesture ?? 0;
     for (const which of DEVOUT_POSTURES)
@@ -506,6 +512,7 @@ export class PlayerAnimator {
     if (this.#ride > 1e-3) this.#sit(effort);
     if (this.#pillion > 1e-3) this.#holdOn(effort);
     if (this.#perch > 1e-3) this.#dangle();
+    if (this.#lying > 1e-3) lie(pose, this.#time, this.#lying);
     this.#pray();
     holdOut(pose, this.#arms);
     if (this.#plunge > 1e-3) cannonball(pose, this.#plunge);

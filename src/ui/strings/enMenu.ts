@@ -15,6 +15,16 @@ export const enMenu: UiStrings['menu'] = {
     newGameTitle: 'Start over from the beginning?',
     newGameConfirm: 'Erase and play',
   },
+  name: {
+    title: 'What is your name?',
+    intro: 'The whole hamlet will call you by it. You can change it in the settings at any time.',
+    label: 'Your name',
+    ideasLabel: 'Ideas for a name',
+    ideas: ['Bean', 'Pip', 'Mango', 'Coco', 'Robin', 'Sunny'],
+    done: 'Into the hamlet',
+    back: 'Back',
+    someone: 'Kiddo',
+  },
   paused: {
     settings: 'Settings',
     toTitleFromRoom: 'Leave the room, to the main menu',
@@ -29,6 +39,9 @@ export const enMenu: UiStrings['menu'] = {
     done: 'Done',
     saved: 'Settings are kept in this browser and hold at once.',
     percent: '{value}%',
+    player: 'Character',
+    name: 'Name',
+    nameNote: 'In a room your friends see a new name from the next time on that you go into one.',
     audio: 'Sound',
     masterVolume: 'Overall volume',
     musicVolume: 'Music',
@@ -53,7 +66,8 @@ export const enMenu: UiStrings['menu'] = {
     languages: { vi: 'Tiếng Việt', en: 'English' },
     languageNote: 'Changing the language reloads the page.',
     data: 'Data',
-    eraseNote: 'Erases score, missions, keepsakes, records and outfits. Settings are kept.',
+    eraseNote:
+      'Erases score, missions, keepsakes, records and outfits. Your name and the settings are kept.',
   },
   credits: {
     title: 'About',

@@ -78,8 +78,9 @@ export class RingLending implements Pastime {
   }
 
   distanceFrom(player: Point3, riding: boolean): number {
-    if (riding || this.#isLaden()) return Infinity;
-    const distance = away(player, this.#places.rings);
+    const { rings } = this.#places;
+    if (riding || this.#isLaden() || this.#exchange.isDeserted(rings)) return Infinity;
+    const distance = away(player, rings);
     return distance <= CONFIG.reach ? distance : Infinity;
   }
 

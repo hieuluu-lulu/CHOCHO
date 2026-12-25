@@ -6,8 +6,10 @@ import {
   startWithTelemetry,
   waitForTelemetry,
   watchProblems,
+  type Telemetry,
 } from './helpers';
 import { button, keyboardMover, touchMover, walk, walkUpTo, type Mover } from './movers';
+import type { Spot } from './pursuitPath';
 
 // Two games run side by side in each of these.
 test.describe.configure({ timeout: 120_000 });
@@ -63,8 +65,12 @@ async function goAbout(host: Page, guest: Page, mover: Mover, touch: boolean): P
   expect([other['friend0.name'], other['friend0.x']]).toEqual(['Tí', SPAWN.x]);
   await expect(host.locator('.company')).toContainText('Na');
 
-  await mover.interact(touch ? 'Chào' : 'E');
-  await waitForTelemetry(host, 'Na waves', (t) => Number(t['friend1.rightArmSpread']) > 1);
+  // A wave takes less than a second: on a slow machine Na waves again until Tí has seen it.
+  await expect(async () => {
+    await mover.interact(touch ? 'Chào' : 'E');
+    const isWaving = (t: Telemetry): boolean => Number(t['friend1.rightArmSpread']) > 1;
+    await waitForTelemetry(host, 'Na waves', isWaving, 2500);
+  }).toPass({ timeout: 12_000 });
 
   const there = await walkUpTo(guest, mover, [BICYCLE], (t) => t.prompt === 'mount');
   await waitForTelemetry(
@@ -74,15 +80,11 @@ async function goAbout(host: Page, guest: Page, mover: Mover, touch: boolean): P
   );
   await mover.interact(touch ? 'Lên xe' : 'E');
   await waitForTelemetry(host, 'Na rides', (t) => t['friend1.bicycle'] === 1);
-  const far = await walk(
-    guest,
-    mover,
-    [
-      { x: 0, z: -2 },
-      { x: 0, z: -8 },
-    ],
-    (t) => t.z < -5,
-  );
+  // To the middle of the gate first, and through it. Whoever swings wide of it on a slow machine
+  // comes back to it, and whoever is past it does not turn round.
+  const upTheLane = ({ x, z }: Telemetry): Spot =>
+    z > -1 && Math.abs(x) > 0.7 ? { x: 0, z: 1.8 } : { x: 0, z: -8 };
+  const far = await walk(guest, mover, upTheLane, (t) => t.z < -5);
   await waitForTelemetry(host, 'Na rides up the lane', (t) => Number(t['friend1.z']) < -4);
   expect(far.riding).toBe(true);
   // Tí has not moved, and has a bicycle of their own that still stands there.

@@ -2,6 +2,7 @@ import type { Bounds } from '../../physics/CollisionWorld';
 import { area, EDGE, MARKET, MEADOW, ROAD } from '../neighborhood/layout';
 import type { Rise } from '../terrain/Landscape';
 import type { Way } from '../terrain/Way';
+import type { Canal } from '../water/waterSheet';
 import { HALL_YARD } from './civicLayout';
 import {
   EAST_CANAL,
@@ -12,8 +13,10 @@ import {
   LAKE,
   PAGODA,
 } from './eastLayout';
+import { GROVE, GROVE_RISES, GROVE_WATER, GROVE_WAYS } from './groveLayout';
 import { ISLET_RISES, ISLET_WAYS } from './isletLayout';
 import { WHARF_WAYS } from './riverLayout';
+import { RICELESS, SALT_WAYS } from './coastFields';
 import { SOUTH_EDGE, SOUTH_FIELDS, SOUTH_WATER, SOUTH_WAYS } from './southLayout';
 
 /**
@@ -21,7 +24,7 @@ import { SOUTH_EDGE, SOUTH_FIELDS, SOUTH_WATER, SOUTH_WAYS } from './southLayout
  * bicycle a good minute and a half. North is up.
  *
  *    x = -80   -71               -20        0          56 60       88    102  113
- *      ~  | dyke-north                                 | |                    |c
+ *      ~  | to the egrets: see `groveLayout.ts`          | |                    |c
  *      ~  +-ramp--.___  brick kiln                     | |                    |a
  *      ~  |           '--.____.-----------+---.____.==bridge==.__  pasture   |n
  *      ~  d                               |            | |        '--.       |a
@@ -38,12 +41,12 @@ import { SOUTH_EDGE, SOUTH_FIELDS, SOUTH_WATER, SOUTH_WAYS } from './southLayout
  * dry, and a good one on foot.
  */
 
-/** Where nobody gets any farther: the river, a canal in the north and one in the east. */
+/** The river, a canal in the north and one in the east. Only in the north-west does it go on. */
 export const COUNTRY = { west: -80, east: EAST_END, north: -172 } as const;
 /** Up to here reach the fields between the river and the canal; beyond lies the eastern land. */
 const FIELDS_EAST = EAST_CANAL.west;
 /** How far the canals along the edges reach beyond them. */
-const CANAL = 3;
+export const CANAL = 3;
 
 /** The canal across the fields that the bamboo bridge leads over. */
 export const CROSS_CANAL = { west: 56, east: 60, south: -45 } as const;
@@ -133,23 +136,9 @@ export const COUNTRY_WAYS: readonly Way[] = [
   ...ISLET_WAYS,
   ...WHARF_WAYS,
   ...SOUTH_WAYS,
-  {
-    // The dyke itself goes on along the river, beyond the poles that close it.
-    id: 'dyke-north',
-    ...TRACK,
-    nodes: [
-      [-67.4, -142, 3.1],
-      [-71, -156, 3.2],
-      [-73, -172, 3.2],
-      [-73.6, -200, 3.2],
-      [-71, -230, 3.2],
-      [-73, -262, 3.2],
-    ],
-  },
+  ...SALT_WAYS,
+  ...GROVE_WAYS,
 ];
-
-/** Poles across the dyke, beyond where the way round leaves it. */
-export const DYKE_END = { x: -71.6, z: -160, yaw: -0.12 } as const;
 
 /** The mound in the middle of the fields, with the old banyan and its shrine. */
 export const MOUND = { x: -10.6, z: -97, height: 1.1 } as const;
@@ -157,6 +146,8 @@ export const MOUND = { x: -10.6, z: -97, height: 1.1 } as const;
 export const FARMS: Bounds = area(76, -101, 112, -64);
 /** The ground of the kiln, north of the way. */
 export const KILN_YARD: Bounds = area(-36, -171, -8, -154);
+/** Vegetables grow on both sides of the way round, just off the dike road: all of `west-lane`. */
+export const GARDEN: Bounds = area(-41.2, -47, -23.9, 1.4);
 /** Where the buffaloes graze. */
 export const PASTURE: Bounds = area(64, -125, 94, -103);
 
@@ -187,6 +178,7 @@ export const COUNTRY_RISES: readonly Rise[] = [
   square('kiln', KILN_YARD, FARM_HEIGHT),
   ...EAST_RISES,
   ...ISLET_RISES,
+  ...GROVE_RISES,
 ];
 
 /**
@@ -219,23 +211,42 @@ export const COUNTRY_FIELDS: readonly (Bounds & {
   ...SOUTH_FIELDS,
 ];
 
-/** No paddy lies here: farms, the kiln's yard, the pasture, the mound and the foot of the dyke. */
+/** No paddy lies here: the garden, farms, the kiln's yard, the pasture, the mound and the foot of the dyke. */
 export const COUNTRY_CLEARINGS: readonly Bounds[] = [
+  GARDEN,
   FARMS,
   KILN_YARD,
   PASTURE,
   area(MOUND.x - 9, MOUND.z - 8, MOUND.x + 9, MOUND.z + 8),
   PAGODA,
   LAKE,
+  // Close to the sea there is salt, sand and wind, but no rice.
+  ...RICELESS,
 ];
 
-/** Water that lies in the fields and along their edges. */
-export const COUNTRY_WATER: readonly Bounds[] = [
-  area(CROSS_CANAL.west, COUNTRY.north, CROSS_CANAL.east, CROSS_CANAL.south),
-  area(COUNTRY.west, COUNTRY.north - CANAL, COUNTRY.east + CANAL, COUNTRY.north),
-  area(COUNTRY.east, COUNTRY.north, COUNTRY.east + CANAL, ROAD.north - 0.6),
-  area(EAST_CANAL.west, COUNTRY.north, EAST_CANAL.east, ROAD.north - 0.6),
+/**
+ * Water in the fields and along their edges. All of it runs north into the long canal, or south into
+ * the other one, and with them down to the river in the west.
+ */
+export const COUNTRY_WATER: readonly Canal[] = [
+  {
+    ...area(CROSS_CANAL.west, COUNTRY.north, CROSS_CANAL.east, CROSS_CANAL.south),
+    current: -0.5,
+  },
+  {
+    ...area(COUNTRY.west, COUNTRY.north - CANAL, COUNTRY.east + CANAL, COUNTRY.north),
+    current: -0.62,
+  },
+  {
+    ...area(COUNTRY.east, COUNTRY.north, COUNTRY.east + CANAL, ROAD.north - 0.6),
+    current: -0.45,
+  },
+  {
+    ...area(EAST_CANAL.west, COUNTRY.north, EAST_CANAL.east, ROAD.north - 0.6),
+    current: -0.5,
+  },
   ...SOUTH_WATER,
+  ...GROVE_WATER,
 ];
 
 /** Up to where the outermost canals reach; the paddies beyond them are out of reach. */
@@ -244,4 +255,11 @@ export const COUNTRY_EDGE: Bounds = {
   maxX: COUNTRY.east + CANAL,
   minZ: COUNTRY.north - CANAL,
   maxZ: SOUTH_EDGE,
+};
+/** And in the north-west, beyond the wood of the egrets. */
+export const GROVE_EDGE: Bounds = {
+  minX: GROVE.minX,
+  maxX: GROVE.maxX + CANAL,
+  minZ: GROVE.minZ - CANAL,
+  maxZ: GROVE.maxZ,
 };

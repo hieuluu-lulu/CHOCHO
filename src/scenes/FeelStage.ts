@@ -1,4 +1,4 @@
-import { MathUtils, type PerspectiveCamera } from 'three';
+import { Group, MathUtils, type PerspectiveCamera } from 'three';
 import { FEAST_BEAT, FEAST_MUSIC } from '../data/feast';
 import type { PastimeId } from '../data/pastimes';
 import { PLAYER_CONFIG } from '../data/playerConfig';
@@ -10,6 +10,7 @@ import { CHANT, FEAST_TUNE } from '../game/audio/recordings';
 import type { SoundCue } from '../game/audio/soundCues';
 import { DustPuffs } from '../game/entities/Effects/DustPuffs';
 import type { AnimalBody, AnimalCall } from '../game/entities/Fauna/AnimalBody';
+import type { Folk } from '../game/entities/Folk/Folk';
 import type { PlayerAnimator } from '../game/entities/Player/PlayerAnimator';
 import type { PlayerController } from '../game/entities/Player/PlayerController';
 import type { SandalState } from '../game/entities/Sandals/Sandal';
@@ -20,8 +21,10 @@ import type { RideSystem } from '../game/systems/RideSystem';
 import type { SandalSystem } from '../game/systems/SandalSystem';
 import { SoundDirector, type SoundChoice, type SoundRequest } from '../game/systems/SoundDirector';
 import type { StorySystem } from '../game/systems/StorySystem';
+import type { Surf } from '../game/world/Area';
 import type { Surface } from '../game/world/createGround';
 import { createRandom } from '../utils/createRandom';
+import { SwimStage } from './SwimStage';
 
 /** What of a scene the feel of it is made from. */
 export interface FeelSources {
@@ -41,6 +44,10 @@ export interface FeelSources {
   readonly devoted: () => boolean;
   /** Where the band plays at the feast; null where there is none. */
   readonly band: Spot | null;
+  /** The sea; null where there is none. */
+  readonly surf: Surf | null;
+  /** Children who splash about in it. */
+  readonly splashing: readonly Folk[];
   /** The clock of the scene, which whoever dances goes by. */
   readonly now: () => number;
   /** Whether the player sits behind a friend, and has their feet off the ground. */
@@ -87,6 +94,8 @@ const FEEL = {
   chantPause: 1.5,
   /** The band at the feast is heard all the way to the landing; close by it is as loud as it gets. */
   band: { every: 0.1, reach: { near: 7, far: 110 } },
+  /** A wave is heard across the dune; every other one is a little higher or lower. */
+  surf: { reach: { near: 9, far: 75 }, gain: 0.8, vary: 0.24 },
   /** How much wider the view gets at a full sprint or on the bicycle, in degrees. */
   rushFov: 4,
 } as const;
@@ -106,6 +115,7 @@ const STEPS = {
   grass: 'step-grass',
   wood: 'step-wood',
   water: 'step-water',
+  sand: 'step-sand',
 } as const;
 
 /**
@@ -114,9 +124,13 @@ const STEPS = {
  * whatever matters. It reads the simulation after each step and changes nothing in it.
  */
 export class FeelStage {
+  /** Dust and drops, to be put into the scene. */
+  readonly object = new Group();
   readonly #sources: FeelSources;
   readonly #sounds: SoundDirector;
   readonly #dust: DustPuffs;
+  /** Null where there is no sea. */
+  readonly #swim: SwimStage | null;
   readonly #calm: boolean;
   /** Per dog: seconds in its state, and until it barks again. */
   readonly #since = new Map<string, number>();
@@ -136,6 +150,8 @@ export class FeelStage {
   /** Where a monk chants, for how much longer unless he knocks again, and how loud he is. */
   #chanter: Spot | null = null;
   #chanting = 0;
+  /** Waves that have broken so far. */
+  #waves = 0;
   #devotion: number = FEEL.chant.passing;
   #rush = 0;
   #baseFov = 50;
@@ -147,11 +163,15 @@ export class FeelStage {
     this.#sounds = new SoundDirector((sound) => sink?.(sound), this.#random);
     this.#dust = new DustPuffs(this.#random);
     this.#lastY = sources.player.position.y;
-  }
-
-  /** The dust, to be put into the scene. */
-  get object(): DustPuffs['object'] {
-    return this.#dust.object;
+    this.object.name = 'feel';
+    this.object.add(this.#dust.object);
+    const { surf, player, animator, now, splashing, ride, carried } = sources;
+    const seated = (): boolean => ride.riding || carried();
+    const swimmers = { surf, player, animator, now, splashing, seated };
+    this.#swim = surf
+      ? new SwimStage({ ...swimmers, surf }, this.#sounds, createRandom(FEEL_SEED + 1))
+      : null;
+    if (this.#swim) this.object.add(this.#swim.object);
   }
 
   /** The view as it is when nobody hurries; the scene sets it for the shape of the screen. */
@@ -176,11 +196,13 @@ export class FeelStage {
     this.#sounds.step(dt);
     this.#dust.step(dt);
     this.#hearPlayer(dt);
+    this.#swim?.step(dt);
     this.#hearDogs(dt);
     this.#hearSandals();
     this.#hearTalk();
     this.#hearChant(dt);
     this.#hearBand();
+    this.#hearSurf();
     this.#turnHead();
     this.#widenView(dt);
   }
@@ -307,8 +329,8 @@ export class FeelStage {
         this.#sounds.near('flute');
         break;
       case 'done':
-        // The planted plot, the last beat of the drum the last dish and the visit to the pagoda
-        // are cheered; the rest cheers itself.
+        // The planted plot, the last beat of the drum, the last dish and the visit to the pagoda
+        // are cheered; the rest cheers itself, or is paid for.
         if (
           id === 'planting' ||
           id === 'drum' ||
@@ -321,6 +343,15 @@ export class FeelStage {
         break;
       case 'take':
         this.#sounds.near('pickup', { rate });
+        break;
+      case 'coins':
+        this.#sounds.near('coins');
+        break;
+      case 'pluck':
+        this.#sounds.near('pluck', { rate });
+        break;
+      case 'ask':
+        this.#sounds.near('blip', { rate });
         break;
       case 'serve':
         this.#sounds.near('clink', { rate });
@@ -448,6 +479,7 @@ export class FeelStage {
   /** Poses the dust and sets the view, for the frame that is about to be drawn. */
   update(): void {
     this.#dust.update();
+    this.#swim?.update();
     const { lens } = this.#sources;
     const fov = this.#baseFov + this.#rush * FEEL.rushFov;
     if (Math.abs(lens.fov - fov) < 0.02) return;
@@ -459,6 +491,7 @@ export class FeelStage {
   reset(): void {
     const { animator, player, sandals } = this.#sources;
     this.#dust.clear();
+    this.#swim?.reset();
     this.#wasGrounded = true;
     this.#airTime = 0;
     this.#lastY = player.position.y;
@@ -485,7 +518,9 @@ export class FeelStage {
 
     // Feet are heard at a pace of their own: at a walk it is the pace the legs swing at, at a
     // sprint the legs swing faster than steps can be told apart, and the ear gets fewer.
-    const walking = player.grounded && !seated && player.horizontalSpeed > FEEL.stepSpeed;
+    const { swimming } = player;
+    const walking =
+      player.grounded && !seated && !swimming && player.horizontalSpeed > FEEL.stepSpeed;
     if (walking) this.#pace += (FEEL.stepRate[0] + FEEL.stepRate[1] * player.horizontalSpeed) * dt;
     const steps = Math.floor(this.#pace);
     const stepped = steps !== this.#steps;
@@ -509,12 +544,13 @@ export class FeelStage {
       const wading = surface === 'water';
       this.#sounds.near(wading ? 'step-water' : 'freewheel', { rate: this.#sounds.vary(0.06) });
     }
-    if (this.#wasGrounded && !player.grounded && y > this.#lastY && !seated) {
+    if (this.#wasGrounded && !player.grounded && y > this.#lastY && !seated && !swimming) {
       this.#sounds.near('jump', { key: 'jump', every: 0.2 });
     }
     if (!player.grounded) this.#airTime += dt;
     if (!this.#wasGrounded && player.grounded) {
-      if (this.#airTime >= FEEL.airTime) {
+      // In the sea it splashes instead.
+      if (this.#airTime >= FEEL.airTime && !swimming) {
         this.#sounds.near('land', { gain: Math.min(0.5 + this.#airTime, 1) * shod });
         this.#dust.burst(x, y, z, 4, 0.2);
       }
@@ -531,6 +567,20 @@ export class FeelStage {
     const { every, reach } = FEEL.band;
     const from = now() % FEAST_LENGTH;
     this.#sounds.at(FEAST_TUNE, band, { key: FEAST_TUNE, every, reach, held: true, from });
+  }
+
+  /** The sea: each wave as it breaks, off where one stands. */
+  #hearSurf(): void {
+    const { surf, player, now } = this.#sources;
+    if (!surf) return;
+    const { z } = player.position;
+    const waves = surf.wavesBroken(z, now());
+    const broke = waves > this.#waves;
+    this.#waves = waves;
+    if (!broke) return;
+    const { reach, gain, vary } = FEEL.surf;
+    const choice = { key: 'surf', every: 2, reach, gain, rate: this.#sounds.vary(vary) };
+    this.#sounds.at('surf', { x: surf.shoreAt(z), z }, choice);
   }
 
   /** The monk chants for as long as he knocks, loudest for whoever has come to pray. */

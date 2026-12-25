@@ -4,6 +4,7 @@ import type { AnimalBody, OnCall, Visitor } from '../entities/Fauna/AnimalBody';
 import { Buffalo } from '../entities/Fauna/Buffalo';
 import { DuckLine } from '../entities/Fauna/DuckLine';
 import { EgretFlock } from '../entities/Fauna/EgretFlock';
+import { Roost } from '../entities/Fauna/Roost';
 import { Skein } from '../entities/Fauna/Skein';
 import { Hen } from '../entities/Fauna/Hen';
 import { RoamMap } from '../entities/Fauna/RoamMap';
@@ -95,6 +96,10 @@ export class FaunaSystem {
         const flock = new EgretFlock(placement, mount, world, random, call);
         bodies.egret.push(...flock.bodies);
         movers.push(flock);
+      } else if (placement.kind === 'roost') {
+        const roost = new Roost(placement, world, random, call);
+        bodies.egret.push(...roost.bodies);
+        movers.push(roost);
       } else if (placement.kind === 'skein') {
         const skein = new Skein(placement, random);
         bodies.egret.push(...skein.bodies);

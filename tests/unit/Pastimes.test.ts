@@ -24,11 +24,14 @@ import { RicePlanting } from '../../src/game/pastimes/RicePlanting';
 import { SchoolDrum } from '../../src/game/pastimes/SchoolDrum';
 import { Worship } from '../../src/game/pastimes/Worship';
 import { PastimeSystem } from '../../src/game/systems/PastimeSystem';
+import { Purse } from '../../src/game/systems/Purse';
 import { NEIGHBORHOOD_PASTIMES } from '../../src/game/world/neighborhood/neighborhoodPastimes';
 import { stringsOf } from '../../src/ui/strings';
 import { createRandom } from '../../src/utils/createRandom';
 import { NEIGHBORHOOD_FOLK } from '../../src/game/world/neighborhood/neighborhoodFolk';
+import { DELIVERY_PLACES } from '../../src/game/world/neighborhood/workPlaces';
 import { createNeighborhoodNav } from './neighborhoodMap';
+import { trading } from './trading';
 
 const DT = 1 / 60;
 const STILL = { moveX: 0, moveY: 0, cameraYaw: 0 };
@@ -194,18 +197,19 @@ describe('fishing', () => {
   const SPOT = { x: 0, z: 0, yaw: 0, cast: 3, water: 0 };
   function withARod(seed = 3) {
     const { heard, emit, count } = listening();
-    const fishing = new Fishing([SPOT], createRandom(seed), emit);
+    const creel = new Purse();
+    const fishing = new Fishing([SPOT], createRandom(seed), creel, emit);
     const angler = new Somebody(0.3, 0.2);
     const until = (phase: string): void => {
       for (let step = 0; step < 20 / DT && fishing.phase !== phase; step += 1)
         fishing.update(DT, angler, STILL);
       expect(fishing.phase).toBe(phase);
     };
-    return { fishing, angler, heard, count, until };
+    return { fishing, creel, angler, heard, count, until };
   }
 
   it('catches something for whoever waits for the bite', () => {
-    const { fishing, angler, count, until } = withARod();
+    const { fishing, creel, angler, count, until } = withARod();
     expect(fishing.distanceFrom(angler.position, true)).toBe(Infinity);
     fishing.interact(angler);
     until('bite');
@@ -213,13 +217,33 @@ describe('fishing', () => {
     fishing.interact(angler);
     expect(CATCHES.map(({ id }) => id)).toContain(fishing.landed);
     expect(fishing.line).toBe(`caught-${String(fishing.landed)}`);
-    expect([fishing.count, count('done'), count('catch')]).toEqual([1, 1, 1]);
+    expect([count('done'), count('catch')]).toEqual([1, 1]);
+    // Whatever it is that is worth something is in the creel now.
+    expect(fishing.count).toBe(fishing.landed === 'sandal' ? 0 : 1);
+    expect(creel.fish).toBe(fishing.count);
     // It can be cast again at once; and whoever does not feel like it just sits there.
     expect(fishing.action).toBe('cast');
     run(fishing, angler, FISHING_CONFIG.result + 9);
     expect([fishing.phase, fishing.line, fishing.action]).toEqual(['ready', 'ready', 'cast']);
     fishing.interact(angler);
     until('waiting');
+  });
+
+  it('puts back into the water what the creel has no room for', () => {
+    const { fishing, creel, angler, until } = withARod();
+    while (creel.keep('ro'));
+    expect(fishing.count).toBe(fishing.total);
+    const lines = new Set<string>();
+    for (let turn = 0; turn < 6; turn += 1) {
+      fishing.interact(angler);
+      until('bite');
+      fishing.interact(angler);
+      lines.add(fishing.line);
+      expect(fishing.landed).not.toBeNull();
+      expect(fishing.count).toBe(fishing.total);
+    }
+    expect(lines).toContain('released');
+    for (const line of lines) expect(['released', 'caught-sandal']).toContain(line);
   });
 
   it('loses it to a pull too early or too late', () => {
@@ -399,10 +423,12 @@ describe('planting rice', () => {
   it('fills the plot, handful by handful, for whoever walks all of it', () => {
     const { emit, count } = listening();
     const plot = { minX: 0, maxX: 5, minZ: 0, maxZ: 3.8 };
-    const paddy = new RicePlanting(plot, emit);
+    const farmer = { x: -4, z: 1 };
+    const { exchange } = trading({ sells: false });
+    const paddy = new RicePlanting({ plot, farmer }, new Purse(), exchange, emit);
     expect(paddy.total).toBe(48);
     const child = new Somebody(-1, 1);
-    paddy.update(DT, child);
+    paddy.update(DT, child, STILL);
     expect([paddy.attended, paddy.distanceFrom(child.position, false)]).toEqual([false, Infinity]);
     let strokes = 0;
     for (let z = 0.5; z < 3.8; z += 0.9) {
@@ -429,7 +455,12 @@ describe('planting rice', () => {
 describe('one thing at a time', () => {
   it('offers the nearest, and lets only what was begun go on', () => {
     const { emit } = listening();
-    const near = new Fishing([{ x: 0, z: 0, yaw: 0, cast: 3, water: 0 }], () => 0.5, emit);
+    const near = new Fishing(
+      [{ x: 0, z: 0, yaw: 0, cast: 3, water: 0 }],
+      () => 0.5,
+      new Purse(),
+      emit,
+    );
     const far = new KiteFlying([{ x: 1.5, z: 0 }], emit);
     const system = new PastimeSystem([far, near]);
     const child = new Somebody(0.2, 0);
@@ -660,18 +691,26 @@ describe('what is said of it', () => {
       ],
       lift: [
         ...['wait', 'called', 'near', 'comes', 'there', 'board'],
-        ...['leave', 'sail', 'tour', 'swift', 'arrive'],
+        ...['leave', 'sail', 'yield', 'swift', 'arrive'],
       ],
       fishing: [
-        ...['ready', 'flying', 'waiting', 'nibble', 'bite', 'early', 'late'],
+        ...['ready', 'flying', 'waiting', 'nibble', 'bite', 'early', 'late', 'released'],
         ...CATCHES.map(({ id }) => `caught-${id}`),
       ],
       kite: ['run', 'tug', 'climb', 'high', 'done', 'reel'],
       drum: ['steady', 'hasty', 'done'],
-      planting: ['start', 'row', 'done'],
+      planting: ['start', 'row', 'done', 'deal', 'paid'],
       buffalo: ['sit', 'walk', 'tune'],
       football: ['ready', 'play', 'ours', 'theirs', 'saved', 'post', 'out', 'won', 'lost'],
-      gift: ['choose', ...GIFTS, 'raising', 'placing', 'bowing', 'thanks'],
+      gift: [...GIFTS, 'raising', 'placing', 'bowing', 'thanks'],
+      shop: [...GIFTS, 'deal', 'thanks', 'ask'],
+      trade: ['weigh', 'sold'],
+      tea: ['deal', 'start', 'pick', 'bare', 'full', 'weigh', 'paid'],
+      delivery: [
+        ...['deal', 'late', 'dented', 'tipped', 'paid'],
+        ...DELIVERY_PLACES.customers.map(({ id }) => id),
+      ],
+      'swim-ring': ['deal', 'lent', 'float', 'back'],
       feast: ['welcome', 'laden', 'empty-handed', 'more', 'full', ...FEAST_DISHES],
       worship: [
         ...['lighting', 'greeting', 'planting', 'kneeling', 'upright', 'bowing', 'rising'],
@@ -686,7 +725,7 @@ describe('what is said of it', () => {
       }
     }
     expect(Object.keys(ways).sort()).toEqual([
-      ...['ferry-islet', 'ferry-village', 'islet', 'north', 'south', 'tour', 'village'],
+      ...['ferry-islet', 'ferry-village', 'islet', 'north', 'over', 'south', 'village'],
     ]);
   });
 

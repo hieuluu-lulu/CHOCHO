@@ -85,7 +85,8 @@ export const FACING = {
  */
 
 /**
- * How far the dike road can be followed: to the river in the west, to a barrier in the east. The
+ * How far the dike road can be followed: to the river in the west, to the dune by the sea in the
+ * east; see `countryside/seaLayout.ts`. The
  * way round the fields leaves it west of the hamlet and comes back to it east of the market; see
  * `countryside/layout.ts`.
  */
@@ -108,7 +109,7 @@ export const NEIGHBORHOOD_SPAWN: SpawnPoint = { x: 0, y: 0, z: 5.5, yaw: 0 };
  * Everything is fenced in, the fields in the north too, so nobody should get here. Whoever does is
  * brought back to the spawn.
  */
-export const NEIGHBORHOOD_BOUNDS: Bounds = { minX: -302, maxX: 252, minZ: -173, maxZ: 74 };
+export const NEIGHBORHOOD_BOUNDS: Bounds = { minX: -302, maxX: 346, minZ: -252, maxZ: 124 };
 
 /** Farther off than this the haze has swallowed everything, however finely the game is drawn. */
 const SIGHT = 100;
@@ -120,6 +121,8 @@ export const LAND: Bounds = {
   minZ: NEIGHBORHOOD_BOUNDS.minZ - SIGHT,
   maxZ: NEIGHBORHOOD_BOUNDS.maxZ + SIGHT,
 };
+/** The far north can only be reached in the west: from there on east, the land need not go so far. */
+export const EAST_LAND: Bounds = { ...LAND, minZ: -273 };
 
 /** A fence given by the two ends of its centre line, which runs along X or along Z. */
 export function run(

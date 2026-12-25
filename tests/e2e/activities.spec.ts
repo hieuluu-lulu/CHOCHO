@@ -229,3 +229,78 @@ test('the ferry takes one over the river, and has to be bailed out on the way', 
   await expect(page.getByText('Xong nhiệm vụ: Sang sông')).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test('fish are sold at the landing, and a basket for the feast is bought next door', async ({
+  page,
+  browserName,
+  isMobile,
+}) => {
+  const problems = watchProblems(page);
+  // Somebody who has fished: a snakehead and a carp are in the creel.
+  await page.addInitScript(
+    ([key, text]) => {
+      if (window.localStorage.getItem(key) === null) window.localStorage.setItem(key, text);
+    },
+    [
+      SAVE_KEY,
+      JSON.stringify({
+        version: 3,
+        updatedAt: 0,
+        progress: {
+          discoveredCollectibleIds: [],
+          discoveredPlaceIds: [],
+          learnedLessonIds: ['walk', 'look', 'sprint', 'jump', 'greet'],
+          completedMissionIds: [],
+          bestScores: {},
+          unlockedCosmeticIds: [],
+          wornCosmeticId: '',
+          storyFlagIds: [],
+          purse: { money: 0, fish: { loc: 1, chep: 1 }, giftId: '' },
+        },
+      }),
+    ] as const,
+  );
+  await startWithTelemetry(page);
+  const purse = page.locator('.purse-badge');
+  await expect(purse).toHaveText(/^0\sđ.*2/);
+  const mover = await moverFor(page, browserName, isMobile);
+  await walkUpTo(
+    page,
+    mover,
+    [
+      { x: -40, z: 5.5 },
+      { x: -65.2, z: 3.6 },
+    ],
+    (t) => t.prompt === 'sell',
+  );
+  await expect(page.locator('.prompt')).toHaveText(/Bán hết cá trong giỏ \(35\.000\sđ\)$/);
+  await mover.interact('Bán cá');
+  // It is weighed first, and paid for by hand.
+  expect((await readTelemetry(page))['purse.money']).toBe(0);
+  await waitForTelemetry(page, 'paid', (t) => t['purse.money'] === 35_000);
+  await expect(purse).toHaveText(/^35\.000\sđ/);
+
+  await walkUpTo(page, mover, [{ x: -69.4, z: 3 }], (t) => t.prompt === 'shop');
+  await mover.interact('Xem quà');
+  await waitForTelemetry(page, 'a basket is held up', (t) => t['pastime.line'] === 'sweets');
+  // One after the other is shown, until there is one that they have the money for.
+  await expect(async () => {
+    if ((await readTelemetry(page)).prompt !== 'gift') {
+      if (isMobile) await button(page, 'Giỏ khác').tap();
+      else await mover.throwSandal();
+    }
+    await waitForTelemetry(page, 'one to be had', (t) => t.prompt === 'gift', 1500);
+  }).toPass({ timeout: 12_000 });
+  await expect(page.locator('.prompt')).toHaveText(/\(30\.000\sđ\)$/);
+  await mover.interact('Mua quà');
+  await waitForTelemetry(page, 'bought', (t) => t['purse.gift'] === 'flowers');
+  await expect(purse).toHaveText(/^5\.000\sđ/);
+
+  await reloadGame(page);
+  expect(await readTelemetry(page)).toMatchObject({
+    'purse.money': 5000,
+    'purse.fish': 0,
+    'purse.gift': 'flowers',
+  });
+  expect(problems).toEqual([]);
+});

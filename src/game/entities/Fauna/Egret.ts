@@ -9,6 +9,13 @@ const CONFIG = ANIMAL_CONFIG.egret;
 const BACK = 1.5;
 /** How much room it needs where it treads. */
 const ROOM = 0.25;
+/** It wades no deeper than this. */
+const DEEPEST = -0.3;
+
+/** Where an egret can stand: on the ground or, with `y`, on a bough at that height. */
+export interface Perch extends Spot {
+  readonly y?: number;
+}
 
 /** The way through the air: a curve from where it stood to where it comes down. */
 interface Flight {
@@ -20,7 +27,7 @@ interface Flight {
   readonly outZ: number;
   readonly inX: number;
   readonly inZ: number;
-  readonly to: Spot;
+  readonly to: Perch;
   readonly time: number;
   readonly height: number;
 }
@@ -38,16 +45,18 @@ export class Egret {
   /** The buffalo it stands on, if any. */
   #mount: AnimalBody | null;
   /** Where it came down, and where it is wading to. */
-  #home: Spot;
+  #home: Perch;
   #goal: Spot | null = null;
   #pause: number;
   #strike = 0;
+  /** How far it is still to turn round on its bough. */
+  #turning = 0;
   #clock: number;
   #flight: Flight | null = null;
   #progress = 0;
 
   constructor(
-    home: Spot,
+    home: Perch,
     mount: AnimalBody | null,
     world: CollisionWorld,
     random: () => number,
@@ -59,7 +68,8 @@ export class Egret {
     this.#random = random;
     this.#level = level;
     const { x, z } = mount ?? home;
-    this.body = new AnimalBody(x, this.#standing(x, z), z, random() * 7, 0.92 + random() * 0.16);
+    const y = mount ? this.#standing(x, z) : this.#footing(home);
+    this.body = new AnimalBody(x, y, z, random() * 7, 0.92 + random() * 0.16);
     this.#pause = wait(CONFIG.pause, random);
     this.#clock = random() * 20;
   }
@@ -68,12 +78,17 @@ export class Egret {
     return this.#flight !== null;
   }
 
+  /** Where it stands, or is on its way to. */
+  get home(): Perch {
+    return this.#home;
+  }
+
   get riding(): boolean {
     return this.#mount !== null;
   }
 
   /** Off to somewhere else, in a bow that swings `wide` meters to one side or, below 0, the other. */
-  flyTo(to: Spot, wide: number): void {
+  flyTo(to: Perch, wide: number): void {
     const { body } = this;
     const [dx, dz] = [to.x - body.x, to.z - body.z];
     const distance = Math.max(Math.hypot(dx, dz), 0.01);
@@ -117,6 +132,7 @@ export class Egret {
       return;
     }
     if (this.#goal) this.#wade(dt, this.#goal);
+    else if (this.#home.y !== undefined) this.#perch(dt);
     else this.#stand(dt);
   }
 
@@ -124,6 +140,26 @@ export class Egret {
     const { walk, ride } = CONFIG.startle;
     const near = visitor.riding ? ride : walk;
     return !this.#flight && this.body.distanceTo(visitor.x, visitor.z) < near;
+  }
+
+  /** Up in a tree it looks about, turns round on its bough, and sees to its feathers. */
+  #perch(dt: number): void {
+    const { body } = this;
+    body.walk(0, CONFIG.wade.stride, dt);
+    this.#strike = Math.max(this.#strike - dt / CONFIG.preen, 0);
+    const preening = MathUtils.smoothstep(Math.sin(this.#strike * Math.PI), 0, 0.5);
+    body.bow = preening * (0.5 + Math.sin(this.#clock * 9) * 0.05);
+    body.look = MathUtils.lerp(Math.sin(this.#clock * 0.6) * 0.9, 1.5, preening);
+    if (Math.abs(this.#turning) > 0.01) {
+      const turn = MathUtils.clamp(this.#turning, -dt * 1.6, dt * 1.6);
+      body.yaw += turn;
+      this.#turning -= turn;
+    }
+    this.#pause -= dt;
+    if (this.#pause > 0) return;
+    this.#pause = wait(CONFIG.pause, this.#random) * 1.6;
+    if (this.#random() < 0.45) this.#strike = 1;
+    else this.#turning = (this.#random() - 0.5) * 2.4;
   }
 
   /** It looks about and waits; before it goes on it may dart at something in the water. */
@@ -146,7 +182,8 @@ export class Egret {
     const x = this.#home.x + Math.cos(angle) * reach;
     const z = this.#home.z + Math.sin(angle) * reach;
     const y = this.#standing(x, z);
-    if (this.#world.isCircleFree(x, z, ROOM, y + 0.1, y + 0.8)) this.#goal = { x, z };
+    if (y > DEEPEST && this.#world.isCircleFree(x, z, ROOM, y + 0.1, y + 0.8))
+      this.#goal = { x, z };
   }
 
   #wade(dt: number, goal: Spot): void {
@@ -182,7 +219,7 @@ export class Egret {
     const [dx, dz] = [x - body.x, z - body.z];
     [body.x, body.z] = [x, z];
     // Up quickly, and down in a long glide.
-    const ground = MathUtils.lerp(flight.fromY, this.#standing(flight.to.x, flight.to.z), s);
+    const ground = MathUtils.lerp(flight.fromY, this.#footing(flight.to), s);
     const rise = Math.sin(Math.PI * Math.sqrt(t)) * flight.height;
     body.y = Math.max(ground, this.#standing(x, z)) + rise;
     if (Math.hypot(dx, dz) > 1e-4) {
@@ -202,8 +239,13 @@ export class Egret {
     this.#flight = null;
     this.#pause = wait(CONFIG.pause, this.#random);
     [body.x, body.z] = [flight.to.x, flight.to.z];
-    body.y = this.#standing(body.x, body.z);
+    body.y = this.#footing(flight.to);
     body.bank = 0;
+    this.#strike = 0;
+  }
+
+  #footing({ x, y, z }: Perch): number {
+    return y ?? this.#standing(x, z);
   }
 
   /** It wades: in a paddy its feet are under water. */

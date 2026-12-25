@@ -21,6 +21,8 @@ export const POSE_FIELDS = [
   'lean',
   'twist',
   'headYaw',
+  'nod',
+  'tilt',
   'bob',
   'offsetZ',
   'squash',
@@ -40,6 +42,14 @@ export const CALLS_VILLAGE = 1;
 export const CALLS_ISLET = 2;
 export const CALLS_BOAT = 3;
 
+/** For `load`. An empty basket is `LOAD_BASKET`, and each quarter that is full counts one more. */
+export const LOAD_NONE = 0;
+export const LOAD_PARCEL = 1;
+export const LOAD_DENTED = 2;
+export const LOAD_RING = 3;
+export const LOAD_BASKET = 4;
+export const BASKET_QUARTERS = 4;
+
 /** No joint of the game bends further, and none that did could be drawn sensibly. */
 const joint = line(-8, 8);
 
@@ -58,6 +68,8 @@ const TABLE = createTable({
   settled: step(1),
   /** Which gift for the feast hangs from their hand, and one more; 0: none. */
   gift: step(3),
+  /** What they have on their back: nothing, a parcel, a dented one, a swim ring, or a basket. */
+  load: step(LOAD_BASKET + BASKET_QUARTERS),
   outfit: step(31),
   patches: step(9),
   sandals: step(2),
@@ -95,6 +107,8 @@ const TABLE = createTable({
   lean: joint,
   twist: joint,
   headYaw: joint,
+  nod: joint,
+  tilt: joint,
   bob: joint,
   offsetZ: joint,
   squash: joint,

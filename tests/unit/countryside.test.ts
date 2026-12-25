@@ -21,6 +21,8 @@ import {
   MOUND,
   PASTURE,
 } from '../../src/game/world/countryside/layout';
+import { GROVE, GROVE_BRIDGE, GROVE_WALK } from '../../src/game/world/countryside/groveLayout';
+import { BAY } from '../../src/game/world/countryside/seaLayout';
 import { EDGE } from '../../src/game/world/neighborhood/layout';
 import type { Station } from '../../src/game/world/terrain/Way';
 import { actionsWith } from './actionsWith';
@@ -144,10 +146,12 @@ describe('the way round the fields', () => {
     const { radius, height } = PLAYER_CONFIG;
     const blocked = COUNTRY_LANDSCAPE.stations.flatMap((stations, index) => {
       const way = COUNTRY_LANDSCAPE.plan.ways[index];
-      if (!way || way.id === 'dyke-north') return [];
-      // The bridge is narrower than the way that leads up to it.
+      if (!way) return [];
+      // A bridge is narrower than the way that leads up to it.
       const open = stations.filter(({ x, z }) =>
-        [BRIDGE, PLANK_BRIDGE].every((bridge) => Math.hypot(x - bridge.x, z - bridge.z) > 5.5),
+        [BRIDGE, PLANK_BRIDGE, GROVE_BRIDGE, GROVE_WALK].every(
+          (bridge) => Math.hypot(x - bridge.x, z - bridge.z) > 5.5,
+        ),
       );
       return open.flatMap(({ x, y, z, alongX, alongZ }) =>
         [-0.75, -0.4, 0, 0.4, 0.75].flatMap((share) => {
@@ -178,6 +182,7 @@ describe('the fields', () => {
       [FARMS.maxX - 20, -82.4],
       [MOUND.x + 4, MOUND.z],
       [-72.4, -166],
+      [GROVE_WALK.x, GROVE_WALK.z],
       [31, -30],
       [HALL.x, HALL.z + 5],
       [SCHOOL_DRUM.x, SCHOOL_DRUM.z + 1.4],
@@ -200,6 +205,10 @@ describe('the fields', () => {
     const far = walking.spots.filter(
       ({ x, z }) =>
         z < EDGE.north - 1 &&
+        // East of the canal lies the beach, which `sea.test.ts` walks along.
+        !(x > country.maxX && z > BAY.north) &&
+        // And beyond the northern canal the wood of the egrets: see `grove.test.ts`.
+        !(z < country.minZ && x < GROVE.maxX && x > GROVE.minX && z > GROVE.minZ) &&
         (x < country.minX || x > country.maxX || z < country.minZ || z > country.maxZ),
     );
     expect(far).toEqual([]);
@@ -212,7 +221,8 @@ describe('the fields', () => {
       const top = maxY - Math.max(world.terrainHeight(x, z), 0);
       const isRail =
         (Math.abs(z - BRIDGE.z) < 2 && Math.abs(x - BRIDGE.x) < 5) ||
-        (Math.abs(z - PLANK_BRIDGE.z) < 2 && Math.abs(x - PLANK_BRIDGE.x) < 5);
+        (Math.abs(z - PLANK_BRIDGE.z) < 2 && Math.abs(x - PLANK_BRIDGE.x) < 5) ||
+        (Math.abs(x - GROVE_BRIDGE.x) < 2 && Math.abs(z - GROVE_BRIDGE.z) < 5);
       return minY < 1 && !isRail && top > HOP + 0.1 && top < 2.2;
     });
     expect(odd).toEqual([]);

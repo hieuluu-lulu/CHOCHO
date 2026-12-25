@@ -1,8 +1,12 @@
+import { createRandom } from '../../../utils/createRandom';
 import { riseAt, type Landscape, type Rise } from '../terrain/Landscape';
 import { HILL_TOP } from './eastLayout';
+import { BushIndex, Nursery, type Hedge, type TeaBush } from './teaBushes';
 
-/** The middles of two rows are this far apart: they nearly touch, as clipped tea does. */
+/** The middles of two rows are this far apart: a picker gets through between them, sideways. */
 export const ROW_SPACING = 1.52;
+/** The bushes of a row stand about this far from one another: they just touch. */
+const BUSH_SPACING = 1.08;
 /** The innermost row of a hill is a round bush at its top. */
 const FIRST = 0.55;
 /** So much of a hill, from its middle outwards, is planted. */
@@ -16,21 +20,10 @@ const LANE = 1.05;
 /** Rows are looked over in pieces of this length, and shorter ones than this are left out. */
 const PIECE = 0.32;
 const SHORTEST = 1.5;
-/** The end of a row is round: it is as high as the rest this far in. */
-const ROUND_END = 0.62;
-
-/**
- * Half of a row in cross-section, from its middle down to the ground: `[across, height]`. A
- * hedge as pickers clip it, flat enough on top to pluck from and round at the shoulder.
- */
-export const ROW_OUTLINE = [
-  [0, 0.66],
-  [0.3, 0.61],
-  [0.53, 0.42],
-  [0.62, 0.17],
-  [0.55, -0.1],
-] as const;
-export const ROW_HALF = 0.62;
+/** No bush stands closer than this to the end of its row. */
+const END_ROOM = 0.45;
+/** Fixes which rows have just been picked. */
+const ROW_SEED = 412;
 
 /** A stretch of a row without a gap, between two angles round the hill, in radians. */
 export interface RowRun {
@@ -55,17 +48,11 @@ export interface TeaGround {
 
 export interface TeaHill extends TeaGround {
   readonly rows: readonly TeaRow[];
+  readonly bushes: readonly TeaBush[];
 }
 
 /** Whether nothing built or grown stands there. */
 export type IsOpen = (x: number, z: number) => boolean;
-
-/** What the top of a hedge is like at a spot: its height, and which way it slopes off. */
-export interface Hedge {
-  readonly y: number;
-  readonly leanX: number;
-  readonly leanZ: number;
-}
 
 const { sin, cos, PI } = Math;
 const TURN = PI * 2;
@@ -113,14 +100,17 @@ export function outBetween(row: number): number {
 }
 
 /**
- * The rows of tea on every hill of a landscape: along its curves, one close above the other, open
- * where a way, a tree or a lane for the pickers goes through. Where two hills meet, each spot
- * belongs to the higher one. Everybody who draws tea or stands in it asks here.
+ * The rows of tea on every hill of a landscape: bush beside bush along its curves, one row close
+ * above the other, open where a way, a tree or a lane for the pickers goes through. Where two hills
+ * meet, each spot belongs to the higher one. Everybody who draws tea or stands in it asks here.
  */
 export class TeaRows {
   readonly hills: readonly TeaHill[];
+  readonly bushes: BushIndex;
   readonly #landscape: Landscape;
   readonly #isOpen: IsOpen;
+  readonly #nursery = new Nursery();
+  readonly #random = createRandom(ROW_SEED);
 
   constructor(landscape: Landscape, isOpen: IsOpen) {
     this.#landscape = landscape;
@@ -129,33 +119,14 @@ export class TeaRows {
       const rows: TeaRow[] = [];
       for (let out = FIRST; out < meanOf(ground.rise) * PLANTED; out += ROW_SPACING)
         rows.push({ out, runs: this.#runsOf(ground, out) });
-      return { ...ground, rows };
+      return { ...ground, rows, bushes: this.#plant(ground, rows) };
     });
+    this.bushes = new BushIndex(this.hills.flatMap(({ bushes }) => bushes));
   }
 
-  /** The hedge at a spot; null between the rows and wherever none grows. */
+  /** The top of the bush at a spot; null between the bushes and wherever none grows. */
   hedgeAt(x: number, z: number): Hedge | null {
-    const hill = this.hills[this.#hillAt(x, z)];
-    if (!hill) return null;
-    const { rise, phase, rows } = hill;
-    const mean = meanOf(rise);
-    const [east, south] = [((x - rise.x) / rise.halfX) * mean, ((z - rise.z) / rise.halfZ) * mean];
-    const angle = Math.atan2(south, east);
-    const out = Math.hypot(east, south) / bulge(angle, phase);
-    const row = rows[Math.round((out - FIRST) / ROW_SPACING)];
-    if (!row) return null;
-    const across = out - row.out;
-    const top = heightAcross(Math.abs(across));
-    if (top <= 0) return null;
-    const inside = Math.max(...row.runs.map((run) => depthInRun(run, angle))) * row.out;
-    const share = endShare(inside);
-    if (share <= 0) return null;
-    const lean = Math.min(Math.max(across / ROW_HALF, -1), 1);
-    return {
-      y: this.#landscape.heightAt(x, z) + top * share,
-      leanX: cos(angle) * lean,
-      leanZ: sin(angle) * lean,
-    };
+    return this.bushes.topAt(x, z);
   }
 
   /** Whether this is tea country, hedge or the earth between two of them. */
@@ -182,6 +153,29 @@ export class TeaRows {
     for (const other of landscape.plan.rises)
       if (other !== rise && riseAt(other, x, z) > own - 0.12) return false;
     return this.#isOpen(x, z);
+  }
+
+  /** The bushes of a hill, row after row. */
+  #plant(ground: TeaGround, rows: readonly TeaRow[]): TeaBush[] {
+    const bushes: TeaBush[] = [];
+    const heightAt = (x: number, z: number): number => this.#landscape.heightAt(x, z);
+    for (const { out, runs } of rows) {
+      // Some rows have just been picked, others are full of young leaves.
+      const fresh = this.#random();
+      for (const { from, to } of runs) {
+        const closed = to - from >= TURN;
+        const [first, last] = closed ? [from, to] : [from + END_ROOM / out, to - END_ROOM / out];
+        const count = Math.max(Math.round(((last - first) * out) / BUSH_SPACING), 1);
+        // A row all the way round ends beside where it began.
+        for (let index = 0; index < (closed ? count : count + 1); index += 1) {
+          const [along, across] = this.#nursery.scatter();
+          const angle = first + ((last - first) * index) / count + along / out;
+          const [x, z] = spotOnRow(ground, out + across, angle);
+          bushes.push(this.#nursery.grow(x, z, heightAt, fresh));
+        }
+      }
+    }
+    return bushes;
   }
 
   #runsOf(hill: TeaGround, out: number): readonly RowRun[] {
@@ -211,33 +205,8 @@ export class TeaRows {
   }
 }
 
-/** How a row rises at its end: 0 at the very end, 1 where it is as high as anywhere. */
-export function endShare(inside: number): number {
-  if (inside >= ROUND_END) return 1;
-  if (inside <= 0) return 0;
-  return Math.sqrt(1 - (1 - inside / ROUND_END) ** 2);
-}
-
-/** Height of a hedge over the ground so far from its middle; 0 or less outside of it. */
-function heightAcross(across: number): number {
-  for (let index = 1; index < ROW_OUTLINE.length; index += 1) {
-    const [from, to] = [ROW_OUTLINE[index - 1], ROW_OUTLINE[index]];
-    if (!from || !to || to[0] < from[0]) break;
-    if (across > to[0]) continue;
-    return from[1] + ((to[1] - from[1]) * (across - from[0])) / (to[0] - from[0]);
-  }
-  return 0;
-}
-
 /** An angle against another, the shorter way round. */
 function aside(angle: number, other: number): number {
   const turned = angle - other;
   return turned - TURN * Math.round(turned / TURN);
-}
-
-/** How far inside a run an angle is, in radians; negative outside. A run all the way has no end. */
-function depthInRun({ from, to }: RowRun, angle: number): number {
-  if (to - from >= TURN) return Infinity;
-  const middle = (from + to) / 2;
-  return (to - from) / 2 - Math.abs(aside(angle, middle));
 }

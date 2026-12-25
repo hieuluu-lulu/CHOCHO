@@ -63,11 +63,14 @@ describe('the English words', () => {
     const same = [...vi].filter(([path, text]) => en.get(path) === text).map(([path]) => path);
     expect(same.length).toBeLessThan(40);
     const diacritics = /[ăâđêôơưĂÂĐÊÔƠƯạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/;
-    const vietnamese = [...en].filter(([, text]) => diacritics.test(text)).map(([path]) => path);
+    // Money is written as it is everywhere in the country.
+    const vietnamese = [...en]
+      .filter(([path, text]) => path !== 'play.money' && diacritics.test(text))
+      .map(([path]) => path);
     // What is left in Vietnamese are names: the game, the hamlet, people, dogs, the other language.
     for (const path of vietnamese) {
       expect(en.get(path), path).toMatch(
-        /CHỌC CHÓ|Xóm Quẹo|Tí|Tư|Bảy|Hạnh|Sáu|Lái|Vàng|Mực|Ú|Bông|Lu|Đốm|Mít|Bờm|Tèo|xóm Đồng|Tiếng Việt/,
+        /CHỌC CHÓ|Xóm Quẹo|Tí|Tư|Bảy|Hạnh|Sáu|Lái|Vàng|Mực|Ú|Bông|Lu|Đốm|Mít|Bờm|Tèo|Năm|xóm Đồng|Tiếng Việt/,
       );
     }
   });

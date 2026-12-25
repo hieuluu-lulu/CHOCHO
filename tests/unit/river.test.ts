@@ -84,12 +84,8 @@ describe('a way over the river', () => {
 
 describe('the boats of the river', () => {
   it('stay on the water, clear of both banks and of every wharf', () => {
-    const ways = RIVER_TRAFFIC.routes.flatMap(({ id, nodes, tour }) => [
-      { id, nodes },
-      ...(tour ? [{ id: `${id} tour`, nodes: tour }] : []),
-    ]);
-    expect(ways).toHaveLength(7);
-    for (const plan of ways) {
+    expect(RIVER_TRAFFIC.routes).toHaveLength(5);
+    for (const plan of RIVER_TRAFFIC.routes) {
       const route = new RiverRoute(plan.nodes);
       const at = { x: 0, z: 0 };
       for (let along = 0; along < route.length; along += 0.5) {
@@ -110,7 +106,7 @@ describe('the boats of the river', () => {
     // Three friends get into one boat after another, and row along whenever they feel like it.
     [
       ' with passengers in a hurry',
-      // Whoever is taken for a turn keeps coming back to the same wharf, in the way of the rest.
+      // Whoever takes them over goes first, and the rest have to wait for it.
       { least: 1200, idle: 0.35 },
       ({ boats }: RiverTraffic, random: () => number) => {
         for (const boat of boats) {

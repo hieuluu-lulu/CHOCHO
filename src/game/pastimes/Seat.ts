@@ -9,26 +9,37 @@ export interface SeatPlace {
   readonly yaw: number;
   readonly floor?: number;
   readonly height?: number;
+  /** A place to stand at: they walk up to it, and when they go they go from there. */
+  readonly standing?: boolean;
 }
 
 const STILL = new Vector3();
 
 /**
  * Somebody on a stool: they sit down in a moment, stay where they are, and get up again as soon
- * as they want to walk. Whoever still holds a key down from walking up stays seated.
+ * as they want to walk. Whoever still holds a key down from walking up stays seated. The same goes
+ * for a place where one stands, like a counter.
  */
 export class Seat {
   readonly #from = new Vector3();
   readonly #at = new Vector3();
   readonly #spot = new Vector3();
+  readonly #pace = new Vector3();
   #place: SeatPlace | null = null;
   #turned = 0;
   #time = 0;
+  /** How long it takes to get there. */
+  #way: number = CONFIG.sitDown;
   #armed = false;
   #restless = 0;
 
   get taken(): boolean {
     return this.#place !== null;
+  }
+
+  /** Whether they have got there. */
+  get settled(): boolean {
+    return this.#place !== null && this.#time >= this.#way;
   }
 
   take(player: Performer, place: SeatPlace): void {
@@ -39,6 +50,9 @@ export class Seat {
     // The short way round.
     this.#turned = MathUtils.euclideanModulo(player.facing - yaw + Math.PI, Math.PI * 2) - Math.PI;
     [this.#time, this.#restless, this.#armed] = [0, 0, false];
+    const distance = this.#from.distanceTo(this.#at);
+    this.#way = Math.max(CONFIG.sitDown, place.standing === true ? distance / CONFIG.walk : 0);
+    this.#pace.subVectors(this.#at, this.#from).divideScalar(this.#way);
   }
 
   /** One step on the stool. False once they have got up, and stand behind it. */
@@ -51,15 +65,16 @@ export class Seat {
     this.#restless = wants && this.#armed ? this.#restless + dt : 0;
     if (this.#restless > CONFIG.patience) {
       const { x, z, yaw, floor = 0 } = place;
-      const back = CONFIG.behind;
+      const back = place.standing === true ? 0 : CONFIG.behind;
       this.#spot.set(x + Math.sin(yaw) * back, floor, z + Math.cos(yaw) * back);
       this.#place = null;
       player.placeAt(this.#spot, yaw);
       return false;
     }
-    const share = MathUtils.smoothstep(this.#time / CONFIG.sitDown, 0, 1);
+    const share = MathUtils.smoothstep(this.#time / this.#way, 0, 1);
     this.#spot.lerpVectors(this.#from, this.#at, share);
-    player.carry(this.#spot, STILL, place.yaw + this.#turned * (1 - share));
+    const pace = place.standing === true && !this.settled ? this.#pace : STILL;
+    player.carry(this.#spot, pace, place.yaw + this.#turned * (1 - share));
     return true;
   }
 

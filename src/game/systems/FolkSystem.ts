@@ -42,8 +42,10 @@ export class FolkSystem {
       const random = createRandom(FOLK_SEED + hashString(group.id));
       const { level } = group;
       const people = group.people.map((placement) => {
+        // Whoever lies in a deckchair is in it, not on top of it.
+        const up = placement.task === 'lounge' ? 0 : STEP_UP;
         const heightAt = (x: number, z: number): number =>
-          level ?? world.groundHeight(x, z, 0.1, world.terrainHeight(x, z) + STEP_UP);
+          level ?? world.groundHeight(x, z, 0.1, world.terrainHeight(x, z) + up);
         return new Folk(placement, random, heightAt);
       });
       return { group, bounds: boundsOf(group), people };

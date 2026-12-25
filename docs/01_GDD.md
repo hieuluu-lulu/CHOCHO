@@ -123,6 +123,21 @@ Initial launch target:
 - Unlock cosmetic outfits, emotes, bicycle skins, stickers and neighborhood postcards.
 - No pay-to-win, loot boxes, gambling, or monetized random rewards.
 
+### Money and odd jobs (D-181 to D-186)
+Money is pretend đồng that a child earns with odd jobs and spends on a gift for the feast. It is no score, buys no advantage and is never needed for the main story.
+
+| Job | Where | What it pays |
+|---|---|---|
+| Sell the catch | Fish sellers at the landing, in the market and on the cồn | 8,000 to 25,000 đ a fish, up to eight in the creel |
+| Plant rice | The roped-off plot behind the hamlet; the farmer beside it pays | 35,000 đ a plot |
+| Pick tea | Basket from the stall CÂN CHÈ at the tea hill, back to the scales with it | 3,000 đ a handful, 14 to a basket |
+| Deliver a parcel | From GỬI HÀNG by the village gate to one of eleven people | 10,000 đ and 90 đ a meter; half as much again in time and undented |
+
+Gifts at the two stalls BÁNH TRÁI: flowers 30,000 đ, sweets 45,000 đ, fruit 60,000 đ. Every trade is acted out by both people, from hand to hand. A dog's bite dents the parcel and a late one brings no tip; both are always paid for.
+
+### A day at the sea (D-197 to D-201)
+The beach is for bathing, not for fishing, and nobody is chased there. One wades in, swims from where it is too deep to stand (run makes it a crawl), hangs in a swim ring that is lent for nothing, and jumps from the jetty. In a ring one drifts and rides the waves. Crabs run off before one's feet. A line of floats is as far as anybody goes. Vườn cò in the north is the other quiet place: whoever walks may watch the egrets, whoever runs sees them fly.
+
 ## 12. NPCs and world life
 Ambient residents may walk short loops, sit, sweep, or chat. Keep them non-interactive initially and use simple low-cost animation. A resident may react with a comic gesture when a chase passes, but must not encourage harming animals.
 

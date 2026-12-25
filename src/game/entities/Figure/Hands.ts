@@ -32,6 +32,11 @@ export class Hands {
     return bone.localToWorld(out.set(0, -HAND_DROP, 0));
   }
 
+  /** Where a spot of the upper body is, given from the hips: up, to the right, and back. */
+  body(out: Vector3): Vector3 {
+    return this.#bones.torso.localToWorld(out);
+  }
+
   mouth(out: Vector3): Vector3 {
     return this.#bones.head.localToWorld(out.set(0, MOUTH.up, -MOUTH.ahead));
   }

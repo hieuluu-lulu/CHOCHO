@@ -26,18 +26,55 @@ import {
   WAYSIDE_PARTS,
 } from '../countryside/buildCountryside';
 import { buildSchool, buildVillageHall } from '../countryside/buildCivic';
+import { buildGardenBeds, buildGardenFrames } from '../countryside/buildGarden';
+import { createBeach } from '../countryside/createBeach';
+import { createGardenEarth } from '../countryside/createGardenEarth';
+import {
+  buildFarSalt,
+  buildMelons,
+  buildSalt,
+  buildWindbreak,
+  SALT_MILLS,
+} from '../countryside/buildCoastFields';
+import {
+  EAST_SALT,
+  FAR_SALT,
+  isWorkedCoast,
+  panUnder,
+  SHRIMP_PONDS,
+  WEST_SALT,
+} from '../countryside/coastFields';
+import { COUNTRY_EDGE } from '../countryside/layout';
+import { buildWaterworks } from '../countryside/buildWaterworks';
 import { buildEastWays, buildLake, buildTeaHill } from '../countryside/buildEast';
+import {
+  buildEgretPond,
+  buildGroveWays,
+  buildGroveWood,
+  buildWeavers,
+  GROVE_PARTS,
+} from '../countryside/buildGrove';
 import { buildPagodaGarden, buildPagodaHall } from '../countryside/buildPagoda';
+import {
+  buildBathingBeach,
+  buildFarNorthBeach,
+  buildFarSouthBeach,
+  buildJettyBeach,
+} from '../countryside/buildBeach';
+import { buildSeaHeads, buildSeaWood } from '../countryside/buildSea';
+import { COAST, isBareCoast, isSandy } from '../countryside/seaLayout';
 import { PAGODA_LEAVES } from '../countryside/pagodaLayout';
 import { createTea } from '../countryside/createTea';
 import { TeaRows } from '../countryside/teaRows';
+import { TeaLeaves } from '../countryside/TeaLeaves';
 import { TeaShoots } from '../countryside/TeaShoots';
-import { COUNTRY_LANDSCAPE } from '../countryside/fields';
+import { COUNTRY_CHANNELS, COUNTRY_LANDSCAPE } from '../countryside/fields';
 import { buildFeast } from '../islet/buildFeast';
 import { buildNorthHomes, buildSouthHomes } from '../islet/buildHomes';
 import { buildShore } from '../islet/buildShore';
 import { buildFerrySquare, buildStreet } from '../islet/buildStreet';
 import { Sky } from '../Sky';
+import { createBanks } from '../terrain/createBanks';
 import { createLandscape } from '../terrain/createLandscape';
 import { depthInside } from '../terrain/Landscape';
 import { createSurfaceMaterials, type SurfaceMaterials } from '../surfaces';
@@ -50,6 +87,14 @@ import { RIVER_TRAFFIC } from '../countryside/riverLayout';
 import { addBoat } from '../kit/riverside';
 import { createFleet } from '../kit/riverFleet';
 import { createRiver } from '../river/createRiver';
+import { createSaltPans } from '../salt/createSaltPans';
+import { SaltMills } from '../salt/SaltMills';
+import { BeachBall } from '../sea/BeachBall';
+import { BeachCrabs } from '../sea/BeachCrabs';
+import { createSea } from '../sea/createSea';
+import { SeaCraft } from '../sea/SeaCraft';
+import { swellAt, wavesBroken } from '../sea/swell';
+import { createInlandWater } from '../water/createInlandWater';
 import { WorldBuilder } from '../WorldBuilder';
 import { buildBackdrop, isRiceLand, NEIGHBORHOOD_PADDIES, RIVER } from './buildBackdrop';
 import { buildMarket } from './buildMarket';
@@ -62,7 +107,8 @@ import { buildSouthBlocks } from './buildSouthBlocks';
 import { buildUtilities } from './buildUtilities';
 import { buildVillageYard } from './buildVillageYard';
 import { isPaved, NEIGHBORHOOD_GROUND, NEIGHBORHOOD_LIT } from './ground';
-import { area, NEIGHBORHOOD_BOUNDS, NEIGHBORHOOD_SPAWN } from './layout';
+import { INLAND_WATERS } from './inlandWaters';
+import { area, EAST_LAND, NEIGHBORHOOD_BOUNDS, NEIGHBORHOOD_SPAWN } from './layout';
 import { NEIGHBORHOOD_ANIMALS } from './neighborhoodAnimals';
 import { NEIGHBORHOOD_FOLK } from './neighborhoodFolk';
 import { createNeighborhoodNavigation, NEIGHBORHOOD_DOGS } from './neighborhoodDogs';
@@ -76,6 +122,7 @@ import {
 } from './neighborhoodPlay';
 import { NEIGHBORHOOD_STORY, villagerSolids } from './neighborhoodStory';
 import { NEIGHBORHOOD_WATERS } from './neighborhoodWaters';
+import { TEA_PLACES } from './workPlaces';
 
 /** Fixes the scattering of grass, flowers, paddies and clouds, so every visit looks the same. */
 const WORLD_SEED = 20261222;
@@ -130,6 +177,15 @@ const DISTRICTS: readonly District[] = [
   { name: 'pond-block', build: buildPondBlock, castShadow: true },
   { name: 'country-edge', build: buildCountryEdge, castShadow: false },
   { name: 'country-life', build: buildFieldLife, castShadow: true },
+  // What grows low hides the ground that its shadow would fall on.
+  ...(['west', 'east'] as const).map((side) => ({
+    name: `garden-${side}`,
+    build(world: WorldBuilder) {
+      buildGardenBeds(world, side);
+    },
+    castShadow: false,
+  })),
+  { name: 'garden-frames', build: buildGardenFrames, castShadow: true },
   ...WAYSIDE_PARTS.map((part) => ({
     name: `wayside-${part}`,
     build(world: WorldBuilder) {
@@ -142,6 +198,23 @@ const DISTRICTS: readonly District[] = [
   { name: 'mound', build: buildMound, castShadow: true },
   { name: 'kiln', build: buildKiln, castShadow: true },
   { name: 'bridge', build: buildBridge, castShadow: true },
+  { name: 'grove-ways', build: buildGroveWays, castShadow: true },
+  ...(['west', 'middle', 'east'] as const).map((part) => ({
+    name: `waterworks-${part}`,
+    build(world: WorldBuilder) {
+      buildWaterworks(world, part);
+    },
+    castShadow: true,
+  })),
+  { name: 'egret-pond', build: buildEgretPond, castShadow: true },
+  { name: 'weavers', build: buildWeavers, castShadow: true },
+  ...GROVE_PARTS.map((part) => ({
+    name: `grove-${part}`,
+    build(world: WorldBuilder) {
+      buildGroveWood(world, part);
+    },
+    castShadow: true,
+  })),
   { name: 'pasture', build: buildPasture, castShadow: true },
   { name: 'farms', build: buildFarms, castShadow: true },
   { name: 'east-ways', build: buildEastWays, castShadow: true },
@@ -161,6 +234,23 @@ const DISTRICTS: readonly District[] = [
   { name: 'islet-north', build: buildNorthHomes, castShadow: true },
   { name: 'islet-south', build: buildSouthHomes, castShadow: true },
   { name: 'islet-shore', build: buildShore, castShadow: true },
+  { name: 'salt', build: buildSalt, castShadow: true },
+  { name: 'salt-far', build: buildFarSalt, castShadow: false },
+  { name: 'melons', build: buildMelons, castShadow: true },
+  { name: 'windbreak', build: buildWindbreak, castShadow: true },
+  { name: 'beach-far-north', build: buildFarNorthBeach, castShadow: true },
+  { name: 'beach-north', build: buildBathingBeach, castShadow: true },
+  { name: 'beach-south', build: buildJettyBeach, castShadow: true },
+  { name: 'beach-far-south', build: buildFarSouthBeach, castShadow: true },
+  { name: 'sea-heads', build: buildSeaHeads, castShadow: false },
+  // Out of reach beyond the rocks, and seen against the light.
+  ...(['north', 'south'] as const).map((part) => ({
+    name: `sea-wood-${part}`,
+    build(world: WorldBuilder) {
+      buildSeaWood(world, part);
+    },
+    castShadow: false,
+  })),
 ];
 
 /** Everything solid in the hamlet, and what it looks like. */
@@ -189,7 +279,7 @@ function buildFerry(materials: SurfaceMaterials): Group {
   return world.build('ferry-boat', materials);
 }
 
-/** No blades on the football field, whose lines have to be seen, nor on the sand of the cồn. */
+/** No blades on the football field, whose lines have to be seen, nor on sand. */
 const SHORE = COUNTRY_LANDSCAPE.plan.rises.find(({ edge }) => edge !== undefined);
 function isMown(x: number, z: number): boolean {
   if (
@@ -198,13 +288,14 @@ function isMown(x: number, z: number): boolean {
     z < FIELD.south + 0.6
   )
     return true;
+  if (isBareCoast(x, z) || isWorkedCoast(x, z)) return true;
   if (!SHORE) return false;
   const inside = depthInside(SHORE, x, z);
   return inside > 0 && inside < SHORE.run - 0.4;
 }
 
 /** Where water hyacinth drifts down the river: clear of the landings on both sides. */
-const DRIFT = area(-154, NEIGHBORHOOD_BOUNDS.minZ, -96, NEIGHBORHOOD_BOUNDS.maxZ);
+const DRIFT = area(-154, -173, -96, 74);
 
 /** Nothing grows on the open river, for all that its bed lies as high as the land. */
 function isRiver(x: number, z: number): boolean {
@@ -215,6 +306,8 @@ function isRiver(x: number, z: number): boolean {
 const SHADED = NEIGHBORHOOD_LIT.radius + 6;
 /** Tea leaves this much room round whatever is built or grown on its hills. */
 const TEA_ROOM = 0.75;
+/** The bushes have leaves of their own so many times as far as there is grass on the ground. */
+const TEA_REACH = 2.1;
 
 /** Xóm Quẹo: the hamlet among the paddies that the game plays in, ready for a scene. */
 export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
@@ -231,6 +324,7 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
   let viewDistance = QUALITY_PRESETS.high.viewDistance;
   const isBare = (x: number, z: number): boolean => {
     if (isRiver(x, z) || isPaved(x, z) || COUNTRY_LANDSCAPE.isOnWay(x, z)) return false;
+    if (isWorkedCoast(x, z)) return false;
     const land = COUNTRY_LANDSCAPE.heightAt(x, z);
     return land > MIRE_DEPTH && world.groundHeight(x, z, TUFT_RADIUS, Infinity) === land;
   };
@@ -252,6 +346,8 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     isMown(x, z) || tea.covers(x, z) || !isBare(x, z) ? null : COUNTRY_LANDSCAPE.heightAt(x, z),
   );
   const shoots = new TeaShoots(wind, lawnReach, (x, z) => tea.hedgeAt(x, z));
+  const teaReach = { value: QUALITY_PRESETS.high.lawn * TEA_REACH };
+  const teaLeaves = new TeaLeaves(assets.foliage, wind, teaReach, tea.bushes);
   const vegetation = createVegetation(
     random,
     NEIGHBORHOOD_GROUND.beds,
@@ -263,15 +359,39 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     { bounds: RIVER, island: ISLET, current: RIVER_CONFIG.current },
     wind.uTime,
   );
-  const landscape = createLandscape(COUNTRY_LANDSCAPE);
-  const hedges = createTea(COUNTRY_LANDSCAPE, tea);
+  const waters = createInlandWater(INLAND_WATERS, wind.uTime);
+  const banks = createBanks(COUNTRY_LANDSCAPE, COUNTRY_CHANNELS);
+  const landscape = createLandscape(COUNTRY_LANDSCAPE, (x, z) => tea.covers(x, z));
+  const hedges = createTea(tea, wind, teaReach);
+  const garden = createGardenEarth();
+  const beach = createBeach();
+  const sea = createSea(COAST, EAST_LAND, wind.uTime);
+  const craft = new SeaCraft(COAST, materials);
+  const crabs = new BeachCrabs(COAST);
+  const ball = new BeachBall(COAST);
+  const salt = createSaltPans(
+    [
+      { name: 'west', pans: WEST_SALT, bends: 6 },
+      { name: 'east', pans: EAST_SALT, bends: 6 },
+      { name: 'far', pans: FAR_SALT, bends: 2 },
+      { name: 'ponds', pans: SHRIMP_PONDS(COUNTRY_EDGE.minZ - 0.5), bends: 2 },
+    ],
+    wind.uTime,
+  );
+  const mills = new SaltMills(SALT_MILLS, materials);
   /** What is left out of the picture when it is too far off to be seen. */
   const districts = [
     built.object,
     landscape,
+    banks,
     hedges,
+    garden,
+    beach,
     paddies,
-    { children: [river.object] },
+    waters.object,
+    salt.object,
+    mills.object,
+    { children: [river.object, sea.object, craft.object] },
   ].flatMap(({ children }) =>
     children.map((district) => ({
       district,
@@ -287,12 +407,23 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     sky.object,
     ground,
     paddies,
+    waters.object,
     river.object,
+    beach,
+    sea.object,
+    craft.object,
+    crabs.object,
+    ball.object,
+    salt.object,
+    mills.object,
     rice.object,
     lawn.object,
     shoots.object,
+    teaLeaves.object,
     landscape,
+    banks,
     hedges,
+    garden,
     vegetation.object,
     daylight.object,
     buildBackdrop(materials),
@@ -308,7 +439,11 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     animals: NEIGHBORHOOD_ANIMALS,
     folk: NEIGHBORHOOD_FOLK,
     waters: NEIGHBORHOOD_WATERS,
-    pastimes: { ...NEIGHBORHOOD_PASTIMES, boat: buildFerry(materials) },
+    pastimes: {
+      ...NEIGHBORHOOD_PASTIMES,
+      boat: buildFerry(materials),
+      tea: { ...TEA_PLACES, hedgeAt: (x, z) => tea.hedgeAt(x, z)?.y ?? null },
+    },
     river: {
       placement: RIVER_PLACEMENT,
       berths: RIVER_BERTHS,
@@ -324,7 +459,16 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     title: NEIGHBORHOOD_TITLE,
     surfaceAt(x, z) {
       if (COUNTRY_LANDSCAPE.isMire(x, z)) return 'water';
+      const pan = panUnder(x, z);
+      // Salt crunches underfoot; where it has not come out yet one splashes.
+      if (pan) return pan.stage === 'ripe' ? 'sand' : 'water';
+      if (isSandy(x, z)) return 'sand';
       return COUNTRY_LANDSCAPE.isOnWay(x, z) ? 'earth' : surfaceOnPlan(x, z);
+    },
+    surf: {
+      shoreAt: (z) => COAST.shoreAt(z),
+      heightAt: (x, z, time) => COAST.plan.level + swellAt(-COAST.inland(x, z), z, time),
+      wavesBroken,
     },
     setQuality(quality) {
       daylight.setShadowMapSize(quality.shadowMapSize);
@@ -332,11 +476,15 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
       viewDistance = quality.viewDistance;
       wind.uNear.value = quality.rice;
       lawnReach.value = quality.lawn;
+      teaReach.value = quality.lawn * TEA_REACH;
     },
     setDusk(dusk) {
       daylight.setDusk(dusk);
       sky.setDusk(dusk);
       river.setDusk(dusk);
+      sea.setDusk(dusk);
+      waters.setDusk(dusk);
+      salt.setDusk(dusk);
     },
     pose(time, around) {
       gate.pose(time, Math.hypot(around.x, around.z));
@@ -351,14 +499,20 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
       }
       vegetation.cull(around.x, around.z, viewDistance * GRASS_REACH);
       wind.uTime.value = time;
+      if (craft.object.visible) craft.pose(time);
+      crabs.pose(time, around);
+      ball.object.visible = Math.abs(around.z - ball.object.position.z) < viewDistance;
+      if (ball.object.visible) ball.pose(time);
+      mills.pose(time);
       rice.tend(around.x, around.z);
       if (lawnReach.value === 0) return;
       lawn.tend(around.x, around.z);
       shoots.tend(around.x, around.z);
+      teaLeaves.tend(around.x, around.z);
     },
     cull(camera) {
       rice.cull(camera);
-      for (const grown of [lawn, shoots]) {
+      for (const grown of [lawn, shoots, teaLeaves]) {
         if (lawnReach.value > 0) grown.cull(camera);
         else grown.object.visible = false;
       }

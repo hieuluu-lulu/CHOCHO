@@ -14,10 +14,23 @@ export type FolkTask =
   | 'carry'
   /** Among the tea: plucks shoots with both hands and throws them into the creel. */
   | 'pick'
+  /** Along a bed of vegetables with a watering can. */
+  | 'water'
+  /** In the sea: up to the waist and splashing, on a way through deep water, or in a swim ring. */
+  | 'splash'
+  | 'swim'
+  | 'float'
+  /** At the net on the beach, with a ball. */
+  | 'volley'
+  /** On a salt pan: draws the salt together with a board on a long handle. */
+  | 'rake'
+  /** On a low stool, with half a basket in the lap. */
+  | 'weave'
   | 'stroll'
   | 'sell'
   | 'chat'
   | 'sit'
+  | 'lounge'
   | 'sweep'
   | 'row'
   | 'play'
@@ -40,6 +53,9 @@ export type FolkHold =
   | 'sickle'
   | 'sheaf'
   | 'pole'
+  /** The same pole, with salt in its baskets. */
+  | 'salt'
+  | 'rake'
   | 'creel'
   | 'basket'
   | 'broom'
@@ -52,6 +68,9 @@ export type FolkHold =
   | 'microphone'
   | 'incense'
   | 'mallet'
+  | 'can'
+  | 'weaving'
+  | 'ring'
   | 'none';
 
 /** What a face is made of. No two people share all of it. */
@@ -130,7 +149,7 @@ export const FOLK_CONFIG = {
   shadow: 30,
   radius: 0.24,
   height: 1.55,
-  walk: { least: 0.85, spread: 0.45, child: 2.1, carry: 1.05, sweep: 0.42 },
+  walk: { least: 0.85, spread: 0.45, child: 2.1, carry: 1.05, sweep: 0.42, water: 0.4, swim: 0.75 },
   turnRate: 5,
   /** How close to the corner of a route counts as there, and how often somebody stops at one. */
   corner: 0.25,
@@ -225,7 +244,7 @@ export function createFolkLook({
   const random = createRandom(seed * 7919 + 13);
   const pick = <T>(options: readonly T[]): T => options[Math.floor(random() * options.length)] as T;
   const woman = random() < 0.52;
-  const farmer = ['plant', 'reap', 'bundle', 'pick'].includes(task);
+  const farmer = ['plant', 'reap', 'bundle', 'pick', 'water', 'rake'].includes(task);
   const hair: FolkHair = child
     ? pick(woman ? ['pigtails', 'bob', 'long'] : ['short', 'short', 'curly'])
     : woman
@@ -317,10 +336,18 @@ const HOLDS: Readonly<Record<FolkTask, FolkHold>> = {
   bundle: 'sheaf',
   carry: 'pole',
   pick: 'creel',
+  water: 'can',
+  rake: 'rake',
+  weave: 'weaving',
+  splash: 'none',
+  swim: 'none',
+  float: 'ring',
+  volley: 'none',
   stroll: 'none',
   sell: 'none',
   chat: 'none',
   sit: 'bowl',
+  lounge: 'none',
   sweep: 'broom',
   row: 'oar',
   play: 'none',

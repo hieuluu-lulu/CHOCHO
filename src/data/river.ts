@@ -68,26 +68,31 @@ export const RIVER_CONFIG = {
   stroke: { rate: 2.5, surge: 0.16 },
   /**
    * Whoever asks for a lift gets into a boat that lies at a landing, if it is within `reach` of
-   * them and stays for at least `least` seconds more; then it leaves after `settle`. A stroke
-   * with their paddle makes it go faster by the share `push`, one every `rest`
-   * seconds, up to `most`; by so much a second it `wears` off. This many meters before a landing
-   * it is `near`.
+   * them and stays for at least `least` seconds more; then it leaves after `settle`. Whoever rows
+   * it is `brisk` about it: by that share it goes faster than those who only trade, and so does
+   * whoever is in its way. A stroke with their own paddle adds the share `push`, one every `rest`
+   * seconds, up to `most`; by so much a second it `wears` off. With somebody aboard, `patience`
+   * and `impatience` are shorter than they are on the `lookout` otherwise. This many meters before
+   * a landing it is `near`.
    */
   lift: {
     reach: 2.9,
     least: 0.6,
     settle: 1.8,
+    brisk: 0.55,
     push: 0.24,
-    most: 0.7,
-    wears: 0.11,
+    most: 1.25,
+    wears: 0.14,
     rest: 0.5,
+    patience: 6,
+    impatience: 2,
     near: 14,
     /** Told that a boat is coming from this far off, by those who stand so close to a berth. */
     comes: 32,
     wharf: 4.6,
     /** On land, friends stand this far from one another. */
     ashore: 0.65,
-    /** A bicycle this close to where they get in is taken along, on top of the roof. */
+    /** A bicycle this close to where they get in is taken along, under the roof. */
     bicycle: 9,
   },
   /**
@@ -135,8 +140,11 @@ export const RIVER_CONFIG = {
       { x: 0.02, y: 1.03, z: 1.15 },
     ],
   },
-  /** The bicycles stand on the roof, over the waterline and behind the middle, side by side. */
-  rack: { y: 1.03, z: 0.5, aside: 0.3 },
+  /**
+   * A bicycle stands on the boards under the roof, over the waterline and behind the middle: all
+   * of it out of the way of whoever sits in front and whoever rows. Two share the room.
+   */
+  rack: { y: 0.105, z: 0.62, aside: 0.24 },
   /** Whoever is greeted from this close looks round and waves, for so long. */
   hail: { reach: 16, time: 2.4 },
 } as const;

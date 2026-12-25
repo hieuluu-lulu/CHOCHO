@@ -8,7 +8,7 @@ import {
 } from 'three';
 import { PALETTE } from '../../../data/palette';
 import type { Bounds } from '../../physics/CollisionWorld';
-import { SPOT_NOISE } from '../ground/spotNoise';
+import { mirrorSky, OPEN_WATER } from '../water/openWater';
 
 export interface RiverPlan {
   /** Everything that is water; what stands higher hides it. */
@@ -45,15 +45,14 @@ export function createRiver(plan: RiverPlan, clock: IUniform<number>): River {
   geometry.setAttribute('normal', new BufferAttribute(up, 3));
   geometry.setIndex([0, 1, 2, 2, 1, 3]);
 
-  const [low, high] = [new Color(), new Color()];
+  const sky = mirrorSky();
   const { island, current } = plan;
   const uniforms = {
     uTime: clock,
     uDeep: { value: new Color(PALETTE.riverDeep) },
     uShallow: { value: new Color(PALETTE.riverShallow) },
     uSand: { value: new Color(PALETTE.sand) },
-    uSkyLow: { value: low },
-    uSkyHigh: { value: high },
+    ...sky.uniforms,
     uIsland: { value: [island.x, island.z, island.halfX, island.halfZ] },
     uBank: { value: maxX },
     uCurrent: { value: current },
@@ -76,13 +75,7 @@ export function createRiver(plan: RiverPlan, clock: IUniform<number>): River {
   const object = new Mesh(geometry, material);
   object.name = 'river';
   object.receiveShadow = true;
-  const setDusk = (dusk: number): void => {
-    high.set(PALETTE.skyHigh).lerp(new Color(PALETTE.duskHigh), dusk);
-    // As pale as the horizon itself, it would look like banks of sand.
-    low.set(PALETTE.skyHorizon).lerp(new Color(PALETTE.duskHorizon), dusk).lerp(high, 0.3);
-  };
-  setDusk(0);
-  return { object, setDusk };
+  return { object, setDusk: sky.setDusk };
 }
 
 const WAVES = /* glsl */ `
@@ -91,29 +84,10 @@ uniform float uTime;
 uniform vec3 uDeep;
 uniform vec3 uShallow;
 uniform vec3 uSand;
-uniform vec3 uSkyLow;
-uniform vec3 uSkyHigh;
 uniform vec4 uIsland;
 uniform float uBank;
 uniform float uCurrent;
-${SPOT_NOISE}
-/** Smooth noise with its slope: height, and how it rises towards +X and +Z. */
-vec3 waveNoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  vec2 du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
-  float a = spotHash(i);
-  float b = spotHash(i + vec2(1.0, 0.0));
-  float c = spotHash(i + vec2(0.0, 1.0));
-  float d = spotHash(i + vec2(1.0, 1.0));
-  float k = a - b - c + d;
-  return vec3(
-    a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y,
-    du * (vec2(b - a, c - a) + k * u.yx)
-  );
-}
-/** Waves of one size, their crests lying across the current, and running down it. */
+${OPEN_WATER}/** Waves of one size, their crests lying across the current, and running down it. */
 vec3 waves(vec2 p, vec2 size, float pace) {
   vec3 wave = waveNoise(vec2(p.x + p.y * 0.18, p.y - uTime * pace) * size);
   return vec3(wave.x, wave.y * size.x, wave.z * size.y);
@@ -146,13 +120,7 @@ vec3 glitter = vec3(0.0);
   // Through the last bit of it one sees the sand.
   water = mix(water, uSand * 0.72, smoothstep(3.4, 0.0, sand) * 0.72);
 
-  // The sky in it: pale near the horizon, blue from above.
-  float facing = clamp(dot(normal_, sight), 0.0, 1.0);
-  float mirror = 0.05 + 0.95 * pow(1.0 - facing, 4.0);
-  vec3 seen = reflect(-sight, normal_);
-  vec3 sky = mix(uSkyLow, uSkyHigh, smoothstep(0.02, 0.42, seen.y));
-  // The far haze of the horizon would wash the water out: it keeps some of its own colour.
-  diffuseColor.rgb = mix(water, sky * 0.62, clamp(mirror, 0.0, 0.62));
+  diffuseColor.rgb = mirrored(water, normal_, sight);
 
   // Foam that comes and goes along the edge.
   float lap = sin(shore * 3.4 + uTime * 0.9 + (chop.x + swell.x) * 5.0);
@@ -161,8 +129,7 @@ vec3 glitter = vec3(0.0);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.95, 0.92), edge * 0.62);
 
   // Light that jumps from crest to crest: everywhere a little, and a street of it to the sun.
-  vec3 sun = normalize(vec3(12.0, 20.0, 12.0));
-  float street = pow(max(dot(normalize(vec3(seen.x, seen.y * 0.7, seen.z)), sun), 0.0), 22.0);
+  float street = sunStreet(normal_, sight);
   float spark = waves(p + 17.0, vec2(1.3, 5.2), uCurrent * 2.8).x;
   // Close by, a patch of light turns out to be many small ones.
   float close = 1.0 - smoothstep(9.0, 26.0, away);

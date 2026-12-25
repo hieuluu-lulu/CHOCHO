@@ -58,6 +58,42 @@ export const SOUND_CUES = {
     { noise: 'highpass', frequency: 2600, at: 0, duration: 0.09, level: 0.06 },
     { wave: 'sine', frequency: 85, slideTo: 60, at: 0, duration: 0.06, level: 0.04 },
   ],
+  /** A step in sand: it gives, and a little of it runs back. */
+  'step-sand': [
+    { noise: 'lowpass', frequency: 1300, slideTo: 600, at: 0, duration: 0.1, level: 0.09 },
+    { noise: 'highpass', frequency: 3600, at: 0.05, duration: 0.09, level: 0.03 },
+  ],
+  /** A wave rolls in, breaks, and runs up the sand and back. */
+  surf: [
+    {
+      noise: 'lowpass',
+      frequency: 260,
+      slideTo: 720,
+      at: 0,
+      rise: 1.1,
+      duration: 2.4,
+      level: 0.24,
+    },
+    {
+      noise: 'bandpass',
+      frequency: 700,
+      slideTo: 2100,
+      q: 0.4,
+      at: 0.7,
+      rise: 0.5,
+      duration: 2,
+      level: 0.18,
+    },
+    {
+      noise: 'highpass',
+      frequency: 2300,
+      slideTo: 4200,
+      at: 1.5,
+      rise: 0.6,
+      duration: 2.6,
+      level: 0.05,
+    },
+  ],
   /** Dry leaves underfoot, and under a broom: they crackle, and are dragged over the stone. */
   leaves: [
     { noise: 'highpass', frequency: 2400, at: 0, duration: 0.07, level: 0.11 },
@@ -289,6 +325,20 @@ export const SOUND_CUES = {
     { wave: 'sine', frequency: 640, slideTo: 520, at: 0, duration: 0.1, level: 0.16 },
     { wave: 'triangle', frequency: 960, slideTo: 830, at: 0, duration: 0.045, level: 0.06 },
     { noise: 'bandpass', frequency: 1100, q: 2, at: 0, duration: 0.02, level: 0.12 },
+  ],
+  /** Coins counted into a hand: three of them, each on top of the last. */
+  coins: [
+    { wave: 'sine', frequency: 2093, at: 0, duration: 0.12, level: 0.075 },
+    { wave: 'sine', frequency: 2349, at: 0.09, duration: 0.12, level: 0.075 },
+    { wave: 'sine', frequency: 2794, at: 0.19, duration: 0.3, level: 0.09 },
+    { wave: 'sine', frequency: 4435, at: 0.19, duration: 0.16, level: 0.038 },
+  ],
+  /** Two fistfuls of leaves are torn off a hedge. */
+  pluck: [
+    { noise: 'bandpass', frequency: 2900, q: 1.3, at: 0, duration: 0.05, level: 0.17 },
+    { noise: 'highpass', frequency: 3600, at: 0.02, duration: 0.09, level: 0.06 },
+    { noise: 'bandpass', frequency: 3300, q: 1.3, at: 0.19, duration: 0.05, level: 0.16 },
+    { noise: 'highpass', frequency: 3800, at: 0.21, duration: 0.1, level: 0.06 },
   ],
   /** A match is struck, and flares up. */
   match: [

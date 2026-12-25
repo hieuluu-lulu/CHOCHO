@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { FEAST_BEAT, FEAST_MUSIC, GIFT_CONFIG, GIFTS } from '../../src/data/feast';
+import { FEAST_BEAT, FEAST_MUSIC, GIFT_CONFIG, GIFTS, type Gift } from '../../src/data/feast';
 import { ISLET } from '../../src/game/world/countryside/isletLayout';
 import { unpackAdpcm } from '../../src/game/audio/adpcm';
 import { FEAST_TUNE, RECORDINGS } from '../../src/game/audio/recordings';
@@ -13,6 +13,7 @@ import { Feast } from '../../src/game/pastimes/Feast';
 import { GiftGiving } from '../../src/game/pastimes/GiftGiving';
 import type { PastimeEvent, Performer } from '../../src/game/pastimes/Pastime';
 import { PastimeSystem } from '../../src/game/systems/PastimeSystem';
+import { Purse } from '../../src/game/systems/Purse';
 import { GIFT_HANDLE, giftParts } from '../../src/game/world/kit/gifts';
 import { ALTAR_TABLE, FEAST_ALTAR } from '../../src/game/world/islet/feastPlan';
 import { NEIGHBORHOOD_PASTIMES } from '../../src/game/world/neighborhood/neighborhoodPastimes';
@@ -42,7 +43,8 @@ class Guest implements Performer {
 
 const visit = () => {
   const events: PastimeEvent[] = [];
-  const giving = new GiftGiving(gifts, (event) => events.push(event));
+  const purse = new Purse();
+  const giving = new GiftGiving(gifts, purse, (event) => events.push(event));
   const system = new PastimeSystem([giving]);
   const guest = new Guest();
   const wait = (seconds: number, moveY = 0): void => {
@@ -57,43 +59,30 @@ const visit = () => {
     system.interact(guest);
     system.look(guest.position, false);
   };
-  const [stall] = gifts.stalls;
-  if (!stall) throw new Error('No stall');
-  return { events, giving, system, guest, wait, goTo, press, stall };
+  const buy = (gift: Gift): boolean => purse.buy(gift, 0);
+  return { events, purse, giving, system, guest, wait, goTo, press, buy };
 };
 /** All of it, from raising the basket to the last bow. */
 const RITE = GIFT_CONFIG.raise + GIFT_CONFIG.place + GIFT_CONFIG.bow * GIFT_CONFIG.bows + 0.2;
 
 describe('a gift for the feast', () => {
-  it('is taken from a stall, and swapped there for as long as one likes', () => {
-    const { events, giving, system, goTo, press, stall } = visit();
-    goTo({ x: stall.x, z: stall.z + 4 });
-    expect(system.action).toBeNull();
-    goTo(stall);
-    expect([system.action, giving.attended]).toEqual(['gift', false]);
-    const seen = GIFTS.map(() => {
-      press();
-      return giving.carried;
-    });
-    expect(seen).toEqual([...GIFTS]);
-    expect(system.action).toBe('swap');
-    press();
-    expect([giving.carried, events.length]).toEqual([GIFTS[0], GIFTS.length + 1]);
-    // Their hands are free for everything else, and they are told where it goes.
-    expect([system.active, system.carries, system.view?.line]).toEqual([false, null, GIFTS[0]]);
-    // Whoever comes by bicycle is handed one up to the saddle, but gets off before the altar.
-    expect(giving.distanceFrom({ ...stall, y: 0 }, true)).toBeLessThan(GIFT_CONFIG.stall);
+  it('is carried along with both hands free, and gets nobody off the bicycle but at the altar', () => {
+    const { giving, system, wait, buy } = visit();
+    expect([giving.attended, giving.carried]).toEqual([false, null]);
+    buy('sweets');
+    wait(DT);
+    // They are told where it goes for as long as they have it.
+    expect([system.active, system.carries, system.view?.line]).toEqual([false, null, 'sweets']);
     expect(giving.distanceFrom({ x: altar.x, y: 0, z: altar.z }, false)).toBe(0);
     expect(giving.distanceFrom({ x: altar.x, y: 0, z: altar.z }, true)).toBe(Infinity);
   });
 
   it('goes onto the altar with three bows, and the family says thank you', () => {
-    const { events, giving, system, guest, wait, goTo, press, stall } = visit();
+    const { events, giving, system, guest, wait, goTo, press, buy } = visit();
     goTo(altar);
     // With empty hands there is nothing to put there.
     expect(system.action).toBeNull();
-    goTo(stall);
-    press();
+    buy('sweets');
     goTo(altar);
     expect(system.action).toBe('present');
     press();
@@ -109,22 +98,21 @@ describe('a gift for the feast', () => {
     }
     expect(highest).toBeGreaterThan(0.95);
     expect(bows).toBe(GIFT_CONFIG.bows);
-    expect(events).toEqual(['take', 'raise', 'offer', 'done']);
+    expect(events).toEqual(['raise', 'offer', 'done']);
     expect([giving.carried, giving.has('sweets'), giving.given]).toEqual([null, true, true]);
     expect([system.active, system.view?.line]).toEqual([false, 'thanks']);
     expect(guest.position.y).toBeCloseTo(ISLET.height);
     wait(GIFT_CONFIG.thanks + 0.1);
     expect(system.view).toBeNull();
-    // The next one is another one.
-    goTo(stall);
-    press();
-    expect(giving.carried).toBe('fruit');
+    // Another one may be brought.
+    buy('fruit');
+    goTo(altar);
+    expect([giving.carried, system.action]).toEqual(['fruit', 'present']);
   });
 
   it('is never lost: neither by walking off with it nor by being put elsewhere', () => {
-    const { events, giving, system, wait, goTo, press, stall } = visit();
-    goTo(stall);
-    press();
+    const { events, giving, system, wait, goTo, press, buy } = visit();
+    buy('sweets');
     goTo(altar);
     press();
     wait(0.5);

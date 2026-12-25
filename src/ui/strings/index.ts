@@ -44,6 +44,13 @@ export function lookUp<T>(texts: Readonly<Record<string, T>>, id: string): T | u
   return Object.hasOwn(texts, id) ? texts[id] : undefined;
 }
 
+const AMOUNTS = new Intl.NumberFormat(language === 'vi' ? 'vi-VN' : 'en-US');
+
+/** An amount of money in đồng as one reads it: "45.000 đ". */
+export function money(amount: number): string {
+  return fill(strings.play.money, { amount: AMOUNTS.format(amount) });
+}
+
 /** Puts values into a template: `fill('Chọc {name}', { name: 'Vàng' })` gives "Chọc Vàng". */
 export function fill(template: string, values: Readonly<Record<string, string | number>>): string {
   return template.replace(/\{(\w+)\}/g, (placeholder, key: string) =>

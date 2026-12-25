@@ -72,6 +72,11 @@ export interface BoatOptions extends Offset {
   readonly beam?: number;
   /** Whether it lies ashore and blocks the way; afloat, nobody gets to it. */
   readonly solid?: boolean;
+  /**
+   * Where its thwarts are, from the middle, in place of the usual ones: for a boat that carries
+   * something. The pole is left ashore then.
+   */
+  readonly thwarts?: readonly number[];
 }
 
 /** The boards in a boat lie this far above its waterline, so that no water shows between them. */
@@ -83,7 +88,7 @@ const BOAT_FLOOR = 0.09;
  */
 export function addBoat(
   world: WorldBuilder,
-  { length = 4.4, beam = 0.62, solid = false, ...origin }: BoatOptions,
+  { length = 4.4, beam = 0.62, solid = false, thwarts, ...origin }: BoatOptions,
 ): void {
   world.place(origin, (prop) => {
     const isFerry = beam > 0.8;
@@ -144,10 +149,10 @@ export function addBoat(
         if (from && to) prop.shape(tube(from, to, 0.035, 4), PALETTE.soil);
       }
     }
-    for (const z of isFerry ? [length * 0.2] : [-length * 0.2, length * 0.18]) {
+    for (const z of thwarts ?? (isFerry ? [length * 0.2] : [-length * 0.2, length * 0.18])) {
       prop.box(PALETTE.sunlitCream, beam * 1.58, 0.04, 0.22, { y: 0.26, z }, 'wood');
     }
-    if (!isFerry)
+    if (!isFerry && !thwarts)
       prop.shape(
         tube([0.2, 0.33, -length * 0.36], [-0.25, 0.4, length * 0.4], 0.03, 5),
         PALETTE.bambooOld,

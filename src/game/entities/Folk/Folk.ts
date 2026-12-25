@@ -8,6 +8,8 @@ import {
 } from '../../../data/folk';
 import type { CylinderSolid } from '../../physics/Solid';
 import { wrapAngle, yawTowards, type Visitor } from '../Fauna/AnimalBody';
+import { restingArms, type Arms } from '../Figure/dealPoses';
+import { AFLOAT } from './bathing';
 import { SideStep } from './SideStep';
 
 /** A solid that goes where its owner goes. */
@@ -17,7 +19,13 @@ type MovingCylinder = { -readonly [Key in keyof CylinderSolid]: CylinderSolid[Ke
 const SHUFFLE = { reach: 0.55, rate: 0.16 } as const;
 const SHUFFLING: readonly FolkTask[] = ['plant', 'reap', 'pick'];
 /** On a stool, or at an oar: they turn from the hips, and greet from where they sit. */
-const SEATED: readonly FolkTask[] = ['sit', 'row'];
+const SEATED: readonly FolkTask[] = ['sit', 'row', 'lounge', 'weave'];
+/** Behind a table or a mat. */
+const SELLING: readonly FolkTask[] = ['sell', 'sit'];
+/** Whoever stands behind a table comes up to it to trade: so far, and in about this time. */
+const COUNTER = { step: 0.36, rate: 9 } as const;
+/** Without a word from the exchange for so long they are back at work. */
+const DEAL_TIME = 0.1;
 /** Nobody looks up from a prayer. */
 const DEVOUT: readonly FolkTask[] = ['pray', 'kneel', 'chant'];
 /** Whoever stands about like this has their hands and feet free to get out of the way. */
@@ -26,7 +34,9 @@ const NIMBLE: readonly FolkTask[] = ['stroll', 'carry', 'play', 'chat', 'sweep',
 /**
  * Somebody of the crowd: at work at a spot, or on the way along a route. They stop for the player
  * instead of walking into them, look up when somebody comes near, and wave now and then. Greeted,
- * they leave their work, turn round to whoever it was and wave back. When a bicycle rings they step aside, watch it go by, and go back to what they were doing.
+ * they leave their work, turn round to whoever it was and wave back. When a bicycle rings they
+ * step aside, watch it go by, and go back to what they were doing. Whoever has something to sell or
+ * to pay for does it by hand.
  */
 export class Folk {
   readonly placement: FolkPlacement;
@@ -55,6 +65,10 @@ export class Folk {
   dismay = 0;
   /** The monk has knocked on the wooden fish in this step. */
   knocked = false;
+  /** What their arms do for somebody they trade with. */
+  readonly arms = restingArms();
+  #dealing = 0;
+  #forward = 0;
   /** How far they have got out of somebody's way, and how much they walk instead of working. */
   readonly aside = new SideStep();
   astir = 0;
@@ -102,7 +116,7 @@ export class Folk {
     this.clock = random() * 30;
     this.#rowTime = this.clock;
     this.#sinceWave = random() * CONFIG.greet.pause;
-    const { least, spread, child, carry, sweep } = CONFIG.walk;
+    const { least, spread, child, carry, sweep, water, swim } = CONFIG.walk;
     this.#speed =
       placement.task === 'play'
         ? child
@@ -110,7 +124,11 @@ export class Folk {
           ? carry
           : placement.task === 'sweep'
             ? sweep
-            : least + random() * spread;
+            : placement.task === 'water'
+              ? water
+              : placement.task === 'swim'
+                ? swim
+                : least + random() * spread;
     const { radius, height } = CONFIG;
     this.solid = {
       kind: 'cylinder',
@@ -134,6 +152,25 @@ export class Folk {
     return this.#attending > 0 && this.#slow <= 0 && !this.aside.active;
   }
 
+  get post(): FolkPlacement {
+    return this.placement;
+  }
+
+  get sells(): boolean {
+    return SELLING.includes(this.placement.task);
+  }
+
+  /** For this step: they turn to the player, and their arms do this. */
+  deal(arms: Readonly<Arms>): void {
+    this.#dealing = DEAL_TIME;
+    Object.assign(this.arms, arms);
+    this.#attending = Math.max(this.#attending, DEAL_TIME * 2);
+    this.#slow = 0;
+    this.#owesWave = false;
+    this.#waving = 0;
+    this.#sinceWave = 0;
+  }
+
   /** Whether they are on their way somewhere. */
   get walking(): boolean {
     return this.#route.length > 0;
@@ -153,12 +190,31 @@ export class Folk {
     else if (this.attending) this.#attend(dt, visitor);
     else if (this.walking) this.#walk(dt, visitor);
     else this.#work(dt);
+    this.#trade(dt);
     this.astir = MathUtils.damp(this.astir, this.aside.active ? 1 : 0, 12, dt);
     this.y = this.#heightAt(this.x, this.z);
     const { solid } = this;
     [solid.x, solid.z] = [this.x, this.z];
     [solid.minY, solid.maxY] = [this.y - 0.3, this.y + CONFIG.height];
     this.#notice(dt, visitor);
+  }
+
+  /** Up to the table for as long as somebody buys something, and back again. */
+  #trade(dt: number): void {
+    const deals = this.#dealing > 0;
+    this.#dealing = Math.max(this.#dealing - dt, 0);
+    if (!deals) {
+      this.arms.hold = MathUtils.damp(this.arms.hold, 0, 14, dt);
+      this.arms.reach = MathUtils.damp(this.arms.reach, 0, 14, dt);
+      this.arms.busy = 0;
+    }
+    if (this.placement.task !== 'sell' || this.walking || this.aside.active) return;
+    const before = this.#forward;
+    this.#forward = MathUtils.damp(before, deals ? COUNTER.step : 0, COUNTER.rate, dt);
+    const { x, z, yaw } = this.placement;
+    this.x = x - Math.sin(yaw) * this.#forward;
+    this.z = z - Math.cos(yaw) * this.#forward;
+    this.stride += (this.#forward - before) * 5;
   }
 
   /** Somebody has greeted them: whoever is near enough turns round and waves back. */
@@ -182,7 +238,8 @@ export class Folk {
 
   /** Whether they can get out of the way: nobody runs from their stall, their stool or a prayer. */
   get nimble(): boolean {
-    return this.walking || NIMBLE.includes(this.placement.task);
+    const { task } = this.placement;
+    return !AFLOAT.includes(task) && (this.walking || NIMBLE.includes(task));
   }
 
   /** Where they stand, or will in a moment if they are stepping aside. */

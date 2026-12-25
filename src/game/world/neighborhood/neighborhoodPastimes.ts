@@ -3,6 +3,7 @@ import { COUNTRY_LANDSCAPE } from '../countryside/fields';
 import { ISLET, ISLET_LANDING, KITE_STAND, PASTURE_KITES } from '../countryside/isletLayout';
 import { LAKE_FISHING } from '../countryside/eastLayout';
 import { PLANTING_PLOT } from '../countryside/layout';
+import { BEACH_KITES, COAST, RING_LENDER, SEA_JETTY } from '../countryside/seaLayout';
 import { JETTY_HEIGHT } from '../kit/riverside';
 import { PAGODA_RITES } from '../countryside/pagodaLayout';
 import { FEAST_GIVING, FEAST_SPEAKER, FEAST_STOOLS } from '../islet/feastPlan';
@@ -12,6 +13,7 @@ import { POND_FISHING } from './buildPondBlock';
 import { FERRYMAN, FIELD, FISHING_JETTY, LANDING } from './buildRiverside';
 import { GIFT_SPOTS } from './giftStalls';
 import { FACING, MEADOW } from './layout';
+import { DELIVERY_PLACES, FISH_BUYERS, WAGES_SPOT } from './workPlaces';
 
 /** The boat lies along the south side of either landing. */
 const BESIDE = 2.3;
@@ -27,9 +29,10 @@ const EDGE = 0.7;
 
 /**
  * Where there is something to do besides teasing dogs: the ferry, places to fish, kites on
- * the islet and in the pasture, the school's drum, and a corner of a paddy still to be planted.
+ * the islet and in the pasture, the school's drum, and a corner of a paddy still to be planted;
+ * and where money is earned. The tea is not in it: where that grows only the finished land knows.
  */
-export const NEIGHBORHOOD_PASTIMES: Omit<AreaPastimes, 'boat'> = {
+export const NEIGHBORHOOD_PASTIMES: Omit<AreaPastimes, 'boat' | 'tea'> = {
   ferry: {
     village: {
       boat: { x: VILLAGE_LANDING - 4.7, z: LANDING.z + BESIDE },
@@ -85,15 +88,22 @@ export const NEIGHBORHOOD_PASTIMES: Omit<AreaPastimes, 'boat'> = {
     // The lotus lake: its decks, and halfway along the walk.
     ...LAKE_FISHING.map((spot) => ({ ...spot, water: RIVER_LEVEL })),
   ],
-  kites: [KITE_STAND, PASTURE_KITES].map(({ x, z }) => ({ x, z })),
+  kites: [KITE_STAND, PASTURE_KITES, BEACH_KITES].map(({ x, z }) => ({ x, z })),
   drum: {
     skin: { x: SCHOOL_DRUM.x, y: SCHOOL_DRUM_HEIGHT, z: SCHOOL_DRUM.z + 0.42 },
     stand: { x: SCHOOL_DRUM.x, z: SCHOOL_DRUM.z + 1.2, yaw: FACING.north },
   },
-  planting: PLANTING_PLOT,
+  planting: { plot: PLANTING_PLOT, farmer: WAGES_SPOT },
   football: FIELD,
   feast: FEAST_STOOLS,
   gifts: { stalls: GIFT_SPOTS, altar: FEAST_GIVING },
   speaker: { ...FEAST_SPEAKER, y: ISLET.height, yaw: FACING.south },
   worship: PAGODA_RITES,
+  fishBuyers: FISH_BUYERS,
+  delivery: DELIVERY_PLACES,
+  bathing: {
+    rings: { x: RING_LENDER.x + 0.95, z: RING_LENDER.z },
+    jetty: { x: SEA_JETTY.x + SEA_JETTY.length - 2, z: SEA_JETTY.z },
+    inland: COAST.plan.foot + 6,
+  },
 };

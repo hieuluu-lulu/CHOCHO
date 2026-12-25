@@ -15,8 +15,8 @@ export const GIFTS = ['sweets', 'fruit', 'flowers'] as const;
 export type Gift = (typeof GIFTS)[number];
 
 export const GIFT_CONFIG = {
-  /** From here one can choose at a stall, and reach the altar. */
-  stall: 1.75,
+  /** From here one can step up to a stall, and reach the altar. */
+  stall: 1.9,
   altar: 1.5,
   /** It is raised to the brow, put down on the table, and three bows are made with empty hands. */
   raise: 1.5,
@@ -25,6 +25,14 @@ export const GIFT_CONFIG = {
   bow: 1.15,
   /** For so long the family has something to say about it. */
   thanks: 7,
+  /** And so long whoever sold it. */
+  sold: 4,
+  /**
+   * And for so long the seller tells whoever has no money where there is some to be earned; so long
+   * the compass leads there, and back to a stall.
+   */
+  advice: 8,
+  wish: 300,
 } as const;
 
 /**

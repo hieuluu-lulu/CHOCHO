@@ -1,5 +1,7 @@
 import type { Bounds } from '../../physics/CollisionWorld';
 import { MIRE_DEPTH, type Terrain } from '../../physics/Terrain';
+import { bedAt, CANAL_LEVEL, crestAt, depthInBounds, insideOf, type Channel } from './Channel';
+import type { Coast } from './Coast';
 import { stationsOf, type Station, type Way } from './Way';
 
 /** A piece of higher ground: a mound, an island, or the dry ground that a farm stands on. */
@@ -26,10 +28,23 @@ export interface Hollow extends Bounds {
   readonly round?: boolean;
 }
 
+/** A bridge, by its middle and its length. */
+export interface Span {
+  readonly x: number;
+  readonly z: number;
+  readonly length: number;
+}
+
 export interface LandscapePlan {
   readonly ways: readonly Way[];
   readonly rises: readonly Rise[];
   readonly hollows: readonly Hollow[];
+  /** Canals and ditches, with their banks. */
+  readonly channels?: readonly Channel[];
+  /** Where a bridge crosses one: the earth at its ends falls off steeply there, clear of the water. */
+  readonly bridges?: readonly Span[];
+  /** The shore of the sea, if the land ends at one. */
+  readonly coast?: Coast;
 }
 
 /** One straight piece of a way's middle line, with what it takes to measure it. */
@@ -50,6 +65,10 @@ const CELL = 8;
 const OFFSET = 4096;
 /** How steeply the sides of a hollow fall off, in meters per meter. */
 const HOLLOW_SIDE = 0.8;
+/** So far off its edge a way has the bank of a canal levelled that it crosses. */
+const LEVELLED = 1;
+/** So high the earth at the end of a bridge may stand at the edge of a canal, and so it falls off. */
+const ABUTMENT = { height: 1, fall: 2.7 } as const;
 /** How steeply the ground may rise beside a way that is cut into a hill. */
 const CUTTING = 0.9;
 const cellOf = (x: number, z: number): number =>
@@ -66,6 +85,7 @@ export class Landscape implements Terrain {
   readonly stations: readonly (readonly Station[])[];
   readonly #cells = new Map<number, Stretch[]>();
   readonly #hollows = new Map<number, Hollow[]>();
+  readonly #channels = new Map<number, Channel[]>();
 
   constructor(plan: LandscapePlan) {
     this.plan = plan;
@@ -74,15 +94,29 @@ export class Landscape implements Terrain {
       this.#lay(way, this.stations[index] ?? []);
     });
     for (const hollow of plan.hollows) file(this.#hollows, hollow, hollow);
+    for (const channel of plan.channels ?? []) {
+      const { minX, maxX, minZ, maxZ, bank } = channel;
+      file(this.#channels, channel, {
+        minX: minX - bank.out,
+        maxX: maxX + bank.out,
+        minZ: minZ - bank.out,
+        maxZ: maxZ + bank.out,
+      });
+    }
   }
 
   heightAt(x: number, z: number): number {
+    const { coast } = this.plan;
+    // From the foot of the dune on there is nothing but the coast, down to the bed of the sea.
+    if (coast && x > coast.plan.foot) return coast.heightAt(x, z);
     let height = 0;
     const cell = cellOf(x, z);
     for (const hollow of this.#hollows.get(cell) ?? NO_HOLLOWS) {
       const inside = depthInHollow(hollow, x, z);
       if (inside > 0) height = Math.min(height, -Math.min(hollow.depth, inside * HOLLOW_SIDE));
     }
+    const dug = this.dugAt(x, z);
+    height = dug > 0 ? Math.max(height, dug) : Math.min(height, dug);
     const stretches = this.#cells.get(cell) ?? NOTHING;
     for (const rise of this.plan.rises) {
       let top = riseAt(rise, x, z);
@@ -92,11 +126,50 @@ export class Landscape implements Terrain {
       }
       height = Math.max(height, top);
     }
-    for (const stretch of stretches) {
-      const top = wayAt(stretch, x, z);
-      if (top > height) height = top;
+    let way = -Infinity;
+    for (const stretch of stretches) way = Math.max(way, wayAt(stretch, x, z));
+    if (way <= height) return height;
+    return Math.max(height, Math.min(way, this.#abutmentAt(cell, x, z)));
+  }
+
+  /** Height of the sea where one wades in it. */
+  waterAt(x: number, z: number): number | null {
+    const { coast } = this.plan;
+    return coast?.isSea(x, z) ? coast.plan.level : null;
+  }
+
+  /** What canals and ditches make of level ground: a bank beside them, and a bed below it. */
+  dugAt(x: number, z: number): number {
+    const channels = this.#channels.get(cellOf(x, z));
+    if (!channels) return 0;
+    let [crest, bed] = [0, Infinity];
+    for (const channel of channels) {
+      const inside = insideOf(channel, x, z);
+      if (inside <= -channel.bank.out) continue;
+      crest = Math.max(crest, crestAt(channel, inside, x, z));
+      bed = Math.min(bed, bedAt(channel, inside));
     }
-    return height;
+    if (crest === 0) return Math.min(bed, 0);
+    const levelled = Math.min(Math.max(this.distanceToWay(x, z) / LEVELLED, 0), 1);
+    return Math.min(crest * levelled, bed);
+  }
+
+  /** How high a way may stand at most beside the water under a bridge. */
+  #abutmentAt(cell: number, x: number, z: number): number {
+    const channels = this.#channels.get(cell);
+    if (!channels || !this.isAtBridge(x, z)) return Infinity;
+    let highest = Infinity;
+    for (const channel of channels) {
+      const inside = insideOf(channel, x, z);
+      if (inside > 0) highest = Math.min(highest, ABUTMENT.height - inside * ABUTMENT.fall);
+    }
+    return highest;
+  }
+
+  isAtBridge(x: number, z: number): boolean {
+    for (const bridge of this.plan.bridges ?? NO_BRIDGES)
+      if (Math.hypot(x - bridge.x, z - bridge.z) < bridge.length) return true;
+    return false;
   }
 
   /** Height of the ground without the ways that run over it. */
@@ -123,9 +196,14 @@ export class Landscape implements Terrain {
     return false;
   }
 
+  /** Lower than this one stands in mud or water; the sides of a canal are dry down to that. */
+  mireAt(x: number, z: number): number {
+    return this.dugAt(x, z) < MIRE_DEPTH ? CANAL_LEVEL + MIRE_DEPTH : MIRE_DEPTH;
+  }
+
   /** Whether one sinks in here. */
   isMire(x: number, z: number): boolean {
-    return this.heightAt(x, z) < MIRE_DEPTH;
+    return this.waterAt(x, z) !== null || this.heightAt(x, z) < this.mireAt(x, z);
   }
 
   #lay({ width, bank }: Way, stations: readonly Station[]): void {
@@ -161,6 +239,7 @@ export class Landscape implements Terrain {
 const WAYSIDE = 4;
 const NOTHING: readonly Stretch[] = [];
 const NO_HOLLOWS: readonly Hollow[] = [];
+const NO_BRIDGES: readonly Span[] = [];
 
 /** Enters something into every square that its bounds touch. */
 function file<T>(cells: Map<number, T[]>, item: T, { minX, maxX, minZ, maxZ }: Bounds): void {
@@ -189,8 +268,9 @@ export function riseAt(rise: Rise, x: number, z: number): number {
   return (rise.hill ? share * share * (3 - 2 * share) : share) * rise.height;
 }
 
-function depthInHollow({ minX, maxX, minZ, maxZ, round }: Hollow, x: number, z: number): number {
-  if (!round) return Math.min(x - minX, maxX - x, z - minZ, maxZ - z);
+function depthInHollow(hollow: Hollow, x: number, z: number): number {
+  const { minX, maxX, minZ, maxZ, round } = hollow;
+  if (!round) return depthInBounds(hollow, x, z);
   const [halfX, halfZ] = [(maxX - minX) / 2, (maxZ - minZ) / 2];
   const away = Math.hypot((x - minX) / halfX - 1, (z - minZ) / halfZ - 1);
   return (1 - away) * Math.min(halfX, halfZ);

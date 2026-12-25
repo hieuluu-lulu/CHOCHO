@@ -106,13 +106,20 @@ describe('over the river', () => {
     goTo(NEIGHBORHOOD_BICYCLE.x + 0.8, NEIGHBORHOOD_BICYCLE.z);
     until('the bicycle is offered', () => hud().prompt?.action === 'mount', 2);
     step({ interactPressed: true });
-    // Past the stall at the end of the road: a basket is handed up to the saddle.
-    goTo(stall.x + 1, stall.z + 1.4);
-    until('a basket is offered', () => hud().prompt?.action === 'gift', 2);
+    // Past the stall at the end of the road: they get off to buy a basket, and on again.
+    progress.purse.earn('tea', 50_000);
+    goTo(stall.x + 1, stall.z + 1.2);
+    until('there is a stall', () => hud().prompt?.action === 'shop', 2);
     step({ interactPressed: true });
+    until('a basket is held up', () => hud().prompt?.action === 'gift', 4);
+    expect(hud()).toMatchObject({ riding: false, pastime: { id: 'shop' } });
+    step({ interactPressed: true });
+    until('they ride on', () => hud().riding, 6);
+    const { gift } = progress.purse;
+    expect(gift).not.toBeNull();
     goTo(-73, 6);
-    run(0.2);
-    expect(hud()).toMatchObject({ riding: true, pastime: { id: 'gift', line: 'sweets' } });
+    until('they are told where it goes', () => hud().pastime?.id === 'gift', 6);
+    expect(hud()).toMatchObject({ riding: true, pastime: { line: gift } });
     // To the end of the landing, where a boat comes that is not the ferry.
     goTo(board.x - 3, board.z - 0.8, false, 1.2);
     until('the ferry is away', () => hud().prompt?.action === 'call', 90);

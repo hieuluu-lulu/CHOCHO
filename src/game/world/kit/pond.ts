@@ -1,11 +1,8 @@
-import { PlaneGeometry } from 'three';
 import { PALETTE } from '../../../data/palette';
 import { createRandom } from '../../../utils/createRandom';
 import type { PropBuilder, WorldBuilder } from '../WorldBuilder';
-import { Facets, ringOf } from './facets';
 import { createPondFrame, type PondFrame, type PondSide } from './pondFrame';
 import { addPondPlants, type ClearSpot } from './pondPlants';
-import type { Point } from './shapes';
 import { seedAt } from './variation';
 import type { WallFootprint } from './walls';
 
@@ -73,21 +70,9 @@ export function addLotusPond(
     ];
     for (const stretch of kerbs) addKerb(prop, stretch);
 
-    // The water, inside the kerb.
+    // Inside the kerb. The water itself is laid by whoever lays out the area, with all other water.
     const [left, right, front, back] = [-half + kerb, half - kerb, kerb, depth - kerb];
     const deckEnd = kerb + JETTY.reach;
-    const surface = frame.rect(left, right, front, back);
-    const sheet = new PlaneGeometry(surface.sizeX, surface.sizeZ).rotateX(-Math.PI / 2);
-    prop.shape(sheet, PALETTE.water, { x: surface.x, y: WATER_LEVEL, z: surface.z });
-    const open = frame.rect(left, right, hasJetty ? deckEnd : front, back);
-    // Deeper water in the middle, with a shoreline of its own.
-    const shore = ringOf(9, 1, 0).map(([deepX, , deepZ]): Point => {
-      const reach = 0.24 + random() * 0.1;
-      return [deepX * open.sizeX * reach, 0, deepZ * open.sizeZ * reach];
-    });
-    const deep = new Facets().fan([0, 0, 0], shore, [0, -1, 0]);
-    prop.shape(deep.build(), PALETTE.waterDeep, { x: open.x, y: WATER_LEVEL + 0.015, z: open.z });
-
     const margin = WATER_MARGIN;
     const blocked = hasJetty
       ? [

@@ -1,11 +1,12 @@
 import { MathUtils } from 'three';
-import { GIFT_CONFIG as CONFIG, GIFTS, type Gift } from '../../data/feast';
+import { GIFT_CONFIG as CONFIG, type Gift } from '../../data/feast';
 import type { PastimeAction } from '../../data/pastimes';
 import type { Point3 } from '../physics/CollisionWorld';
+import type { Purse } from '../systems/Purse';
 import { away, type OnPastime, type Pastime, type Performer, type Steering } from './Pastime';
 import { Seat, type SeatPlace } from './Seat';
 
-/** Where gifts are to be had, and the altar that they are meant for. */
+/** Where gifts are sold, and the altar that they are meant for. */
 export interface GiftPlaces {
   /** Where one stands in front of a stall. */
   readonly stalls: readonly { readonly x: number; readonly z: number }[];
@@ -28,31 +29,32 @@ const LENGTHS: Readonly<Record<GiftPhase, number>> = {
   bowing: CONFIG.bow,
 };
 
+/** What of the player's purse it takes to give one. */
+export type GiftPurse = Pick<Purse, 'gift' | 'give'>;
+
 /**
- * Đồ cúng: nobody goes to a đám giỗ with empty hands. A basket is taken along from a stall by
- * either landing, and carried over the river while one does whatever else there is to do. At the
- * family's altar it is raised, put down, and three bows are made. There is a next time: another
- * basket may be brought.
+ * Đồ cúng: nobody goes to a đám giỗ with empty hands. A basket from a stall by either landing is
+ * carried over the river while one does whatever else there is to do. At the family's altar it is
+ * raised, put down, and three bows are made. There is a next time: another one may be brought.
  */
 export class GiftGiving implements Pastime {
   readonly id = 'gift';
+  readonly gauge = null;
   readonly count = null;
   readonly total = null;
-  readonly gauge = null;
   readonly #places: GiftPlaces;
+  readonly #purse: GiftPurse;
   readonly #emit: OnPastime;
   readonly #seat = new Seat();
   readonly #given = new Set<Gift>();
-  #carried: Gift | null = null;
   #phase: GiftPhase = 'idle';
   #time = 0;
   #bows = 0;
   #thanks = 0;
-  /** What is in reach. */
-  #near: 'stall' | 'altar' | null = null;
 
-  constructor(places: GiftPlaces, emit: OnPastime) {
+  constructor(places: GiftPlaces, purse: GiftPurse, emit: OnPastime) {
     this.#places = places;
+    this.#purse = purse;
     this.#emit = emit;
   }
 
@@ -62,12 +64,12 @@ export class GiftGiving implements Pastime {
 
   /** Whoever has a basket along is told where it goes, and thanked for it afterwards. */
   get attended(): boolean {
-    return this.#phase === 'idle' && (this.#carried !== null || this.#thanks > 0);
+    return this.#phase === 'idle' && (this.carried !== null || this.#thanks > 0);
   }
 
   /** What the player has along, wherever it is while their hands are busy. */
   get carried(): Gift | null {
-    return this.#carried;
+    return this.#purse.gift;
   }
 
   get phase(): GiftPhase {
@@ -116,51 +118,34 @@ export class GiftGiving implements Pastime {
   }
 
   get action(): PastimeAction | null {
-    if (this.#phase !== 'idle') return null;
-    if (this.#near === 'altar') return 'present';
-    return this.#carried ? 'swap' : 'gift';
+    return this.#phase === 'idle' ? 'present' : null;
   }
 
-  /** What they carry, for the words on the button. */
+  /** The gift it is about. */
   get target(): string {
-    return this.#carried ?? 'none';
+    return this.carried ?? 'none';
   }
 
   get line(): string {
     if (this.#phase !== 'idle') return this.#phase;
-    return this.#carried ?? (this.#thanks > 0 ? 'thanks' : 'choose');
+    return this.carried ?? 'thanks';
   }
 
-  /** A basket is handed up to whoever sits on a bicycle; before an altar one gets off. */
+  /** Before an altar one gets off. */
   distanceFrom(player: Point3, riding: boolean): number {
-    this.#near = null;
-    if (this.#phase !== 'idle') return Infinity;
-    let closest = Infinity;
-    for (const stall of this.#places.stalls) {
-      const distance = away(player, stall);
-      if (distance > CONFIG.stall || distance >= closest) continue;
-      [this.#near, closest] = ['stall', distance];
-    }
     const { altar } = this.#places;
-    if (!altar || !this.#carried || riding) return closest;
+    if (this.#phase !== 'idle' || !altar || !this.carried || riding) return Infinity;
     const distance = away(player, altar);
-    if (distance > CONFIG.altar || distance >= closest) return closest;
-    this.#near = 'altar';
-    return distance;
+    return distance <= CONFIG.altar ? distance : Infinity;
   }
 
   interact(player: Performer): void {
-    this.distanceFrom(player.position, false);
     const { altar } = this.#places;
-    if (this.#near === 'stall') {
-      this.#choose();
-      this.#emit('take', this.id);
-    } else if (this.#near === 'altar' && altar) {
-      this.#seat.take(player, altar);
-      this.#bows = 0;
-      this.#enter('raising');
-      this.#emit('raise', this.id);
-    }
+    if (!altar || this.#phase !== 'idle') return;
+    this.#seat.take(player, altar);
+    this.#bows = 0;
+    this.#enter('raising');
+    this.#emit('raise', this.id);
   }
 
   update(dt: number, player: Performer, steering: Steering): void {
@@ -193,7 +178,6 @@ export class GiftGiving implements Pastime {
   /** Wherever the player is put, they have their basket along: nobody has to go back for it. */
   reset(): void {
     this.leave();
-    this.#near = null;
   }
 
   #enter(phase: GiftPhase): void {
@@ -203,20 +187,11 @@ export class GiftGiving implements Pastime {
 
   /** It is on the altar now. */
   #put(): void {
-    if (this.#carried) this.#given.add(this.#carried);
-    this.#carried = null;
+    if (this.carried) this.#given.add(this.carried);
+    this.#purse.give();
     this.#thanks = CONFIG.thanks;
     this.#emit('offer', this.id);
     this.#emit('done', this.id);
     this.#enter('bowing');
-  }
-
-  /** The next basket after the one in hand; to begin with, one that is not on the altar yet. */
-  #choose(): void {
-    const from = this.#carried ? GIFTS.indexOf(this.#carried) + 1 : 0;
-    const order = GIFTS.map((_, index) => GIFTS[(from + index) % GIFTS.length] ?? 'sweets');
-    this.#carried = this.#carried
-      ? (order[0] ?? 'sweets')
-      : (order.find((gift) => !this.#given.has(gift)) ?? 'sweets');
   }
 }

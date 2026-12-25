@@ -38,12 +38,14 @@ export interface PavedStrip extends Strip {
 }
 
 /** What is underfoot, as far as it can be heard and seen: each sounds different to walk on. */
-export type Surface = 'stone' | 'earth' | 'grass' | 'wood' | 'water';
+export type Surface = 'stone' | 'earth' | 'grass' | 'sand' | 'wood' | 'water';
 
 /** What covers the ground of an area. Everything else is grass. */
 export interface GroundPlan {
   /** The grass that everything else lies on. */
   readonly grass: Bounds;
+  /** What is dug out of it. */
+  readonly dug?: readonly Bounds[];
   /** Paved rectangles. They may touch but must not overlap, or they flicker. */
   readonly paved: readonly PavedStrip[];
   /** Lanes and roads of trodden earth. Like the paving, they may touch but must not overlap. */
@@ -86,15 +88,15 @@ export function createGround(
  * The grass as one sheet, and on it the trodden earth in small squares, each corner of which knows
  * how far it lies from the edge. Both are painted by one material and run into one another.
  */
-function createSoil({ grass, earth, paved, dirt }: GroundPlan): BufferGeometry {
+function createSoil({ grass, dug = [], earth, paved, dirt }: GroundPlan): BufferGeometry {
   const soil = new Soil();
-  const { minX, maxX, minZ, maxZ } = grass;
-  soil.quad(
-    { at: [minX, 0, minZ] },
-    { at: [maxX, 0, minZ] },
-    { at: [maxX, 0, maxZ] },
-    { at: [minX, 0, maxZ] },
-  );
+  for (const { minX, maxX, minZ, maxZ } of cutOut(grass, dug))
+    soil.quad(
+      { at: [minX, 0, minZ] },
+      { at: [maxX, 0, minZ] },
+      { at: [maxX, 0, maxZ] },
+      { at: [minX, 0, maxZ] },
+    );
   for (const level of new Set([0, ...earth.map((strip) => strip.level ?? 0)])) {
     const isHere = (strip: Strip): boolean => (strip.level ?? 0) === level;
     const strips = earth.filter(isHere);
@@ -142,6 +144,35 @@ function createSoil({ grass, earth, paved, dirt }: GroundPlan): BufferGeometry {
     }
   }
   return soil.build(false);
+}
+
+/**
+ * A sheet with holes in it, as rectangles in one grid: every corner lies on corners of its
+ * neighbours, so that no light shines through between them.
+ */
+function cutOut(sheet: Bounds, holes: readonly Bounds[]): Bounds[] {
+  const lines = (from: number, to: number, cuts: readonly number[]): number[] =>
+    [...new Set([from, to, ...cuts.filter((cut) => cut > from && cut < to)])].sort((a, b) => a - b);
+  const columns = lines(
+    sheet.minX,
+    sheet.maxX,
+    holes.flatMap(({ minX, maxX }) => [minX, maxX]),
+  );
+  const rows = lines(
+    sheet.minZ,
+    sheet.maxZ,
+    holes.flatMap(({ minZ, maxZ }) => [minZ, maxZ]),
+  );
+  return columns.slice(1).flatMap((maxX, column) =>
+    rows.slice(1).flatMap((maxZ, row): Bounds[] => {
+      const [minX, minZ] = [columns[column] ?? maxX, rows[row] ?? maxZ];
+      const [x, z] = [(minX + maxX) / 2, (minZ + maxZ) / 2];
+      const isHole = holes.some(
+        (hole) => x > hole.minX && x < hole.maxX && z > hole.minZ && z < hole.maxZ,
+      );
+      return isHole ? [] : [{ minX, maxX, minZ, maxZ }];
+    }),
+  );
 }
 
 /** All paved rectangles as one mesh, with the texture laid out at the same scale everywhere. */

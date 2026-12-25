@@ -28,6 +28,8 @@
 - Context prompt appears near target and also in a consistent HUD location.
 - In a room: who is there, in the colour of their shirt, and a pointer to each of them on the compass.
 - Whatever is in the player's hand and meant for somewhere, like the basket for the feast, has the compass point there (D-176).
+- Money under the score, and beside it the fish in the creel once there are any; what a job has paid is said like other news. A prompt that costs or earns something says how much (D-181).
+- While a basket is held up at a stall: its name and price, interact to buy it, throw (F, Ném) for the next one.
 - On a landing without a boat: the prompt to call one, then how many meters it still has to come (D-178).
 - Chase alert: short banner and subtle screen/audio cue; do not obscure controls.
 

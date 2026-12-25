@@ -10,13 +10,14 @@ import {
   Uint16BufferAttribute,
   type BufferGeometry,
   type DataTexture,
+  type Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PLAYER_COLORS } from '../../../data/playerColors';
 import { BODY_ORDER, CONTOUR_ORDER, createContour } from '../celShading';
 import type { PlayerPose } from '../Player/PlayerAnimator';
 import { createBones, poseBones, type FigureBones } from './figureBones';
-import { FIGURE_BONES } from './figureModel';
+import { FIGURE_BONES, type FigureBoneName } from './figureModel';
 
 /** Somebody of a crew: their shape, bound to the bones of a figure, and how large they are. */
 export interface CrewMember {
@@ -99,9 +100,15 @@ export class FigureCrew {
     person.root.scale.setScalar(person.scale);
   }
 
-  pose(index: number, pose: PlayerPose & { readonly nod?: number }): void {
+  pose(index: number, pose: PlayerPose): void {
     const person = this.#people[index];
     if (person) poseBones(person.bones, pose);
+  }
+
+  /** Where a spot that is given in the coordinates of somebody's bone is in the world, as posed. */
+  spotOn(index: number, bone: FigureBoneName, spot: Vector3, target: Vector3): Vector3 {
+    target.copy(spot);
+    return this.#people[index]?.bones[bone].localToWorld(target) ?? target;
   }
 
   /** Whoever is not to be seen is drawn as nothing; `place` brings them back. */

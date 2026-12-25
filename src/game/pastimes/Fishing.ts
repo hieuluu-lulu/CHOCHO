@@ -5,7 +5,9 @@ import {
   type CatchId,
   type PastimeAction,
 } from '../../data/pastimes';
+import { CREEL_ROOM } from '../../data/work';
 import type { Point3 } from '../physics/CollisionWorld';
+import type { Purse } from '../systems/Purse';
 import { away, type OnPastime, type Pastime, type Performer, type Steering } from './Pastime';
 import { Seat, type SeatPlace } from './Seat';
 
@@ -16,35 +18,43 @@ export interface FishingSpot extends SeatPlace {
   readonly water: number;
 }
 
-export type FishingPhase = 'idle' | 'ready' | 'flying' | 'waiting' | 'nibble' | 'bite' | 'result';
+/** Where the fish go: a player's `Purse` is one. */
+export type Creel = Pick<Purse, 'fish' | 'keep'>;
 
 const TOTAL_WEIGHT = CATCHES.reduce((sum, { weight }) => sum + weight, 0);
 
+export type FishingPhase = 'idle' | 'ready' | 'flying' | 'waiting' | 'nibble' | 'bite' | 'result';
+
 /**
  * Câu cá: sit down on the stool, cast, wait, and pull when the float goes under; not before, or
- * whatever nibbles is gone. One stays seated until one wants to walk. What is caught is looked at and goes back into the water, sandals excepted.
+ * whatever nibbles is gone. One stays seated until one wants to walk. What is caught is looked at
+ * and goes into the creel; once that is full, back into the water. Sandals are nobody's supper.
  */
 export class Fishing implements Pastime {
   readonly id = 'fishing';
   readonly target = 'rod';
-  readonly total = null;
+  /** So many fish go into the creel. */
+  readonly total = CREEL_ROOM;
   readonly gauge = null;
   /** Where the float lies, once it has come down. */
   readonly float = new Vector3();
   readonly #spots: readonly FishingSpot[];
   readonly #random: () => number;
+  readonly #creel: Creel;
   readonly #emit: OnPastime;
   #spot: FishingSpot | null = null;
   readonly #seat = new Seat();
   #phase: FishingPhase = 'idle';
   #timer = 0;
-  #caught = 0;
   #catch: CatchId | null = null;
+  /** Whether there was no room for it. */
+  #released = false;
   #early = false;
 
-  constructor(spots: readonly FishingSpot[], random: () => number, emit: OnPastime) {
+  constructor(spots: readonly FishingSpot[], random: () => number, creel: Creel, emit: OnPastime) {
     this.#spots = spots;
     this.#random = random;
+    this.#creel = creel;
     this.#emit = emit;
   }
 
@@ -82,12 +92,13 @@ export class Fishing implements Pastime {
 
   get line(): string {
     if (this.#phase !== 'result') return this.#phase;
-    if (this.#catch) return `caught-${this.#catch}`;
+    if (this.#catch) return this.#released ? 'released' : `caught-${this.#catch}`;
     return this.#early ? 'early' : 'late';
   }
 
-  get count(): number | null {
-    return this.#caught;
+  /** How many fish are in the creel. */
+  get count(): number {
+    return this.#creel.fish;
   }
 
   distanceFrom(player: Point3, riding: boolean): number {
@@ -190,7 +201,7 @@ export class Fishing implements Pastime {
       this.#emit('miss', this.id);
       return;
     }
-    this.#caught += 1;
+    this.#released = landed !== 'sandal' && !this.#creel.keep(landed);
     this.#emit('catch', this.id);
     this.#emit('done', this.id);
   }

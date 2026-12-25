@@ -1,5 +1,5 @@
 import type { Objective, ProgressNews } from '../../game/ProgressView';
-import { fill, lookUp, strings } from '../strings';
+import { fill, lookUp, money, strings } from '../strings';
 import { Icon } from './Icon';
 import { KeepsakeIcon } from './KeepsakeIcon';
 
@@ -35,6 +35,7 @@ export function NewsToast({ news }: { readonly news: ProgressNews }) {
   return (
     <div className="toast toast--news">
       {news.kind === 'keepsake' && <KeepsakeIcon id={news.id} found />}
+      {news.kind === 'pay' && <Icon name="coin" />}
       <p>
         <strong>{title}</strong>
         {detail !== null && <span>{detail}</span>}
@@ -66,6 +67,12 @@ function describe(news: ProgressNews): { title: string; detail: string | null; p
       return {
         title: fill(text.news.outfit, { name: text.outfits[news.id] }),
         detail: text.news.outfitDetail,
+        points: 0,
+      };
+    case 'pay':
+      return {
+        title: fill(text.news.pay, { amount: money(news.amount) }),
+        detail: text.news.payFor[news.work],
         points: 0,
       };
     case 'save':

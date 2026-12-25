@@ -1,6 +1,5 @@
 import { BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, type Material } from 'three';
 import { CROPS } from '../../data/crops';
-import { PALETTE } from '../../data/palette';
 import type { Bounds } from '../physics/CollisionWorld';
 import { createPaddyMaterial, LAYER } from './paddy/paddyMaterial';
 import { PLOT_HEIGHT, type PaddyPlot } from './paddy/paddyPlots';
@@ -13,15 +12,11 @@ export interface PaddyField {
 }
 
 export interface PaddyPlan {
-  /** Ditches and other open water. A round one is an oval that fills its bounds. */
-  readonly water: readonly (Bounds & { readonly round?: boolean })[];
   readonly fields: readonly PaddyField[];
   /** Whether rice stands at a spot; where a road crosses a plot it does not. */
   readonly isOpen?: (x: number, z: number) => boolean;
 }
 
-const WATER_HEIGHT = 0.04;
-const OVAL_SIDES = 48;
 /** The body of a crop, and the layer of its tips, as shares of its height. */
 const CANOPY = 0.55;
 const TIPS = 0.9;
@@ -33,8 +28,8 @@ type Tone = readonly [number, number, number];
 
 /**
  * Rice paddies as they look from a little way off: beds of water or dry earth, and on them the
- * crop as a waving layer with sides. One mesh for the water of ditches, canals and river, and one
- * for every field. It has no collision and neither casts nor needs a shadow.
+ * crop as a waving layer with sides. One mesh for every field. It has no collision and neither casts
+ * nor needs a shadow.
  */
 export function createPaddies(
   plan: PaddyPlan,
@@ -48,9 +43,6 @@ export function createPaddies(
     mesh.name = name;
     object.add(mesh);
   };
-  const water = new PaddySheet();
-  for (const stretch of plan.water) water.water(stretch, stretch.round === true);
-  add('paddies-water', water);
   for (const { id, plots } of plan.fields) {
     const field = new PaddySheet();
     // From the top down: what lies under the tips need not be painted then.
@@ -68,27 +60,6 @@ class PaddySheet {
   readonly #deep: number[] = [];
   readonly #crop: number[] = [];
   readonly #color = new Color();
-
-  water(bounds: Bounds, round: boolean): void {
-    const tone = this.#tone(PALETTE.water);
-    // Open water is painted as it is: it is no bed.
-    const about = [LAYER.bed, 1, 0, 0] as const;
-    if (!round) {
-      this.#flat(bounds, WATER_HEIGHT, tone, tone, about);
-      return;
-    }
-    const [x, z] = [(bounds.minX + bounds.maxX) / 2, (bounds.minZ + bounds.maxZ) / 2];
-    const [halfX, halfZ] = [(bounds.maxX - bounds.minX) / 2, (bounds.maxZ - bounds.minZ) / 2];
-    const rim = (side: number): readonly [number, number] => {
-      const angle = (side / OVAL_SIDES) * Math.PI * 2;
-      return [x + Math.cos(angle) * halfX, z + Math.sin(angle) * halfZ];
-    };
-    for (let side = 0; side < OVAL_SIDES; side += 1) {
-      const [[ax, az], [bx, bz]] = [rim(side), rim(side + 1)];
-      const y = WATER_HEIGHT;
-      this.#push([x, y, z, bx, y, bz, ax, y, az], tone, tone, about, [0, 0, 0]);
-    }
-  }
 
   bed(plot: PaddyPlot): void {
     const { bed, wet } = CROPS[plot.crop];

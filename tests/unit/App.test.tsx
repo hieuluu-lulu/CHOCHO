@@ -412,7 +412,7 @@ describe('play HUD', () => {
     const { play } = renderApp({ phase: 'running' });
     play({ notice: 'village-board' });
     const card = screen.getByRole('region', { name: 'Bảng tin Xóm Quẹo' });
-    expect(card.querySelectorAll('li')).toHaveLength(12);
+    expect(card.querySelectorAll('li')).toHaveLength(13);
     expect(card.textContent).toContain('cổng làng');
     // The one rule that matters most about the sandals.
     expect(card.textContent).toContain('không bao giờ trúng chó');
@@ -757,7 +757,7 @@ describe('progress', () => {
     expect(section('Nhiệm vụ')).toMatch(/Nhà sưu tầm nhí.*Chưa mở/);
     expect(section('Kỷ vật (1/16)')).toContain('Diều giấy');
     expect(section('Kỷ vật (1/16)')).not.toContain('Bi ve');
-    expect(section('Địa điểm (4/24)')).toContain('Tạp hóa');
+    expect(section('Địa điểm (4/28)')).toContain('Tạp hóa');
     expect(section('Kỷ lục')).toMatch(/Thoát khỏi Vàng130 điểm.*Theo kịp MựcChưa có/);
     expect(dialog.textContent).toContain('không gửi đi đâu');
 

@@ -77,6 +77,22 @@ tests/
 - Messages carry a protocol number (`PROTOCOL` in `shared/protocol.ts`). Raise it whenever `shared/` changes; an old page is told to reload.
 - A name and the motion of the player are all that is ever sent. Nothing is written down on the server.
 
+### Water and what is dug for it (D-197, D-202 to D-204)
+- `terrain/Coast.ts` is where the land ends: the shore, how the sand falls, how deep the water is. The swell in `sea/swell.ts` exists in TypeScript and in GLSL; a change to one is a change to the other, and `sea.test.ts` checks that both use the same numbers.
+- `terrain/Channel.ts` has the shape of everything that is dug: bed, bank and crest. `Landscape` lowers the ground there and leaves it alone under a way or a bridge, `createGround` cuts the grass open, `createBanks` lays the earth, `water/createInlandWater.ts` the water.
+- To add a canal: put it into `COUNTRY_WATER` (`countryside/layout.ts`) with its `current`, then add a mouth to `MOUTHS` (`countryside/waterworks.ts`) wherever a way crosses it or it ends. `canals.test.ts` names what was forgotten.
+
+### Trades and jobs (D-181 to D-191)
+```text
+GiftShop, FishTrade, RicePlanting,      the jobs: what is agreed, and for how much
+TeaPicking, Delivery        --> Exchange    whose hand holds what, step by step
+                            --> Purse       money, fish, gift; saved by ProgressSystem
+Exchange --> ExchangeView (things), dealPoses (arms), the trade camera
+```
+- Prices, wages and times are in `src/data/work.ts`, where people trade in `workPlaces.ts` and `giftStalls.ts`. `Dealers` finds who stands at such a spot.
+- A new trade is a list of steps for `Exchange` and the change to the `Purse` that belongs to each. Put money and goods of one deal into the same step (`taken`): breaking off runs the steps that are left at once, and a save in between must not hold the half of it.
+- `WorkStage` holds the jobs of a scene, what is on the player's back and hip, and where the compass leads for them.
+
 ### The river (D-173 to D-179)
 `src/game/river/` knows nothing of what is drawn. `RiverRoute` is a round, `Passage` a way gone once, `Boat` one boat on either; `Harbour` finds ways, `Lookout` says who waits, `RiverTraffic` sends the boats and moves them. `BoatLift` and `Ferry` in `src/game/pastimes/` are what the player does with them. Where wharves and rounds are is data (`riverLayout.ts`, `riverBerths.ts`).
 
@@ -220,6 +236,8 @@ interface SaveDataV1 {
   };
 }
 ```
+This is the first version, for the shape of it. The current one is version 3 in `src/game/save/saveSchema.ts`; since then `progress` has a `purse` with money, fish, the gift that is being carried and the jobs that have been begun (D-190).
+
 Validate parsed data, handle corrupted JSON, migrate by version, and provide reset-save UI with confirmation. Do not store personal data.
 
 ## 14. Performance budgets

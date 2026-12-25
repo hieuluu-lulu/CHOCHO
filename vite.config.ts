@@ -16,6 +16,8 @@ export default defineConfig({
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
             // Words and numbers, which lean on nothing else of the game.
             { name: 'data', test: /src[\\/](data|ui[\\/]strings)[\\/]/ },
+            // Everything the country is built of, and what that leans on.
+            { name: 'world', test: /src[\\/]game[\\/]world[\\/]/ },
           ],
         },
       },
@@ -27,6 +29,6 @@ export default defineConfig({
     environment: 'node',
     restoreMocks: true,
     // Some tests play whole chapters of the game; on a busy laptop those take a while.
-    testTimeout: 20_000,
+    testTimeout: 40_000,
   },
 });

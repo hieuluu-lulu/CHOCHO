@@ -1,5 +1,5 @@
 import { MathUtils } from 'three';
-import { WAY_PASSAGE, WAY_ROUND, WAY_TOUR, type BoatRow } from '../../../shared/village';
+import { WAY_PASSAGE, WAY_ROUND, type BoatRow } from '../../../shared/village';
 import { LANDINGS, RIVER_CONFIG as CONFIG, type Landing, type RiverBoat } from '../../data/river';
 import type { Spot } from '../navigation/Spot';
 import { Passage } from './Passage';
@@ -27,10 +27,11 @@ export interface RoundStop {
 export class Boat implements Spot {
   readonly plan: RiverBoat;
   readonly round: RiverRoute;
-  readonly #tour: RiverRoute | null;
   readonly #speed: number;
   /** The landings of its round. */
   readonly stops: readonly RoundStop[];
+  /** Where it takes whoever gets in at the only landing of its round: over to the other side. */
+  over: Landing | null = null;
   /** The way that it goes now. */
   route: RiverWay;
   x = 0;
@@ -81,7 +82,6 @@ export class Boat implements Spot {
   constructor(
     plan: RiverBoat,
     round: RiverRoute,
-    tour: RiverRoute | null,
     stops: readonly RoundStop[],
     random: () => number,
   ) {
@@ -89,7 +89,6 @@ export class Boat implements Spot {
     this.route = round;
     this.round = round;
     this.stops = stops;
-    this.#tour = tour;
     this.#speed = CONFIG.speed[plan.craft] + (random() - 0.5) * CONFIG.speed.spread;
     this.along = plan.from * round.length;
     this.#moveTo(this.along);
@@ -127,14 +126,15 @@ export class Boat implements Spot {
   }
 
   /**
-   * The landing where it puts in next, or takes whoever gets in here; null for one that only
-   * looks about on the river, and comes back to the landing that it leaves.
+   * The landing where it puts in next, or takes whoever gets in here; null for one that puts in
+   * nowhere, or is on its way back to its round.
    */
   get next(): Landing | null {
     if (this.#told) return this.#told.next;
     const { errand } = this;
     if (errand) return this.moored ? errand.to : (errand.fetches ?? errand.to);
-    if (this.strays || this.route !== this.round || this.stops.length < 2) return null;
+    if (this.strays) return null;
+    if (this.moored && this.stops.length === 1) return this.over;
     let [next, nearest]: [Landing | null, number] = [null, Infinity];
     for (const { along, landing } of this.stops) {
       const left = this.round.ahead(this.along, along);
@@ -153,6 +153,11 @@ export class Boat implements Spot {
     for (const berth of this.route.berths)
       nearest = Math.min(nearest, this.route.ahead(this.along, berth));
     return nearest;
+  }
+
+  /** Whoever takes somebody along puts their back into it, and does not dawdle. */
+  hurry(share: number): void {
+    this.haste = Math.max(this.haste, share);
   }
 
   /** Somebody in it has a paddle, and rows along. */
@@ -191,11 +196,6 @@ export class Boat implements Spot {
     this.#moveTo(along);
   }
 
-  /** It leaves a landing: on its round, or with somebody aboard on the short one. */
-  castOff(): void {
-    if (this.#tour && this.laden) this.turnInto(this.#tour, this.#tour.berths[0]);
-  }
-
   /** It has put in, and stays for so long. */
   moor(stay: number): void {
     this.stay = stay;
@@ -203,7 +203,6 @@ export class Boat implements Spot {
     this.pace = 0;
     this.haste = 0;
     this.ready = false;
-    if (this.route === this.#tour) this.turnInto(this.round, this.round.berths[0]);
   }
 
   /**
@@ -219,7 +218,7 @@ export class Boat implements Spot {
 
   /** The landing that it comes to on its round before long, if it is on its round. */
   get ahead(): Landing | null {
-    if (this.route !== this.round) return null;
+    if (this.strays) return null;
     const { near } = CONFIG.lookout;
     const stop = this.stops.find(({ along }) => this.round.ahead(this.along, along) < near);
     return stop?.landing ?? null;
@@ -239,11 +238,11 @@ export class Boat implements Spot {
 
   /** Writes down for the other windows where it is. */
   describeTo(row: BoatRow): void {
-    const { next, route } = this;
+    const { next } = this;
     row.x = this.x;
     row.z = this.z;
     row.yaw = this.yaw;
-    row.way = this.strays ? WAY_PASSAGE : route === this.#tour ? WAY_TOUR : WAY_ROUND;
+    row.way = this.strays ? WAY_PASSAGE : WAY_ROUND;
     row.along = this.along;
     row.pace = this.pace * (1 + this.haste);
     // However short it still is, it is told: a row has no more than milliseconds.
@@ -260,8 +259,7 @@ export class Boat implements Spot {
     this.stay = row.stay;
     this.#told = { next: LANDINGS[row.next - 1] ?? null, left: row.left };
     // Its round is known here as well; any other way only to whoever keeps it.
-    if (row.way !== WAY_PASSAGE)
-      this.route = row.way === WAY_TOUR && this.#tour ? this.#tour : this.round;
+    if (row.way !== WAY_PASSAGE) this.route = this.round;
     else if (!this.strays) this.route = Passage.at(this);
     this.along = row.along;
     this.x = row.x;

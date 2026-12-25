@@ -1,0 +1,114 @@
+import type { PastimeAction } from '../../data/pastimes';
+import { EXCHANGE_CONFIG as PACE, FISH_TRADE_CONFIG as CONFIG } from '../../data/work';
+import type { Spot } from '../navigation/Spot';
+import type { Point3 } from '../physics/CollisionWorld';
+import type { Purse } from '../systems/Purse';
+import type { Exchange } from './Exchange';
+import { away, type OnPastime, type Pastime, type Performer, type Steering } from './Pastime';
+
+export type FishPurse = Pick<Purse, 'fish' | 'worth' | 'sellFish'>;
+
+/**
+ * Bán cá: whoever sells fish at the market also buys what a child has caught. They are handed the
+ * creel, weigh what is in it, all of it, and count out the money for it.
+ */
+export class FishTrade implements Pastime {
+  readonly id = 'trade';
+  readonly target = 'fish';
+  readonly count = null;
+  readonly total = null;
+  readonly gauge = null;
+  readonly #buyers: readonly Spot[];
+  readonly #purse: FishPurse;
+  readonly #exchange: Exchange;
+  readonly #emit: OnPastime;
+  #thanks = 0;
+
+  constructor(buyers: readonly Spot[], purse: FishPurse, exchange: Exchange, emit: OnPastime) {
+    this.#buyers = buyers;
+    this.#purse = purse;
+    this.#exchange = exchange;
+    this.#emit = emit;
+  }
+
+  get active(): boolean {
+    return this.#exchange.isFor(this);
+  }
+
+  get carries(): 'standing' | null {
+    return this.active ? 'standing' : null;
+  }
+
+  /** Whoever has just sold their fish is told what the seller has to say to it. */
+  get attended(): boolean {
+    return this.#thanks > 0;
+  }
+
+  get line(): string {
+    return this.active && this.#thanks === 0 ? 'weigh' : 'sold';
+  }
+
+  get action(): PastimeAction | null {
+    return this.active ? null : 'sell';
+  }
+
+  get amount(): number | null {
+    return this.active ? null : this.#purse.worth;
+  }
+
+  /** Also from the saddle: one gets off for it. */
+  distanceFrom(player: Point3): number {
+    if (this.#purse.fish === 0) return Infinity;
+    const buyer = this.#nearest(player);
+    const distance = buyer ? away(player, buyer) : Infinity;
+    return distance <= CONFIG.reach ? distance : Infinity;
+  }
+
+  interact(player: Performer): void {
+    const buyer = this.#nearest(player.position);
+    if (this.active || !buyer || this.#purse.fish === 0) return;
+    this.#thanks = 0;
+    this.#exchange.begin(this, player, buyer, [
+      {
+        goods: 'creel',
+        from: 'player',
+        taken: () => {
+          this.#emit('take', this.id);
+        },
+      },
+      {
+        goods: 'notes',
+        amount: this.#purse.worth,
+        from: 'dealer',
+        pause: PACE.weigh,
+        taken: () => {
+          this.#purse.sellFish();
+          this.#thanks = CONFIG.thanks;
+          this.#emit('coins', this.id);
+          this.#emit('done', this.id);
+        },
+      },
+    ]);
+  }
+
+  update(dt: number, player: Performer, steering: Steering): void {
+    if (this.active) this.#exchange.step(dt, player, steering);
+    else this.#thanks = Math.max(this.#thanks - dt, 0);
+  }
+
+  leave(): void {
+    if (this.active) this.#exchange.leave();
+  }
+
+  reset(): void {
+    this.leave();
+    this.#thanks = 0;
+  }
+
+  #nearest(player: Point3): Spot | null {
+    return this.#buyers.reduce<Spot | null>(
+      (best, buyer) => (best && away(player, best) <= away(player, buyer) ? best : buyer),
+      null,
+    );
+  }
+}

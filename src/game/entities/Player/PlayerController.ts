@@ -42,6 +42,9 @@ export class PlayerController {
   #coyoteTimer = 0;
   #jumpBufferTimer = 0;
   #resetTimer = 0;
+  #swimming = false;
+  /** Whether a swim ring holds the player up: it is slow to get anywhere in one. */
+  ringed = false;
 
   constructor(world: CollisionWorld, spawn: SpawnPoint, config: PlayerConfig = PLAYER_CONFIG) {
     this.#world = world;
@@ -56,6 +59,27 @@ export class PlayerController {
 
   get grounded(): boolean {
     return this.#grounded;
+  }
+
+  /** Whether the water is too deep to stand in. */
+  get swimming(): boolean {
+    return this.#swimming;
+  }
+
+  /** How high the still water stands over the feet; 0 on land. */
+  get depth(): number {
+    return this.#world.depthOver(this.position);
+  }
+
+  /** In the air over water that is deep enough to jump into. */
+  get plunging(): boolean {
+    if (this.#grounded || this.#swimming) return false;
+    const { x, y, z } = this.position;
+    const { radius, swim } = this.#config;
+    const water = this.#world.surfaceHeight(x, z);
+    // Over the boards of a jetty they come down on those.
+    const below = this.#world.groundHeight(x, z, radius - SUPPORT_MARGIN, y + LANDING_TOLERANCE);
+    return water - below >= swim.depth && y > water - 0.4;
   }
 
   get horizontalSpeed(): number {
@@ -80,6 +104,7 @@ export class PlayerController {
     this.#facing = yaw;
     this.#previousFacing = yaw;
     this.#grounded = true;
+    this.#swimming = false;
     this.#coyoteTimer = 0;
     this.#jumpBufferTimer = 0;
   }
@@ -95,6 +120,7 @@ export class PlayerController {
     this.velocity.copy(velocity);
     this.#facing = facing;
     this.#grounded = true;
+    this.#swimming = false;
     this.#coyoteTimer = 0;
     this.#jumpBufferTimer = 0;
   }
@@ -112,6 +138,7 @@ export class PlayerController {
     this.#facing = facing;
     this.#previousFacing = facing;
     this.#grounded = true;
+    this.#swimming = false;
   }
 
   /** Turns to face a direction at once, e.g. to throw that way. */
@@ -146,6 +173,8 @@ export class PlayerController {
     this.#moveVertically(dt);
     // The new height may have brought the head level with an overhang.
     this.#leaveSolids();
+    const { depth, shallower } = this.#config.swim;
+    this.#swimming = this.depth >= (this.#swimming ? depth - shallower : depth);
   }
 
   #steer(dt: number, { moveX, moveY, sprint }: PlayerActions, cameraYaw: number): void {
@@ -155,11 +184,15 @@ export class PlayerController {
     const directionX = moveX * cos - moveY * sin;
     const directionZ = -moveX * sin - moveY * cos;
     const amount = Math.hypot(directionX, directionZ);
+    const { swim } = config;
+    const swimming = this.#swimming;
     const wading = this.#grounded && this.#world.isMire(this.position) ? config.wadingSpeed : 1;
-    const speed = (sprint ? config.sprintSpeed : config.walkSpeed) * wading;
+    const stroke = (sprint ? swim.sprintSpeed : swim.speed) * (this.ringed ? swim.ringed : 1);
+    const speed = swimming ? stroke : (sprint ? config.sprintSpeed : config.walkSpeed) * wading;
 
-    const rate = amount > 0 ? config.acceleration : config.deceleration;
-    const maxChange = rate * (this.#grounded ? 1 : config.airControl) * dt;
+    const pace = amount > 0 ? config.acceleration : config.deceleration;
+    const rate = swimming ? swim.acceleration : pace;
+    const maxChange = rate * (this.#grounded || swimming ? 1 : config.airControl) * dt;
     const changeX = directionX * speed - this.velocity.x;
     const changeZ = directionZ * speed - this.velocity.z;
     const change = Math.hypot(changeX, changeZ);
@@ -169,7 +202,8 @@ export class PlayerController {
 
     if (amount > 0) {
       const heading = Math.atan2(-directionX, -directionZ);
-      this.#facing = moveTowardsAngle(this.#facing, heading, config.turnRate * dt);
+      const turnRate = swimming ? swim.turnRate : config.turnRate;
+      this.#facing = moveTowardsAngle(this.#facing, heading, turnRate * dt);
     }
   }
 
@@ -183,7 +217,7 @@ export class PlayerController {
     this.#coyoteTimer = this.#grounded ? config.coyoteTime : this.#coyoteTimer - dt;
     this.#jumpBufferTimer = jumpPressed ? config.jumpBuffer : this.#jumpBufferTimer - dt;
     if (this.#coyoteTimer <= 0 || this.#jumpBufferTimer <= 0) return;
-    this.velocity.y = config.jumpSpeed;
+    this.velocity.y = this.#swimming ? config.swim.leap : config.jumpSpeed;
     this.#grounded = false;
     this.#coyoteTimer = 0;
     this.#jumpBufferTimer = 0;

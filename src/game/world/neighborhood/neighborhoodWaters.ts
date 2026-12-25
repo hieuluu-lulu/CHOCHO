@@ -1,5 +1,6 @@
 import type { FishWater } from '../../../data/fish';
 import { LAKE_DECKS, LAKE_WALK } from '../countryside/eastLayout';
+import { ROOST_ISLET } from '../countryside/groveLayout';
 import { ISLET_LANDING } from '../countryside/isletLayout';
 import { GUANYIN_POND, PAGODA_LEVEL } from '../countryside/pagodaLayout';
 import { WATER_LEVEL } from '../kit/pond';
@@ -16,7 +17,7 @@ const [PX, PZ] = [POND.sizeX / 2 - KERB, POND.sizeZ / 2 - KERB];
 
 /**
  * Where fish can be seen: in the village pond, on both sides of the walk over the lake, and in the
- * river in front of the jetties on either side.
+ * river in front of the jetties on either side. In the sea there are none: people bathe there.
  */
 export const NEIGHBORHOOD_WATERS: readonly FishWater[] = [
   {
@@ -58,6 +59,14 @@ export const NEIGHBORHOOD_WATERS: readonly FishWater[] = [
       // The decks to fish from.
       ...LAKE_DECKS.map(({ x, z }) => area(x - 1.8, z - 4.4, x + 1.8, z)),
     ],
+  },
+  {
+    // On either side of the hut from which one watches the egrets, who live on them.
+    id: 'egret-pond',
+    bounds: area(ROOST_ISLET.x - 13, -214, ROOST_ISLET.x + 13, -205),
+    level: OPEN_WATER,
+    count: 14,
+    closed: [area(ROOST_ISLET.x - 7, -214, ROOST_ISLET.x + 7, -205)],
   },
   {
     // In front of the landing of the islet; the ferry lies south of it.

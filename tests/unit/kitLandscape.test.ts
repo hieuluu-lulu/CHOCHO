@@ -704,7 +704,7 @@ describe('lotus pond', () => {
       const pond = build(place);
       expect(pond.triangles).toBeGreaterThan(350);
       expect(pond.triangles).toBeLessThanOrEqual(1000);
-      for (const color of ['water', 'waterDeep', 'lotusLeaf', 'lotusPink', 'duckweed'] as const) {
+      for (const color of ['lotusLeaf', 'lotusPink', 'duckweed'] as const) {
         expect(colorsOf(pond), color).toContain(keyOf(PALETTE[color]));
       }
       // Leaves float on the water or stand up to 0.6 m above it; everything stays off the kerb.

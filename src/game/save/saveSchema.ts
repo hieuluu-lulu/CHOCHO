@@ -1,3 +1,28 @@
+/** Work that has been begun and not been paid for yet: whoever comes back goes on with it. */
+export interface SavedJobs {
+  /** Whether the plot is planted, and the farmer still owes the wages for it. */
+  readonly planted: boolean;
+  /** Handfuls of tea in the basket on their back; null without a basket. */
+  readonly tea: number | null;
+  /** Who waits for the parcel on their back; empty for nobody. */
+  readonly parcelFor: string;
+  readonly dented: boolean;
+}
+
+export const NO_JOBS: SavedJobs = { planted: false, tea: null, parcelFor: '', dented: false };
+
+/** What the player has on them that is worth something. */
+export interface SavedPurse {
+  readonly money: number;
+  /** How many there are of each fish in the creel. */
+  readonly fish: Readonly<Record<string, number>>;
+  /** The gift that has been paid for and not been given yet; empty for none. */
+  readonly giftId: string;
+  readonly jobs: SavedJobs;
+}
+
+export const EMPTY_PURSE: SavedPurse = { money: 0, fish: {}, giftId: '', jobs: NO_JOBS };
+
 /** What a save remembers. Ids and numbers only: nothing about the person who plays. */
 export interface SavedProgress {
   readonly discoveredCollectibleIds: readonly string[];
@@ -9,6 +34,8 @@ export interface SavedProgress {
   readonly wornCosmeticId: string;
   /** What has happened in the story. Since version 2. */
   readonly storyFlagIds: readonly string[];
+  /** Money, the fish in the creel, a gift that has been bought and jobs. Since version 3. */
+  readonly purse: SavedPurse;
 }
 
 export interface SaveData {
@@ -33,6 +60,12 @@ export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
     version: 2,
     progress: isObject(save.progress) ? { ...save.progress, storyFlagIds: [] } : save.progress,
   }),
+  // 2 → 3: money. Whoever played before there was any starts without.
+  (save) => ({
+    ...save,
+    version: 3,
+    progress: isObject(save.progress) ? { ...save.progress, purse: EMPTY_PURSE } : save.progress,
+  }),
 ];
 
 export const EMPTY_PROGRESS: SavedProgress = {
@@ -44,6 +77,7 @@ export const EMPTY_PROGRESS: SavedProgress = {
   unlockedCosmeticIds: [],
   wornCosmeticId: '',
   storyFlagIds: [],
+  purse: EMPTY_PURSE,
 };
 
 export type SaveReading =
@@ -110,6 +144,30 @@ function validate(progress: JsonObject): SaveReading {
     if (valid.length !== entries.length) intact = false;
     return Object.fromEntries(valid);
   };
+  const jobs = (value: unknown): SavedJobs => {
+    if (!isObject(value)) return NO_JOBS;
+    const { planted, tea, parcelFor, dented } = value;
+    return {
+      planted: planted === true,
+      tea: isScore(tea) ? tea : null,
+      parcelFor: typeof parcelFor === 'string' ? parcelFor : '',
+      dented: dented === true,
+    };
+  };
+  const purse = (value: unknown): SavedPurse => {
+    if (!isObject(value)) {
+      intact = false;
+      return EMPTY_PURSE;
+    }
+    const { money, giftId } = value;
+    if (!isScore(money) || typeof giftId !== 'string') intact = false;
+    return {
+      money: isScore(money) ? money : 0,
+      fish: scores(value.fish),
+      giftId: typeof giftId === 'string' ? giftId : '',
+      jobs: jobs(value.jobs),
+    };
+  };
   const { wornCosmeticId: worn } = progress;
   if (typeof worn !== 'string') intact = false;
 
@@ -122,6 +180,7 @@ function validate(progress: JsonObject): SaveReading {
     unlockedCosmeticIds: ids(progress.unlockedCosmeticIds),
     wornCosmeticId: typeof worn === 'string' ? worn : '',
     storyFlagIds: ids(progress.storyFlagIds),
+    purse: purse(progress.purse),
   };
   return { status: intact ? 'ok' : 'repaired', progress: read };
 }

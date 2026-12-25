@@ -3,6 +3,7 @@ import { DAMAGED_SAVE_KEY, SAVE_KEY, SaveStore } from '../../src/game/save/SaveS
 import {
   currentVersion,
   EMPTY_PROGRESS,
+  EMPTY_PURSE,
   readSave,
   SAVE_MIGRATIONS,
   serializeSave,
@@ -20,6 +21,12 @@ const PROGRESS: SavedProgress = {
   unlockedCosmeticIds: ['festival'],
   wornCosmeticId: 'festival',
   storyFlagIds: ['met-friends'],
+  purse: {
+    money: 45_000,
+    fish: { ro: 2, tom: 1 },
+    giftId: 'sweets',
+    jobs: { planted: true, tea: 5, parcelFor: 'hall', dented: true },
+  },
 };
 
 /** A save exactly as version 1 of the game wrote it, before there was a story. */
@@ -27,6 +34,12 @@ const VERSION_1_SAVE =
   '{"version":1,"updatedAt":5,"progress":{"discoveredCollectibleIds":["kite","marbles"],' +
   '"discoveredPlaceIds":["shop"],"learnedLessonIds":["walk"],"completedMissionIds":["first-steps"],' +
   '"bestScores":{"vang":125},"unlockedCosmeticIds":["festival"],"wornCosmeticId":"festival"}}';
+
+/** And one of version 2, from before there was money. */
+const VERSION_2_SAVE = VERSION_1_SAVE.replace('"version":1', '"version":2').replace(
+  '"wornCosmeticId":"festival"',
+  '"wornCosmeticId":"festival","storyFlagIds":["met-friends"]',
+);
 
 describe('the save format', () => {
   it('reads back what it wrote', () => {
@@ -68,6 +81,12 @@ describe('the save format', () => {
         bestScores: { vang: 125, muc: 'many', other: -3, half: 0.5 },
         wornCosmeticId: null,
         storyFlagIds: { 'met-friends': true },
+        purse: {
+          money: -5,
+          fish: { ro: 2, tre: 'a lot', chep: 0.5 },
+          giftId: 7,
+          jobs: { planted: 'yes', tea: -2, parcelFor: 4, dented: 1 },
+        },
       },
     };
     expect(readSave(JSON.stringify(damaged))).toEqual({
@@ -79,6 +98,7 @@ describe('the save format', () => {
         bestScores: { vang: 125 },
         wornCosmeticId: '',
         storyFlagIds: [],
+        purse: { ...EMPTY_PURSE, fish: { ro: 2 } },
       },
     });
   });
@@ -91,10 +111,17 @@ describe('the save format', () => {
 
 describe('migration', () => {
   it('brings a save from before the story along: everything in it, and no story yet', () => {
-    expect(currentVersion()).toBe(2);
+    expect(currentVersion()).toBe(3);
     expect(readSave(VERSION_1_SAVE)).toEqual({
       status: 'ok',
-      progress: { ...PROGRESS, storyFlagIds: [] },
+      progress: { ...PROGRESS, storyFlagIds: [], purse: EMPTY_PURSE },
+    });
+  });
+
+  it('brings one from before there was money along, with empty pockets', () => {
+    expect(readSave(VERSION_2_SAVE)).toEqual({
+      status: 'ok',
+      progress: { ...PROGRESS, purse: EMPTY_PURSE },
     });
   });
 
@@ -105,9 +132,9 @@ describe('migration', () => {
     expect(store.health).toBe('ok');
     store.write(progress);
     expect(JSON.parse(items.get(SAVE_KEY) ?? '')).toEqual({
-      version: 2,
+      version: 3,
       updatedAt: 9,
-      progress: { ...PROGRESS, storyFlagIds: [] },
+      progress: { ...PROGRESS, storyFlagIds: [], purse: EMPTY_PURSE },
     });
   });
 

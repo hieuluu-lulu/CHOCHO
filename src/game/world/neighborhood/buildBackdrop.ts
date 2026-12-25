@@ -10,12 +10,10 @@ import type { SurfaceMaterials } from '../surfaces';
 import { cutPlots, type PaddyRegion } from '../paddy/paddyPlots';
 import { WorldBuilder } from '../WorldBuilder';
 import { COUNTRY_LANDSCAPE, COUNTRY_PADDIES } from '../countryside/fields';
-import { LAKE } from '../countryside/eastLayout';
-import { COUNTRY_EDGE, COUNTRY_WATER, PLANTING_CLEARING } from '../countryside/layout';
-import { area, FACING, LAND, MEADOW, ROAD } from './layout';
+import { NO_RICE, SALT_HAMLET } from '../countryside/coastFields';
+import { COUNTRY_EDGE, GROVE_EDGE, PLANTING_CLEARING } from '../countryside/layout';
+import { area, EAST_LAND, FACING, LAND, MEADOW } from './layout';
 
-/** Where the paddies end south of the roadside fence. */
-const ROADSIDE = ROAD.north - 0.5;
 /** The river, from the bank to where the haze has swallowed it. */
 export const RIVER = area(LAND.minX, LAND.minZ, MEADOW.west, LAND.maxZ);
 /** Rice stands where the land lies as low as a paddy: not on a way or its banks. */
@@ -41,19 +39,26 @@ const BACKDROP_SEED = 77;
 /** Paddies round everything. Each is a mesh of its own, so that what is far off is left out. */
 const BEYOND: readonly (PaddyRegion & { readonly id: string })[] = [
   // Beyond the canal that closes the fields south of the road.
-  ...[RIVER.maxX + 0.8, 24, 130, 240].map((minX, index, edges) => ({
+  ...[RIVER.maxX + 0.8, 24, 130].map((minX, index, edges) => ({
     id: `beyond-${String(index + 1)}`,
-    ...area(minX, COUNTRY_EDGE.maxZ + 0.5, edges[index + 1] ?? LAND.maxX, LAND.maxZ),
+    ...area(minX, COUNTRY_EDGE.maxZ + 0.5, edges[index + 1] ?? NO_RICE.south, LAND.maxZ - 50),
     rows: 'z' as const,
   })),
-  // Beyond the canals that close the fields in the north and in the east.
-  { id: 'north-1', ...area(RIVER.maxX + 14, LAND.minZ, 90, COUNTRY_EDGE.minZ - 0.5), rows: 'z' },
-  { id: 'north-2', ...area(90, LAND.minZ, LAND.maxX, COUNTRY_EDGE.minZ - 0.5), rows: 'z' },
-  {
-    id: 'east',
-    ...area(COUNTRY_EDGE.maxX + 0.5, COUNTRY_EDGE.minZ, LAND.maxX, ROADSIDE),
-    rows: 'x',
-  },
+  // Beyond the canal that closes the fields in the north. In the east, towards the sea, the
+  // paddies give way to salt pans and ponds: see `coastFields.ts`.
+  ...[90, 140].map((minX, index, edges) => ({
+    id: `north-${String(index + 1)}`,
+    ...area(minX, EAST_LAND.minZ, edges[index + 1] ?? NO_RICE.north, COUNTRY_EDGE.minZ - 0.5),
+    rows: 'z' as const,
+  })),
+  // And round the wood of the egrets, as far as one sees from there.
+  { id: 'grove-east', ...area(GROVE_EDGE.maxX + 0.5, EAST_LAND.minZ, 90, -175.5), rows: 'z' },
+  ...[RIVER.maxX + 1, 0].map((minX, index, edges) => ({
+    id: `grove-north-${String(index + 1)}`,
+    ...area(minX, LAND.minZ, edges[index + 1] ?? GROVE_EDGE.maxX + 0.5, GROVE_EDGE.minZ - 0.5),
+    rows: 'x' as const,
+  })),
+  { id: 'grove-far', ...area(GROVE_EDGE.maxX + 0.5, LAND.minZ, 140, EAST_LAND.minZ), rows: 'x' },
 ];
 
 export const BACKDROP_PADDIES: readonly PaddyField[] = (() => {
@@ -65,13 +70,12 @@ export const BACKDROP_PADDIES: readonly PaddyField[] = (() => {
 })();
 
 /**
- * All the paddies, those in the north to be walked among; the ditch along the dike road, and the
- * canals of the fields.
+ * All the paddies, those in the north to be walked among. The canals between them are
+ * `inlandWaters.ts`.
  */
 export const NEIGHBORHOOD_PADDIES: PaddyPlan = {
   fields: [...BACKDROP_PADDIES, ...COUNTRY_PADDIES],
   isOpen: isRiceLand,
-  water: [...COUNTRY_WATER, { ...LAKE, round: true }],
 };
 
 type Spot = readonly [x: number, z: number];
@@ -80,14 +84,12 @@ type Spot = readonly [x: number, z: number];
 const HAMLETS: readonly (readonly [x: number, z: number, yaw: number, wall: string])[] = [
   [-41, 56, FACING.north, PALETTE.limewash],
   [35, 60, FACING.north, PALETTE.wallWhite],
-  [286, -46, FACING.west, PALETTE.sunlitCream],
-  [290, -122, FACING.west, PALETTE.wallWhite],
   [122, -210, FACING.south, PALETTE.wallMint],
   [204, -208, FACING.south, PALETTE.sunlitCream],
   [150, 55, FACING.north, PALETTE.limewash],
-  [214, 58, FACING.north, PALETTE.wallWhite],
-  [-34, -207, FACING.south, PALETTE.limewash],
-  [44, -212, FACING.south, PALETTE.wallBlue],
+  [...SALT_HAMLET, FACING.north, PALETTE.wallWhite],
+  [-30, -282, FACING.south, PALETTE.limewash],
+  [72, -222, FACING.south, PALETTE.wallBlue],
   [80, 55, FACING.north, PALETTE.wallMint],
 ];
 /** Bamboo around each of them, relative to the house and before it is turned. */

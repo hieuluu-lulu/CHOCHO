@@ -25,6 +25,7 @@ export const CELLS = {
   hearts: [0, 640, 256, 256],
   rosettes: [256, 640, 256, 256],
   strands: [512, 640, 256, 256],
+  tea: [768, 640, 256, 256],
 } as const satisfies Readonly<Record<string, Cell>>;
 
 /** Whatever has no picture is laid on this corner of the sheet, which is plain white. */

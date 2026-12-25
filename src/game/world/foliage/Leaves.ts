@@ -33,10 +33,16 @@ const UP = new Vector3(0, 1, 0);
  * the way it is told to rather than the way it lies, so that a crown of many has one round shade.
  */
 export class Leaves {
+  /** Whether leaves are seen from below as well; those close to the ground are not. */
+  readonly #under: boolean;
   readonly #positions: number[] = [];
   readonly #normals: number[] = [];
   readonly #uvs: number[] = [];
   readonly #colors: number[] = [];
+
+  constructor({ under = true }: { readonly under?: boolean } = {}) {
+    this.#under = under;
+  }
 
   /**
    * A picture with its middle at a spot, reaching `right` and `up` from there. `foot` is the tint
@@ -111,7 +117,8 @@ export class Leaves {
   }
 
   #quad(cell: Cell, a: Corner, b: Corner, c: Corner, d: Corner): this {
-    for (const corner of [a, b, c, a, c, d, a, c, b, a, d, c]) {
+    const top = [a, c, b, a, d, c];
+    for (const corner of this.#under ? [a, b, c, a, c, d, ...top] : top) {
       this.#positions.push(corner.at.x, corner.at.y, corner.at.z);
       this.#normals.push(corner.light.x, corner.light.y, corner.light.z);
       this.#uvs.push(...onSheet(cell, corner.u, corner.v));

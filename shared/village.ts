@@ -70,10 +70,9 @@ export const FERRY_TABLE = createTable({
 });
 export type FerryRow = Row<(typeof FERRY_TABLE.fields)[number]>;
 
-/** For `way` of a boat: on its round, on a short one for somebody aboard, or off to a landing. */
+/** For `way` of a boat: on its round, or off to a landing on a way of its own. */
 export const WAY_ROUND = 0;
-export const WAY_TOUR = 1;
-export const WAY_PASSAGE = 2;
+export const WAY_PASSAGE = 1;
 
 /** Where one of the boats on the river is, and what it is about. */
 export const BOAT_TABLE = createTable({

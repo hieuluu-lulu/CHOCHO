@@ -10,11 +10,6 @@ export interface RiverNode extends Readonly<Spot> {
 export interface RiverRoutePlan {
   readonly id: string;
   readonly nodes: readonly RiverNode[];
-  /**
-   * A shorter round from the same landing, for a boat with only one: it takes this one when it
-   * has somebody aboard who wants to see the river, and be back before long.
-   */
-  readonly tour?: readonly RiverNode[];
 }
 
 /** A way over the water as whoever goes along it knows it, measured in meters. */

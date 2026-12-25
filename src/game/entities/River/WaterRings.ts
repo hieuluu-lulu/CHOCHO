@@ -51,7 +51,8 @@ export class WaterRings {
     if (ring) Object.assign(ring, { x, y, z, size, born: this.#time });
   }
 
-  update(time: number): void {
+  /** `levelAt` is how high the water stands, where that changes; the rings go up and down with it. */
+  update(time: number, levelAt?: (x: number, z: number) => number): void {
     this.#time = time;
     let shown = 0;
     for (const ring of this.#rings) {
@@ -59,7 +60,8 @@ export class WaterRings {
       if (age < 0 || age >= 1) continue;
       const reach = ring.size * this.#reach * Math.sqrt(age);
       // It sinks back into the surface as it spreads.
-      this.#position.set(ring.x, ring.y + 0.024 - age * 0.02, ring.z);
+      const level = levelAt?.(ring.x, ring.z) ?? ring.y;
+      this.#position.set(ring.x, level + 0.024 - age * 0.02, ring.z);
       this.#matrix.compose(this.#position, this.#level, this.#size.set(reach, 1, reach));
       this.object.setMatrixAt(shown, this.#matrix);
       shown += 1;

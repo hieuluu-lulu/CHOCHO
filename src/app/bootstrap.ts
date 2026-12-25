@@ -17,8 +17,11 @@ import { PracticeScene } from '../scenes/PracticeScene';
 import { App } from '../ui/App';
 import { language, strings } from '../ui/strings';
 import { ErrorBoundary } from '../ui/components/ErrorBoundary';
+import { invitedTo } from '../ui/inviteLink';
 import { createRandom } from '../utils/createRandom';
+import { RoomClient } from '../net/RoomClient';
 import { createCompassStore, createGameStore, createHudStore } from './gameStore';
+import { loadPlayerName, openRoomSocket, savePlayerName, wireRoom } from './wireRoom';
 import { wirePreferences } from './wirePreferences';
 import { wireSounds } from './wireSounds';
 
@@ -48,9 +51,11 @@ export function bootstrap(): void {
   const Scene = practice ? PracticeScene : NeighborhoodScene;
   const storage = openStorage();
   // What happens in the practice yard stays there.
+  const saves = new SaveStore(storage);
   const progress = practice
     ? new ProgressSystem({ missions: [] })
-    : new ProgressSystem({ store: new SaveStore(storage) });
+    : new ProgressSystem({ store: saves });
+  const room = new RoomClient(openRoomSocket);
   const settings = new SettingsStore(storage);
   // The birds of the village sing by a seed, so that every visit sounds alike.
   const audio = new AudioSystem(
@@ -113,6 +118,7 @@ export function bootstrap(): void {
           audio.play(sound.cue, sound);
         },
         progress,
+        company: room,
       }),
     onStatus: store.setStatus,
     onFrame: (seconds) => {
@@ -121,6 +127,7 @@ export function bootstrap(): void {
   });
   wirePreferences({ settings, input, audio, quality });
   wireSounds({ audio, uiRoot, hud, status: store });
+  wireRoom({ room, status: store, saves });
 
   const reload = (): void => {
     window.location.reload();
@@ -133,8 +140,24 @@ export function bootstrap(): void {
     progress,
     settings,
     quality,
+    company: room,
+    playerName: loadPlayerName(storage),
+    invite: invitedTo(window.location),
     onPlay: () => {
       game.play();
+    },
+    onCreateRoom: (name) => {
+      savePlayerName(storage, name);
+      void room.create(name);
+    },
+    onJoinRoom: (code, name) => {
+      savePlayerName(storage, name);
+      void room.join(code, name).then((inside) => {
+        if (inside) game.play();
+      });
+    },
+    onLeaveRoom: () => {
+      room.leave();
     },
     onNewGame: () => {
       progress.reset();
@@ -142,6 +165,7 @@ export function bootstrap(): void {
       game.play();
     },
     onTitle: () => {
+      room.leave();
       game.toTitle();
     },
     onSettings: (change) => {

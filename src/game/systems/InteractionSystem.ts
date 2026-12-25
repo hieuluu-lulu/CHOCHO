@@ -1,7 +1,7 @@
 import { BICYCLE_CONFIG } from '../../data/bicycle';
 import { ENCOUNTER_CONFIG, type EncounterConfig } from '../../data/encounters';
 import type { PastimeAction } from '../../data/pastimes';
-import { STORY_CONFIG } from '../../data/story';
+import { STORY_CONFIG, type SpeakerId } from '../../data/story';
 import type { Dog } from '../entities/Dog/Dog';
 import type { InteractionAction } from '../GameplayHud';
 import type { Point3 } from '../physics/CollisionWorld';
@@ -25,12 +25,14 @@ export interface Ride {
 
 /** Whom there is to talk to, and whether a talk is going on; a `StorySystem` is one. */
 export interface People {
-  readonly villagers: readonly { readonly placement: { id: string; x: number; z: number } }[];
+  readonly villagers: readonly { readonly placement: { id: SpeakerId; x: number; z: number } }[];
   readonly active: boolean;
   /** Whether a talk can begin now. */
   readonly ready: boolean;
   /** Whether what somebody has to say moves the story on. */
   hasNews(id: string): boolean;
+  /** Whether somebody is not at their place; everybody is if left out. */
+  isAway?(id: SpeakerId): boolean;
 }
 
 /** What there is to do besides; a `PastimeSystem` is one. */
@@ -43,6 +45,17 @@ export interface Pastimes {
   look(player: Point3, riding: boolean): number;
 }
 
+/** The seat behind a friend; a `PillionSystem` is one. */
+export interface Pillion {
+  /** Whether the player sits there. */
+  readonly riding: boolean;
+  /** The name of the friend behind whom they could get on, as of the last look. */
+  readonly target: string | null;
+  /** Looks for a friend with room. Returns how far they are; Infinity if there is nobody. */
+  look(player: Point3): number;
+}
+
+const NO_PILLION: Pillion = { riding: false, target: null, look: () => Infinity };
 const NO_PASTIMES: Pastimes = { active: false, action: null, target: null, look: () => Infinity };
 const NO_PEOPLE: People = { villagers: [], active: false, ready: false, hasNews: () => false };
 const NO_NOTICES: readonly AreaNotice[] = [];
@@ -56,9 +69,10 @@ export const BICYCLE_TARGET = 'bicycle';
  * A dog that sees the player can be teased; a notice can be read and put away again; the bicycle
  * can be got onto; somebody of the village can be talked to; at its post a run can be started.
  * From the saddle only dogs count, from further away, since the bell carries, and on a run that
- * is ridden the next marker. With nothing in reach there is no target, and the scene falls back
- * to a wave, or to the bell. Getting onto the bicycle, talking, the bell and whatever belongs to a
- * pastime are left to the caller, who knows what else they take.
+ * is ridden the next marker; whoever sits behind a friend waves at the dogs from there. With
+ * nothing in reach there is no target, and the scene falls back to a wave, or to the bell.
+ * Getting onto a bicycle, talking, the bell and whatever belongs to a pastime are left to the
+ * caller, who knows what else they take.
  */
 export class InteractionSystem {
   readonly #dogs: readonly Dog[];
@@ -68,11 +82,14 @@ export class InteractionSystem {
   readonly #ride: Ride;
   readonly #people: People;
   readonly #pastimes: Pastimes;
+  readonly #pillion: Pillion;
   /** Whether a pastime is the nearest thing in reach. */
   #pastime = false;
   #person: string | null = null;
   #dog: Dog | null = null;
   #bicycle = false;
+  /** Whether a friend with room behind them is the nearest thing in reach. */
+  #rack = false;
   #run: RunRoute | null = null;
   #notice: AreaNotice | null = null;
   #open: AreaNotice | null = null;
@@ -92,6 +109,7 @@ export class InteractionSystem {
     people: People = NO_PEOPLE,
     config: EncounterConfig = ENCOUNTER_CONFIG,
     pastimes: Pastimes = NO_PASTIMES,
+    pillion: Pillion = NO_PILLION,
   ) {
     this.#dogs = dogs;
     this.#notices = notices;
@@ -100,6 +118,7 @@ export class InteractionSystem {
     this.#people = people;
     this.#config = config;
     this.#pastimes = pastimes;
+    this.#pillion = pillion;
   }
 
   /** What interacting would do now; null with nothing in reach. */
@@ -114,12 +133,13 @@ export class InteractionSystem {
     if (this.#talkable !== null) return 'talk';
     if (this.canBegin) return this.#pastimes.action;
     if (this.run) return 'run';
+    if (this.#friend !== null) return 'hop';
     if (this.#mountable) return 'mount';
     if (this.#notice) return this.#notice === this.#open ? 'close' : 'read';
     return null;
   }
 
-  /** Whom or what the action is about: a dog's name or the id of anything else. */
+  /** Whom or what the action is about: the name of a dog or a friend, or the id of anything else. */
   get target(): string | null {
     if (this.#handed && this.#open) return this.#open.id;
     if (this.#pastimes.active) return this.#pastimes.target;
@@ -130,6 +150,7 @@ export class InteractionSystem {
     if (this.#talkable !== null) return this.#talkable;
     if (this.canBegin) return this.#pastimes.target;
     if (this.run) return this.run.id;
+    if (this.#friend !== null) return this.#friend;
     if (this.#mountable) return BICYCLE_TARGET;
     return this.#notice?.id ?? null;
   }
@@ -162,13 +183,23 @@ export class InteractionSystem {
 
   /** The run whose post is in reach, if it can be started now: one game at a time. */
   get run(): RunRoute | null {
-    return !this.#ride.riding && this.#encounters.canStartRun ? this.#run : null;
+    return !this.#seated && this.#encounters.canStartRun ? this.#run : null;
+  }
+
+  /** The friend behind whom the player can get on now: nobody is carried away from a dog. */
+  get #friend(): string | null {
+    return this.#rack && this.#isFree ? this.#pillion.target : null;
+  }
+
+  /** Whether the player sits on a bicycle, their own or a friend's. */
+  get #seated(): boolean {
+    return this.#ride.riding || this.#pillion.riding;
   }
 
   /** Whether there is a bicycle in reach to get onto; not on a run that goes on foot. */
   get #mountable(): boolean {
     const { run } = this.#encounters;
-    return this.#bicycle && !this.#ride.riding && (!run || run.bicycle !== undefined);
+    return this.#bicycle && !this.#seated && (!run || run.bicycle !== undefined);
   }
 
   /** Not with a dog after them, nor on a run; a dog that only runs ahead can be left to it. */
@@ -196,18 +227,22 @@ export class InteractionSystem {
     this.#dog = null;
     this.#notice = null;
     this.#bicycle = false;
+    this.#rack = false;
     this.#run = null;
     this.#person = null;
     this.#pastime = false;
     const { riding, bicycle } = this.#ride;
+    // Whoever is carried by a friend leaves everything but the dogs to them.
+    const carried = this.#pillion.riding;
+    const seated = riding || carried;
     // Nobody reads a board from the saddle.
-    for (const notice of riding ? NO_NOTICES : this.#notices) {
+    for (const notice of seated ? NO_NOTICES : this.#notices) {
       const distance = Math.hypot(player.x - notice.x, player.z - notice.z);
       if (distance > notice.radius || distance >= nearest) continue;
       nearest = distance;
       this.#notice = notice;
     }
-    if (bicycle && this.#ride.canMount(player)) {
+    if (bicycle && !carried && this.#ride.canMount(player)) {
       const { x, z } = bicycle.position;
       const distance = Math.hypot(player.x - x, player.z - z);
       if (distance < nearest) {
@@ -216,28 +251,37 @@ export class InteractionSystem {
         this.#notice = null;
       }
     }
-    for (const run of riding ? NO_RUNS : this.#encounters.runs) {
+    const rack = seated ? Infinity : this.#pillion.look(player);
+    if (rack < nearest) {
+      nearest = rack;
+      this.#rack = true;
+      this.#notice = null;
+      this.#bicycle = false;
+    }
+    for (const run of seated ? NO_RUNS : this.#encounters.runs) {
       const distance = Math.hypot(player.x - run.start.x, player.z - run.start.z);
       if (distance > this.#config.runStartRange || distance >= nearest) continue;
       nearest = distance;
       this.#run = run;
       this.#notice = null;
       this.#bicycle = false;
+      this.#rack = false;
     }
-    const pastime = this.#pastimes.look(player, riding);
+    const pastime = carried ? Infinity : this.#pastimes.look(player, riding);
     if (pastime < nearest) {
       nearest = pastime;
       this.#pastime = true;
       this.#notice = null;
       this.#bicycle = false;
+      this.#rack = false;
       this.#run = null;
     }
     // Nobody holds a conversation from the saddle either.
     // Of two who stand together the one with something new to say comes first, not the nearer.
     let news = false;
-    for (const { placement } of riding ? NO_PEOPLE.villagers : this.#people.villagers) {
+    for (const { placement } of seated ? NO_PEOPLE.villagers : this.#people.villagers) {
       const distance = Math.hypot(player.x - placement.x, player.z - placement.z);
-      if (distance > STORY_CONFIG.talkRange) continue;
+      if (distance > STORY_CONFIG.talkRange || this.#people.isAway?.(placement.id)) continue;
       const hasNews = this.#people.hasNews(placement.id);
       const comesFirst = this.#person !== null && hasNews !== news ? hasNews : distance < nearest;
       if (!comesFirst) continue;
@@ -247,9 +291,10 @@ export class InteractionSystem {
       this.#pastime = false;
       this.#notice = null;
       this.#bicycle = false;
+      this.#rack = false;
       this.#run = null;
     }
-    const reach = riding ? BICYCLE_CONFIG.bellRange : this.#config.teaseRange;
+    const reach = seated ? BICYCLE_CONFIG.bellRange : this.#config.teaseRange;
     // After a respawn the dogs have not looked yet: none of them is a target for this step.
     const settling = this.#settling;
     this.#settling = false;
@@ -264,6 +309,7 @@ export class InteractionSystem {
       this.#dog = dog;
       this.#notice = null;
       this.#bicycle = false;
+      this.#rack = false;
       this.#run = null;
       this.#person = null;
       this.#pastime = false;
@@ -304,6 +350,7 @@ export class InteractionSystem {
     this.#dog = null;
     this.#notice = null;
     this.#bicycle = false;
+    this.#rack = false;
     this.#run = null;
     this.#person = null;
     this.#pastime = false;

@@ -2,6 +2,7 @@ import { enMenu } from './enMenu';
 import { enPastimes } from './enPastimes';
 import { enProgress } from './enProgress';
 import { enStory } from './enStory';
+import { enTogether } from './enTogether';
 import type { UiStrings } from './vi';
 
 /**
@@ -44,8 +45,13 @@ export const en: UiStrings = {
       talk: 'Talk',
       run: 'Start',
       bell: 'Bell',
+      hop: 'Hop on',
       ferry: 'Cross',
+      call: 'Call',
       bail: 'Bail',
+      lift: 'Get in',
+      hail: 'Call',
+      paddle: 'Paddle',
       cast: 'Cast',
       pull: 'Pull',
       launch: 'Fly kite',
@@ -58,6 +64,9 @@ export const en: UiStrings = {
       getOff: 'Get off',
       join: 'Play',
       kick: 'Kick',
+      gift: 'Take a gift',
+      swap: 'Swap it',
+      present: 'Offer it',
       feast: 'Sit down',
       eat: 'Eat',
       incense: 'Incense',
@@ -126,8 +135,13 @@ export const en: UiStrings = {
       talk: 'Talk to {name}',
       run: 'Set off: {name}',
       bell: 'Ring the bell!',
+      hop: 'Hop on behind {name}',
       ferry: 'Take the ferry {name}',
+      call: 'Call the ferry over',
       bail: 'Bail out the water!',
+      lift: 'Ask for a lift {name}',
+      hail: 'Call for a boat',
+      paddle: 'Paddle along!',
       cast: 'Cast the line',
       pull: 'Pull it in',
       launch: 'Take out a kite',
@@ -140,6 +154,9 @@ export const en: UiStrings = {
       getOff: 'Get down',
       join: 'Join the football',
       kick: 'Kick!',
+      gift: 'Take a basket for the altar',
+      swap: 'Take another basket instead',
+      present: 'Put the basket on the altar',
       feast: 'Sit down at the feast',
       eat: 'Take a bite',
       incense: 'Light incense',
@@ -153,11 +170,13 @@ export const en: UiStrings = {
       hint: 'Back away, or it will chase you!',
       teasedHint: 'It is about to chase you. Run!',
       ridingHint: 'It loves chasing bicycles. Ride past, and fast!',
+      pillionHint: 'Tell your friend to pedal: it has an eye on your shorts!',
     },
     escape: {
       title: '{name} is after you! Run!',
       hint: 'Out through the village gate, up onto something high, or out of its sight.',
       ridingHint: 'Hold Shift and pedal for all you are worth!',
+      pillionHint: 'Hold on tight, and throw a sandal to distract it!',
     },
     pursuit: {
       title: 'After {name}!',
@@ -237,7 +256,7 @@ export const en: UiStrings = {
           'Where you see pennants on a post, stand by it and press interact to run against the clock.',
           'Playing the same game again earns points only when you beat your record.',
           'Grandpa Lái ferries you and your bicycle to the islet. The first time, be ready to bail!',
-          'The islet has a market street, and Uncle Sáu is holding a family feast. Every guest gets a stool!',
+          'Uncle Sáu is holding a feast for his late father on the islet. Bring a basket from the stall by the ferry!',
           'You can fish from any jetty. Out in the fields wait a gentle buffalo, a plot to plant and kite wind.',
         ],
       },
@@ -256,6 +275,7 @@ export const en: UiStrings = {
   progress: enProgress,
   story: enStory,
   menu: enMenu,
+  together: enTogether,
   recovering: {
     title: 'Restoring the graphics…',
     body: 'The browser lost its connection to the graphics card. If this takes too long, reload the page.',

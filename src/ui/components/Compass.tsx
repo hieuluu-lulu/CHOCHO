@@ -1,4 +1,5 @@
 import type { CompassSource } from '../../app/gameStore';
+import { seatOf } from '../../data/company';
 import { useCompass } from '../hooks/useGameStatus';
 import { fill, strings } from '../strings';
 
@@ -24,10 +25,10 @@ function wayOf(relative: number): keyof typeof text.ways {
 /**
  * The compass in the corner of the HUD: a dial that turns with the camera, north marked on it,
  * and a golden pointer on its rim towards where the current mission leads, with the distance
- * below. It listens to a store of its own, so that turning the camera redraws nothing else.
+ * below, and a dot for every friend who plays along. It listens to a store of its own, so that turning the camera redraws nothing else.
  */
 export function Compass({ source }: { readonly source: CompassSource }) {
-  const { heading, target } = useCompass(source);
+  const { heading, target, friends } = useCompass(source);
   // On the screen, up is where the camera looks and angles turn clockwise.
   const north = heading * DEGREES;
   const relative = target ? target.bearing - heading : 0;
@@ -48,6 +49,17 @@ export function Compass({ source }: { readonly source: CompassSource }) {
           </text>
         </g>
         <circle className="compass__hub" cx="24" cy="24" r="2.6" />
+        {friends.map(({ seat, bearing }) => (
+          <circle
+            key={seat}
+            className="compass__friend"
+            cx="24"
+            cy="4"
+            r="4.4"
+            fill={seatOf(seat).color}
+            transform={`rotate(${String((heading - bearing) * DEGREES)} 24 24)`}
+          />
+        ))}
         {/* The pointer rides outside the rim, so that it never lies over north. */}
         {target && (
           <path

@@ -13,6 +13,8 @@ export interface SoundRequest {
   readonly rate: number;
   /** It goes on for as long as it is asked for, a few times a second. */
   readonly held?: boolean;
+  /** How far into its recording it is, in seconds, for whoever keeps time to it. */
+  readonly from?: number;
 }
 
 /** How a sound is varied, and how often it may come. */
@@ -24,6 +26,9 @@ export interface SoundChoice {
   readonly every?: number;
   /** A recording that goes on for as long as this is asked for, a few times a second. */
   readonly held?: boolean;
+  readonly from?: number;
+  /** How far it carries, if not as far as everything else. */
+  readonly reach?: { readonly near: number; readonly far: number };
 }
 
 /** Who barks: a dog's id and its voice. */
@@ -95,7 +100,8 @@ export class SoundDirector {
   /** Something that sounds at a place: quieter with distance, and to the side it is on. */
   at(cue: SoundCue, spot: Spot, choice: SoundChoice = {}): boolean {
     const distance = Math.hypot(spot.x - this.#hereX, spot.z - this.#hereZ);
-    const { near, far, side, widest } = HEARING;
+    const { side, widest } = HEARING;
+    const { near, far } = choice.reach ?? HEARING;
     if (distance >= far) return false;
     if (!this.#allow(choice)) return false;
     const closeness = 1 - Math.max(distance - near, 0) / (far - near);
@@ -109,6 +115,7 @@ export class SoundDirector {
       gain: (choice.gain ?? 1) * closeness * closeness,
       rate: choice.rate ?? 1,
       ...(choice.held && { held: true }),
+      ...(choice.from !== undefined && { from: choice.from }),
     });
     return true;
   }

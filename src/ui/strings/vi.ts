@@ -2,6 +2,7 @@ import { viMenu } from './viMenu';
 import { viPastimes } from './viPastimes';
 import { viProgress } from './viProgress';
 import { viStory } from './viStory';
+import { viTogether } from './viTogether';
 
 /**
  * Something to read, found by the id the game reports: the hamlet's board as a list of rules, or
@@ -28,7 +29,7 @@ const NOTICES: Readonly<Record<string, NoticeText | undefined>> = {
       'Thấy cột cờ đuôi nheo thì đứng cạnh rồi bấm nút tương tác để chạy tính giờ.',
       'Chơi lại trò cũ chỉ được thêm điểm khi phá kỷ lục.',
       'Đò ông Lái chở cả người lẫn xe đạp sang cồn. Lần đầu nhớ cầm gáo tát nước!',
-      'Bên cồn có phố chợ, và nhà bác Sáu đang có đám giỗ. Khách ghé là có chỗ ngồi, cứ vào mâm!',
+      'Bên cồn có phố chợ, và nhà bác Sáu đang có đám giỗ. Nhớ ghé sạp cạnh bến đò xách theo giỏ bánh trái cúng ông!',
       'Ở cầu nào nhìn ra nước cũng ngồi câu được. Ngoài đồng có trâu hiền, ruộng chờ cấy, gió thả diều.',
     ],
   },
@@ -121,8 +122,13 @@ export const vi = {
       talk: 'Nói',
       run: 'Xuất phát',
       bell: 'Chuông',
+      hop: 'Ngồi sau',
       ferry: 'Đi đò',
+      call: 'Gọi đò',
       bail: 'Tát nước',
+      lift: 'Quá giang',
+      hail: 'Gọi ghe',
+      paddle: 'Chèo phụ',
       cast: 'Thả câu',
       pull: 'Giật cần',
       launch: 'Thả diều',
@@ -135,6 +141,9 @@ export const vi = {
       getOff: 'Xuống',
       join: 'Đá banh',
       kick: 'Sút',
+      gift: 'Lấy quà',
+      swap: 'Đổi quà',
+      present: 'Dâng quà',
       feast: 'Vào mâm',
       eat: 'Gắp ăn',
       incense: 'Thắp hương',
@@ -206,8 +215,13 @@ export const vi = {
       talk: 'Nói chuyện với {name}',
       run: 'Xuất phát: {name}',
       bell: 'Bấm chuông!',
+      hop: 'Lên xe {name} chở',
       ferry: 'Đi đò {name}',
+      call: 'Gọi đò: “Đò ơi!”',
       bail: 'Tát nước ra!',
+      lift: 'Xin quá giang ghe {name}',
+      hail: 'Gọi ghe: “Ghe ơi, cho quá giang!”',
+      paddle: 'Chèo phụ một mái!',
       cast: 'Thả câu',
       pull: 'Giật cần',
       launch: 'Lấy diều ra thả',
@@ -220,6 +234,9 @@ export const vi = {
       getOff: 'Xuống đất',
       join: 'Vào đá banh',
       kick: 'Sút!',
+      gift: 'Lấy giỏ quà đem cúng giỗ',
+      swap: 'Đổi giỏ quà khác',
+      present: 'Đặt giỏ quà lên bàn thờ',
       feast: 'Ngồi vào mâm giỗ',
       eat: 'Gắp ăn',
       incense: 'Thắp hương',
@@ -236,11 +253,14 @@ export const vi = {
       teasedHint: 'Nó sắp đuổi đấy, chạy ngay đi!',
       /** To somebody on the bicycle. */
       ridingHint: 'Nó mê đuổi xe đạp lắm. Đạp nhanh qua thôi!',
+      /** To somebody who sits behind a friend. */
+      pillionHint: 'Giục bạn đạp lẹ lên, nó nhắm cái quần bạn đó!',
     },
     escape: {
       title: '{name} đuổi kìa! Chạy đi!',
       hint: 'Ra khỏi cổng làng, trèo lên chỗ cao hoặc cắt đuôi nó.',
       ridingHint: 'Giữ Shift đạp hết sức, đừng để nó bắt kịp!',
+      pillionHint: 'Bám cho chắc, ném dép cho nó phân tâm!',
     },
     pursuit: {
       title: 'Đuổi theo {name}!',
@@ -276,6 +296,7 @@ export const vi = {
   progress: viProgress,
   story: viStory,
   menu: viMenu,
+  together: viTogether,
   recovering: {
     title: 'Đang khôi phục đồ họa…',
     body: 'Trình duyệt vừa ngắt kết nối với card đồ họa. Nếu chờ quá lâu, hãy tải lại trang.',

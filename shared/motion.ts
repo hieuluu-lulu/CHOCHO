@@ -1,0 +1,115 @@
+import { across, createTable, line, step, turn, upwards, type Row } from './table.ts';
+import { BOAT_COUNT, LANDING_COUNT } from './village.ts';
+
+/**
+ * What one player's window tells the others about how that player looks right now: where they
+ * are, how every joint is bent, what they wear, and their bicycle. A report is some 250 bytes.
+ */
+
+/** The joints of a player, as the player's animation poses them. */
+export const POSE_FIELDS = [
+  'leftLeg',
+  'rightLeg',
+  'leftKnee',
+  'rightKnee',
+  'leftArm',
+  'rightArm',
+  'leftElbow',
+  'rightElbow',
+  'leftArmSpread',
+  'rightArmSpread',
+  'lean',
+  'twist',
+  'headYaw',
+  'bob',
+  'offsetZ',
+  'squash',
+] as const;
+
+/** For `bicycle`: a player has none, sits on it, or has left it wherever it is. */
+export const BICYCLE_NONE = 0;
+export const BICYCLE_RIDDEN = 1;
+export const BICYCLE_LEFT = 2;
+
+/**
+ * For `calls`: they call for the ferry from this side of the river, for a boat from one of the
+ * landings, by their order after `CALLS_BOAT`, or for nobody.
+ */
+export const CALLS_NOBODY = 0;
+export const CALLS_VILLAGE = 1;
+export const CALLS_ISLET = 2;
+export const CALLS_BOAT = 3;
+
+/** No joint of the game bends further, and none that did could be drawn sensibly. */
+const joint = line(-8, 8);
+
+const TABLE = createTable({
+  /** Seconds of play in the window that reports: it stands still while that game is paused. */
+  time: line(0, 1e7),
+  x: across,
+  y: upwards,
+  z: across,
+  facing: turn,
+  /** How far a rider leans with the bicycle, and its nose points up. */
+  roll: line(-2, 2),
+  pitch: line(-2, 2),
+  grounded: step(1),
+  /** On a stool, on the back of a buffalo or on their knees: a posture that lasts. */
+  settled: step(1),
+  /** Which gift for the feast hangs from their hand, and one more; 0: none. */
+  gift: step(3),
+  outfit: step(31),
+  patches: step(9),
+  sandals: step(2),
+  /** How often the bell was rung; one more than before is a ring. */
+  bells: step(65_535),
+  /** On the rack of whose bicycle they sit: that place in the room, and one more. 0: nobody's. */
+  aboard: step(4),
+  /** Whether a dog has them by the shorts. */
+  held: step(1),
+  /** Whether they are on the ferry, and for what they call. */
+  afloat: step(1),
+  calls: step(CALLS_BOAT + LANDING_COUNT - 1),
+  /** In which boat of the river they sit, and one more; 0: in none. How often they rowed along. */
+  lift: step(BOAT_COUNT),
+  strokes: step(65_535),
+  bicycle: step(BICYCLE_LEFT),
+  bicycleX: across,
+  bicycleY: upwards,
+  bicycleZ: across,
+  bicycleFacing: turn,
+  steering: line(-1, 1),
+  crank: turn,
+  /** The angle to which the wheels have rolled. */
+  wheel: turn,
+  leftLeg: joint,
+  rightLeg: joint,
+  leftKnee: joint,
+  rightKnee: joint,
+  leftArm: joint,
+  rightArm: joint,
+  leftElbow: joint,
+  rightElbow: joint,
+  leftArmSpread: joint,
+  rightArmSpread: joint,
+  lean: joint,
+  twist: joint,
+  headYaw: joint,
+  bob: joint,
+  offsetZ: joint,
+  squash: joint,
+});
+
+export type MotionField = (typeof TABLE.fields)[number];
+export type Motion = Row<MotionField>;
+
+export const {
+  fields: MOTION_FIELDS,
+  create: createMotion,
+  copy: copyMotion,
+  write: writeMotion,
+  read: readMotion,
+  mix: mixMotion,
+} = TABLE;
+
+export { wrapAngle } from './table.ts';

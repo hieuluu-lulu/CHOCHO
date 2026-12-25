@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import type { ProgressSource } from '../../app/gameStore';
+import type { CompanySource, ProgressSource } from '../../app/gameStore';
 import type { OutfitId } from '../../data/outfits';
 import type { GameSettings, QualityLevel } from '../../data/settings';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -10,12 +10,18 @@ import { strings } from '../strings';
 import { CreditsScreen } from './CreditsScreen';
 import { Journal } from './Journal';
 import { SettingsScreen } from './SettingsScreen';
+import { TogetherScreen, type TogetherActions } from './TogetherScreen';
 
-interface TitleScreenProps {
+interface TitleScreenProps extends TogetherActions {
   readonly touch: boolean;
   readonly progress: ProgressSource;
   readonly settings: GameSettings;
   readonly quality: QualityLevel;
+  readonly company: CompanySource;
+  /** The name for the others, from last time; empty if there is none. */
+  readonly playerName: string;
+  /** The room that the page was opened to go into. */
+  readonly invite: string | null;
   /** Enters the game, with whatever progress there is. */
   readonly onPlay: () => void;
   /** Erases the progress and enters the game. */
@@ -25,7 +31,7 @@ interface TitleScreenProps {
   readonly onErase: () => void;
 }
 
-type Sheet = 'menu' | 'collection' | 'settings' | 'credits' | 'new-game';
+type Sheet = 'menu' | 'together' | 'collection' | 'settings' | 'credits' | 'new-game';
 
 const text = strings.menu.title;
 
@@ -38,19 +44,38 @@ export function TitleScreen({
   progress: source,
   settings,
   quality,
+  company,
+  playerName,
+  invite,
   onPlay,
+  onCreateRoom,
+  onJoinRoom,
+  onLeaveRoom,
   onNewGame,
   onWear,
   onSettings,
   onErase,
 }: TitleScreenProps) {
   const progress = useProgress(source);
-  const [sheet, setSheet] = useState<Sheet>('menu');
+  const [sheet, setSheet] = useState<Sheet>(invite === null ? 'menu' : 'together');
   const hintId = useId();
   const toMenu = (): void => {
     setSheet('menu');
   };
   switch (sheet) {
+    case 'together':
+      return (
+        <TogetherScreen
+          company={company}
+          playerName={playerName}
+          invite={invite}
+          onCreateRoom={onCreateRoom}
+          onJoinRoom={onJoinRoom}
+          onLeaveRoom={onLeaveRoom}
+          onPlay={onPlay}
+          onClose={toMenu}
+        />
+      );
     case 'collection':
       return <Journal progress={progress} onWear={onWear} onClose={toMenu} />;
     case 'settings':
@@ -135,6 +160,10 @@ export function TitleScreen({
               </button>
             </>
           )}
+          <button type="button" className="button button--secondary" onClick={open('together')}>
+            <Icon name="friends" />
+            {strings.together.open}
+          </button>
           <button type="button" className="button button--secondary" onClick={open('collection')}>
             <Icon name="book" />
             {text.collection}

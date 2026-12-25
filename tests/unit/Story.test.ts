@@ -22,6 +22,7 @@ import type { GameplayHud } from '../../src/game/GameplayHud';
 import { Route } from '../../src/game/navigation/Route';
 import { SaveStore } from '../../src/game/save/SaveStore';
 import { HudReporter } from '../../src/game/systems/HudReporter';
+import type { Point3 } from '../../src/game/physics/CollisionWorld';
 import { InteractionSystem, type People } from '../../src/game/systems/InteractionSystem';
 import { NewsFeed } from '../../src/game/systems/NewsFeed';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
@@ -324,10 +325,32 @@ describe('telling the story', () => {
     story.update(DT, AWAY);
     expect(greetings).toEqual([]);
     const near = { x: 0.6, y: 0, z: 2 };
-    for (let i = 0; i < 30; i += 1) story.update(DT, near);
-    expect(greetings).toEqual(['ti', 'na']);
+    for (let i = 0; i < 90; i += 1) story.update(DT, near);
+    expect(greetings.toSorted()).toEqual(['na', 'ti']);
     story.talkTo('na');
-    expect(greetings).toEqual(['ti', 'na', 'na']);
+    expect(greetings.slice(2)).toEqual(['na']);
+  });
+
+  it('has them turn round to whoever waves, and wave back once they face them', () => {
+    const { story, greetings } = telling();
+    const ti = story.villagers.find(({ placement }) => placement.id === 'ti');
+    if (!ti) throw new Error('Tí is not here');
+    const { x, z, facing } = ti.placement;
+    // Behind his back, and farther off than he looks up by himself.
+    const behind = { x: x + Math.sin(facing) * 7, y: 0, z: z + Math.cos(facing) * 7 };
+    for (let i = 0; i < 60; i += 1) story.update(DT, behind);
+    expect(greetings).not.toContain('ti');
+    story.hail(behind.x, behind.z);
+    story.update(DT, behind);
+    expect(greetings).not.toContain('ti');
+    for (let i = 0; i < 1.5 / DT; i += 1) story.update(DT, behind);
+    expect(greetings.filter((id) => id === 'ti')).toHaveLength(1);
+    expect(Math.cos(ti.facing - facing)).toBeLessThan(-0.95);
+    for (let i = 0; i < 5 / DT; i += 1) story.update(DT, behind);
+    expect(Math.cos(ti.facing - facing)).toBeCloseTo(1, 3);
+    story.hail(x + 20, z);
+    for (let i = 0; i < 2 / DT; i += 1) story.update(DT, behind);
+    expect(greetings.filter((id) => id === 'ti')).toHaveLength(1);
   });
 
   it('describes itself for the debug panel, and starts over on a restart', () => {
@@ -450,15 +473,20 @@ describe('somebody of the village', () => {
   it('turns smoothly, and notices somebody once per visit', () => {
     const villager = new Villager(TI);
     const beside = { x: -2, y: 0, z: 0 };
-    expect(villager.update(DT, beside)).toBe(true);
+    /** How often they wave in the next second. */
+    const waves = (at: Point3): number =>
+      Array.from({ length: 60 }, () => villager.update(DT, at)).filter(Boolean).length;
+    // Not before they have turned to whoever it is.
+    expect(villager.update(DT, beside)).toBe(false);
     const turned = villager.facing;
     expect(turned).toBeGreaterThan(0);
     expect(turned).toBeLessThan(0.1);
     expect(villager.facingAt(0)).toBe(0);
     expect(villager.facingAt(0.5)).toBeCloseTo(turned / 2);
-    expect(villager.update(DT, beside)).toBe(false);
-    villager.update(DT, AWAY);
-    expect(villager.update(DT, beside)).toBe(true);
+    expect(waves(beside)).toBe(1);
+    expect(waves(beside)).toBe(0);
+    waves(AWAY);
+    expect(waves(beside)).toBe(1);
     const edge = STORY_CONFIG.attentionRange;
     expect(new Villager(TI).update(DT, { x: edge + 0.1, y: 0, z: 0 })).toBe(false);
   });
@@ -466,9 +494,9 @@ describe('somebody of the village', () => {
 
 describe('talking to somebody', () => {
   /** Somebody to talk to stands far from both dogs; a board is a little further on. */
-  const PERSON = { id: 'ti', x: NOWHERE.x, z: NOWHERE.z + 4 };
+  const PERSON = { id: 'ti', x: NOWHERE.x, z: NOWHERE.z + 4 } as const;
   /** And somebody else beside them, a little further from where the player comes. */
-  const FRIEND = { id: 'na', x: NOWHERE.x + 1.2, z: NOWHERE.z + 4.4 };
+  const FRIEND = { id: 'na', x: NOWHERE.x + 1.2, z: NOWHERE.z + 4.4 } as const;
   const BOARD = { id: 'board', x: NOWHERE.x, z: NOWHERE.z + 7, radius: 2 };
   const reach = STORY_CONFIG.talkRange;
 
@@ -547,7 +575,7 @@ describe('talking to somebody', () => {
 
   it('is not offered while a dog is after the player', () => {
     const field = setupField();
-    const person = { id: 'na', x: VANG_HOME.x + 8, z: VANG_HOME.z };
+    const person = { id: 'na', x: VANG_HOME.x + 8, z: VANG_HOME.z } as const;
     const people: People = {
       villagers: [{ placement: person }],
       active: false,
@@ -579,6 +607,8 @@ describe('what the HUD is told of a talk', () => {
         ride,
         story,
         pastimes: { view: null },
+        pillion: { riding: false },
+        friends: { plight: null },
       },
       (hud) => published.push(hud),
     );

@@ -9,6 +9,8 @@ Playful, warm, lightly nostalgic neighborhood soundscape. Audio should sell come
 - Dogs: bark variants, sniff, pant, paws, collar jingle, whine/curious yip.
 - UI: menu select, confirm, pause, collectible, mission complete/fail.
 - Pagoda: a monk's chanting and the wooden fish from where he sits, a bell at every bow; the tune nearly silent beside them (D-152).
+- Feast: a band from the loudspeaker in the yard, faint at the landings on the cồn and louder the nearer one comes, on the music slider; the tune gives way to it (D-177).
+- River: oars that dip, near and far, and water along the hull one sits in.
 - Music: light bouncy instrumental loop with restrained percussion; no copyrighted melody imitation.
 
 ## Rules

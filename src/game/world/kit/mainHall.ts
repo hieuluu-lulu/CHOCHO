@@ -17,7 +17,7 @@ export const MAIN_HALL = {
   room: 3.95,
   /** The table for what is brought, and the altar behind it. */
   table: { z: 1.95, width: 5.4, depth: 0.95, height: 0.86 },
-  altar: { z: 3.85, width: 7, depth: 2.5, height: 1.3 },
+  altar: { z: 3.85, width: 7, depth: 2.5, height: 1.15 },
 } as const;
 
 const { width: WIDTH, depth: DEPTH, porch: PORCH, floor: FLOOR, room: ROOM } = MAIN_HALL;
@@ -88,17 +88,14 @@ function addWalls(prop: PropBuilder): void {
   wall(WIDTH, WALL, { x: 0, z: HALF_Z - WALL / 2 });
   // Limewashed inside, so that what light gets in stays there.
   const lining = { y: FLOOR + 0.5, z: HALF_Z - WALL - 0.01 };
-  prop.box(LIME, WIDTH - WALL * 2, ROOM - 0.5, 0.02, lining, 'plaster');
+  prop.box(LIME, WIDTH - WALL * 2, ROOM - 0.5, 0.02, lining);
   for (const side of [-1, 1]) {
     const x = side * (HALF_X - WALL / 2);
-    prop.box(
-      LIME,
-      0.02,
-      ROOM - 0.5,
-      DEPTH - WALL,
-      { x: side * (HALF_X - WALL - 0.01), y: FLOOR + 0.5, z: -WALL / 2 },
-      'plaster',
-    );
+    prop.box(LIME, 0.02, ROOM - 0.5, DEPTH - WALL, {
+      x: side * (HALF_X - WALL - 0.01),
+      y: FLOOR + 0.5,
+      z: -WALL / 2,
+    });
     wall(WALL, DEPTH - WALL, { x, z: -WALL / 2 });
     for (const z of [-2.7, 1.1]) {
       for (const face of [-1, 1]) {

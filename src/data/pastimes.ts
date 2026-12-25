@@ -4,12 +4,14 @@
  */
 export const PASTIME_IDS = [
   'ferry',
+  'lift',
   'fishing',
   'kite',
   'drum',
   'planting',
   'buffalo',
   'football',
+  'gift',
   'feast',
   'worship',
 ] as const;
@@ -18,7 +20,11 @@ export type PastimeId = (typeof PASTIME_IDS)[number];
 /** What "interact" does for a pastime; the UI has the words for each. */
 export type PastimeAction =
   | 'ferry'
+  | 'call'
   | 'bail'
+  | 'lift'
+  | 'hail'
+  | 'paddle'
   | 'cast'
   | 'pull'
   | 'launch'
@@ -31,6 +37,9 @@ export type PastimeAction =
   | 'getOff'
   | 'join'
   | 'kick'
+  | 'gift'
+  | 'swap'
+  | 'present'
   | 'feast'
   | 'eat'
   | 'incense'
@@ -50,8 +59,11 @@ export const CATCHES = [
 export type CatchId = (typeof CATCHES)[number]['id'];
 
 export const FERRY_CONFIG = {
-  /** Fifty-odd meters of river take about a quarter of a minute. */
-  speed: 3.9,
+  /** Eighty-five meters of river take some twenty seconds. */
+  speed: 4.9,
+  /** All in all it goes at this share of it. Its way is off, or on again, by so much a second. */
+  usual: 0.83,
+  halt: 1.6,
   /** The boat gathers way, and loses it again, over this share of the crossing. */
   ramp: 0.12,
   slowest: 0.16,
@@ -62,6 +74,29 @@ export const FERRY_CONFIG = {
   passenger: -0.35,
   bicycle: -1.95,
   ferryman: 2.45,
+  /**
+   * Friends who cross together stand side by side, by their place in the room: this far to the
+   * right of where one alone stands, and behind it. So much to the right is the bicycle of each;
+   * and on land each is put down so much farther on than the one before, and so is a bicycle.
+   */
+  berths: [
+    { aside: -0.3, along: 0, bicycle: -0.2 },
+    { aside: 0.3, along: 0, bicycle: 0.2 },
+    { aside: -0.3, along: 0.72, bicycle: -0.02 },
+    { aside: 0.3, along: 0.72, bicycle: 0.38 },
+  ],
+  ashore: { passenger: 0.8, bicycle: 1.9 },
+  /** The others sit on a bench this far behind the middle, and this far to either side of it. */
+  bench: { along: 1.32, aside: 0.4 },
+  /**
+   * It lies at a landing for so long; for so much longer if somebody stands there who may want
+   * to come along. Whoever gets on or off walks at this pace.
+   */
+  stay: 13,
+  patience: 16,
+  walk: 2.2,
+  /** It backs off, and turns round between these shares of the crossing, at this pace. */
+  turn: { from: 0.075, to: 0.34, pace: 0.8 },
   bob: { height: 0.025, rate: 1.6 },
   /**
    * The strokes of the oars, in radians per second, a full turn to each. The blades are in the

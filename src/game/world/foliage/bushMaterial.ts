@@ -2,8 +2,9 @@ import { MeshLambertMaterial } from 'three';
 import { SPOT_NOISE } from '../ground/spotNoise';
 
 /**
- * For bushes too many to have leaves of their own, like the rows on the tea hill: small leaves
- * painted on, young and pale on top, with dark gaps between them.
+ * For bushes too many to have leaves of their own, like the rows on the tea hills: small leaves
+ * painted on, young and pale on top, with dark gaps between them. What is redder than it is green
+ * is the earth that they stand in.
  */
 export function createBushMaterial(): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ vertexColors: true });
@@ -27,7 +28,12 @@ export function createBushMaterial(): MeshLambertMaterial {
 }
 
 const LEAVES = /* glsl */ `
-{
+if (diffuseColor.r > diffuseColor.g) {
+  // The earth between the rows: clods, and leaves that have fallen.
+  float clods = spotNoise(vSpot.xz * 9.0);
+  float damp = spotNoise(vSpot.xz * 1.3);
+  diffuseColor.rgb *= 0.72 + clods * 0.3 + damp * 0.25;
+} else {
   float near = 1.0 - smoothstep(18.0, 55.0, distance(vSpot, cameraPosition));
   vec2 side = vec2(vSpot.x + vSpot.z * 0.7, vSpot.y * 1.6 + vSpot.z * 0.3);
   float leaves = spotNoise(mix(side, vSpot.xz, step(0.6, vUp.y)) * 13.0);

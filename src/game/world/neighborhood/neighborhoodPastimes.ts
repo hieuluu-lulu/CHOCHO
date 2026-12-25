@@ -1,15 +1,16 @@
 import { SCHOOL_DRUM } from '../countryside/civicLayout';
 import { COUNTRY_LANDSCAPE } from '../countryside/fields';
-import { ISLET_LANDING, KITE_STAND, PASTURE_KITES } from '../countryside/isletLayout';
+import { ISLET, ISLET_LANDING, KITE_STAND, PASTURE_KITES } from '../countryside/isletLayout';
 import { LAKE_FISHING } from '../countryside/eastLayout';
 import { PLANTING_PLOT } from '../countryside/layout';
 import { JETTY_HEIGHT } from '../kit/riverside';
 import { PAGODA_RITES } from '../countryside/pagodaLayout';
-import { FEAST_STOOLS } from '../islet/feastPlan';
+import { FEAST_GIVING, FEAST_SPEAKER, FEAST_STOOLS } from '../islet/feastPlan';
 import { SCHOOL_DRUM_HEIGHT } from '../kit/schoolhouse';
 import type { AreaPastimes } from '../Area';
 import { POND_FISHING } from './buildPondBlock';
-import { FIELD, FISHING_JETTY, LANDING } from './buildRiverside';
+import { FERRYMAN, FIELD, FISHING_JETTY, LANDING } from './buildRiverside';
+import { GIFT_SPOTS } from './giftStalls';
 import { FACING, MEADOW } from './layout';
 
 /** The boat lies along the south side of either landing. */
@@ -32,13 +33,19 @@ export const NEIGHBORHOOD_PASTIMES: Omit<AreaPastimes, 'boat'> = {
   ferry: {
     village: {
       boat: { x: VILLAGE_LANDING - 4.7, z: LANDING.z + BESIDE },
-      board: { x: VILLAGE_LANDING - 2, z: LANDING.z + 0.6, radius: 3.4 },
+      board: { x: VILLAGE_LANDING - 2, z: LANDING.z + 0.6, radius: 4.3 },
       ashore: { x: VILLAGE_LANDING - 2.4, y: JETTY_HEIGHT, z: LANDING.z + 0.3, yaw: FACING.east },
       bicycle: { x: VILLAGE_LANDING + 1.6, z: LANDING.z + 0.5, yaw: FACING.east },
+      step: { x: VILLAGE_LANDING - 5.4, z: LANDING.z + 0.82 },
+      foot: { x: VILLAGE_LANDING + 0.3, z: LANDING.z + 0.7 },
+      wait: [
+        { x: VILLAGE_LANDING + 1.1, z: LANDING.z + 1.9, yaw: FACING.west - 0.2 },
+        { x: VILLAGE_LANDING + 2, z: LANDING.z + 2.1, yaw: FACING.west + 0.3 },
+      ],
     },
     islet: {
       boat: { x: ISLET_LANDING.x + 6.4, z: ISLET_LANDING.z + BESIDE },
-      board: { x: ISLET_LANDING.x + 3.4, z: ISLET_LANDING.z + 0.4, radius: 3.2 },
+      board: { x: ISLET_LANDING.x + 3.4, z: ISLET_LANDING.z + 0.4, radius: 3.8 },
       ashore: {
         x: ISLET_LANDING.x + 2.4,
         y: JETTY_HEIGHT + 0.1,
@@ -46,7 +53,14 @@ export const NEIGHBORHOOD_PASTIMES: Omit<AreaPastimes, 'boat'> = {
         yaw: FACING.west,
       },
       bicycle: { x: ISLET_LANDING.x - 3.6, z: ISLET_LANDING.z - 0.3, yaw: FACING.west },
+      step: { x: ISLET_LANDING.x + 5.4, z: ISLET_LANDING.z + 0.82 },
+      foot: { x: ISLET_LANDING.x - 0.3, z: ISLET_LANDING.z + 0.7 },
+      wait: [
+        { x: ISLET_LANDING.x - 1.3, z: ISLET_LANDING.z + 2, yaw: FACING.east + 0.2 },
+        { x: ISLET_LANDING.x - 2.2, z: ISLET_LANDING.z + 2.2, yaw: FACING.east - 0.3 },
+      ],
     },
+    ferryman: FERRYMAN,
     bend: 5,
   },
   fishing: [
@@ -79,5 +93,7 @@ export const NEIGHBORHOOD_PASTIMES: Omit<AreaPastimes, 'boat'> = {
   planting: PLANTING_PLOT,
   football: FIELD,
   feast: FEAST_STOOLS,
+  gifts: { stalls: GIFT_SPOTS, altar: FEAST_GIVING },
+  speaker: { ...FEAST_SPEAKER, y: ISLET.height, yaw: FACING.south },
   worship: PAGODA_RITES,
 };

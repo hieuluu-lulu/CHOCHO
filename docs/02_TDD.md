@@ -10,6 +10,7 @@
 - ESLint + Prettier
 - GLTF/GLB assets loaded through GLTFLoader
 - LocalStorage for settings and save data
+- `ws` for the server of the rooms (D-165); the game played alone needs no server
 
 Pin compatible versions in package.json and commit the lockfile. Do not use floating CDN scripts in production.
 
@@ -57,9 +58,27 @@ src/
     dogs.ts
     missions.ts
     collectibles.ts
+  net/            the client of a room; knows `shared/` and nothing of the game
   utils/
+shared/           what a window and the server say to each other
+server/           rooms and places; knows `shared/` only
 tests/
 ```
+
+### Playing together (trial, D-165, D-166)
+```text
+ window A                         server                        window B
+ own player  --- 20 reports/s --> room by code  --- passed on --> RemoteTrack, 0.12 s late
+ dogs it keeps ------------------> who keeps what ------------->  mirrored dogs
+ river and ferry, if it keeps them                              mirrored boats
+```
+- `src/net/RoomClient.ts` holds the connection and comes back to its place after a break; `Company` is what the scene sees of it. `CompanyStage` draws the friends, `ReportWriter` tells of the player, `PackKeeper` and `RiverStage` take over or follow what is shared.
+- The server names a keeper for each dog and for the river, and another one as soon as that window pauses or leaves. It does not simulate anything.
+- Messages carry a protocol number (`PROTOCOL` in `shared/protocol.ts`). Raise it whenever `shared/` changes; an old page is told to reload.
+- A name and the motion of the player are all that is ever sent. Nothing is written down on the server.
+
+### The river (D-173 to D-179)
+`src/game/river/` knows nothing of what is drawn. `RiverRoute` is a round, `Passage` a way gone once, `Boat` one boat on either; `Harbour` finds ways, `Lookout` says who waits, `RiverTraffic` sends the boats and moves them. `BoatLift` and `Ferry` in `src/game/pastimes/` are what the player does with them. Where wharves and rounds are is data (`riverLayout.ts`, `riverBerths.ts`).
 
 ## 3. Runtime lifecycle
 1. Boot UI and show loading progress.
@@ -225,6 +244,7 @@ Targets (measure, do not assume):
 ## 16. Security and privacy
 - No secrets in client bundle.
 - No accounts or personal data in initial version.
+- Rooms: the server reads every message by its type and size, limits how many each window sends, and gives each place a token of its own; a code is no secret, so whoever has it can come in.
 - Validate local save before use.
 - If leaderboard/backend is later added, design rate limits, moderation, privacy notice and server-side validation separately.
 

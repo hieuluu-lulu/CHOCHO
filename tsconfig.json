@@ -20,7 +20,9 @@
     "isolatedModules": true,
     "erasableSyntaxOnly": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    // Node reads vite.config.ts, server/ and shared/ as they are, and wants whole file names.
+    "allowImportingTsExtensions": true
   },
-  "include": ["src"]
+  "include": ["src", "shared"]
 }

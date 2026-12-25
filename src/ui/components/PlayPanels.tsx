@@ -32,19 +32,23 @@ export function ScoreBadge({ score, keepsakes }: ScoreBadgeProps) {
   );
 }
 
+/** Where the player sits: in the saddle, behind a friend, or not at all. */
+export type Seat = 'saddle' | 'rack' | null;
+
 interface EncounterBannerProps {
   readonly warning: DogWarning | null;
   readonly encounter: ActiveEncounter | null;
-  /** Whoever sits on the bicycle is told to pedal instead of to run. */
-  readonly riding: boolean;
+  /** Whoever sits on the bicycle is told to pedal instead of to run, or to have it done. */
+  readonly seat: Seat;
 }
 
 /** What the banner says of an encounter: a chase, a route behind a dog, or a run. */
-function bannerCopy(encounter: ActiveEncounter, riding: boolean) {
+function bannerCopy(encounter: ActiveEncounter, seat: Seat) {
   switch (encounter.kind) {
     case 'escape': {
-      const { title, hint, ridingHint } = text.escape;
-      return { title, hint: riding ? ridingHint : hint, markers: null };
+      const { title, hint, ridingHint, pillionHint } = text.escape;
+      const advice = { saddle: ridingHint, rack: pillionHint } as const;
+      return { title, hint: seat ? advice[seat] : hint, markers: null };
     }
     case 'pursuit':
       return text.pursuit;
@@ -57,22 +61,23 @@ function bannerCopy(encounter: ActiveEncounter, riding: boolean) {
  * Says what is going on while it is going on: a dog's warning, the chase, the route to follow, or
  * a run. Announced politely to screen readers; the countdown is not, or it would never stop.
  */
-export function EncounterBanner({ warning, encounter, riding }: EncounterBannerProps) {
+export function EncounterBanner({ warning, encounter, seat }: EncounterBannerProps) {
   if (!encounter) {
-    const { title, hint, teasedHint, ridingHint } = text.warning;
+    const { title, hint, teasedHint, ridingHint, pillionHint } = text.warning;
+    const advice = { saddle: ridingHint, rack: pillionHint } as const;
     return (
       <div className="play-status" role="status">
         {warning !== null && (
           <p className="banner banner--warning">
             <strong>{fill(title, { name: warning.dog })}</strong>
-            <span>{riding ? ridingHint : warning.teased ? teasedHint : hint}</span>
+            <span>{seat ? advice[seat] : warning.teased ? teasedHint : hint}</span>
           </p>
         )}
       </div>
     );
   }
   const isEscape = encounter.kind === 'escape';
-  const copy = bannerCopy(encounter, riding);
+  const copy = bannerCopy(encounter, seat);
   const dog = encounter.kind === 'run' ? '' : encounter.dog;
   return (
     <div className="play-status" role="status">
@@ -198,7 +203,7 @@ export function promptLabel({ action, target }: Prompt): string {
 function nameOf(action: Prompt['action'], target: string): string {
   if (action === 'talk') return lookUp(strings.story.speakers, target) ?? target;
   if (action === 'run') return lookUp(strings.progress.records, target) ?? target;
-  if (action === 'ferry') return lookUp(text.pastimes.ways, target) ?? target;
+  if (action === 'ferry' || action === 'lift') return lookUp(text.pastimes.ways, target) ?? target;
   return target;
 }
 
@@ -221,28 +226,29 @@ export function InteractionPrompt({
 
 interface KitHintProps {
   readonly sandals: number;
-  readonly riding: boolean;
+  readonly seat: Seat;
 }
 
 /**
- * Where there is a keyboard: which key throws a sandal and how many are left, and from the saddle
- * the keys for the bell and for getting off. On touch the buttons say all of that themselves.
+ * Where there is a keyboard: which key throws a sandal and how many are left, on a bicycle the key
+ * for getting off, and from the saddle the one for the bell. On touch the buttons say all of that
+ * themselves.
  */
-export function KitHint({ sandals, riding }: KitHintProps) {
+export function KitHint({ sandals, seat }: KitHintProps) {
   const { kit } = strings.hud;
   return (
     <ul className="kit">
-      {riding && (
-        <>
-          <li>
-            <Keys keys={[strings.hud.dismountKey]} />
-            {kit.dismount}
-          </li>
-          <li>
-            <Keys keys={[strings.hud.interactKey]} />
-            {kit.bell}
-          </li>
-        </>
+      {seat && (
+        <li>
+          <Keys keys={[strings.hud.dismountKey]} />
+          {kit.dismount}
+        </li>
+      )}
+      {seat === 'saddle' && (
+        <li>
+          <Keys keys={[strings.hud.interactKey]} />
+          {kit.bell}
+        </li>
       )}
       <li className={sandals > 0 ? undefined : 'kit__spent'}>
         <Keys keys={[strings.hud.throwKey]} />

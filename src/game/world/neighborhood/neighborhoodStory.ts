@@ -1,7 +1,7 @@
 import { VILLAGER_SOLID } from '../../entities/Villager/Villager';
 import type { Solid } from '../../physics/Solid';
 import type { AreaStory } from '../../systems/StorySystem';
-import { JETTY_HEIGHT } from '../kit/riverside';
+import { FERRYMAN } from './buildRiverside';
 import { FACING } from './layout';
 
 /** Height of the shop's floor: the shopkeeper stands on it, behind the counter. */
@@ -46,7 +46,15 @@ export const NEIGHBORHOOD_STORY: AreaStory = {
       // Out in front of her stall, under the edge of its awning.
       sign: { x: 48.5, y: 2.05, z: -11.9 },
     },
-    { id: 'ong-lai', x: -84.4, y: JETTY_HEIGHT, z: 5.1, facing: FACING.east + 0.3, solid: true },
+    // Not in the way here: he comes and goes with his boat, which knows where he is.
+    {
+      id: 'ong-lai',
+      x: FERRYMAN.x,
+      y: FERRYMAN.y,
+      z: FERRYMAN.z,
+      facing: FERRYMAN.yaw,
+      solid: false,
+    },
   ],
   things: [
     { flag: 'page-found', x: -1.6, z: -13.8 },

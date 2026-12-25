@@ -13,6 +13,7 @@ import { ISLET_EARTH, ISLET_PAVING } from '../islet/ground';
 import { FARMS, KILN_YARD, PASTURE } from '../countryside/layout';
 import { CULVERT } from '../countryside/southLayout';
 import { MARKET_AISLE } from './buildMarket';
+import { VILLAGE_WHARF } from '../countryside/riverLayout';
 import { FIELD, FISHING_JETTY } from './buildRiverside';
 import { H_FRONT, PASSAGE, VILLAGE_YARD } from './buildVillageYard';
 import { brickYard, gateApron } from './compounds';
@@ -61,7 +62,7 @@ const TRACK = 1.2;
 const LOOP = { west: -74, east: -48, north: -34.2, south: -8.2 } as const;
 /**
  * By the river: the path in from the road, the loop round the football field and the way to the
- * fisherman's jetty.
+ * fisherman's jetty and to the wharf.
  */
 const MEADOW_PATHS: readonly Bounds[] = [
   area(FIELD.x - TRACK, LOOP.south + TRACK, FIELD.x + TRACK, ROAD.north),
@@ -75,6 +76,7 @@ const MEADOW_PATHS: readonly Bounds[] = [
     LOOP.west - TRACK,
     FISHING_JETTY.z + FISHING_JETTY.width / 2,
   ),
+  area(MEADOW.west + 0.3, VILLAGE_WHARF.z - 1, LOOP.west - TRACK, VILLAGE_WHARF.z + 1),
 ];
 const AISLE = 2;
 /** The market square is laid with old brick; the yard of the communal house too. */

@@ -1,0 +1,209 @@
+import { Group, MathUtils, type Camera, type Object3D, type Vector3 } from 'three';
+import {
+  BICYCLE_LEFT,
+  BICYCLE_NONE,
+  BICYCLE_RIDDEN,
+  POSE_FIELDS,
+  type Motion,
+} from '../../../../shared/motion';
+import { SANDAL_COUNT, type SandalRow } from '../../../../shared/village';
+import type { Team } from '../../../data/company';
+import { GIFTS } from '../../../data/feast';
+import { DEFAULT_OUTFIT, OUTFITS } from '../../../data/outfits';
+import { BicycleView } from '../Bicycle/BicycleView';
+import type { Wearer } from '../Cloth/Tug';
+import { createPose } from '../Player/PlayerAnimator';
+import { PlayerCharacter } from '../Player/PlayerCharacter';
+import { GiftBasket } from '../Pastimes/GiftBasket';
+import { HandPaddle } from '../Pastimes/HandPaddle';
+import { SandalView } from '../Sandals/SandalView';
+import { NameTag } from './NameTag';
+import { ReportedBicycle, ReportedSandal } from './reported';
+
+/** The name hangs so high over the feet: clear of the hat, also of one in the saddle. */
+const TAG_HEIGHT = 1.78;
+/** Of two on one bicycle, the name of the one behind hangs over that of the rider. */
+const PILLION_TAG_HEIGHT = 2.12;
+/** A bicycle this close to somebody on the ferry is on it as well. */
+const ON_BOARD = 3;
+/** On the roof of a boat it is higher up than on any landing. */
+const ON_ROOF = 1;
+/** How quickly somebody who has gone quiet comes to stand, per second. */
+const SETTLE = 6;
+/** Beyond this a friend casts no shadow: none are drawn there. */
+const SHADOW_DISTANCE = 45;
+/** The arcs of a ring of the bell are long gone after so many seconds. */
+const NEVER = 60;
+
+/** What a friend's window told of one moment, as far as it is about them. */
+export interface FriendLook {
+  readonly motion: Readonly<Motion>;
+  readonly sandals: readonly Readonly<SandalRow>[];
+}
+
+/**
+ * Somebody else who plays along, drawn from what their window reports: the same kid in a shirt
+ * of their own colour and number, with their name overhead, their sandals wherever they threw
+ * them, and their bicycle wherever they left it. Whoever sits on something that is drawn here, a
+ * bicycle or the ferry, is put onto that, and not where they were told to be a moment ago.
+ */
+export class FriendView {
+  readonly object = new Group();
+  readonly #character = new PlayerCharacter();
+  readonly #bicycle = new ReportedBicycle();
+  readonly #bicycleView = new BicycleView(this.#bicycle);
+  readonly #sandals = Array.from({ length: SANDAL_COUNT }, () => new ReportedSandal());
+  readonly #sandalView = new SandalView(this.#sandals, { rings: false });
+  readonly #paddle = new HandPaddle();
+  readonly #gift = new GiftBasket();
+  readonly #tag: NameTag;
+  readonly #team: Team;
+  readonly #pose = createPose();
+  /** From 0, as reported, to 1: standing still, since nothing is reported any more. */
+  #rest = 0;
+  #bells: number | null = null;
+  #sinceBell = NEVER;
+  #time = 0;
+
+  constructor(name: string, team: Team) {
+    this.#team = team;
+    this.#tag = new NameTag(name, team.color);
+    this.object.name = 'friend';
+    this.#character.object.rotation.order = 'YXZ';
+    if (this.#tag.object) this.object.add(this.#tag.object);
+    this.object.add(this.#character.object, this.#bicycleView.object, this.#sandalView.object);
+    this.object.add(this.#paddle.object, this.#gift.object);
+  }
+
+  /** Where they are, as they are drawn. */
+  get position(): Readonly<Vector3> {
+    return this.#character.object.position;
+  }
+
+  /** Whoever has these shorts on; for the dog that has hold of them. */
+  get wearer(): Wearer {
+    return this.#character;
+  }
+
+  /** Their bicycle as it is drawn, for whoever sits behind them. */
+  get rack(): Object3D {
+    return this.#bicycleView.object;
+  }
+
+  /**
+   * Shows them as they were told to be, `seconds` after the last time. `silent`: no report comes
+   * any more, and they come to stand on the ground, which is at `ground`. Returns whether they
+   * have just rung their bell.
+   */
+  update(
+    { motion, sandals }: FriendLook,
+    silent: boolean,
+    ground: number,
+    time: number,
+    seconds: number,
+  ): boolean {
+    this.#time = time;
+    this.#paddle.object.visible = false;
+    const riding = motion.bicycle === BICYCLE_RIDDEN;
+    // In the saddle, behind somebody, on a stool or on their knees they stay as they are.
+    const stands = silent && !riding && motion.settled === 0;
+    this.#rest = MathUtils.clamp(this.#rest + (stands ? SETTLE : -SETTLE) * seconds, 0, 1);
+
+    const { object } = this.#character;
+    const y = motion.grounded === 1 ? motion.y : MathUtils.lerp(motion.y, ground, this.#rest);
+    object.position.set(motion.x, y, motion.z);
+    // Only in the saddle does the slope tilt them, as it does the bicycle.
+    object.rotation.set(riding ? motion.pitch : 0, motion.facing, motion.roll, 'YXZ');
+    const pose = this.#pose;
+    for (const joint of POSE_FIELDS) pose[joint] = motion[joint] * (1 - this.#rest);
+    this.#character.applyPose(pose);
+
+    const outfit = OUTFITS[motion.outfit]?.id ?? DEFAULT_OUTFIT;
+    this.#character.wear(outfit, this.#team);
+    this.#character.setSandals(motion.sandals);
+    this.#character.showPatches(motion.patches);
+    this.#gift.show(GIFTS[motion.gift - 1] ?? null);
+    this.#place(TAG_HEIGHT);
+
+    this.#sandals.forEach((sandal, index) => {
+      const row = sandals[index];
+      if (row) sandal.read(row);
+    });
+    this.#sandalView.update(1, time, outfit);
+
+    this.#bicycle.read(motion);
+    this.#sinceBell += seconds;
+    const rang = this.#bells !== null && this.#bells !== motion.bells;
+    if (rang) this.#sinceBell = 0;
+    this.#bells = motion.bells;
+    this.#bicycleView.object.visible = motion.bicycle !== BICYCLE_NONE;
+    if (this.#bicycleView.object.visible) this.#bicycleView.update(1, time, this.#sinceBell);
+    return rang;
+  }
+
+  /** They sit behind somebody whose bicycle is drawn like this. Call after `update`. */
+  sitOn(bicycle: Object3D): void {
+    const { object } = this.#character;
+    object.position.copy(bicycle.position);
+    object.rotation.copy(bicycle.rotation);
+    this.#place(PILLION_TAG_HEIGHT);
+  }
+
+  /** They stand on a boat, here, and their bicycle, if they have it along, there. */
+  board(berth: Readonly<Vector3>, rack: Readonly<Vector3>, heading: number, told: Motion): void {
+    const { object } = this.#character;
+    const apart = Math.hypot(told.bicycleX - told.x, told.bicycleZ - told.z);
+    object.position.copy(berth);
+    object.rotation.set(0, heading, 0, 'YXZ');
+    this.#place(TAG_HEIGHT);
+    if (apart <= ON_BOARD) this.#stow(rack, heading, told);
+  }
+
+  /** They sit in a boat that takes them along, here, and row; their bicycle is on its roof. */
+  sitIn(seat: Readonly<Vector3>, rack: Readonly<Vector3>, heading: number, told: Motion): void {
+    const { object } = this.#character;
+    object.position.copy(seat);
+    object.rotation.set(0, heading, 0, 'YXZ');
+    this.#paddle.hold(seat, heading, this.#pose);
+    this.#place(PILLION_TAG_HEIGHT);
+    const apart = Math.hypot(told.bicycleX - told.x, told.bicycleZ - told.z);
+    if (apart <= ON_BOARD && told.bicycleY > ON_ROOF) this.#stow(rack, heading, told);
+  }
+
+  /** Their bicycle goes along in the boat, just as here. */
+  #stow(rack: Readonly<Vector3>, heading: number, { bicycle }: Motion): void {
+    if (bicycle !== BICYCLE_LEFT) return;
+    this.#bicycle.standAt(rack, heading);
+    this.#bicycleView.update(1, this.#time, this.#sinceBell);
+  }
+
+  /** Their name is faint while they are in a menu or out of reach. */
+  set away(away: boolean) {
+    this.#tag.faint = away;
+  }
+
+  /** Leaves out what cannot be made out from where the camera is. Call after `update`. */
+  cull(camera: Camera, outlineDistance: number): void {
+    const distance = this.position.distanceTo(camera.position);
+    this.#character.setDetail(distance < outlineDistance, distance < SHADOW_DISTANCE);
+    this.#bicycleView.cull(camera);
+  }
+
+  /** Releases what `disposeObject3D` cannot reach. */
+  dispose(): void {
+    this.#character.dispose();
+    this.#bicycleView.dispose();
+    this.#sandalView.dispose();
+    this.#paddle.dispose();
+    this.#gift.dispose();
+    this.#tag.dispose();
+  }
+
+  /** What goes with them goes where they are now: their name over them, and what they carry. */
+  #place(height: number): void {
+    const { position, rotation } = this.#character.object;
+    const { x, y, z } = position;
+    if (this.#gift.object.visible) this.#gift.hang(position, rotation.y, this.#pose);
+    this.#tag.object?.position.set(x, y + height, z);
+  }
+}

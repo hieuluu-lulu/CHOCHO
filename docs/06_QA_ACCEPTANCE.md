@@ -83,6 +83,24 @@ On a PC in Chromium (D-132), on a Mac. Pictures were taken of every moment of it
 - [x] The cries are as loud as a growl and quieter than a bark. (Measured at the output: peak 0.37 to 0.40, a bark 0.59)
 - [ ] It is funny. (For the owner's eye and ear)
 
+## Playing together, the river and the feast: acceptance (2026-12-24, D-164 to D-180)
+On a PC in Chromium (D-132), on a Mac. "Two windows" are two whole games in one test with the real server between them, or two pages of a real browser.
+- [x] Two players meet in a room by code or link and see each other walk, wave and ride. (Two pages in the browser suite; up to four in unit tests)
+- [x] A connection that breaks comes back to its place; a window that pauses hands over its dogs and the river. (Unit tests)
+- [x] Two ride on one bicycle, are chased and bitten on it, cross the river on it and ride on. (Two windows)
+- [x] Every dog, the ferry and every boat are in the same place in both windows. (Two windows)
+- [x] The game played alone opens no connection. (Unit test)
+- [x] From each of the five landings a boat can be called; the nearest comes, takes whoever called to the other side with the bicycle, and goes back to its round. (Unit tests; through the whole scene from the saddle; in two windows, by somebody whose window does not keep the river)
+- [x] No boat touches another or the ferry, and none is stuck. (480 quarters of an hour of constant calls simulated; three of them in the suite)
+- [x] Whoever comes by boat stands on the boards of the landing, and so does their bicycle. (Unit test for every berth and up to four friends. It found that the bicycle was put down below the boards)
+- [x] A basket can be taken from the saddle, brought over by a called boat and put onto the altar. (Played by a unit test through the whole scene)
+- [x] The band is heard faintly at the landings on the cồn, loudest in the yard, and not in the village. (Measured at a browser's output; it was silent at the landings at first)
+- [x] Whoever is greeted turns round. (Unit test)
+- [x] Fallen leaves are swept and fly up; the statues are closed surfaces. (Unit tests; pictures)
+- [ ] Two people have fun with it. (For the owner and a friend)
+- [ ] The music at the feast sounds right. (For the owner's ear)
+- [ ] It works between two computers. (Only tried on one)
+
 ## Device/browser matrix
 What to cover: desktop Chrome, Edge, Firefox and Safari (current stable), Android Chrome on a mid-range device, iOS Safari on a recent iPhone; mouse, trackpad, touch, keyboard and orientation change.
 

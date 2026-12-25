@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LESSON_IDS } from '../../src/data/missions';
+import { LESSON_IDS, type LessonId } from '../../src/data/missions';
 import { STORY_FLAGS } from '../../src/data/storyFlags';
 import type { CompassView } from '../../src/game/CompassView';
 import { GuideSystem, type GuideSources } from '../../src/game/systems/GuideSystem';
@@ -47,6 +47,7 @@ function guiding() {
     collected: 0,
     runs: NEIGHBORHOOD_ENCOUNTERS.runs ?? [],
   };
+  const hands: { errand: LessonId | null } = { errand: null };
   const story = new StorySystem(progress, NEIGHBORHOOD_STORY);
   const sources: GuideSources = {
     progress,
@@ -61,7 +62,11 @@ function guiding() {
     },
     encounters: play,
     pastimes: {
-      spotsFor: (lesson) => (lesson === 'cross-river' || lesson === 'join-feast' ? [LANDING] : []),
+      get errand() {
+        return hands.errand;
+      },
+      spotsFor: (lesson) =>
+        ['cross-river', 'bring-offering', 'join-feast'].includes(lesson) ? [LANDING] : [],
     },
   };
   const guide = new GuideSystem(sources);
@@ -72,7 +77,7 @@ function guiding() {
   const learn = (): void => {
     for (const lesson of LESSON_IDS.slice(0, 5)) progress.learn(lesson);
   };
-  return { guide, progress, play, spot, learn };
+  return { guide, progress, play, hands, spot, learn };
 }
 
 describe('where the mission leads', () => {
@@ -122,7 +127,7 @@ describe('where the mission leads', () => {
     // Qua cồn ăn giỗ: from this side of the river, to the ferry again.
     expect(progress.getSnapshot().objective?.mission).toBe('family-feast');
     expect(spot()).toEqual(LANDING);
-    for (const lesson of LESSON_IDS.slice(-8)) progress.learn(lesson);
+    for (const lesson of LESSON_IDS.slice(-9)) progress.learn(lesson);
     // Đạp xe quanh làng: to the post of the run.
     expect(progress.getSnapshot().objective?.mission).toBe('village-loop');
     expect(spot()).toEqual(
@@ -174,6 +179,19 @@ describe('where the mission leads', () => {
     expect(spot()).toBeNull();
   });
 
+  it('leads to where the thing in their hands belongs, whatever the mission is', () => {
+    const { play, hands, spot, learn } = guiding();
+    hands.errand = 'bring-offering';
+    expect(spot()).toEqual(LANDING);
+    learn();
+    expect(spot()).toEqual(LANDING);
+    // But for a dog that is being followed, there is time for that later.
+    [play.kind, play.markers] = ['pursuit', [{ x: 3, z: 4 }]];
+    expect(spot({ ...SPAWN, z: SPAWN.z + 30 })).toEqual({ x: 3, z: 4 });
+    [play.kind, hands.errand] = ['none', null];
+    expect(spot()).toEqual(person('ti'));
+  });
+
   it('says nothing more once the player has arrived', () => {
     const { spot, learn } = guiding();
     learn();
@@ -204,7 +222,7 @@ describe('what the compass is told', () => {
   it('is the same object until something of it changes by a step', () => {
     const { guide, learn } = guiding();
     const idle = guide.view(0, SPAWN);
-    expect(idle).toEqual({ heading: 0, target: null });
+    expect(idle).toEqual({ heading: 0, target: null, friends: [] });
     expect(guide.view(0.01, SPAWN)).toBe(idle);
     expect(guide.view(0.2, SPAWN)).not.toBe(idle);
     learn();

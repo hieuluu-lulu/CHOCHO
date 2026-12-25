@@ -7,10 +7,8 @@ import {
   InstancedMesh,
   MathUtils,
   Matrix4,
-  MeshBasicMaterial,
   MeshLambertMaterial,
   Quaternion,
-  RingGeometry,
   Vector3,
   type BufferGeometry,
   type Camera,
@@ -20,6 +18,7 @@ import { PALETTE } from '../../../data/palette';
 import { mergeColoredParts, type ColoredPart } from '../../../utils/mergeColoredParts';
 import { ViewCuller } from '../../rendering/ViewCuller';
 import { FISH_COATS, type FishSystem } from '../../systems/FishSystem';
+import { WaterRings } from '../River/WaterRings';
 import { wrapAngle } from './AnimalBody';
 
 /** Koi in orange, white and gold, and two that are almost the colour of the water. */
@@ -66,16 +65,7 @@ export class FishView {
   readonly #fish: FishSystem;
   readonly #mesh: InstancedMesh;
   readonly #sway: InstancedBufferAttribute;
-  readonly #rings: InstancedMesh;
-  readonly #ringed = Array.from({ length: RINGS }, () => ({
-    x: 0,
-    y: 0,
-    z: 0,
-    size: 1,
-    born: -99,
-  }));
-  #nextRing = 0;
-  #time = 0;
+  readonly #rings = new WaterRings('fish-rings', RINGS, CONFIG.ring);
   readonly #clear = COATS.map((coat) => new Color(coat));
   readonly #dim = COATS.map((coat) => new Color(coat).lerp(new Color(PALETTE.water), DIMMED));
   readonly #culler = new ViewCuller();
@@ -108,31 +98,19 @@ export class FishView {
     this.#mesh = new InstancedMesh(geometry, material, Math.max(count, 1));
     this.#mesh.name = 'fish-bodies';
     this.#mesh.count = 0;
-    this.#rings = new InstancedMesh(
-      new RingGeometry(0.86, 1, 28).rotateX(-Math.PI / 2),
-      new MeshBasicMaterial({ color: '#CFE6DF' }),
-      RINGS,
-    );
-    this.#rings.name = 'fish-rings';
-    this.#rings.count = 0;
-    for (const mesh of [this.#mesh, this.#rings]) {
-      // Culled one by one: they are scattered over the whole country.
-      mesh.frustumCulled = false;
-      this.object.add(mesh);
-    }
+    // Culled one by one: they are scattered over the whole country.
+    this.#mesh.frustumCulled = false;
+    this.object.add(this.#mesh, this.#rings.object);
   }
 
   /** A ring spreads on the water from here. */
   ripple(x: number, y: number, z: number, big: boolean): void {
-    const ring = this.#ringed[this.#nextRing];
-    this.#nextRing = (this.#nextRing + 1) % RINGS;
-    if (ring) Object.assign(ring, { x, y, z, size: big ? 1 : 0.6, born: this.#time });
+    this.#rings.add(x, y, z, big ? 1 : 0.6);
   }
 
   /** Poses whatever the camera can see, `alpha` of the way between the last two steps. */
   update(alpha: number, time: number, camera: Camera): void {
     const { lerp } = MathUtils;
-    this.#time = time;
     this.#culler.set(camera);
     let shown = 0;
     let seed = 0;
@@ -174,29 +152,11 @@ export class FishView {
       this.#sway.needsUpdate = true;
       if (this.#mesh.instanceColor) this.#mesh.instanceColor.needsUpdate = true;
     }
-    this.#spreadRings();
-  }
-
-  #spreadRings(): void {
-    const { time, size } = CONFIG.ring;
-    let shown = 0;
-    for (const ring of this.#ringed) {
-      const age = (this.#time - ring.born) / time;
-      if (age < 0 || age >= 1) continue;
-      const reach = ring.size * size * Math.sqrt(age);
-      this.#position.set(ring.x, ring.y + 0.024 - age * 0.02, ring.z);
-      // It sinks back into the surface as it spreads.
-      this.#matrix.compose(this.#position, this.#turn.identity(), this.#size.set(reach, 1, reach));
-      this.#rings.setMatrixAt(shown, this.#matrix);
-      shown += 1;
-    }
-    this.#rings.count = shown;
-    this.#rings.visible = shown > 0;
-    if (shown > 0) this.#rings.instanceMatrix.needsUpdate = true;
+    this.#rings.update(time);
   }
 
   dispose(): void {
     this.#mesh.dispose();
-    this.#rings.dispose();
+    this.#rings.object.dispose();
   }
 }

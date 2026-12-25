@@ -1,27 +1,36 @@
-import { Group, type Camera, type Vector3 } from 'three';
+import { Group, Vector3, type Camera } from 'three';
+import type { Gift } from '../data/feast';
 import type { LessonId } from '../data/missions';
 import type { PastimeId } from '../data/pastimes';
+import type { Landing } from '../data/river';
 import { DustPuffs } from '../game/entities/Effects/DustPuffs';
 import { FishView } from '../game/entities/Fauna/FishView';
 import { DrumView } from '../game/entities/Pastimes/DrumView';
 import { FeastView } from '../game/entities/Pastimes/FeastView';
+import { FerryCrewView } from '../game/entities/Pastimes/FerryCrewView';
 import { FerryView, type FerrymanPose } from '../game/entities/Pastimes/FerryView';
 import { FishingView } from '../game/entities/Pastimes/FishingView';
+import { HandPaddle } from '../game/entities/Pastimes/HandPaddle';
 import { FootballView } from '../game/entities/Pastimes/FootballView';
+import { GiftView, hasHandFor } from '../game/entities/Pastimes/GiftView';
 import { KiteView } from '../game/entities/Pastimes/KiteView';
 import { SkyKites } from '../game/entities/Pastimes/SkyKites';
 import { SeedlingsView } from '../game/entities/Pastimes/SeedlingsView';
+import { SpeakerView } from '../game/entities/Pastimes/SpeakerView';
 import { WorshipView } from '../game/entities/Pastimes/WorshipView';
-import type { PlayerAnimator } from '../game/entities/Player/PlayerAnimator';
+import { PADDLE_DIP } from '../game/entities/Player/paddlePose';
+import type { PlayerAnimator, Posture } from '../game/entities/Player/PlayerAnimator';
 import type { PlayerController } from '../game/entities/Player/PlayerController';
 import type { PlayerActions } from '../game/input/PlayerActions';
 import type { Spot } from '../game/navigation/Spot';
+import { BoatLift } from '../game/pastimes/BoatLift';
 import { BuffaloRide } from '../game/pastimes/BuffaloRide';
 import { Feast } from '../game/pastimes/Feast';
-import { Ferry } from '../game/pastimes/Ferry';
+import { Ferry, type FerryRelief, type FerrySide } from '../game/pastimes/Ferry';
 import { Fishing } from '../game/pastimes/Fishing';
 import type { Bystander } from '../game/pastimes/football/Ball';
 import { Football } from '../game/pastimes/football/Football';
+import { GiftGiving } from '../game/pastimes/GiftGiving';
 import { KiteFlying } from '../game/pastimes/KiteFlying';
 import type { Pastime, PastimeEvent, Steering } from '../game/pastimes/Pastime';
 import { RicePlanting } from '../game/pastimes/RicePlanting';
@@ -34,15 +43,19 @@ import type { ProgressSystem } from '../game/systems/ProgressSystem';
 import type { RideSystem } from '../game/systems/RideSystem';
 import type { Area } from '../game/world/Area';
 import { createRandom } from '../utils/createRandom';
+import { RiverStage } from './RiverStage';
 
 /** Fixes what bites, and how drops of water fly. */
 const PASTIME_SEED = 31;
 /** Fixes how the others on the football field play. */
 const FOOTBALL_SEED = 10;
+/** The feet of somebody who gets off the ferry, and how high above the river boards may lie. */
+const FOOT = 0.1;
+const HEAD_ROOM = 1.6;
 /** The colour of splashes: river water with the light in it. */
 const SPLASH = '#DDF0EC';
 
-/** What has been learned once a pastime has been done the way it is done. */
+/** What has been learned once a pastime has been done the way it is done; nothing from a lift. */
 export const PASTIME_LESSONS = {
   ferry: 'cross-river',
   fishing: 'catch-fish',
@@ -51,9 +64,13 @@ export const PASTIME_LESSONS = {
   planting: 'plant-rice',
   buffalo: 'ride-buffalo',
   football: 'play-football',
+  gift: 'bring-offering',
   feast: 'join-feast',
   worship: 'visit-pagoda',
-} as const satisfies Record<PastimeId, LessonId>;
+} as const satisfies Record<Exclude<PastimeId, 'lift'>, LessonId>;
+
+const landingOf = (side: FerrySide): Landing =>
+  side === 'village' ? 'ferry-village' : 'ferry-islet';
 
 export interface PastimeSources {
   readonly area: Area;
@@ -64,10 +81,14 @@ export interface PastimeSources {
   /** Where the dogs are: a ball leaves them alone, as it does every other animal. */
   readonly dogs: readonly Bystander[];
   readonly progress: ProgressSystem;
+  /** Whether somebody of the village is talking to the player. */
+  readonly talking: () => boolean;
   /** Told what happens, for whoever makes it heard, and where, if not where the player is. */
   readonly onEvent: (event: PastimeEvent, id: PastimeId, spot: Spot | null) => void;
   /** A fish has jumped, or fallen back into the water, here. */
   readonly onFish: (spot: Spot, fell: boolean) => void;
+  /** Somebody rows past, close by. */
+  readonly onOar: (spot: Spot) => void;
 }
 
 /**
@@ -80,6 +101,7 @@ export class PastimeStage {
   readonly #sources: PastimeSources;
   readonly #ferry: Ferry | null;
   readonly #ferryView: FerryView | null;
+  readonly #ferryCrew: FerryCrewView | null;
   readonly #fishing: Fishing;
   readonly #fishingView: FishingView;
   readonly #kite: KiteFlying;
@@ -90,26 +112,48 @@ export class PastimeStage {
   readonly #football: FootballView | null;
   readonly #ball: Spot | null;
   readonly #feastView: FeastView;
+  readonly #gift: GiftGiving;
+  readonly #giftView: GiftView;
+  readonly #speaker: SpeakerView | null;
   readonly #worship: Worship;
   readonly #worshipView: WorshipView;
+  /** The paddle of whoever sits in a boat of the river. */
+  readonly #paddle = new HandPaddle();
+  readonly #blade = new Vector3();
+  readonly #feet = new Vector3();
+  /** Whether the blade is still to go into the water in this stroke. */
+  #dips = false;
   readonly #splash: DustPuffs;
   readonly #fish: FishSystem;
   readonly #fishView: FishView;
+  readonly #river: RiverStage | null;
+  readonly #lift: BoatLift | null;
   readonly #steering = { moveX: 0, moveY: 0, cameraYaw: 0 };
 
   constructor(sources: PastimeSources) {
     this.#sources = sources;
     const { area, ride, fauna, dogs, progress } = sources;
     const { ferry, boat, fishing, kites, drum, planting, football, feast, worship } = area.pastimes;
+    const { gifts, speaker } = area.pastimes;
     const random = createRandom(PASTIME_SEED);
     this.#splash = new DustPuffs(random, SPLASH);
     this.#fishing = new Fishing(fishing, random, this.#onEvent);
     this.#kite = new KiteFlying(kites, this.#onEvent);
-    const meal = new Feast(feast, this.#onEvent);
+    this.#gift = new GiftGiving(gifts, this.#onEvent);
+    const meal = new Feast(feast, this.#onEvent, () => {
+      if (this.#gift.given || progress.hasLesson(PASTIME_LESSONS.gift)) return 'welcome';
+      return this.#gift.carried ? 'laden' : 'empty-handed';
+    });
     this.#worship = new Worship(worship, this.#onEvent);
     const all: Pastime[] = [this.#fishing, this.#kite, meal, this.#worship];
     this.#ferry = ferry
-      ? new Ferry(ferry, ride, () => progress.hasLesson(PASTIME_LESSONS.ferry), this.#onEvent)
+      ? new Ferry(ferry, ride, {
+          isTight: () => progress.hasLesson(PASTIME_LESSONS.ferry),
+          isBusy: sources.talking,
+          relief: this.#relief,
+          floorAt: (x, z) => area.world.groundHeight(x, z, FOOT, HEAD_ROOM),
+          emit: this.#onEvent,
+        })
       : null;
     const beaten = drum ? new SchoolDrum(drum, this.#onEvent) : null;
     const paddy = planting ? new RicePlanting(planting, this.#onEvent) : null;
@@ -118,11 +162,23 @@ export class PastimeStage {
       ? new Football(football, animals, createRandom(FOOTBALL_SEED), this.#onEvent)
       : null;
     if (match) for (const solid of match.solids) area.world.addMover(solid, match.range);
+    const crew = this.#ferry?.crew;
+    if (crew) for (const { solid } of crew.people) area.world.addMover(solid, crew.range);
     for (const pastime of [this.#ferry, beaten, paddy, match]) if (pastime) all.push(pastime);
-    all.push(new BuffaloRide(fauna.buffaloes, area.world, this.#onEvent));
+    this.#river = area.river
+      ? new RiverStage({ river: area.river, ferry: this.#ferry, onStroke: sources.onOar })
+      : null;
+    this.#lift =
+      this.#river && area.river
+        ? new BoatLift(this.#river.traffic, area.river.berths, ride, this.#onEvent)
+        : null;
+    if (this.#lift) all.push(this.#lift);
+    // Whoever has a basket along is told of the boats first, and then where it goes.
+    all.push(new BuffaloRide(fauna.buffaloes, area.world, this.#onEvent), this.#gift);
     this.system = new PastimeSystem(all);
 
     this.#ferryView = this.#ferry && boat ? new FerryView(this.#ferry, boat) : null;
+    this.#ferryCrew = crew ? new FerryCrewView(crew.passengers) : null;
     this.#fishingView = new FishingView(this.#fishing);
     this.#kiteView = new KiteView(this.#kite);
     this.#skyKites = new SkyKites(kites);
@@ -132,11 +188,14 @@ export class PastimeStage {
     this.#football = match && football ? new FootballView(match, football) : null;
     this.#feastView = new FeastView(meal);
     this.#worshipView = new WorshipView(this.#worship, worship);
+    this.#giftView = new GiftView(this.#gift);
+    this.#speaker = speaker ? new SpeakerView(speaker) : null;
     this.#fish = new FishSystem(area.waters, this.#onRipple);
     this.#fishView = new FishView(this.#fish);
     this.object.name = 'pastimes';
     for (const view of [
       this.#ferryView,
+      this.#ferryCrew,
       this.#fishingView,
       this.#kiteView,
       this.#skyKites,
@@ -145,11 +204,50 @@ export class PastimeStage {
       this.#football,
       this.#feastView,
       this.#worshipView,
+      this.#giftView,
+      this.#speaker,
       this.#fishView,
+      this.#river,
+      this.#paddle,
       this.#splash,
     ]) {
       if (view) this.object.add(view.object);
     }
+  }
+
+  /** The ferry, for whoever shares it with friends; null where there is none. */
+  get ferry(): Ferry | null {
+    return this.#ferry;
+  }
+
+  /** The boats of the river, and the seat that the player has in one; null where there are none. */
+  get river(): RiverStage | null {
+    return this.#river;
+  }
+
+  get lift(): BoatLift | null {
+    return this.#lift;
+  }
+
+  /**
+   * The gift for the feast that the player has in their hand; null with none, and while it stands
+   * beside them.
+   */
+  get gift(): Gift | null {
+    return hasHandFor(this.#posture) ? this.#gift.carried : null;
+  }
+
+  /** How the player sits or stands at what they are doing. */
+  get #posture(): Posture | null {
+    const { carries } = this.system;
+    return carries === 'standing' ? null : carries;
+  }
+
+  /** The player gets on the ferry along with a friend. */
+  joinFerry(): void {
+    if (!this.#ferry || this.system.active) return;
+    this.#ferry.joinIn(this.#sources.player);
+    this.system.join(this.#ferry);
   }
 
   /** Whether the player goes along with something, and leaves their own feet out of it. */
@@ -159,12 +257,14 @@ export class PastimeStage {
 
   /** The way the boat goes while the player is in it, for the camera; null on land. */
   get course(): number | null {
-    return this.#ferry?.active === true ? this.#ferry.headingAt(1) : null;
+    if (this.#lift?.active === true) return this.#lift.course;
+    return this.#ferry?.active === true ? this.#ferry.course : null;
   }
 
-  /** Where whoever is at a rite looks, for the camera: at the burner or the altar. */
+  /** Where whoever is at a rite looks, for the camera: at the burner or an altar. */
   get devotion(): number | null {
     const { active, place } = this.#worship;
+    if (this.#gift.active) return this.#gift.altar?.yaw ?? null;
     return active && place ? place.yaw : null;
   }
 
@@ -173,9 +273,14 @@ export class PastimeStage {
     return this.#kite.active ? this.#kite.position : null;
   }
 
-  /** At the pagoda: how deep the player bows, or how high they raise what they bring. */
+  /** At an altar: how deep the player bows, or how high they raise what they bring. */
   get gesture(): number {
-    return this.#worship.gesture;
+    return this.#gift.active ? this.#gift.gesture : this.#worship.gesture;
+  }
+
+  /** What the player has set out to do, whatever the mission is: to bring their gift. */
+  get errand(): LessonId | null {
+    return this.#gift.carried ? PASTIME_LESSONS.gift : null;
   }
 
   /** Where one goes to learn something that a pastime teaches. */
@@ -201,7 +306,16 @@ export class PastimeStage {
         return football ? [{ x: football.x, z: (football.north + football.south) / 2 }] : [];
       case 'join-feast':
         // First over the river, for whoever is still on this side of it.
-        return ferry && this.#ferry?.side === 'village' ? [ferry.village.board] : feast;
+        return ferry && this.#ferry?.sideOf(this.#sources.player.position) === 'village'
+          ? [ferry.village.board]
+          : feast;
+      case 'bring-offering': {
+        const { stalls, altar } = this.#sources.area.pastimes.gifts;
+        if (!this.#gift.carried) return stalls;
+        if (ferry && this.#ferry?.sideOf(this.#sources.player.position) === 'village')
+          return [ferry.village.board];
+        return altar ? [altar] : [];
+      }
       case 'visit-pagoda':
         // What is still to be done there.
         return worship.filter(({ rite }) => !this.#worship.has(rite));
@@ -231,13 +345,20 @@ export class PastimeStage {
   step(dt: number, { moveX, moveY }: PlayerActions, cameraYaw: number): void {
     const steering = this.#steering;
     [steering.moveX, steering.moveY, steering.cameraYaw] = [moveX, moveY, cameraYaw];
+    // First the boats: whoever sits in one is where it has got to.
+    this.#river?.step(dt, this.#sources.player.position, this.#lift?.called);
     this.system.update(dt, this.#sources.player, steering satisfies Steering);
     this.#football?.step(dt);
-    this.idle(dt);
+    this.#play(dt);
   }
 
-  /** What goes on by itself, also behind the title: the fish. */
+  /** What goes on by itself, also behind the title: the fish, and the boats on the river. */
   idle(dt: number): void {
+    this.#river?.step(dt, this.#sources.player.position);
+    this.#play(dt);
+  }
+
+  #play(dt: number): void {
     this.#splash.step(dt);
     this.#fish.update(dt, this.#sources.player.position, this.#fishing.bait);
   }
@@ -250,10 +371,28 @@ export class PastimeStage {
     this.#fishingView.update(position, player.facing, time);
     this.#feastView.update(position, player.facingAt(alpha), animator.pose);
     this.#worshipView.update(position, player.facingAt(alpha), animator.pose, time);
+    this.#showPaddle(alpha);
+    this.#feet.lerpVectors(player.previousPosition, position, alpha);
+    this.#giftView.update(this.#feet, player.facingAt(alpha), animator.pose, this.#posture);
+    this.#speaker?.update(time, position);
     this.#kiteView.update(position, player.facingAt(alpha), alpha, time);
     this.#seedlings?.update();
     this.#drumView?.update();
     this.#splash.update();
+  }
+
+  /** In the hands of whoever sits in a boat; where its blade goes in, water splashes. */
+  #showPaddle(alpha: number): void {
+    const { player, animator } = this.#sources;
+    this.#paddle.object.visible = this.#lift?.active === true;
+    if (!this.#paddle.object.visible) return;
+    this.#blade.lerpVectors(player.previousPosition, player.position, alpha);
+    this.#paddle.hold(this.#blade, player.facingAt(alpha), animator.pose);
+    if (!this.#dips || animator.stroke < PADDLE_DIP.from) return;
+    this.#dips = false;
+    const { x, z } = this.#paddle.tip(this.#blade);
+    this.#splash.burst(x, 0.06, z, 5, 0.22);
+    this.#river?.ripple(x, z);
   }
 
   /** Leaves out what the camera cannot see. Call after it has been placed. */
@@ -262,6 +401,8 @@ export class PastimeStage {
     this.#worshipView.drift(this.#sources.player.position, time, camera);
     this.#fishView.update(alpha, time, camera);
     this.#skyKites.update(time, camera);
+    this.#ferryCrew?.update(alpha, time, camera);
+    this.#river?.draw(alpha, time, camera);
   }
 
   setOutlineDistance(distance: number): void {
@@ -271,9 +412,13 @@ export class PastimeStage {
   describe(info: Record<string, number | string | boolean>): void {
     this.system.describe(info);
     this.#fish.describe(info);
+    this.#river?.describe(info);
   }
 
   dispose(): void {
+    this.#ferryCrew?.dispose();
+    this.#paddle.dispose();
+    this.#river?.dispose();
     this.#football?.dispose();
     this.#kiteView.dispose();
     this.#skyKites.dispose();
@@ -281,10 +426,39 @@ export class PastimeStage {
     this.#worshipView.dispose();
   }
 
-  /** Where the ferryman stands while he is with his boat; null while he waits on the landing. */
+  /** The player waves: whoever waits for the ferry, sits in it or rows past waves back. */
+  hail(x: number, z: number): void {
+    this.#ferry?.crew.hail(x, z);
+    this.#river?.hail(x, z);
+  }
+
+  /** Whether the ferryman is anywhere but at his place on the landing. */
+  get ferrymanAway(): boolean {
+    return this.#ferry?.crew.home === false;
+  }
+
+  /** Where the ferryman is while he is with his boat; null while he waits on the landing. */
   ferryman(alpha: number): FerrymanPose | null {
     return this.#ferryView?.ferryman(alpha) ?? null;
   }
+
+  /** The other boats of the river help the ferryman out: whichever is nearest comes. */
+  readonly #relief: FerryRelief = {
+    isComing: (side) => {
+      const landing = landingOf(side);
+      return this.#lift?.called === landing || !!this.#river?.traffic.lyingAt(landing);
+    },
+    hail: (side, seconds) => {
+      const landing = landingOf(side);
+      if (!this.#lift || !this.#river || this.#river.traffic.arrivalAt(landing) >= seconds)
+        return false;
+      this.#lift.hailFrom(landing);
+      return true;
+    },
+    dismiss: (side) => {
+      this.#lift?.dismiss(landingOf(side));
+    },
+  };
 
   /** Water flies where a fish jumps, and more of it where it falls back in. */
   readonly #onRipple = (x: number, y: number, z: number, fell: boolean): void => {
@@ -302,6 +476,14 @@ export class PastimeStage {
         // Over the side with it.
         animator.startThrow();
         this.#splash.burst(x + aside * 1.5, 0.1, z - ahead * 1.5, 7, 0.34);
+        break;
+      case 'hail':
+        animator.startWave();
+        this.hail(x, z);
+        break;
+      case 'paddle':
+        animator.startStroke();
+        this.#dips = true;
         break;
       case 'cast':
       case 'tug':
@@ -331,16 +513,19 @@ export class PastimeStage {
         animator.startWave();
         break;
       case 'done':
-        progress.learn(PASTIME_LESSONS[id]);
+        if (id !== 'lift') progress.learn(PASTIME_LESSONS[id]);
         break;
       case 'stroke':
         for (const side of [-1, 1] as const) {
           const blade = this.#ferryView?.bladeAt(side);
-          if (blade) this.#splash.burst(blade.x, 0.02, blade.z, 3, 0.2);
+          if (!blade) continue;
+          this.#splash.burst(blade.x, 0.02, blade.z, 3, 0.2);
+          this.#river?.ripple(blade.x, blade.z);
         }
         break;
       case 'cast-off':
       case 'moored':
+      case 'take':
       case 'serve':
       case 'nibble':
       case 'launch':
@@ -363,7 +548,10 @@ export class PastimeStage {
       case 'offer':
         break;
     }
-    // The others go on playing football while the player is somewhere else.
-    onEvent(event, id, id === 'football' ? this.#ball : null);
+    // The others go on playing football, and the ferry goes back and forth, while the player is
+    // somewhere else.
+    const spot =
+      id === 'football' ? this.#ball : this.#ferry?.active ? null : this.#ferry?.position;
+    onEvent(event, id, id === 'football' || id === 'ferry' ? (spot ?? null) : null);
   };
 }

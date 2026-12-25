@@ -7,6 +7,7 @@ import {
   BARKS,
   BATCHES,
   CHANT,
+  FEAST_TUNE,
   isRecorded,
   loadRecordings,
   RECORDINGS,
@@ -15,7 +16,7 @@ import { SOUND_CUES } from '../../src/game/audio/soundCues';
 import { FakeAudioEngine } from './fakeAudio';
 
 const NAMES = Object.keys(RECORDINGS).filter(isRecorded);
-const DOGS = NAMES.filter((name) => name !== CHANT);
+const DOGS = NAMES.filter((name) => name !== CHANT && name !== FEAST_TUNE);
 
 /** A file as it is shipped. */
 function fileOf(name: string): ArrayBuffer {
@@ -105,6 +106,7 @@ describe('the recording of the monk', () => {
   it('comes by itself, so that the dogs do not wait for it', () => {
     expect(fileOf(CHANT).byteLength).toBeLessThan(320_000);
     expect(BATCHES).toContainEqual([CHANT]);
+    expect(BATCHES).toContainEqual([FEAST_TUNE]);
     expect(BATCHES.flat().sort()).toEqual([...NAMES].sort());
   });
 });

@@ -1,0 +1,85 @@
+import type { PlayerPresence } from '../game/entities/Dog/Dog';
+import type { Visitor } from '../game/entities/Fauna/AnimalBody';
+import type { PlayerMotion } from '../game/entities/Player/PlayerAnimator';
+import type { PlayerController } from '../game/entities/Player/PlayerController';
+import type { EncounterSystem } from '../game/systems/EncounterSystem';
+import type { PillionSystem } from '../game/systems/PillionSystem';
+import type { RideSystem } from '../game/systems/RideSystem';
+import type { StorySystem } from '../game/systems/StorySystem';
+import type { BiteStage } from './BiteStage';
+import type { PastimeStage } from './PastimeStage';
+
+/** The player as dogs, animals, people and their own animation see them. */
+export type Presence = PlayerPresence & PlayerMotion & Visitor;
+
+export interface PresenceSources {
+  readonly player: PlayerController;
+  readonly ride: RideSystem;
+  readonly pillion: PillionSystem;
+  readonly pastimes: PastimeStage;
+  readonly bite: BiteStage;
+  readonly story: StorySystem;
+  readonly encounters: EncounterSystem;
+}
+
+/**
+ * The player in one piece, on foot, in the saddle, behind a friend or in the middle of something.
+ * It only reads, so the same object serves every step.
+ */
+export function createPresence({
+  player,
+  ride,
+  pillion,
+  pastimes,
+  bite,
+  story,
+  encounters,
+}: PresenceSources): Presence {
+  return {
+    position: player.position,
+    get x() {
+      return player.position.x;
+    },
+    get z() {
+      return player.position.z;
+    },
+    get facing() {
+      return player.facing;
+    },
+    get speed() {
+      return player.horizontalSpeed;
+    },
+    get horizontalSpeed() {
+      return player.horizontalSpeed;
+    },
+    get grounded() {
+      return player.grounded;
+    },
+    get riding() {
+      return ride.riding || pillion.riding;
+    },
+    get crank() {
+      return ride.bicycle?.crank ?? 0;
+    },
+    get steering() {
+      return ride.bicycle?.steering ?? 0;
+    },
+    get posture() {
+      if (pillion.riding) return 'pillion';
+      const { carries } = pastimes.system;
+      return carries === 'standing' ? null : carries;
+    },
+    get laden() {
+      return pastimes.gift !== null;
+    },
+    get gesture() {
+      return pastimes.gesture;
+    },
+    get held() {
+      return bite.holding;
+    },
+    // A dog that only runs away has no part in a run, and lets the runner pass.
+    isFamiliarTo: ({ id, reaction }) =>
+      story.isAtEase(id) || (reaction === 'flee' && encounters.kind === 'run'),
+  };
+}

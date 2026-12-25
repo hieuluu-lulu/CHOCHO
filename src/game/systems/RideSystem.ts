@@ -125,9 +125,9 @@ export class RideSystem {
     this.bicycle?.halt();
   }
 
-  /** The bicycle is back where it belongs, with nobody on it. */
-  reset(): void {
-    this.bicycle?.reset();
+  /** The bicycle is back where it belongs, or so far to the left of that, with nobody on it. */
+  reset(aside = 0): void {
+    this.bicycle?.reset(aside);
     this.#rangAt = -Infinity;
     this.#distance = 0;
   }

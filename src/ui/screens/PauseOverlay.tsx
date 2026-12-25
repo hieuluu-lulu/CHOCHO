@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import type { GameplayHudSource, ProgressSource } from '../../app/gameStore';
+import type { CompanySource, GameplayHudSource, ProgressSource } from '../../app/gameStore';
 import type { OutfitId } from '../../data/outfits';
 import type { GameSettings, QualityLevel } from '../../data/settings';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { ControlHints } from '../components/ControlHints';
 import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
-import { useGameplayHud, useProgress } from '../hooks/useGameStatus';
+import { InvitePanel } from '../components/InvitePanel';
+import { useCompany, useGameplayHud, useProgress } from '../hooks/useGameStatus';
 import { strings } from '../strings';
 import { Journal } from './Journal';
 import { SettingsScreen } from './SettingsScreen';
@@ -19,9 +20,12 @@ interface PauseOverlayProps {
   readonly hud: GameplayHudSource;
   readonly settings: GameSettings;
   readonly quality: QualityLevel;
+  /** Friends can still be asked in. */
+  readonly company: CompanySource;
   readonly onResume: () => void;
   /** Back to the safe spawn, giving up a game that is running. */
   readonly onRespawn: () => void;
+  /** To the main menu, and out of the room. */
   readonly onTitle: () => void;
   readonly onWear: (id: OutfitId) => void;
   readonly onSettings: (change: Partial<GameSettings>) => void;
@@ -39,6 +43,7 @@ export function PauseOverlay({
   hud,
   settings,
   quality,
+  company,
   onResume,
   onRespawn,
   onTitle,
@@ -48,6 +53,7 @@ export function PauseOverlay({
 }: PauseOverlayProps) {
   const progress = useProgress(source);
   const { encounter } = useGameplayHud(hud);
+  const { code } = useCompany(company);
   const [sheet, setSheet] = useState<Sheet>('menu');
   // The hints stay as they were when the dialog opened. The two lists differ in height, so swapping
   // them on the first press of another device moved the buttons away from under that very press.
@@ -93,6 +99,7 @@ export function PauseOverlay({
   };
   return (
     <Dialog role="dialog" tone="pause" title={strings.paused.title}>
+      {code !== null && <InvitePanel code={code} small />}
       <div className="button-row">
         <button type="button" className="button" data-sound="confirm" onClick={onResume} autoFocus>
           <Icon name="play" />
@@ -121,7 +128,7 @@ export function PauseOverlay({
           onClick={leave('title', onTitle)}
         >
           <Icon name="back" />
-          {text.toTitle}
+          {code === null ? text.toTitle : text.toTitleFromRoom}
         </button>
       </div>
       <ControlHints

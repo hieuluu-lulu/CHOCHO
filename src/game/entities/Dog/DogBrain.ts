@@ -102,7 +102,20 @@ export type TransitionReason =
   | 'distracted'
   | 'curious'
   | 'lost-interest-in-sandal'
-  | 'snatched';
+  | 'snatched'
+  /** Another window thinks for it, and says so. */
+  | 'told';
+
+/** What is told of a dog that another window thinks for; see `mirror`. */
+export interface DogMood {
+  readonly state: DogState;
+  readonly trophy: boolean;
+  /** Whether it can be set off now. */
+  readonly loose: boolean;
+  /** Whether it has run, and has tired of it, since it was last at home. */
+  readonly ran: boolean;
+  readonly spent: boolean;
+}
 
 export type TransitionListener = (from: DogState, to: DogState, reason: TransitionReason) => void;
 
@@ -149,6 +162,10 @@ const SANDAL_REACH = 0.55;
  * for a player who falls behind, and at the end, until `callOff`. `inspect` shows it a sandal that
  * has landed near it: a dog that chases lets the player go for it, sniffs at it and has had its
  * run; a dog that runs fetches it and bolts.
+ *
+ * Among friends who play together only one window thinks for a dog. In the others its brain
+ * decides nothing and takes over what it is told (`mirror`), until it has to think again
+ * (`awake`).
  */
 export class DogBrain {
   readonly intent: DogIntent = {
@@ -208,6 +225,9 @@ export class DogBrain {
   /** The sandal it is going to look at, and for how long it has had its nose on it. */
   readonly #sandal: Spot = { x: 0, z: 0 };
   #sniffTime = 0;
+  /** Whether it is told what to do, and whether it was told that it can be set off. */
+  #mirrored = false;
+  #loose = false;
 
   constructor(
     profile: DogProfile,
@@ -252,6 +272,58 @@ export class DogBrain {
     return this.#trophy;
   }
 
+  /** Whether another window thinks for it. */
+  get mirrored(): boolean {
+    return this.#mirrored;
+  }
+
+  /** Whether it has run, and whether it has had enough of it, since it last rested at home. */
+  get hasRun(): boolean {
+    return this.#hasRun;
+  }
+
+  get spent(): boolean {
+    return this.#spent;
+  }
+
+  /**
+   * One step of a dog that another window thinks for: it takes over what that one tells of it,
+   * or, while nothing is known yet, stays as it is. Nobody is told of a change of state; it
+   * returns the state before it, or null without one. What it senses is still this player.
+   */
+  mirror(dt: number, mood: DogMood | null, senses: DogSenses): DogState | null {
+    this.#mirrored = true;
+    this.#stateTime += dt;
+    this.#seesPlayer = senses.visible && senses.distance <= this.#rangeFor(senses).loseSightRadius;
+    this.#loose = mood?.loose ?? false;
+    if (!mood) return null;
+    this.#trophy = mood.trophy;
+    this.#hasRun = mood.ran;
+    this.#spent = mood.spent;
+    const from = this.#state;
+    if (mood.state === from) return null;
+    this.#state = mood.state;
+    this.#reason = 'told';
+    this.#stateTime = 0;
+    return from;
+  }
+
+  /** It thinks for itself again: whatever it was up to with somebody else is over. */
+  awake(): void {
+    if (!this.#mirrored) return;
+    this.#mirrored = false;
+    this.#loose = false;
+    this.#usedToPlayer = false;
+    this.#unseenTime = Infinity;
+    this.#lastDistance = Infinity;
+    this.#refractory = 0;
+    this.#clearPlans();
+    this.#stateTime = 0;
+    if (this.#state === 'WANDER') this.#state = 'IDLE';
+    else if (this.#state !== 'IDLE' && this.#state !== 'COOLDOWN') this.#state = 'RETURN_HOME';
+    if (this.#state === 'IDLE') this.#restTime = this.#drawRestTime();
+  }
+
   /**
    * One step. `x`, `z` is where the dog stands. `travel` is how the journey that the current state
    * asked for is going; `idle` if it has not started one.
@@ -283,6 +355,7 @@ export class DogBrain {
    * warning, and while it calms down from a warning that the player heeded. Not once it has run.
    */
   get canBeTeased(): boolean {
+    if (this.#mirrored) return this.#loose;
     switch (this.#state) {
       case 'IDLE':
       case 'WANDER':
@@ -312,7 +385,7 @@ export class DogBrain {
    * or runs as if they had come too close. Returns false if the dog is busy.
    */
   tease(playerX: number, playerZ: number): boolean {
-    if (!this.canBeTeased) return false;
+    if (this.#mirrored || !this.canBeTeased) return false;
     this.#lastSeen.x = playerX;
     this.#lastSeen.z = playerZ;
     // A dog that is barking already barks on; its warning has just become a promise.
@@ -336,7 +409,7 @@ export class DogBrain {
    * care for it now.
    */
   inspect(sandalX: number, sandalZ: number): boolean {
-    if (!this.mindsSandals) return false;
+    if (this.#mirrored || !this.mindsSandals) return false;
     this.#sandal.x = sandalX;
     this.#sandal.z = sandalZ;
     this.#sniffTime = 0;
@@ -350,7 +423,7 @@ export class DogBrain {
    * one. Only while it flees; the route is forgotten as soon as it does anything else.
    */
   leadAlong(route: readonly Spot[]): void {
-    if (this.#state !== 'FLEE_PLAYER') return;
+    if (this.#mirrored || this.#state !== 'FLEE_PLAYER') return;
     this.#route = route;
     this.#routeIndex = 0;
   }
@@ -364,6 +437,7 @@ export class DogBrain {
 
   /** The player is out of play for now, e.g. back at the safe spawn: whatever the dog was up to ends. */
   releasePlayer(): void {
+    if (this.#mirrored) return;
     switch (this.#state) {
       case 'NOTICE_PLAYER':
       case 'BARK_REACT':
@@ -687,13 +761,7 @@ export class DogBrain {
     this.#state = state;
     this.#reason = reason;
     this.#stateTime = 0;
-    this.#searchOver = false;
-    this.#hasRetreat = false;
-    this.#lookingBack = false;
-    this.#retreatTimer = 0;
-    this.#teased = false;
-    this.#route = null;
-    this.#routeIndex = 0;
+    this.#clearPlans();
     if (state !== 'COOLDOWN' && state !== 'RETURN_HOME' && state !== 'IDLE') this.#trophy = false;
     if (state === 'CHASE_PLAYER' || state === 'FLEE_PLAYER' || state === 'INSPECT_SANDAL') {
       this.#usedToPlayer = true;
@@ -705,6 +773,17 @@ export class DogBrain {
       this.#spent = false;
     }
     this.#onTransition?.(from, state, reason);
+  }
+
+  /** Forgets what it was going to do in the state before. */
+  #clearPlans(): void {
+    this.#searchOver = false;
+    this.#hasRetreat = false;
+    this.#lookingBack = false;
+    this.#retreatTimer = 0;
+    this.#teased = false;
+    this.#route = null;
+    this.#routeIndex = 0;
   }
 
   #drawRestTime(): number {

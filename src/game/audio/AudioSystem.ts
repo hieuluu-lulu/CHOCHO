@@ -10,7 +10,7 @@ import {
   type GainLike,
 } from './audioEngine';
 import { HeldSounds } from './HeldSounds';
-import { isRecorded, RECORDINGS, type RecordedCue } from './recordings';
+import { FEAST_TUNE, isRecorded, RECORDINGS, type RecordedCue } from './recordings';
 import { AMBIENCE, MUSIC, SOUND_CUES, type SoundCue } from './soundCues';
 
 export interface Volumes {
@@ -30,6 +30,8 @@ export interface SoundOptions {
   readonly rate?: number;
   /** A recording that goes on for as long as this is asked for, a few times a second. */
   readonly held?: boolean;
+  /** How far into that recording whoever hears it should be, in seconds. */
+  readonly from?: number;
 }
 
 /** How far ahead of the clock the tune and the village are scheduled, in seconds. */
@@ -151,14 +153,17 @@ export class AudioSystem {
 
   /** Plays one of the short sounds, if sound has been let start and there is room for it. */
   play(cue: SoundCue, options: SoundOptions = {}): void {
-    const [engine, sfx] = [this.#engine, this.#sfx];
-    if (!engine || !sfx || !this.running) return;
+    const [engine, sfx, music] = [this.#engine, this.#sfx, this.#music];
+    if (!engine || !sfx || !music || !this.running) return;
     const gain = options.gain ?? 1;
     if (gain < INAUDIBLE) return;
     if (options.held && isRecorded(cue)) {
       const buffer = this.#recorded.get(cue);
       const recording = buffer && { buffer, level: RECORDINGS[cue] };
-      if (recording) this.#held.ask(cue, recording, engine, sfx, { gain, pan: options.pan ?? 0 });
+      // A band is music: whoever has turned that off does not want to hear it here either.
+      const bus = cue === FEAST_TUNE ? music : sfx;
+      const { pan = 0, from } = options;
+      if (recording) this.#held.ask(cue, recording, engine, bus, { gain, pan, from });
       return;
     }
     this.#sound(cue, sfx, engine.currentTime + 0.01, { ...options, gain });
@@ -172,8 +177,10 @@ export class AudioSystem {
     this.#scheduleTune(engine, now);
     this.#scheduleVillage(now);
     this.#held.update(now);
-    if (Math.abs(this.#held.presence - this.#hush) > 0.02) {
-      this.#hush = this.#held.presence;
+    // Two tunes at once are one too many: it takes little of a held one for this one to go.
+    const hush = Math.min(this.#held.presence * AMBIENCE.yields, 1);
+    if (Math.abs(hush - this.#hush) > 0.02) {
+      this.#hush = hush;
       this.#standBack();
     }
   }

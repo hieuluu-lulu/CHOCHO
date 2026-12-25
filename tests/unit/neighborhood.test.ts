@@ -29,6 +29,7 @@ import { actionsWith } from './actionsWith';
 import { createFakeAssets, createFakeMaterials } from './fakeAssets';
 import { LAKE } from '../../src/game/world/countryside/eastLayout';
 import { SOUTH } from '../../src/game/world/countryside/southLayout';
+import { insideIslet } from '../../src/game/world/countryside/isletLayout';
 import { createNeighborhoodNav, HOP, roam } from './neighborhoodMap';
 
 const DT = 1 / 60;
@@ -38,6 +39,9 @@ const BLOCKING = 2.4;
 /** On the walk out over the lake heights count from its deck, not from the bottom of the water. */
 const isOverLake = (x: number, z: number): boolean =>
   x > LAKE.minX && x < LAKE.maxX && z > LAKE.minZ && z < LAKE.maxZ;
+
+/** Nor on the wharves in the river, which has a bed of its own. */
+const isOverRiver = (x: number, z: number): boolean => x < MEADOW.west && insideIslet(x, z) < 0;
 
 /** Places a visitor should be able to walk to: every lane, yard and landmark. */
 const PLACES: Readonly<Record<string, readonly [x: number, z: number]>> = {
@@ -131,6 +135,7 @@ describe('the hamlet', () => {
     { minX: MEADOW.west, maxX: MEADOW.east, minZ: MEADOW.north, maxZ: DITCH.north },
     { minX: MEADOW.west - 7, maxX: MEADOW.west + 0.5, minZ: -25.2, maxZ: -22.8 },
     { minX: MEADOW.west - 7, maxX: MEADOW.west + 0.5, minZ: 4.5, maxZ: 7.3 },
+    { minX: MEADOW.west - 6.6, maxX: MEADOW.west + 0.5, minZ: -17.1, maxZ: -3.7 },
     // The road, and the paddies on its south side down to the canal.
     { minX: ROAD_END.west, maxX: ROAD_END.east, minZ: ROADSIDE_FENCE, maxZ: SOUTH.south + 0.4 },
     // The fields either side of the hamlet and beyond the market, by the gaps along the road.
@@ -150,6 +155,7 @@ describe('the hamlet', () => {
       ({ x, z, maxY }) =>
         z > EDGE.north - 1.5 &&
         !isOverLake(x, z) &&
+        !isOverRiver(x, z) &&
         maxY - world.terrainHeight(x, z) > HOP + 0.05 &&
         maxY - world.terrainHeight(x, z) < BLOCKING - 0.05,
     );
@@ -174,8 +180,8 @@ describe('the hamlet', () => {
     // from close by together: the haze hides all but a third of them.
     expect(meshes).toBeLessThanOrEqual(150);
     expect(casters).toBeLessThanOrEqual(object.children.length);
-    // Leaves, thatch, tiles and worn walls of their own shapes; measured at 60 frames a second.
-    expect(triangles).toBeLessThan(750_000);
+    // Leaves, thatch, tiles, worn walls and carved figures; the haze hides most of it from anywhere.
+    expect(triangles).toBeLessThan(860_000);
   });
 
   it('can be walked from the spawn to every lane, yard and landmark', () => {

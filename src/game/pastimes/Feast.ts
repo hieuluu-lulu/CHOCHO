@@ -9,6 +9,8 @@ export interface FeastSpot extends SeatPlace {
   readonly table: { readonly x: number; readonly z: number; /** Of its top. */ readonly y: number };
 }
 
+/** How somebody comes to the feast: they have brought something, still have it, or have nothing. */
+export type FeastGuest = 'welcome' | 'laden' | 'empty-handed';
 export type FeastPhase = 'idle' | 'serving' | 'eating' | 'empty' | 'full';
 
 /**
@@ -21,6 +23,7 @@ export class Feast implements Pastime {
   readonly total = FEAST_DISHES.length;
   readonly #spots: readonly FeastSpot[];
   readonly #emit: OnPastime;
+  readonly #guest: () => FeastGuest;
   readonly #seat = new Seat();
   #spot: FeastSpot | null = null;
   #phase: FeastPhase = 'idle';
@@ -31,9 +34,14 @@ export class Feast implements Pastime {
   #bites = 0;
   #tasted = 0;
 
-  constructor(spots: readonly FeastSpot[], emit: OnPastime) {
+  constructor(
+    spots: readonly FeastSpot[],
+    emit: OnPastime,
+    guest: () => FeastGuest = () => 'welcome',
+  ) {
     this.#spots = spots;
     this.#emit = emit;
+    this.#guest = guest;
   }
 
   get active(): boolean {
@@ -84,7 +92,7 @@ export class Feast implements Pastime {
       case 'idle':
       case 'empty':
       case 'serving':
-        return this.#tasted === 0 ? 'welcome' : 'more';
+        return this.#tasted === 0 ? this.#guest() : 'more';
       case 'eating':
         return this.dish;
       case 'full':

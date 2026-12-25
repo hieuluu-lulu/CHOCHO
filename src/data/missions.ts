@@ -7,7 +7,7 @@ import type { StoryFlag } from './storyFlags';
  * with the bicycle's bell, and `lure` getting away from one by throwing it a sandal. The rest is
  * the life of the village: over the river, a fish on the hook, a kite up in the wind, the school's
  * drum, a plot of rice, the back of a buffalo, a goal against Bờm, a seat at a family's
- * feast, and incense, a bow and an offering at the pagoda.
+ * feast, incense, a bow and an offering at the pagoda, and a gift for the altar of that family.
  */
 export const LESSON_IDS = [
   'walk',
@@ -28,6 +28,7 @@ export const LESSON_IDS = [
   'play-football',
   'join-feast',
   'visit-pagoda',
+  'bring-offering',
 ] as const;
 export type LessonId = (typeof LESSON_IDS)[number];
 
@@ -211,7 +212,7 @@ export const MISSIONS = [
   { id: 'over-the-river', goal: { kind: 'lessons', lessons: ['cross-river'] }, reward: 50 },
   {
     id: 'family-feast',
-    goal: { kind: 'lessons', lessons: ['join-feast'] },
+    goal: { kind: 'lessons', lessons: ['bring-offering', 'join-feast'] },
     reward: 100,
     requires: 'over-the-river',
   },

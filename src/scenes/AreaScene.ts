@@ -8,19 +8,14 @@ import { ThirdPersonCamera } from '../game/camera/ThirdPersonCamera';
 import type { CompassView } from '../game/CompassView';
 import { DogDebugOverlay } from '../game/debug/DogDebugOverlay';
 import { BicycleView } from '../game/entities/Bicycle/BicycleView';
-import type { PlayerPresence } from '../game/entities/Dog/Dog';
-import type { Visitor } from '../game/entities/Fauna/AnimalBody';
+import { Scraps } from '../game/entities/Cloth/Scraps';
 import { DogPackView } from '../game/entities/Dog/DogPackView';
 import { FaunaView } from '../game/entities/Fauna/FaunaView';
 import { FolkView } from '../game/entities/Folk/FolkView';
 import { KeepsakeView } from '../game/entities/Keepsakes/KeepsakeView';
 import { EncounterMarkers } from '../game/entities/Markers/EncounterMarkers';
 import { RunPosts } from '../game/entities/Markers/RunPosts';
-import {
-  PlayerAnimator,
-  type PlayerMotion,
-  type Posture,
-} from '../game/entities/Player/PlayerAnimator';
+import { PlayerAnimator } from '../game/entities/Player/PlayerAnimator';
 import { PlayerCharacter } from '../game/entities/Player/PlayerCharacter';
 import { PlayerController } from '../game/entities/Player/PlayerController';
 import { SandalView } from '../game/entities/Sandals/SandalView';
@@ -36,14 +31,19 @@ import { HudReporter } from '../game/systems/HudReporter';
 import { InteractionSystem } from '../game/systems/InteractionSystem';
 import { LessonSystem } from '../game/systems/LessonSystem';
 import { NewsFeed } from '../game/systems/NewsFeed';
+import { PillionSystem } from '../game/systems/PillionSystem';
 import { ProgressSystem } from '../game/systems/ProgressSystem';
 import { RideSystem } from '../game/systems/RideSystem';
 import { SandalSystem } from '../game/systems/SandalSystem';
 import type { SoundRequest } from '../game/systems/SoundDirector';
 import type { Area } from '../game/world/Area';
+import type { Company } from '../net/Company';
 import { disposeObject3D } from '../utils/disposeObject3D';
 import { BiteStage } from './BiteStage';
+import { CompanyStage } from './CompanyStage';
+import { createPresence, type Presence } from './createPresence';
 import { FeelStage } from './FeelStage';
+import { LeafStage } from './LeafStage';
 import { PastimeStage } from './PastimeStage';
 import type { DebugInfo, GameScene, SceneView } from './GameScene';
 import { SkyGaze } from './SkyGaze';
@@ -71,6 +71,8 @@ const DUSK_HAZE = new Color(PALETTE.duskHorizon);
 const TITLE_WAVE_EVERY = 7;
 /** Fixes everything the dogs do at random. */
 const DOG_SEED = 4;
+/** Leaves lie on whatever is no higher than this above the land. */
+const LEAF_FLOOR = 0.7;
 /** What a player who has just been caught does: nothing, for a moment. */
 const NO_INPUT: PlayerActions = {
   moveX: 0,
@@ -99,6 +101,8 @@ export interface AreaSceneOptions {
   readonly calm?: boolean;
   /** What the player has achieved. It outlives the scene; without one a visit starts from nothing. */
   readonly progress?: ProgressSystem;
+  /** The room, for whoever plays with friends. */
+  readonly company?: Company;
 }
 
 /**
@@ -109,7 +113,8 @@ export interface AreaSceneOptions {
  * carried out, the dogs react to where the player has got to, the games judge what the dogs did,
  * sandals fly and land, what the player found is noted, the story goes on, and the HUD is told
  * what changed. Whoever listens to somebody stands still and does nothing else, until a dog has
- * something to say about it.
+ * something to say about it. Among friends a step begins with where they are, and ends with
+ * telling them of it.
  *
  * Behind the title the same world idles: the dogs and the people go about their day, the player
  * stands at the spawn and waves, and nothing is found, learned or scored.
@@ -130,6 +135,7 @@ export class AreaScene implements GameScene {
   readonly #faunaView: FaunaView;
   readonly #folk: FolkSystem;
   readonly #folkView: FolkView;
+  readonly #leaves: LeafStage | null;
   readonly #encounters: EncounterSystem;
   readonly #interactions: InteractionSystem;
   readonly #markers: EncounterMarkers;
@@ -140,6 +146,7 @@ export class AreaScene implements GameScene {
   readonly #news: NewsFeed;
   readonly #keepsakes: KeepsakeView;
   readonly #ride: RideSystem;
+  readonly #pillion: PillionSystem;
   readonly #sandals: SandalSystem;
   readonly #bicycleView: BicycleView | null;
   readonly #sandalView: SandalView;
@@ -148,7 +155,9 @@ export class AreaScene implements GameScene {
   readonly #title: TitleStage;
   readonly #guide: GuideSystem;
   readonly #feel: FeelStage;
+  readonly #scraps: Scraps;
   readonly #bite: BiteStage;
+  readonly #company: CompanyStage | null;
   readonly #onCompass: ((compass: CompassView) => void) | undefined;
   /** What is far off fades into the colour of the sky above the horizon. */
   readonly #haze = new Fog(PALETTE.skyHorizon);
@@ -158,8 +167,8 @@ export class AreaScene implements GameScene {
   #view: SceneView = 'play';
   /** Seconds until the player waves again behind the title. */
   #untilWave = 1.5;
-  /** The player as the dogs and as the animation see them, on foot or in the saddle. */
-  readonly #presence: PlayerPresence & PlayerMotion & Visitor;
+  /** The player as the dogs and as the animation see them, on foot or on a bicycle. */
+  readonly #presence: Presence;
   readonly #hud: HudReporter | null;
   /** Seconds for which a player who was shaken off by a dog, or crashed, cannot go on. */
   #stumble = 0;
@@ -181,64 +190,35 @@ export class AreaScene implements GameScene {
     this.#news = new NewsFeed(progress);
     this.#keepsakes = new KeepsakeView(area.finds.keepsakes, (id) => progress.hasKeepsake(id));
     this.#encounters = new EncounterSystem(area.encounters, progress);
-    this.#dogs = new DogAISystem(world, navigation, area.dogs, DOG_SEED, (...change) => {
-      this.#encounters.onDogTransition(...change);
-      this.#sandals.onDogTransition(...change);
-      const [dog, from, to] = change;
-      this.#feel.dogChanged(dog, from, to);
-      this.#suffer(this.#bite.dogChanged(dog, to));
-    });
+    this.#dogs = new DogAISystem(
+      world,
+      navigation,
+      area.dogs,
+      DOG_SEED,
+      (...change) => {
+        this.#encounters.onDogTransition(...change);
+        this.#sandals.onDogTransition(...change);
+        const [dog, from, to] = change;
+        this.#feel.dogChanged(dog, from, to);
+        this.#suffer(this.#bite.dogChanged(dog, to));
+      },
+      {
+        onTold: (dog, index, from, to) => {
+          this.#feel.dogChanged(dog, from, to);
+          this.#company?.dogTold(dog, index, from, to);
+        },
+        onGone: (dog) => {
+          this.#encounters.lose(dog);
+          this.#sandals.drop(dog);
+          this.#bite.lose(dog);
+        },
+      },
+    );
     const player = this.#player;
     const ride = new RideSystem(world, area.bicycle, player);
     this.#ride = ride;
-    const posture = (): Posture | null => {
-      const { carries } = this.#pastimes.system;
-      return carries === 'standing' ? null : carries;
-    };
-    const gesture = (): number => this.#pastimes.gesture;
-    const held = (): boolean => this.#bite.holding;
-    this.#presence = {
-      position: player.position,
-      get x() {
-        return player.position.x;
-      },
-      get z() {
-        return player.position.z;
-      },
-      get facing() {
-        return player.facing;
-      },
-      get speed() {
-        return player.horizontalSpeed;
-      },
-      get horizontalSpeed() {
-        return player.horizontalSpeed;
-      },
-      get grounded() {
-        return player.grounded;
-      },
-      get riding() {
-        return ride.riding;
-      },
-      get crank() {
-        return ride.bicycle?.crank ?? 0;
-      },
-      get steering() {
-        return ride.bicycle?.steering ?? 0;
-      },
-      get posture() {
-        return posture();
-      },
-      get gesture() {
-        return gesture();
-      },
-      get held() {
-        return held();
-      },
-      // A dog that only runs away has no part in a run, and lets the runner pass.
-      isFamiliarTo: ({ id, reaction }) =>
-        this.#story.system.isAtEase(id) || (reaction === 'flee' && this.#encounters.kind === 'run'),
-    };
+    const pillion = new PillionSystem(world, player);
+    this.#pillion = pillion;
     // Its own solids join the world here: the dogs' ways were laid out without them.
     this.#fauna = new FaunaSystem(world, area.animals, (call, body) => {
       this.#feel.called(call, body);
@@ -248,6 +228,17 @@ export class AreaScene implements GameScene {
       this.#feel.knocked(spot);
     });
     this.#folkView = new FolkView(this.#folk);
+    this.#leaves = area.leaves
+      ? new LeafStage({
+          ground: area.leaves,
+          // Under crowns and roofs, and on whatever one can step onto.
+          floorAt: (x, z) => world.groundHeight(x, z, 0.05, world.terrainHeight(x, z) + LEAF_FLOOR),
+          sweepers: this.#folk.doing('sweep'),
+          onRustle: (what, spot) => {
+            this.#feel.rustled(what, spot);
+          },
+        })
+      : null;
     this.#sandals = new SandalSystem(
       world,
       this.#dogs.dogs,
@@ -275,11 +266,15 @@ export class AreaScene implements GameScene {
       fauna: this.#fauna,
       dogs: this.#dogs.dogs.map(({ body }) => body.position),
       progress,
+      talking: () => this.#story.system.active,
       onEvent: (event, id, spot) => {
         this.#feel.pursued(event, id, spot);
       },
       onFish: (spot, fell) => {
         this.#feel.splashed(spot, fell);
+      },
+      onOar: (spot) => {
+        this.#feel.rowed(spot);
       },
     });
     this.#interactions = new InteractionSystem(
@@ -290,6 +285,7 @@ export class AreaScene implements GameScene {
       this.#story.system,
       ENCOUNTER_CONFIG,
       this.#pastimes.system,
+      pillion,
     );
     this.#bicycleView = ride.bicycle ? new BicycleView(ride.bicycle) : null;
     this.#sandalView = new SandalView(this.#sandals.sandals);
@@ -298,6 +294,7 @@ export class AreaScene implements GameScene {
       Math.max(world.terrainHeight(x, z), 0),
     );
     this.#posts = new RunPosts(this.#encounters);
+    const company = (): CompanyStage | null => this.#company;
     this.#hud = options.onHud
       ? new HudReporter(
           {
@@ -309,18 +306,35 @@ export class AreaScene implements GameScene {
             ride,
             story: this.#story.system,
             pastimes: this.#pastimes.system,
+            pillion,
+            friends: {
+              get plight() {
+                return company()?.plight ?? null;
+              },
+            },
           },
           options.onHud,
         )
       : null;
     this.#dogViews = new DogPackView(this.#dogs.dogs);
+    this.#scraps = new Scraps(this.#dogViews.tones, (dog) => this.#dogViews.mouthOf(dog));
     this.#bite = new BiteStage({
       player,
       character: this.#character,
       animator: this.#animator,
       dogs: this.#dogViews,
+      scraps: this.#scraps,
       rig: this.#cameraRig,
-      onFoot: () => !ride.riding && !this.#pastimes.carrying,
+      onFoot: () => !this.#seated && !this.#pastimes.carrying,
+    });
+    this.#presence = createPresence({
+      player,
+      ride,
+      pillion,
+      pastimes: this.#pastimes,
+      bite: this.#bite,
+      story: this.#story.system,
+      encounters: this.#encounters,
     });
     this.#title = new TitleStage(this.camera, area.title);
     this.#guide = new GuideSystem({
@@ -347,9 +361,13 @@ export class AreaScene implements GameScene {
         story: this.#story.system,
         encounters: this.#encounters,
         devoted: () => this.#pastimes.devotion !== null,
+        band: area.pastimes.speaker,
+        now: () => this.#time,
+        carried: () => pillion.riding,
       },
       { onSound: options.onSound, calm: options.calm },
     );
+    this.#company = options.company ? this.#invite(options.company) : null;
     this.#dogOverlay = options.debug
       ? new DogDebugOverlay(navigation.graph, this.#dogs.dogs)
       : null;
@@ -372,7 +390,9 @@ export class AreaScene implements GameScene {
       this.#feel.object,
       this.#bite.object,
     );
+    if (this.#leaves) this.scene.add(this.#leaves.object);
     if (this.#bicycleView) this.scene.add(this.#bicycleView.object);
+    if (this.#company) this.scene.add(this.#company.object);
     if (this.#dogOverlay) this.scene.add(this.#dogOverlay.object);
     this.respawnPlayer();
     this.interpolate(1);
@@ -387,10 +407,14 @@ export class AreaScene implements GameScene {
       return;
     }
 
+    this.#company?.prepare(dt, this.#time);
     this.#cameraRig.look(actions.lookX, actions.lookY);
     this.#sinceLook = actions.lookX !== 0 || actions.lookY !== 0 ? 0 : this.#sinceLook + dt;
     // Held by a dog, or shaken: nothing they press counts. Looking around and resetting still work.
-    const stumbling = this.#stumble > 0 || this.#bite.holding;
+    // With a dog hanging on to whoever sits behind them they get no farther either.
+    const burdened = this.#ride.riding && this.#company?.burdened === true;
+    if (burdened) this.#ride.halt();
+    const stumbling = this.#stumble > 0 || this.#bite.holding || burdened;
     this.#stumble = Math.max(this.#stumble - dt, 0);
     // Listening: "interact" and "skip" belong to the talk, and the player stands where they are.
     const listening = this.#story.listen(actions);
@@ -404,6 +428,7 @@ export class AreaScene implements GameScene {
     const gotOff = this.#pastimes.carrying ? this.#goAlong(dt) : this.#move(dt, input);
     this.#bite.step(dt, this.#sinceLook);
     this.#pastimes.step(dt, input, this.#cameraRig.yaw);
+    this.#story.system.setAway('ong-lai', this.#pastimes.ferrymanAway);
     this.#interactions.update(dt, this.#player.position);
     // Whoever gets off in this step does not get straight back on with the same breath.
     if (input.interactPressed && !gotOff) this.#interact();
@@ -413,6 +438,7 @@ export class AreaScene implements GameScene {
     if (this.#area.world.isOutOfBounds(this.#player.position)) {
       this.respawnPlayer();
     } else if (actions.resetPressed && this.#player.tryReset()) {
+      this.#company?.spread();
       this.#leavePlay();
       this.#snapCamera();
     } else {
@@ -420,9 +446,10 @@ export class AreaScene implements GameScene {
     }
 
     // Dogs react to where the player has got to in this step.
-    this.#dogs.update(dt, this.#presence);
+    this.#dogs.update(dt, this.#presence, this.#company?.keeping);
     this.#fauna.update(dt, this.#presence);
     this.#folk.update(dt, this.#presence);
+    this.#leaves?.step(dt, this.#presence);
     this.#encounters.update(dt, this.#player.position);
     this.#sandals.update(dt, this.#player.position);
     this.#exploration.update(this.#player.position);
@@ -436,6 +463,7 @@ export class AreaScene implements GameScene {
     // The outcome of a game has the same place on the screen, and comes first.
     this.#news.update(dt, this.#encounters.result !== null);
     this.#dogViews.step(dt);
+    this.#company?.step(dt, this.#time);
     this.#hud?.report();
     this.#sinceCompass += 1;
     if (this.#sinceCompass >= COMPASS_EVERY) this.#reportCompass();
@@ -447,18 +475,28 @@ export class AreaScene implements GameScene {
     const title = this.#view === 'title';
     object.position.lerpVectors(this.#player.previousPosition, this.#player.position, alpha);
     this.#area.pose(time, object.position);
+    this.#bicycleView?.update(alpha, time, this.#ride.sinceBell);
     const { bicycle } = this.#ride;
     // In the saddle the rider leans into a turn with the bicycle, and climbs and falls with it.
     const [pitch, lean] = bicycle?.ridden ? [bicycle.pitch, bicycle.lean] : [0, 0];
     object.rotation.set(pitch, this.#player.facingAt(alpha), lean, 'YXZ');
+    this.#company?.interpolate(time, alpha);
+    // Behind a friend the player is wherever that bicycle is drawn.
+    const { behind } = this.#pillion;
+    const rack = behind === null ? null : this.#company?.rackOf(behind);
+    if (rack) {
+      object.position.copy(rack.position);
+      object.rotation.copy(rack.rotation);
+    }
     object.visible = title || this.#cameraRig.hasRoomForTarget;
-    this.#character.wear(this.#progress.outfit);
+    this.#character.wear(this.#progress.outfit, this.#company?.team);
     this.#character.setSandals(this.#sandals.worn);
     this.#character.applyPose(this.#animator.pose);
-    this.#bicycleView?.update(alpha, time, this.#ride.sinceBell);
     this.#sandalView.update(alpha, time, this.#progress.outfit);
     this.#dogViews.interpolate(alpha);
     this.#bite.update(time);
+    this.#company?.tug(time);
+    this.#scraps.update(time);
     const facing = title ? this.#title.yawAt(time) : this.#cameraRig.yaw;
     this.#markers.update(time, alpha, facing);
     this.#posts.update(time);
@@ -473,10 +511,13 @@ export class AreaScene implements GameScene {
     this.#area.cull(this.camera);
     this.#dogViews.cull(this.camera);
     this.#faunaView.update(alpha, time, this.camera);
-    this.#folkView.update(alpha, this.camera);
+    this.#folkView.update(alpha, time, this.camera);
+    this.#leaves?.cull(this.camera);
+    this.#leaves?.update(alpha);
     this.#keepsakes.cull(this.camera);
     this.#bicycleView?.cull(this.camera);
     this.#story.cull(this.camera);
+    this.#company?.cull(this.camera);
     this.#pastimes.cull(alpha, time, this.camera);
     this.#shine(this.#story.system.dusk);
   }
@@ -498,6 +539,7 @@ export class AreaScene implements GameScene {
 
   respawnPlayer(): void {
     this.#player.respawn();
+    this.#company?.spread();
     this.#leavePlay();
     this.#snapCamera();
     this.#hud?.report();
@@ -523,6 +565,7 @@ export class AreaScene implements GameScene {
     this.#story.setOutlineDistance(quality.outlineDistance);
     this.#pastimes.setOutlineDistance(quality.outlineDistance);
     this.#folkView.setOutlineDistance(quality.outlineDistance);
+    this.#company?.setOutlineDistance(quality.outlineDistance);
   }
 
   restart(): void {
@@ -556,13 +599,16 @@ export class AreaScene implements GameScene {
     this.#dogs.describe(info);
     this.#fauna.describe(info);
     this.#folk.describe(info);
+    this.#leaves?.describe(info);
     this.#encounters.describe(info);
     this.#interactions.describe(info);
     this.#ride.describe(info);
+    this.#pillion.describe(info);
     this.#pastimes.describe(info);
     this.#sandals.describe(info);
     this.#story.system.describe(info);
     this.#feel.describe(info);
+    this.#company?.describe(info);
     info['feel.mark'] = this.#markers.mood ?? '';
     this.#progress.describe(info);
     return info;
@@ -580,17 +626,69 @@ export class AreaScene implements GameScene {
     this.#story.dispose();
     this.#pastimes.dispose();
     this.#bite.dispose();
+    this.#company?.dispose();
     this.#title.dispose();
     this.#dogOverlay?.dispose();
     disposeObject3D(this.scene);
     this.scene.clear();
   }
 
+  /** Makes room for the friends who play along. */
+  #invite(company: Company): CompanyStage {
+    const [character, progress, sandals] = [this.#character, this.#progress, this.#sandals];
+    const [presence, pillion, bite] = [this.#presence, this.#pillion, this.#bite];
+    const pastimes = this.#pastimes;
+    return new CompanyStage({
+      company,
+      world: this.#area.world,
+      player: this.#player,
+      pose: this.#animator.pose,
+      ride: this.#ride,
+      dogs: this.#dogs.dogs,
+      sandals: sandals.sandals,
+      ferry: pastimes.ferry,
+      lift: pastimes.lift,
+      river: pastimes.river,
+      boats: pastimes.river?.boats ?? [],
+      pillion,
+      dogViews: this.#dogViews,
+      scraps: this.#scraps,
+      rack: this.#bicycleView?.object ?? null,
+      looks: {
+        get outfit() {
+          return progress.outfit;
+        },
+        get patches() {
+          return character.patches;
+        },
+        get sandals() {
+          return sandals.worn;
+        },
+        get posture() {
+          return presence.posture ?? null;
+        },
+        get gift() {
+          return pastimes.gift;
+        },
+        get behind() {
+          return pillion.behind;
+        },
+        get held() {
+          return bite.holding;
+        },
+      },
+      onRing: (spot) => {
+        this.#feel.friendRang(spot);
+      },
+    });
+  }
+
   /** Tells the compass where the camera looks and where the mission leads, if that changed. */
   #reportCompass(): void {
     this.#sinceCompass = 0;
     if (!this.#onCompass) return;
-    const compass = this.#guide.view(this.#cameraRig.yaw, this.#player.position);
+    const friends = this.#company?.spots;
+    const compass = this.#guide.view(this.#cameraRig.yaw, this.#player.position, friends);
     if (compass === this.#compass) return;
     this.#compass = compass;
     this.#onCompass(compass);
@@ -611,10 +709,16 @@ export class AreaScene implements GameScene {
     this.#dogs.update(dt, this.#presence);
     this.#fauna.update(dt, this.#presence);
     this.#folk.update(dt, this.#presence);
+    this.#leaves?.step(dt, this.#presence);
     this.#pastimes.idle(dt);
     this.#dogViews.step(dt);
     this.#story.step(dt, this.#player.position);
     this.#title.step(dt);
+  }
+
+  /** Whether the player sits on a bicycle: their own, or behind a friend. */
+  get #seated(): boolean {
+    return this.#ride.riding || this.#pillion.riding;
   }
 
   /**
@@ -624,9 +728,11 @@ export class AreaScene implements GameScene {
   #move(dt: number, input: PlayerActions): boolean {
     const ride = this.#ride;
     const yaw = this.#cameraRig.yaw;
+    if (this.#pillion.riding) return this.#beCarried(dt, input);
     if (!ride.riding) {
       ride.update(dt, input, yaw);
       this.#player.step(dt, input, yaw);
+      this.#pillion.updateOnFoot();
       if (input !== NO_INPUT) this.#lessons.update(dt, input, this.#player);
       return false;
     }
@@ -640,12 +746,33 @@ export class AreaScene implements GameScene {
       this.#feel.crashed();
     }
     this.#lessons.ride(ride.distance);
-    // Left alone, the camera comes round behind the rider, so that steering stays steering.
-    const { cameraDelay, cameraRate } = BICYCLE_CONFIG;
-    const bicycle = ride.bicycle;
-    if (bicycle && bicycle.speed > 1 && this.#sinceLook >= cameraDelay)
-      this.#cameraRig.swingTowards(bicycle.facing, cameraRate * dt);
+    if (ride.bicycle) this.#trail(dt, ride.bicycle);
     return false;
+  }
+
+  /** One step behind a friend, wherever they ride. Returns whether the player got off in it. */
+  #beCarried(dt: number, input: PlayerActions): boolean {
+    const pillion = this.#pillion;
+    this.#ride.update(dt, NO_INPUT, this.#cameraRig.yaw);
+    if (input.jumpPressed) {
+      pillion.dismount();
+      return true;
+    }
+    const left = pillion.update(dt);
+    // They have ridden onto the ferry: the player goes along, and on with them over there.
+    if (left !== null && this.#company?.isAfloat(left) === true) {
+      pillion.waitFor(left);
+      this.#pastimes.joinFerry();
+    }
+    this.#trail(dt, pillion);
+    return left !== null;
+  }
+
+  /** Left alone, the camera comes round behind a bicycle, so that steering stays steering. */
+  #trail(dt: number, { speed, facing }: { readonly speed: number; readonly facing: number }): void {
+    const { cameraDelay, cameraRate } = BICYCLE_CONFIG;
+    if (speed > 1 && this.#sinceLook >= cameraDelay)
+      this.#cameraRig.swingTowards(facing, cameraRate * dt);
   }
 
   /** One step of a player who is taken along by something: a boat, or a buffalo. */
@@ -682,6 +809,9 @@ export class AreaScene implements GameScene {
       this.#animator.startWave();
     } else if (done === 'mount') {
       this.#ride.mount();
+    } else if (done === 'hop') {
+      this.#encounters.leaveDog();
+      this.#pillion.hop();
     } else if (done === 'run') {
       this.#feel.reached();
       if (!run?.bicycle) return;
@@ -697,7 +827,11 @@ export class AreaScene implements GameScene {
     } else if (done === null || done === 'tease') {
       // Teasing a dog is done by waving at it; with nobody to tease, people wave back.
       this.#animator.startWave();
-      if (done === null) this.#folk.hail(this.#player.position.x, this.#player.position.z);
+      if (done !== null) return;
+      const { x, z } = this.#player.position;
+      this.#folk.hail(x, z);
+      this.#story.system.hail(x, z);
+      this.#pastimes.hail(x, z);
     }
   }
 
@@ -710,7 +844,7 @@ export class AreaScene implements GameScene {
     }
     const yaw = this.#sandals.throw(this.#player.position, this.#cameraRig.yaw);
     if (yaw === null) return;
-    if (!this.#ride.riding) this.#player.face(yaw);
+    if (!this.#seated) this.#player.face(yaw);
     this.#animator.startThrow();
     this.#lessons.did('throw');
   }
@@ -733,7 +867,8 @@ export class AreaScene implements GameScene {
     this.#interactions.reset();
     this.#dogs.releasePlayer();
     this.#pastimes.system.reset();
-    this.#ride.reset();
+    this.#ride.reset(this.#company?.parking);
+    this.#pillion.reset();
     this.#sandals.reset();
     this.#story.system.abort();
     this.#feel.reset();

@@ -15,6 +15,7 @@ import { tube } from '../../world/kit/shapes';
 import { bindParts, limb, type FigureBoneName, type FigurePart } from '../Figure/figureModel';
 import { turned } from '../Figure/figureShapes';
 import { HAND_DROP, THIGH_LENGTH, UPPER_ARM_LENGTH } from '../Player/playerRig';
+import { createBroom } from './broom';
 
 /** Half the size of a head: a little taller than it is deep. */
 const HEAD = [0.3, 0.29, 0.285] as const;
@@ -340,6 +341,8 @@ function hairOf({ hair, hat, colors }: FolkLook): ColoredPart[] {
   }
 }
 
+const SCARF = { black: '#34343C', white: '#F3EFE6' } as const;
+
 function hatOf({ hat, colors }: FolkLook): ColoredPart[] {
   switch (hat) {
     case 'none':
@@ -388,29 +391,68 @@ function hatOf({ hat, colors }: FolkLook): ColoredPart[] {
         },
       ];
     case 'scarf': {
-      // Khăn rằn: a checked scarf wound round the head.
-      const band = new TorusGeometry(0.29, 0.055, 5, 12)
-        .rotateX(Math.PI / 2 - 0.22)
-        .scale(1, 1.2, 1);
+      // Khăn rằn: a scarf in black and white checks, wound round the head twice. It must not pass
+      // for a plain white band, which is what people wear in mourning.
+      const checks = 12;
+      const arc = (Math.PI * 2) / checks;
+      const check = (row: number, index: number): ColoredPart => ({
+        geometry: new TorusGeometry(0.292 - row * 0.012, 0.042, 4, 1, arc)
+          .rotateZ(index * arc)
+          .rotateX(Math.PI / 2 - 0.22)
+          .scale(1, 1.1, 1),
+        color: (row + index) % 2 ? SCARF.white : SCARF.black,
+        y: 0.105 + row * 0.072,
+      });
       return [
-        { geometry: band, color: '#F3EFE6', y: 0.14 },
-        ...[0.5, 1.5, 2.6, 3.7, 4.7, 5.7].map((angle) => ({
-          geometry: lump(0.03, 0.068, 0.03, 0),
-          color: '#3A3A42',
-          x: Math.cos(angle) * 0.318,
-          y: 0.14 - Math.sin(angle) * 0.065,
-          z: Math.sin(angle) * 0.318,
-        })),
+        ...[0, 1].flatMap((row) => Array.from({ length: checks }, (_, index) => check(row, index))),
+        { geometry: lump(0.05, 0.05, 0.045, 0), color: SCARF.black, x: 0.3, y: 0.12, z: 0.1 },
         {
-          geometry: lump(0.05, 0.12, 0.035).rotateZ(0.4),
-          color: '#F3EFE6',
-          x: 0.28,
-          y: 0.04,
+          geometry: lump(0.045, 0.1, 0.03, 0).rotateZ(0.4),
+          color: SCARF.black,
+          x: 0.3,
+          y: 0.03,
           z: 0.14,
         },
       ];
     }
   }
+}
+
+/** Gùi: a tall basket on the back, a strap over either shoulder, full of tea up to the rim. */
+function creel(): ColoredPart[] {
+  const behind = 0.35;
+  const band = (y: number, radius: number): ColoredPart => ({
+    geometry: new TorusGeometry(radius, 0.013, 3, 9).rotateX(Math.PI / 2),
+    color: PALETTE.bambooOld,
+    y,
+    z: behind,
+  });
+  return [
+    {
+      geometry: turned(
+        [
+          [0, -0.13],
+          [0.11, -0.13],
+          [0.15, 0.08],
+          [0.2, 0.31],
+          [0.18, 0.31],
+        ],
+        9,
+      ),
+      color: PALETTE.straw,
+      z: behind,
+    },
+    band(-0.12, 0.115),
+    band(0.09, 0.158),
+    band(0.31, 0.198),
+    { geometry: lump(0.18, 0.09, 0.18), color: PALETTE.leafLight, y: 0.31, z: behind },
+    { geometry: lump(0.1, 0.07, 0.1, 0), color: '#A9C94A', x: 0.05, y: 0.36, z: behind + 0.03 },
+    ...[-0.13, 0.13].flatMap((x) => [
+      { geometry: tube([x, 0.27, 0.2], [x, 0.38, -0.02], 0.014, 3), color: PALETTE.strawShade },
+      { geometry: tube([x, 0.38, -0.02], [x, 0.16, -0.19], 0.014, 3), color: PALETTE.strawShade },
+      { geometry: tube([x, 0.16, -0.19], [x * 1.6, 0.02, 0], 0.014, 3), color: PALETTE.strawShade },
+    ]),
+  ];
 }
 
 /** What somebody carries, bound to the hand or the shoulder that carries it. */
@@ -484,6 +526,8 @@ function held({ hold, colors }: FolkLook): FigurePart[] {
       }
       return limb('torso', parts);
     }
+    case 'creel':
+      return limb('torso', creel());
     case 'basket':
       return inHand('left-forearm', [
         {
@@ -516,15 +560,7 @@ function held({ hold, colors }: FolkLook): FigurePart[] {
         { geometry: new TorusGeometry(0.06, 0.01, 4, 7, Math.PI), color: colors.hat, y: -0.06 },
       ]);
     case 'broom':
-      return inHand('right-forearm', [
-        { geometry: tube([0, 0.5, 0.18], [0, -0.42, -0.2], 0.016, 5), color: PALETTE.bambooOld },
-        {
-          geometry: new ConeGeometry(0.13, 0.32, 7).rotateX(-0.35),
-          color: PALETTE.strawShade,
-          y: -0.5,
-          z: -0.24,
-        },
-      ]);
+      return inHand('right-forearm', createBroom());
     case 'fan':
       return inHand('right-forearm', [
         { geometry: tube([0, 0, 0], [0, -0.08, -0.1], 0.012, 4), color: PALETTE.bambooOld },

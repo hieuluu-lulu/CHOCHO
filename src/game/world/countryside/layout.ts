@@ -13,6 +13,7 @@ import {
   PAGODA,
 } from './eastLayout';
 import { ISLET_RISES, ISLET_WAYS } from './isletLayout';
+import { WHARF_WAYS } from './riverLayout';
 import { SOUTH_EDGE, SOUTH_FIELDS, SOUTH_WATER, SOUTH_WAYS } from './southLayout';
 
 /**
@@ -130,6 +131,7 @@ export const COUNTRY_WAYS: readonly Way[] = [
   },
   ...EAST_WAYS,
   ...ISLET_WAYS,
+  ...WHARF_WAYS,
   ...SOUTH_WAYS,
   {
     // The dyke itself goes on along the river, beyond the poles that close it.

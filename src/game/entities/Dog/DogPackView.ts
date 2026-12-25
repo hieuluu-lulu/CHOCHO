@@ -29,8 +29,8 @@ interface DogView {
  */
 export class DogPackView {
   readonly object = new Group();
-  /** One shading ramp for all dogs. */
-  readonly #tones = createToneRamp();
+  /** One shading ramp for all dogs, and for what they have in their mouths. */
+  readonly tones = createToneRamp();
   readonly #views: readonly DogView[];
   readonly #culler = new ViewCuller();
   #outlineDistance: number = QUALITY_PRESETS.high.outlineDistance;
@@ -39,7 +39,7 @@ export class DogPackView {
     this.object.name = 'dogs';
     this.#views = dogs.map((dog) => {
       const { id, look } = dog.profile;
-      const character = new DogCharacter(id, DOG_LOOKS[look], this.#tones);
+      const character = new DogCharacter(id, DOG_LOOKS[look], this.tones);
       this.object.add(character.object);
       const motion: Motion = { state: dog.brain.state, speed: 0, turnSpeed: 0, attention: null };
       return { dog, character, animator: new DogAnimator(dog.profile), motion };
@@ -96,7 +96,7 @@ export class DogPackView {
 
   /** Releases what `disposeObject3D` cannot reach: the shading ramp and the skeletons. */
   dispose(): void {
-    this.#tones.dispose();
+    this.tones.dispose();
     for (const { character } of this.#views) character.dispose();
   }
 }

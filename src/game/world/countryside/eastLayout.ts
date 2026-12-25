@@ -9,7 +9,7 @@ import type { Way } from '../terrain/Way';
  *
  *     x = 113 116                178                       240 250
  *          | |        .-----------------------.             |
- *          | |      .'    tea hill (11 m)      '.           |
+ *          | |      .'    tea hill (11 m)      '.  knolls   |
  *   loop ==bridge==/  up: round the north side   \\          |
  *          | |     \\      stand at the top       /          |
  *          | |      '.  down: the south side   .'---.       |
@@ -28,6 +28,16 @@ export const EAST_CANAL = { west: 112.8, east: 116 } as const;
 export const PLANK_BRIDGE = { x: 114.4, z: -121.6, length: 6.6, width: 2.1, top: 0.9 } as const;
 
 export const TEA_HILL = { x: 180, z: -112, halfX: 48, halfZ: 46, height: 11 } as const;
+/**
+ * The lower hills that huddle round it, each like a bowl turned upside down: tea country is never
+ * one hill alone.
+ */
+export const TEA_KNOLLS = [
+  { x: 223, z: -91, halfX: 21, halfZ: 18, height: 6.2 },
+  { x: 217, z: -147, halfX: 23, halfZ: 20, height: 7.4 },
+  { x: 141, z: -98, halfX: 18, halfZ: 17, height: 5.6 },
+  { x: 147, z: -160, halfX: 19, halfZ: 11, height: 4.6 },
+] as const;
 /** The stand at the top of the hill, from which one sees as far as the haze lets one. */
 export const HILL_TOP = { x: 180, z: -112 } as const;
 /** The lake, an oval. */
@@ -128,6 +138,13 @@ export const EAST_WAYS: readonly Way[] = [
 
 export const EAST_RISES: readonly Rise[] = [
   { id: 'tea-hill', shape: 'round', ...TEA_HILL, run: 38, hill: true },
+  ...TEA_KNOLLS.map((knoll, index): Rise => ({
+    id: `tea-knoll-${String(index + 1)}`,
+    shape: 'round',
+    ...knoll,
+    run: Math.min(knoll.halfX, knoll.halfZ) * 0.96,
+    hill: true,
+  })),
   {
     id: 'pagoda',
     shape: 'square',

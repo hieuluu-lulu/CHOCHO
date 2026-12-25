@@ -7,6 +7,7 @@ import {
   CHANTER,
   CUSHIONS,
   GUANYIN_POND,
+  PAGODA_LEAVES,
   PAGODA_MIDDLE,
   PAGODA_VENDORS,
 } from './pagodaLayout';
@@ -16,6 +17,13 @@ const at = (spot: { readonly x: number; readonly z: number } | undefined) => ({
   x: spot?.x ?? 0,
   z: spot?.z ?? 0,
 });
+/** Once round the heap of leaves, so far from its middle: from the trees, and back to them. */
+const roundHeap = (reach: number): (readonly [number, number])[] =>
+  Array.from({ length: 8 }, (_, corner) => {
+    const { x, z } = PAGODA_LEAVES.heap;
+    const angle = (corner / 8) * Math.PI * 2;
+    return [x + Math.cos(angle) * reach, z - Math.sin(angle) * reach] as const;
+  });
 const devout = { task: 'kneel', yaw: FACING.west, robe: 'lay' } as const;
 
 /**
@@ -48,20 +56,21 @@ export const PAGODA_FOLK: readonly FolkGroup[] = [
         robe: 'lay',
         old: true,
       },
-      // Chú tiểu sweeps the court, and the leaves fall faster than that.
+      // Chú tiểu sweeps up under the old cây đa, and the leaves fall faster than that.
       {
         task: 'sweep',
-        x: 144,
-        z: PAGODA_MIDDLE + 6,
+        x: 143,
+        z: PAGODA_MIDDLE + 5.4,
         yaw: 0,
         seed: 1412,
         child: true,
         robe: 'monk',
         route: [
-          [144, PAGODA_MIDDLE + 6],
-          [138, PAGODA_MIDDLE + 6.6],
-          [138.4, PAGODA_MIDDLE + 4.4],
-          [143.6, PAGODA_MIDDLE + 4.2],
+          [143, PAGODA_MIDDLE + 5.4],
+          ...roundHeap(2.4),
+          ...roundHeap(1.4),
+          [142.4, PAGODA_MIDDLE + 7.8],
+          [143, PAGODA_MIDDLE + 9.4],
         ],
       },
       {

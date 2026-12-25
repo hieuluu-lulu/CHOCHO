@@ -1,11 +1,12 @@
 import { MathUtils, type PerspectiveCamera } from 'three';
+import { FEAST_BEAT, FEAST_MUSIC } from '../data/feast';
 import type { PastimeId } from '../data/pastimes';
 import { PLAYER_CONFIG } from '../data/playerConfig';
 import { SPEAKER_VOICES, type StoryEvent } from '../data/story';
 import type { ThirdPersonCamera } from '../game/camera/ThirdPersonCamera';
 import type { Dog } from '../game/entities/Dog/Dog';
 import type { DogState } from '../game/entities/Dog/DogState';
-import { CHANT } from '../game/audio/recordings';
+import { CHANT, FEAST_TUNE } from '../game/audio/recordings';
 import type { SoundCue } from '../game/audio/soundCues';
 import { DustPuffs } from '../game/entities/Effects/DustPuffs';
 import type { AnimalBody, AnimalCall } from '../game/entities/Fauna/AnimalBody';
@@ -38,6 +39,12 @@ export interface FeelSources {
   readonly encounters: EncounterSystem;
   /** Whether the player is at a rite of the pagoda: burning incense, praying, offering. */
   readonly devoted: () => boolean;
+  /** Where the band plays at the feast; null where there is none. */
+  readonly band: Spot | null;
+  /** The clock of the scene, which whoever dances goes by. */
+  readonly now: () => number;
+  /** Whether the player sits behind a friend, and has their feet off the ground. */
+  readonly carried: () => boolean;
 }
 
 export interface FeelOptions {
@@ -78,9 +85,13 @@ const FEEL = {
   chant: { praying: 1, passing: 0.6, every: 0.1, swell: 0.8 },
   /** A monk who has not knocked for this long has stopped, or is out of reach. */
   chantPause: 1.5,
+  /** The band at the feast is heard all the way to the landing; close by it is as loud as it gets. */
+  band: { every: 0.1, reach: { near: 7, far: 110 } },
   /** How much wider the view gets at a full sprint or on the bicycle, in degrees. */
   rushFov: 4,
 } as const;
+/** How long the tune of the feast is before it begins again, in seconds. */
+const FEAST_LENGTH = (FEAST_MUSIC.bars * 4) / FEAST_BEAT;
 /** What the player has to say about it: which cry, and how long after the teeth close. */
 const CRIES = [
   ['ow-1', 0.08],
@@ -169,6 +180,7 @@ export class FeelStage {
     this.#hearSandals();
     this.#hearTalk();
     this.#hearChant(dt);
+    this.#hearBand();
     this.#turnHead();
     this.#widenView(dt);
   }
@@ -193,7 +205,7 @@ export class FeelStage {
         this.#untilBark.set(id, this.#wait(to === 'BARK_REACT' ? FEEL.warnBark : FEEL.chaseBark));
         break;
       case 'TUG':
-        if (!this.#calm) this.#sources.rig.jolt(0.6);
+        if (!this.#calm && !dog.mirrored) this.#sources.rig.jolt(0.6);
         break;
       case 'FLEE_PLAYER':
         this.#sounds.at('yip', spot, {
@@ -205,7 +217,7 @@ export class FeelStage {
         this.#sounds.at('sniff', spot, { key: `sniff:${id}`, every: 0.8 });
         break;
       case 'COOLDOWN':
-        if (dog.brain.hasTrophy) this.#rip();
+        if (dog.brain.hasTrophy) this.#rip(dog);
         break;
       case 'IDLE':
       case 'WANDER':
@@ -227,6 +239,11 @@ export class FeelStage {
     this.#sounds.at('plop', spot, { gain: fell ? 0.8 : 0.45, rate: this.#sounds.vary(0.2) });
   }
 
+  /** Oars that dip in as a boat goes by. */
+  rowed(spot: Spot): void {
+    this.#sounds.at('oar', spot, { gain: 0.45, rate: this.#sounds.vary(0.2) });
+  }
+
   /** The wooden fish at the pagoda: one beat of it, from where the monk sits, who chants to it. */
   knocked(spot: Spot): void {
     this.#chanter = spot;
@@ -244,10 +261,16 @@ export class FeelStage {
     switch (event) {
       case 'cast-off':
       case 'moored':
-        this.#sounds.near('oar');
+        play('oar');
         break;
       case 'stroke':
-        this.#sounds.near('oar', { gain: 0.75, rate });
+        play('oar', { gain: 0.75, rate });
+        break;
+      case 'hail':
+        break;
+      case 'paddle':
+        this.#sounds.near('oar', { gain: 0.6, rate: rate * 1.2 });
+        this.#sounds.near('splash', { gain: 0.35, rate });
         break;
       case 'bail':
       case 'catch':
@@ -291,9 +314,13 @@ export class FeelStage {
           id === 'drum' ||
           id === 'kite' ||
           id === 'feast' ||
+          id === 'gift' ||
           id === 'worship'
         )
           this.#sounds.near('chime');
+        break;
+      case 'take':
+        this.#sounds.near('pickup', { rate });
         break;
       case 'serve':
         this.#sounds.near('clink', { rate });
@@ -312,7 +339,8 @@ export class FeelStage {
         break;
       case 'burn':
       case 'offer':
-        this.#sounds.near('temple-bell', { gain: 0.6, rate: 1.3 });
+        if (id === 'gift') this.#sounds.near('step-wood', { gain: 0.8 });
+        else this.#sounds.near('temple-bell', { gain: 0.6, rate: 1.3 });
         break;
       case 'raise':
         break;
@@ -353,6 +381,18 @@ export class FeelStage {
     this.#sounds.near('bell');
   }
 
+  /** A friend who plays along rings theirs, over there. */
+  friendRang(spot: Spot): void {
+    this.#sounds.at('bell', spot, { key: 'friend-bell', every: 0.12 });
+  }
+
+  /** Somebody goes through dry leaves, or a broom does. */
+  rustled(what: 'leaves' | 'broom', spot: Spot): void {
+    const rate = this.#sounds.vary(0.2);
+    if (what === 'leaves') this.#sounds.near('leaves', { key: what, every: 0.13, rate });
+    else this.#sounds.at('broom', spot, { key: what, every: 0.6, rate });
+  }
+
   /** The bicycle met something solid. */
   crashed(): void {
     const { x, y, z } = this.#sources.player.position;
@@ -361,17 +401,26 @@ export class FeelStage {
     if (!this.#calm) this.#sources.rig.jolt(1);
   }
 
-  /** The seat of the shorts gives: a long rip, and fluff in the air. */
-  #rip(): void {
-    const { x, y, z } = this.#sources.player.position;
-    this.#sounds.near('rip');
-    this.#dust.burst(x, y + 0.25, z, 9, 0.16);
-    if (!this.#calm) this.#sources.rig.jolt(0.8);
+  /**
+   * Heard of whoever a dog has hold of: the player, or, if another window thinks for the dog, a
+   * friend, who is right beside it.
+   */
+  #bitten(dog: Dog, cue: SoundCue, choice?: SoundChoice): void {
+    if (dog.mirrored) this.#sounds.at(cue, dog.body.position, choice);
+    else this.#sounds.near(cue, choice);
   }
 
-  /** What the player cries out between two moments of a dog's state. */
-  #cry([cue, at]: readonly [SoundCue, number], from: number, to: number): void {
-    if (from < at && to >= at) this.#sounds.near(cue, { rate: this.#sounds.vary(0.08) });
+  /** The seat of the shorts gives: a long rip, and fluff in the air. */
+  #rip(dog: Dog): void {
+    const { x, y, z } = dog.mirrored ? dog.body.position : this.#sources.player.position;
+    this.#bitten(dog, 'rip');
+    this.#dust.burst(x, y + 0.25, z, 9, 0.16);
+    if (!this.#calm && !dog.mirrored) this.#sources.rig.jolt(0.8);
+  }
+
+  /** What somebody cries out between two moments of a dog's state. */
+  #cry(dog: Dog, [cue, at]: readonly [SoundCue, number], from: number, to: number): void {
+    if (from < at && to >= at) this.#bitten(dog, cue, { rate: this.#sounds.vary(0.08) });
   }
 
   /** Something happens in the story that can be heard. */
@@ -426,7 +475,8 @@ export class FeelStage {
 
   /** Steps, a jump and a landing, each on what is underfoot. */
   #hearPlayer(dt: number): void {
-    const { player, ride, sandals, surfaceAt, landAt } = this.#sources;
+    const { player, ride, sandals, surfaceAt, landAt, carried } = this.#sources;
+    const seated = ride.riding || carried();
     const { x, y, z } = player.position;
     const effort = Math.min(player.horizontalSpeed / PLAYER_CONFIG.sprintSpeed, 1);
     const surface: Surface = y > landAt(x, z) + FEEL.builtHeight ? 'wood' : surfaceAt(x, z);
@@ -435,7 +485,7 @@ export class FeelStage {
 
     // Feet are heard at a pace of their own: at a walk it is the pace the legs swing at, at a
     // sprint the legs swing faster than steps can be told apart, and the ear gets fewer.
-    const walking = player.grounded && !ride.riding && player.horizontalSpeed > FEEL.stepSpeed;
+    const walking = player.grounded && !seated && player.horizontalSpeed > FEEL.stepSpeed;
     if (walking) this.#pace += (FEEL.stepRate[0] + FEEL.stepRate[1] * player.horizontalSpeed) * dt;
     const steps = Math.floor(this.#pace);
     const stepped = steps !== this.#steps;
@@ -449,7 +499,7 @@ export class FeelStage {
     }
 
     // A bicycle has no steps: it is heard by its freewheel, quicker the faster it rolls.
-    const rolling = ride.riding && player.horizontalSpeed > FEEL.stepSpeed;
+    const rolling = seated && player.horizontalSpeed > FEEL.stepSpeed;
     if (rolling)
       this.#spin += (FEEL.clickRate[0] + FEEL.clickRate[1] * player.horizontalSpeed) * dt;
     const clicks = Math.floor(this.#spin);
@@ -459,7 +509,7 @@ export class FeelStage {
       const wading = surface === 'water';
       this.#sounds.near(wading ? 'step-water' : 'freewheel', { rate: this.#sounds.vary(0.06) });
     }
-    if (this.#wasGrounded && !player.grounded && y > this.#lastY && !ride.riding) {
+    if (this.#wasGrounded && !player.grounded && y > this.#lastY && !seated) {
       this.#sounds.near('jump', { key: 'jump', every: 0.2 });
     }
     if (!player.grounded) this.#airTime += dt;
@@ -472,6 +522,15 @@ export class FeelStage {
     }
     this.#wasGrounded = player.grounded;
     this.#lastY = y;
+  }
+
+  /** The loudspeaker of the feast: on and on, in time with those who dance to it. */
+  #hearBand(): void {
+    const { band, now } = this.#sources;
+    if (!band) return;
+    const { every, reach } = FEEL.band;
+    const from = now() % FEAST_LENGTH;
+    this.#sounds.at(FEAST_TUNE, band, { key: FEAST_TUNE, every, reach, held: true, from });
   }
 
   /** The monk chants for as long as he knocks, loudest for whoever has come to pray. */
@@ -516,15 +575,15 @@ export class FeelStage {
       if (state === 'TUG') {
         const voice = { rate: dog.profile.voice.pitch * this.#sounds.vary(0.16) };
         this.#sounds.at('growl', spot, { key: `tug:${id}`, every: FEEL.tugGrowl, ...voice });
-        this.#sounds.near('creak', { key: 'creak', every: FEEL.creak, ...voice });
-        for (const cry of CRIES) this.#cry(cry, since - dt, since);
+        this.#bitten(dog, 'creak', { key: `creak:${id}`, every: FEEL.creak, ...voice });
+        for (const cry of CRIES) this.#cry(dog, cry, since - dt, since);
         // Feet that run for it and get nowhere raise more dust than any others.
-        const { x, y, z } = this.#sources.player.position;
-        if (this.#sounds.due('scramble', FEEL.scramble)) this.#dust.burst(x, y, z, 2, 0.13);
+        const { x, y, z } = dog.mirrored ? spot : this.#sources.player.position;
+        if (this.#sounds.due(`scramble:${id}`, FEEL.scramble)) this.#dust.burst(x, y, z, 2, 0.13);
       }
       // With a scrap of cloth between its teeth nobody pants.
       const { hasTrophy } = dog.brain;
-      if (state === 'COOLDOWN' && hasTrophy) this.#cry(LAST_CRY, since - dt, since);
+      if (state === 'COOLDOWN' && hasTrophy) this.#cry(dog, LAST_CRY, since - dt, since);
       if (state === 'COOLDOWN' && !hasTrophy && near && since <= FEEL.pantTime) {
         this.#sounds.at('pant', spot, {
           key: `pant:${id}`,

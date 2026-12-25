@@ -1,0 +1,321 @@
+import { Group, Vector3, type Camera, type Object3D } from 'three';
+import type { Motion } from '../../shared/motion';
+import { REPORT_RATE } from '../../shared/protocol';
+import { FERRY } from '../../shared/village';
+import { seatOf, type Team } from '../data/company';
+import { PLAYER_CONFIG } from '../data/playerConfig';
+import type { FriendSpot } from '../game/CompassView';
+import type { Scraps } from '../game/entities/Cloth/Scraps';
+import type { Dog } from '../game/entities/Dog/Dog';
+import type { DogPackView } from '../game/entities/Dog/DogPackView';
+import type { DogState } from '../game/entities/Dog/DogState';
+import { FriendView } from '../game/entities/Friend/FriendView';
+import type { FriendPlight } from '../game/GameplayHud';
+import type { Spot } from '../game/navigation/Spot';
+import type { FerryCompany } from '../game/pastimes/Ferry';
+import { rackIn, seatIn } from '../game/pastimes/BoatLift';
+import type { CollisionWorld } from '../game/physics/CollisionWorld';
+import type { DogKeeping } from '../game/systems/DogAISystem';
+import type { PillionSystem } from '../game/systems/PillionSystem';
+import type { Company, Friend } from '../net/Company';
+import { disposeObject3D } from '../utils/disposeObject3D';
+import { Companions, type Companion } from './Companions';
+import { FriendTugs } from './FriendTugs';
+import { PackKeeper } from './PackKeeper';
+import { ReportWriter, type ReportSources } from './ReportWriter';
+import type { RiverCompany, RiverStage } from './RiverStage';
+
+/** What of the player and of the place the stage tells the others, and shows them on. */
+export interface CompanySources extends ReportSources {
+  readonly company: Company;
+  readonly world: CollisionWorld;
+  readonly pillion: PillionSystem;
+  readonly river: RiverStage | null;
+  readonly dogViews: DogPackView;
+  readonly scraps: Scraps;
+  /** The player's own bicycle, as it is drawn. */
+  readonly rack: Object3D | null;
+  /** A friend rings the bell of their bicycle, here. */
+  readonly onRing: (spot: Spot) => void;
+}
+
+/** A friend this far off the ground has jumped, or stands on something: look no further down. */
+const STEP_UP = 0.3;
+
+/**
+ * The others in the room, in a scene. Before a step it says where they are, so that dogs, the
+ * ferry and the bicycles of friends can be shared; after it, it tells them of the player and of
+ * whatever this window keeps, some twenty times a second; and it draws every friend as their
+ * own window reports them. Friends walk through each other. What is not shared, the people, the
+ * errands and the points, is each player's own.
+ */
+export class CompanyStage {
+  readonly object = new Group();
+  readonly #sources: CompanySources;
+  readonly #companions = new Companions();
+  readonly #pack: PackKeeper;
+  readonly #writer: ReportWriter;
+  readonly #tugs: FriendTugs;
+  readonly #views = new Map<Friend, FriendView>();
+  readonly #spots: FriendSpot[] = [];
+  readonly #berth = new Vector3();
+  readonly #rack = new Vector3();
+  /** What the ferry is told; used again for every step. */
+  readonly #crossing: { seat: number; guests: Companion[]; told: FerryCompany['told'] } = {
+    seat: 0,
+    guests: [],
+    told: null,
+  };
+  /** And what the boats of the river are. */
+  readonly #afloat: { guests: Companion[]; told: RiverCompany['told'] } = {
+    guests: this.#crossing.guests,
+    told: null,
+  };
+  #sinceReport = Infinity;
+  /** The simulation time that was drawn last. */
+  #time = 0;
+  #outlineDistance = 60;
+
+  constructor(sources: CompanySources) {
+    this.#sources = sources;
+    this.#pack = new PackKeeper(sources.company, this.#companions);
+    this.#writer = new ReportWriter(sources);
+    this.#tugs = new FriendTugs({ dogs: sources.dogViews, scraps: sources.scraps });
+    this.object.name = 'company';
+    this.object.add(this.#tugs.object);
+  }
+
+  /** What tells the player from the others in this room; null outside of one. */
+  get team(): Team | null {
+    const { seat } = this.#sources.company;
+    return seat === null ? null : seatOf(seat);
+  }
+
+  /** How far from its place in the hamlet the player's bicycle stands, so that all have one. */
+  get parking(): number {
+    const { seat } = this.#sources.company;
+    return seat === null ? 0 : seatOf(seat).parking;
+  }
+
+  /** Who thinks for which dog; null while there is nobody to share them with. */
+  get keeping(): DogKeeping | null {
+    return this.#pack.shared ? this.#pack : null;
+  }
+
+  /** The friend whom a dog is after, for the news. */
+  get plight(): FriendPlight | null {
+    return this.#pack.plight;
+  }
+
+  /** Whether a dog has hold of whoever sits behind the player: then nobody rides on. */
+  get burdened(): boolean {
+    const { seat } = this.#sources.company;
+    return seat !== null && this.#companions.all.some((one) => one.behind === seat && one.held);
+  }
+
+  /** Where everybody else is, for the compass. The list is reused. */
+  get spots(): readonly FriendSpot[] {
+    this.#spots.length = 0;
+    for (const [{ seat, track }, { position }] of this.#views)
+      if (track.known) this.#spots.push({ seat, x: position.x, z: position.z });
+    return this.#spots;
+  }
+
+  /** Whether the friend with this place has got on the ferry. */
+  isAfloat(seat: number): boolean {
+    return this.#companions.at(seat)?.afloat === true;
+  }
+
+  setOutlineDistance(distance: number): void {
+    this.#outlineDistance = distance;
+  }
+
+  /** Moves a player who has just been put at the spawn aside, so that all find room there. */
+  spread(): void {
+    const { company, player, world } = this.#sources;
+    const side = company.seat === null ? 0 : seatOf(company.seat).side;
+    if (side === 0) return;
+    const { x, y, z } = player.position;
+    const spot = new Vector3(
+      x + Math.cos(player.facing) * side,
+      0,
+      z - Math.sin(player.facing) * side,
+    );
+    const { radius } = PLAYER_CONFIG;
+    spot.y = world.groundHeight(spot.x, spot.z, radius, y + STEP_UP);
+    player.placeAt(spot, player.facing);
+  }
+
+  /** A step of play begins, which ends at `time`: this is where everybody else is in it. */
+  prepare(dt: number, time: number): void {
+    const { company, player, dogs, pillion } = this.#sources;
+    const { seat, friends } = company;
+    this.#companions.step(dt, Math.max(time - this.#time, 0), friends, seat, pillion.behind);
+    pillion.racks = this.#companions.all;
+    this.#pack.step(dt, dogs, player.position, pillion.riding);
+    this.#shareFerry(seat);
+    this.#shareRiver(seat);
+  }
+
+  /** One step of play is over: tells the others about it, if it is time. */
+  step(dt: number, time: number): void {
+    const { company } = this.#sources;
+    this.#writer.step();
+    this.#sinceReport += dt;
+    // Half a step early rather than half a step late: steps do not add up to a round number.
+    if (company.seat === null || this.#sinceReport < 1 / REPORT_RATE - dt / 2) return;
+    this.#sinceReport = 0;
+    const isMine = (kept: number): boolean => this.#pack.shared && this.#pack.isMine(kept);
+    company.report(this.#writer.write(time, isMine, isMine(FERRY)));
+  }
+
+  /** A dog that another window thinks for does something else now. */
+  dogTold(dog: Dog, index: number, from: DogState, to: DogState): void {
+    const keeper = this.#pack.keeperOf(index);
+    const view = keeper && this.#views.get(keeper.friend);
+    if (view) this.#tugs.dogChanged(dog, from, to, keeper.seat, view.wearer.shorts);
+  }
+
+  /**
+   * Shows everybody as they are at `time`, in seconds of simulation, `alpha` of the way between
+   * the last two steps. Call it when the player's own bicycle has been posed.
+   */
+  interpolate(time: number, alpha: number): void {
+    const { company, world, onRing } = this.#sources;
+    const seconds = Math.max(time - this.#time, 0);
+    this.#time = time;
+    this.#seat(company.friends);
+    for (const [friend, view] of this.#views) {
+      const { track } = friend;
+      track.advance(seconds);
+      view.object.visible = track.known;
+      if (!track.known) continue;
+      const { motion } = track;
+      const { radius } = PLAYER_CONFIG;
+      const ground = world.groundHeight(motion.x, motion.z, radius, motion.y + STEP_UP);
+      view.away = friend.away;
+      if (view.update(track.shown, track.silent, ground, time, seconds)) onRing(view.position);
+    }
+    // Once all bicycles and the boat are where they are drawn, whoever sits on them follows.
+    for (const [{ seat, track }, view] of this.#views)
+      if (track.known) this.#carry(view, seat, track.motion, alpha);
+  }
+
+  /** The bicycle behind whose rider somebody sits, as it is drawn; null if that is not known. */
+  rackOf(seat: number): Object3D | null {
+    const { company, rack } = this.#sources;
+    if (seat === company.seat) return rack;
+    for (const [friend, view] of this.#views)
+      if (friend.seat === seat && friend.track.known) return view.rack;
+    return null;
+  }
+
+  /** Stretches the shorts of friends that dogs have hold of, once the dogs are posed as well. */
+  tug(time: number): void {
+    this.#tugs.update(time, (seat) => {
+      for (const [friend, view] of this.#views) if (friend.seat === seat) return view.wearer;
+      return null;
+    });
+  }
+
+  cull(camera: Camera): void {
+    for (const view of this.#views.values()) view.cull(camera, this.#outlineDistance);
+  }
+
+  describe(info: Record<string, number | string | boolean>): void {
+    const { company } = this.#sources;
+    info['company.seat'] = company.seat ?? -1;
+    info['company.friends'] = this.#views.size;
+    info['company.keepers'] = company.keepers?.join(' ') ?? '';
+    info['company.plight'] = this.plight ? `${this.plight.kind} ${this.plight.dog}` : '';
+    for (const [{ seat, name, away, track }, view] of this.#views) {
+      const key = `friend${String(seat)}`;
+      const { motion } = track;
+      info[`${key}.name`] = name;
+      info[`${key}.away`] = away;
+      info[`${key}.known`] = track.known;
+      info[`${key}.x`] = view.position.x;
+      info[`${key}.y`] = view.position.y;
+      info[`${key}.z`] = view.position.z;
+      info[`${key}.bicycle`] = motion.bicycle;
+      info[`${key}.aboard`] = motion.aboard;
+      info[`${key}.held`] = motion.held;
+      info[`${key}.afloat`] = motion.afloat;
+      info[`${key}.lift`] = motion.lift;
+      info[`${key}.rightArmSpread`] = motion.rightArmSpread;
+    }
+  }
+
+  dispose(): void {
+    for (const view of this.#views.values()) view.dispose();
+    this.#views.clear();
+    this.#tugs.dispose();
+  }
+
+  /** Tells the ferry with whom it is shared, and where it is if another window keeps it. */
+  #shareFerry(seat: number | null): void {
+    const { ferry } = this.#sources;
+    if (!ferry) return;
+    if (seat === null) {
+      ferry.company = null;
+      return;
+    }
+    const crossing = this.#crossing;
+    const moment = this.#pack.keeperOf(FERRY)?.moment;
+    crossing.seat = seat;
+    crossing.told = moment?.hasFerry === true ? moment.ferry : null;
+    crossing.guests.length = 0;
+    for (const one of this.#companions.all)
+      if (one.known && !one.friend.away) crossing.guests.push(one);
+    ferry.company = crossing;
+  }
+
+  /** The same for the boats of the river, which are kept along with the ferry. */
+  #shareRiver(seat: number | null): void {
+    const { river, lift } = this.#sources;
+    if (lift) lift.seat = seat ?? 0;
+    if (!river) return;
+    const moment = this.#pack.keeperOf(FERRY)?.moment;
+    this.#afloat.told = moment?.hasBoats === true ? moment.boats : null;
+    river.company = seat === null ? null : this.#afloat;
+  }
+
+  /** Puts a friend onto the bicycle, or the boat, that takes them along. */
+  #carry(view: FriendView, seat: number, motion: Motion, alpha: number): void {
+    const { ferry, boats } = this.#sources;
+    const boat = motion.lift === 0 ? undefined : boats[motion.lift - 1];
+    const rack = motion.aboard === 0 ? null : this.rackOf(motion.aboard - 1);
+    if (rack) view.sitOn(rack);
+    else if (boat)
+      view.sitIn(
+        seatIn(boat, seat, this.#berth, alpha),
+        rackIn(boat, seat, this.#rack, alpha),
+        boat.yaw,
+        motion,
+      );
+    else if (ferry && motion.afloat === 1)
+      view.board(
+        ferry.berthOf(seat, this.#berth, alpha),
+        ferry.rackOf(seat, this.#rack, alpha),
+        ferry.headingAt(alpha),
+        motion,
+      );
+  }
+
+  /** Makes a figure for whoever has come, and takes away that of whoever has gone. */
+  #seat(friends: readonly Friend[]): void {
+    for (const [friend, view] of this.#views) {
+      if (friends.includes(friend)) continue;
+      this.#views.delete(friend);
+      this.object.remove(view.object);
+      view.dispose();
+      disposeObject3D(view.object);
+    }
+    for (const friend of friends) {
+      if (this.#views.has(friend)) continue;
+      const view = new FriendView(friend.name, seatOf(friend.seat));
+      this.#views.set(friend, view);
+      this.object.add(view.object);
+    }
+  }
+}

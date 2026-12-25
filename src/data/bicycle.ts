@@ -50,3 +50,16 @@ export const BICYCLE_CONFIG = {
   cameraDelay: 1.2,
   cameraRate: 1.5,
 } as const;
+
+/** The seat behind a friend. */
+export const PILLION_CONFIG = {
+  /** It can be hopped onto from this close, this far up or down, while it rolls no faster. */
+  range: 1.7,
+  rise: 0.6,
+  fastest: 2.5,
+  /** A bicycle that is this much farther on after one step has been put somewhere else. */
+  leap: 4,
+  /** Whoever waits to go on together gets on again from this close, unless they walk off. */
+  reunion: 6,
+  fickle: 0.6,
+} as const;

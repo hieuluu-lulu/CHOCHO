@@ -10,6 +10,31 @@ export type FeastDish = (typeof FEAST_DISHES)[number];
 /** A round table with a stool at every sixth of a turn, and how high things are. */
 export const FEAST_TABLE = { radius: 0.8, height: 0.58, stools: 6, reach: 1.2, seat: 0.3 } as const;
 
+/** Đồ cúng: what a guest brings for the altar of the family. */
+export const GIFTS = ['sweets', 'fruit', 'flowers'] as const;
+export type Gift = (typeof GIFTS)[number];
+
+export const GIFT_CONFIG = {
+  /** From here one can choose at a stall, and reach the altar. */
+  stall: 1.75,
+  altar: 1.5,
+  /** It is raised to the brow, put down on the table, and three bows are made with empty hands. */
+  raise: 1.5,
+  place: 0.95,
+  bows: 3,
+  bow: 1.15,
+  /** For so long the family has something to say about it. */
+  thanks: 7,
+} as const;
+
+/**
+ * The band out of the loudspeaker: `scripts/generate-feast-music.mjs` plays this many bars of four
+ * beats at this many beats a minute, and whoever dances keeps to them.
+ */
+export const FEAST_MUSIC = { tempo: 126, bars: 16 } as const;
+/** Beats a second. */
+export const FEAST_BEAT = FEAST_MUSIC.tempo / 60;
+
 export const FEAST_CONFIG = {
   reach: 1.9,
   /** So many mouthfuls empty a bowl; and nobody chews faster than this. */

@@ -3,14 +3,16 @@ import { FEAST_TABLE } from '../../../data/feast';
 import { FEAST_HOUSE, STREET } from '../countryside/isletLayout';
 import { seatedAt, sellerAt, stroller } from '../neighborhood/crowds';
 import { FACING } from '../neighborhood/layout';
-import { MARKET_BOATS } from './buildShore';
-import { SQUARE_VENDORS } from './buildStreet';
+import { NORTH_WHARF, SOUTH_WHARF } from '../countryside/riverLayout';
+import { giftSeller, GIFT_STALLS } from '../neighborhood/giftStalls';
+import { ON_SQUARE, SQUARE_VENDORS } from './buildStreet';
 import { FEAST_ALTAR, FEAST_KITCHEN, FEAST_SPEAKER, FREE_STOOLS, stoolAt } from './feastPlan';
 import { PAVEMENT_TABLES, SHOPS } from './shops';
 
 /**
  * The people of the islet: the market in the street and its square, the feast, the lanes and the
- * boats. The market is busy, not packed: always somebody in sight, always room to walk (D-163).
+ * wharves. The market is easy-going: somebody in sight wherever one looks, and the street to oneself
+ * for the most part (D-163, D-164).
  */
 
 const GATE = FEAST_HOUSE.x;
@@ -18,7 +20,10 @@ const GATE = FEAST_HOUSE.x;
 /** Shops where the goods leave no room on the one side of the door. */
 const OTHER_SIDE: readonly number[] = [1043, 1050];
 
-/** Whoever keeps a shop stands in front of its goods; at one in three somebody is choosing. */
+/**
+ * Whoever keeps a shop stands in front of its goods, except for every third, who is at the back;
+ * at one in eight somebody is choosing.
+ */
 const keepers = (part: 'east' | 'west', seed: number): FolkPlacement[] =>
   SHOPS.filter(
     ({ x, side }) => side !== 'square' && (part === 'east' ? x > GATE : x <= GATE),
@@ -42,15 +47,16 @@ const keepers = (part: 'east' | 'west', seed: number): FolkPlacement[] =>
       hold: index % 4 === 0 ? 'basket' : 'bag',
     };
     // In front of a noodle shop the tables take the room of whoever would stand there.
+    if (index % 3 === 2) return [];
     const tables = PAVEMENT_TABLES.some((table) => Math.abs(table.x - x) < width / 2);
-    return tables || index % 3 !== 0 ? [keeper] : [keeper, customer];
+    return tables || index % 8 !== 0 ? [keeper] : [keeper, customer];
   });
 
-/** Two at a table, and every third table waits for somebody. */
+/** Two at a table, and three tables in four wait for somebody. */
 const diners = (part: 'east' | 'west', seed: number): FolkPlacement[] =>
   PAVEMENT_TABLES.filter(({ x }) => (part === 'east' ? x > GATE : x <= GATE)).flatMap(
     (table, index) =>
-      index % 3 === 2
+      index % 4 !== 0
         ? []
         : [index % 4, (index + 2) % 4].map((side, number) =>
             seatedAt(table, side, seed + index * 3 + number, { old: (index + number) % 4 === 0 }),
@@ -95,61 +101,27 @@ export const ISLET_FOLK: readonly FolkGroup[] = [
   {
     id: 'islet-square',
     people: [
-      ...SQUARE_VENDORS.slice(0, 6).map((vendor, index) => sellerAt(vendor, 900 + index)),
-      { task: 'chat', x: -165.2, z: -3.2, yaw: FACING.north, seed: 910, hold: 'basket' },
-      { task: 'chat', x: -157.6, z: 12.1, yaw: FACING.south, seed: 912, hold: 'basket' },
-      { task: 'chat', x: -153.6, z: 9.2, yaw: 0.9, seed: 914 },
-      { task: 'chat', x: -154.4, z: 8.5, yaw: 0.9 + Math.PI, seed: 915, old: true },
-      { task: 'sell', x: -167.5, z: -7.4, yaw: FACING.east, seed: 916 },
+      ...SQUARE_VENDORS.slice(0, ON_SQUARE).map((vendor, index) => sellerAt(vendor, 900 + index)),
+      giftSeller(GIFT_STALLS.islet, 908),
     ],
   },
   {
     id: 'islet-square-walkers',
     people: [
       stroller(
-        930,
-        [
-          [-153.6, 4.4],
-          [-163, 4.2],
-          [-163.6, 1.2],
-          [-157.8, 0.8],
-        ],
-        { hold: 'bag' },
-      ),
-      stroller(
         931,
         [
-          [-159.6, 9.4],
-          [-159.4, 0],
-          [-159.2, -9.6],
+          [-189.6, 9.4],
+          [-189.4, 0],
+          [-189.2, -9.6],
         ],
         { back: true, hold: 'basket', hat: 'leaf' },
       ),
       stroller(
-        932,
-        [
-          [-157, 6.8],
-          [-161, 7.4],
-          [-161, 9.6],
-          [-157, 9.4],
-        ],
-        { task: 'play', child: true },
-      ),
-      stroller(
-        933,
-        [
-          [-161.2, 9.4],
-          [-157.2, 9.6],
-          [-156.8, 7],
-          [-160.8, 7.2],
-        ],
-        { task: 'play', child: true },
-      ),
-      stroller(
         934,
         [
-          [-153.4, 6.4],
-          [-178, 6.2],
+          [-183.4, 6.4],
+          [-208, 6.2],
         ],
         { back: true, task: 'carry', hat: 'leaf' },
       ),
@@ -160,27 +132,22 @@ export const ISLET_FOLK: readonly FolkGroup[] = [
   {
     id: 'islet-street-walkers',
     people: [
-      along(1140, -169, -196, 5.1, { hold: 'bag' }),
-      along(1141, -194, -170, 6.7, { hold: 'basket', hat: 'leaf' }),
-      along(1144, -205, -234, 5.2, { hold: 'bag' }),
-      along(1145, -235, -208, 6.6, { old: true }),
-      along(1146, -226, -190, 6.1, { task: 'carry', hat: 'leaf' }),
-      along(1147, -174, -188, 5.9, { task: 'play', child: true }),
-      along(1148, -187.4, -174.6, 6.3, { task: 'play', child: true }),
+      along(1140, -199, -226, 5.1, { hold: 'bag' }),
+      along(1146, -256, -220, 6.1, { task: 'carry', hat: 'leaf' }),
       // Down one lane, along the back and up another.
       stroller(1150, [
-        [-180, 5.6],
-        [-180, -35.6],
-        [-214, -35.8],
-        [-214, 5.4],
+        [-210, 5.6],
+        [-210, -35.6],
+        [-244, -35.8],
+        [-244, 5.4],
       ]),
       stroller(
         1151,
         [
-          [-214, 7],
-          [-214, 22.4],
-          [-180, 22.6],
-          [-180, 7],
+          [-244, 7],
+          [-244, 22.4],
+          [-210, 22.6],
+          [-210, 7],
         ],
         { hold: 'basket' },
       ),
@@ -195,21 +162,21 @@ export const ISLET_FOLK: readonly FolkGroup[] = [
       stroller(
         1260,
         [
-          [-189.6, -22.6],
-          [-196.4, -20.9],
-          [-196.4, -9.6],
-          [-197.4, -9.6],
-          [-197.4, -20.9],
+          [-219.6, -22.6],
+          [-226.4, -20.9],
+          [-226.4, -9.6],
+          [-227.4, -9.6],
+          [-227.4, -20.9],
         ],
         { task: 'serve', hat: 'none' },
       ),
       stroller(
         1261,
         [
-          [-190.6, -21.4],
-          [-190.9, -15],
-          [-196.2, -14.8],
-          [-190.8, -14.6],
+          [-220.6, -21.4],
+          [-220.9, -15],
+          [-226.2, -14.8],
+          [-220.8, -14.6],
         ],
         { task: 'serve', hat: 'scarf' },
       ),
@@ -237,11 +204,14 @@ export const ISLET_FOLK: readonly FolkGroup[] = [
         seed: 1264,
         hat: 'none',
       },
+      // Nobody can keep still to a tune like that: an old man, and a child beside him.
+      { task: 'dance', x: -232.2, z: -20.3, yaw: -2.5, seed: 1270, old: true, hat: 'none' },
+      { task: 'dance', x: -233.7, z: -19.6, yaw: 2.4, seed: 1271, child: true },
       // The host greets whoever comes in; an old couple stands by the altar.
-      { task: 'chat', x: -195.3, z: -6.3, yaw: FACING.south + 0.4, seed: 1265, hat: 'none' },
+      { task: 'chat', x: -225.3, z: -6.3, yaw: FACING.south + 0.4, seed: 1265, hat: 'none' },
       {
         task: 'chat',
-        x: FEAST_ALTAR.x + 1.9,
+        x: FEAST_ALTAR.x + 2.9,
         z: FEAST_ALTAR.z + 1.2,
         yaw: 1.9,
         seed: 1266,
@@ -249,7 +219,7 @@ export const ISLET_FOLK: readonly FolkGroup[] = [
       },
       {
         task: 'chat',
-        x: FEAST_ALTAR.x + 0.9,
+        x: FEAST_ALTAR.x + 1.9,
         z: FEAST_ALTAR.z + 1.5,
         yaw: -1.4,
         seed: 1267,
@@ -258,20 +228,20 @@ export const ISLET_FOLK: readonly FolkGroup[] = [
       stroller(
         1268,
         [
-          [-206, -6.4],
-          [-200, -6.6],
-          [-198.6, -8],
-          [-204, -7.4],
+          [-236, -6.4],
+          [-230, -6.6],
+          [-228.6, -8],
+          [-234, -7.4],
         ],
         { task: 'play', child: true },
       ),
       stroller(
         1269,
         [
-          [-200.4, -6.4],
-          [-206.2, -6.8],
-          [-203, -7.8],
-          [-198.4, -7.6],
+          [-230.4, -6.4],
+          [-236.2, -6.8],
+          [-233, -7.8],
+          [-228.4, -7.6],
         ],
         { task: 'play', child: true },
       ),
@@ -280,29 +250,29 @@ export const ISLET_FOLK: readonly FolkGroup[] = [
   {
     id: 'islet-north',
     people: [
-      along(1300, -238, -206, -36.4, { hold: 'basket' }),
-      along(1301, -176, -204, -35, { old: true }),
-      { task: 'sweep', x: -219, z: -40.6, yaw: 0.6, seed: 1302, old: true },
-      { task: 'chat', x: -207.6, z: -39.8, yaw: -1.2, seed: 1303 },
-      { task: 'chat', x: -206.4, z: -39.6, yaw: 1.8, seed: 1304 },
-      { task: 'sweep', x: -192.6, z: -39.8, yaw: -0.4, seed: 1305 },
+      along(1300, -268, -236, -36.4, { hold: 'basket' }),
+      along(1301, -206, -234, -35, { old: true }),
+      { task: 'sweep', x: -249, z: -40.6, yaw: 0.6, seed: 1302, old: true },
+      { task: 'chat', x: -237.6, z: -39.8, yaw: -1.2, seed: 1303 },
+      { task: 'chat', x: -236.4, z: -39.6, yaw: 1.8, seed: 1304 },
+      { task: 'sweep', x: -222.6, z: -39.8, yaw: -0.4, seed: 1305 },
       stroller(
         1306,
         [
-          [-183, -40],
-          [-178, -39.6],
-          [-178, -41],
-          [-183, -41],
+          [-213, -40],
+          [-208, -39.6],
+          [-208, -41],
+          [-213, -41],
         ],
         { task: 'play', child: true },
       ),
       stroller(
         1307,
         [
-          [-178.4, -40.8],
-          [-183.4, -40.6],
-          [-182.8, -39.4],
-          [-178, -39.4],
+          [-208.4, -40.8],
+          [-213.4, -40.6],
+          [-212.8, -39.4],
+          [-208, -39.4],
         ],
         { task: 'play', child: true },
       ),
@@ -311,30 +281,46 @@ export const ISLET_FOLK: readonly FolkGroup[] = [
   {
     id: 'islet-south',
     people: [
-      along(1320, -236, -200, 22.2, { hold: 'bag' }),
-      along(1321, -170, -198, 23, { task: 'carry', hat: 'leaf' }),
-      { task: 'sweep', x: -217.4, z: 26, yaw: 2.6, seed: 1322 },
-      { task: 'chat', x: -204.6, z: 25.9, yaw: -1.4, seed: 1323, old: true },
-      { task: 'chat', x: -203.4, z: 26, yaw: 1.7, seed: 1324, old: true },
-      ...SQUARE_VENDORS.slice(6).map((vendor, index) => sellerAt(vendor, 1330 + index)),
-      { task: 'chat', x: -238.4, z: 9.4, yaw: FACING.south, seed: 1333, hold: 'basket' },
+      along(1320, -266, -230, 22.2, { hold: 'bag' }),
+      along(1321, -200, -228, 23, { task: 'carry', hat: 'leaf' }),
+      { task: 'sweep', x: -247.4, z: 26, yaw: 2.6, seed: 1322 },
+      { task: 'chat', x: -234.6, z: 25.9, yaw: -1.4, seed: 1323, old: true },
+      { task: 'chat', x: -233.4, z: 26, yaw: 1.7, seed: 1324, old: true },
+      ...SQUARE_VENDORS.slice(ON_SQUARE).map((vendor, index) => sellerAt(vendor, 1330 + index)),
+      { task: 'chat', x: -268.4, z: 9.4, yaw: FACING.south, seed: 1333, hold: 'basket' },
     ],
   },
   {
-    // Out on the water in the boats of the floating market: nobody gets there.
-    id: 'islet-boats',
-    level: 0.16,
-    distant: true,
-    people: MARKET_BOATS.map(({ x, z, yaw }, index): FolkPlacement => {
-      const stern = 1.95;
-      return {
-        task: index % 3 === 2 ? 'sell' : 'row',
-        x: x + Math.sin(yaw) * stern,
-        z: z + Math.cos(yaw) * stern,
-        yaw,
-        seed: 1350 + index,
+    // At the wharves: somebody who counts what the boats bring, and somebody who carries it off.
+    id: 'islet-wharves',
+    people: [
+      {
+        task: 'chat',
+        x: NORTH_WHARF.x + NORTH_WHARF.reach + 1.7,
+        z: NORTH_WHARF.z + 0.9,
+        yaw: FACING.east,
+        seed: 1350,
+        hold: 'basket',
         hat: 'leaf',
-      };
-    }),
+      },
+      stroller(
+        1351,
+        [
+          [SOUTH_WHARF.x + SOUTH_WHARF.reach + 1.1, SOUTH_WHARF.z + 0.5],
+          [SOUTH_WHARF.x + 0.4, SOUTH_WHARF.z + 0.4],
+          [-187, SOUTH_WHARF.z],
+          [-190.4, 17],
+        ],
+        { back: true, task: 'carry', hat: 'leaf' },
+      ),
+      {
+        task: 'chat',
+        x: SOUTH_WHARF.x + SOUTH_WHARF.reach + 1.7,
+        z: SOUTH_WHARF.z - 1.2,
+        yaw: FACING.east,
+        seed: 1352,
+        hat: 'leaf',
+      },
+    ],
   },
 ];

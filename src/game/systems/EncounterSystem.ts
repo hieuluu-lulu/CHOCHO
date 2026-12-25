@@ -282,6 +282,12 @@ export class EncounterSystem {
     this.#collect();
   }
 
+  /** A friend's window thinks for this dog now: a game with it is over, without an outcome. */
+  lose(dog: Dog): void {
+    if (this.#warning === dog) this.#warning = null;
+    if (this.#dog === dog) this.#close();
+  }
+
   /** The player was put back at the spawn: a running game is given up. Call before the dogs let go. */
   forfeit(): void {
     if (this.#kind !== 'none') this.#finish('forfeit');

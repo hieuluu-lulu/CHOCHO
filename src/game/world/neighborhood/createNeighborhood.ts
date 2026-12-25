@@ -28,7 +28,10 @@ import {
 import { buildSchool, buildVillageHall } from '../countryside/buildCivic';
 import { buildEastWays, buildLake, buildTeaHill } from '../countryside/buildEast';
 import { buildPagodaGarden, buildPagodaHall } from '../countryside/buildPagoda';
+import { PAGODA_LEAVES } from '../countryside/pagodaLayout';
 import { createTea } from '../countryside/createTea';
+import { TeaRows } from '../countryside/teaRows';
+import { TeaShoots } from '../countryside/TeaShoots';
 import { COUNTRY_LANDSCAPE } from '../countryside/fields';
 import { buildFeast } from '../islet/buildFeast';
 import { buildNorthHomes, buildSouthHomes } from '../islet/buildHomes';
@@ -40,9 +43,15 @@ import { depthInside } from '../terrain/Landscape';
 import { createSurfaceMaterials, type SurfaceMaterials } from '../surfaces';
 import { VILLAGE_GATE_SOLIDS, VillageGate } from '../VillageGate';
 import { createCountryDogs } from '../countryside/countryDogs';
+import { RIVER_CONFIG } from '../../../data/river';
+import { ISLET } from '../countryside/isletLayout';
+import { RIVER_BERTHS, RIVER_PLACEMENT } from '../countryside/riverBerths';
+import { RIVER_TRAFFIC } from '../countryside/riverLayout';
 import { addBoat } from '../kit/riverside';
+import { createFleet } from '../kit/riverFleet';
+import { createRiver } from '../river/createRiver';
 import { WorldBuilder } from '../WorldBuilder';
-import { buildBackdrop, isRiceLand, NEIGHBORHOOD_PADDIES } from './buildBackdrop';
+import { buildBackdrop, isRiceLand, NEIGHBORHOOD_PADDIES, RIVER } from './buildBackdrop';
 import { buildMarket } from './buildMarket';
 import { buildMarketSouth } from './buildMarketSouth';
 import { buildSouthEast, buildSouthWest } from './buildSouth';
@@ -53,7 +62,7 @@ import { buildSouthBlocks } from './buildSouthBlocks';
 import { buildUtilities } from './buildUtilities';
 import { buildVillageYard } from './buildVillageYard';
 import { isPaved, NEIGHBORHOOD_GROUND, NEIGHBORHOOD_LIT } from './ground';
-import { NEIGHBORHOOD_BOUNDS, NEIGHBORHOOD_SPAWN } from './layout';
+import { area, NEIGHBORHOOD_BOUNDS, NEIGHBORHOOD_SPAWN } from './layout';
 import { NEIGHBORHOOD_ANIMALS } from './neighborhoodAnimals';
 import { NEIGHBORHOOD_FOLK } from './neighborhoodFolk';
 import { createNeighborhoodNavigation, NEIGHBORHOOD_DOGS } from './neighborhoodDogs';
@@ -194,8 +203,18 @@ function isMown(x: number, z: number): boolean {
   return inside > 0 && inside < SHORE.run - 0.4;
 }
 
+/** Where water hyacinth drifts down the river: clear of the landings on both sides. */
+const DRIFT = area(-154, NEIGHBORHOOD_BOUNDS.minZ, -96, NEIGHBORHOOD_BOUNDS.maxZ);
+
+/** Nothing grows on the open river, for all that its bed lies as high as the land. */
+function isRiver(x: number, z: number): boolean {
+  return x < RIVER.maxX && (!SHORE || depthInside(SHORE, x, z) <= 0);
+}
+
 /** From further away than this no shadow reaches the ground that is lit around the player. */
 const SHADED = NEIGHBORHOOD_LIT.radius + 6;
+/** Tea leaves this much room round whatever is built or grown on its hills. */
+const TEA_ROOM = 0.75;
 
 /** Xóm Quẹo: the hamlet among the paddies that the game plays in, ready for a scene. */
 export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
@@ -211,7 +230,7 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
   /** Beyond this distance the haze has swallowed a district, and it is not drawn at all. */
   let viewDistance = QUALITY_PRESETS.high.viewDistance;
   const isBare = (x: number, z: number): boolean => {
-    if (isPaved(x, z) || COUNTRY_LANDSCAPE.isOnWay(x, z)) return false;
+    if (isRiver(x, z) || isPaved(x, z) || COUNTRY_LANDSCAPE.isOnWay(x, z)) return false;
     const land = COUNTRY_LANDSCAPE.heightAt(x, z);
     return land > MIRE_DEPTH && world.groundHeight(x, z, TUFT_RADIUS, Infinity) === land;
   };
@@ -225,9 +244,14 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     wind,
   );
   const lawnReach = { value: QUALITY_PRESETS.high.lawn };
+  const tea = new TeaRows(COUNTRY_LANDSCAPE, (x, z) => {
+    const land = COUNTRY_LANDSCAPE.heightAt(x, z);
+    return world.groundHeight(x, z, TEA_ROOM, Infinity) === land;
+  });
   const lawn = new Lawn(wind, lawnReach, (x, z) =>
-    isMown(x, z) || !isBare(x, z) ? null : COUNTRY_LANDSCAPE.heightAt(x, z),
+    isMown(x, z) || tea.covers(x, z) || !isBare(x, z) ? null : COUNTRY_LANDSCAPE.heightAt(x, z),
   );
+  const shoots = new TeaShoots(wind, lawnReach, (x, z) => tea.hedgeAt(x, z));
   const vegetation = createVegetation(
     random,
     NEIGHBORHOOD_GROUND.beds,
@@ -235,10 +259,20 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     (x, z) => COUNTRY_LANDSCAPE.heightAt(x, z),
     wind,
   );
+  const river = createRiver(
+    { bounds: RIVER, island: ISLET, current: RIVER_CONFIG.current },
+    wind.uTime,
+  );
   const landscape = createLandscape(COUNTRY_LANDSCAPE);
-  const tea = createTea(COUNTRY_LANDSCAPE, random);
+  const hedges = createTea(COUNTRY_LANDSCAPE, tea);
   /** What is left out of the picture when it is too far off to be seen. */
-  const districts = [built.object, landscape, tea, paddies].flatMap(({ children }) =>
+  const districts = [
+    built.object,
+    landscape,
+    hedges,
+    paddies,
+    { children: [river.object] },
+  ].flatMap(({ children }) =>
     children.map((district) => ({
       district,
       bounds: new Box3().setFromObject(district),
@@ -253,10 +287,12 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     sky.object,
     ground,
     paddies,
+    river.object,
     rice.object,
     lawn.object,
+    shoots.object,
     landscape,
-    tea,
+    hedges,
     vegetation.object,
     daylight.object,
     buildBackdrop(materials),
@@ -273,6 +309,13 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     folk: NEIGHBORHOOD_FOLK,
     waters: NEIGHBORHOOD_WATERS,
     pastimes: { ...NEIGHBORHOOD_PASTIMES, boat: buildFerry(materials) },
+    river: {
+      placement: RIVER_PLACEMENT,
+      berths: RIVER_BERTHS,
+      fleet: createFleet(RIVER_TRAFFIC.boats, materials),
+      drift: DRIFT,
+    },
+    leaves: PAGODA_LEAVES,
     encounters: NEIGHBORHOOD_ENCOUNTERS,
     notices: NEIGHBORHOOD_NOTICES,
     finds: NEIGHBORHOOD_FINDS,
@@ -293,6 +336,7 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     setDusk(dusk) {
       daylight.setDusk(dusk);
       sky.setDusk(dusk);
+      river.setDusk(dusk);
     },
     pose(time, around) {
       gate.pose(time, Math.hypot(around.x, around.z));
@@ -308,12 +352,16 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
       vegetation.cull(around.x, around.z, viewDistance * GRASS_REACH);
       wind.uTime.value = time;
       rice.tend(around.x, around.z);
-      if (lawnReach.value > 0) lawn.tend(around.x, around.z);
+      if (lawnReach.value === 0) return;
+      lawn.tend(around.x, around.z);
+      shoots.tend(around.x, around.z);
     },
     cull(camera) {
       rice.cull(camera);
-      if (lawnReach.value > 0) lawn.cull(camera);
-      else lawn.object.visible = false;
+      for (const grown of [lawn, shoots]) {
+        if (lawnReach.value > 0) grown.cull(camera);
+        else grown.object.visible = false;
+      }
     },
   };
 }

@@ -13,6 +13,9 @@ export const BICYCLE_SHAPE = {
   pedalX: 0.11,
   /** Top of the saddle. */
   saddle: { y: 0.43, z: 0.17 },
+  /** Top of the rack over the rear wheel, where a friend can sit, and the pegs for their feet. */
+  rack: { y: 0.479, z: 0.47 },
+  peg: { y: 0.17, z: 0.36 },
   /** Middle of a grip, to either side. */
   grip: { x: 0.2, y: 0.63, z: -0.14 },
   /** The fork turns around an upright axis through here. */

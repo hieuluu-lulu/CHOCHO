@@ -1,0 +1,484 @@
+import { describe, expect, it } from 'vitest';
+import {
+  createMotion,
+  mixMotion,
+  MOTION_FIELDS,
+  POSE_FIELDS,
+  readMotion,
+  wrapAngle,
+  writeMotion,
+} from '../../shared/motion';
+import {
+  GRACE_TIME,
+  MESSAGE_LIMIT,
+  PROTOCOL,
+  readClientMessage,
+  readServerMessage,
+  ROOM_CAPACITY,
+  writeMessage,
+  type ClientMessage,
+  type ServerMessage,
+} from '../../shared/protocol';
+import {
+  cleanName,
+  CODE_ALPHABET,
+  CODE_LENGTH,
+  createCode,
+  NAME_LENGTH,
+  readCode,
+} from '../../shared/roomCode';
+import { reportOf } from '../../shared/report';
+import {
+  BOAT_COUNT,
+  BOAT_TABLE,
+  DOG_COUNT,
+  DOG_TABLE,
+  FERRY,
+  FERRY_TABLE,
+  KEPT_COUNT,
+  SANDAL_COUNT,
+  SANDAL_TABLE,
+} from '../../shared/village';
+import { OUTFITS } from '../../src/data/outfits';
+import { createPose } from '../../src/game/entities/Player/PlayerAnimator';
+import { NEIGHBORHOOD_BOUNDS } from '../../src/game/world/neighborhood/layout';
+import { DOG_STATES } from '../../src/game/entities/Dog/DogState';
+import { createHall, dogWith, FakeWindow, ferryWith, motionWith, reportWith } from './fakeRoom';
+
+describe('a report of how a player looks', () => {
+  it('has every joint that a player can bend', () => {
+    expect([...POSE_FIELDS].sort()).toEqual(Object.keys(createPose()).sort());
+  });
+
+  it('arrives as it was sent, to the millimeter, and is small', () => {
+    const motion = motionWith({ time: 12.34567, x: -271.98765, y: 1.2, facing: 1, bells: 3 });
+    const read = readMotion(JSON.parse(JSON.stringify(writeMotion(motion))));
+    expect(read).toMatchObject({ time: 12.346, x: -271.988, y: 1.2, facing: 1, bells: 3 });
+    const text = writeMessage({ type: 'report', report: reportOf(motion) });
+    expect(text.length).toBeLessThan(MESSAGE_LIMIT / 4);
+  });
+
+  it('fits into a message with every dog of the village, both sandals and the ferry', () => {
+    // As long as numbers get: some are only ever one digit, and few have as many as these.
+    const wide = <Field extends string>(fields: readonly Field[]): Record<Field, number> =>
+      Object.fromEntries(fields.map((field) => [field, -2.142])) as Record<Field, number>;
+    const text = writeMessage({
+      type: 'report',
+      seat: 3,
+      report: {
+        motion: wide(MOTION_FIELDS),
+        dogs: Array.from({ length: DOG_COUNT }, () => wide(DOG_TABLE.fields)),
+        sandals: Array.from({ length: SANDAL_COUNT }, () => wide(SANDAL_TABLE.fields)),
+        ferry: wide(FERRY_TABLE.fields),
+        boats: Array.from({ length: BOAT_COUNT }, () => wide(BOAT_TABLE.fields)),
+      },
+    });
+    expect(text.length).toBeLessThan(MESSAGE_LIMIT);
+  });
+
+  it('tells angles within one turn, however often somebody has turned', () => {
+    const read = readMotion(writeMotion(motionWith({ facing: 7 * Math.PI, wheel: -400 })));
+    expect(Math.abs(read?.facing ?? 0)).toBeCloseTo(Math.PI, 2);
+    expect(read?.wheel).toBeCloseTo(wrapAngle(-400), 3);
+  });
+
+  it('has room for the whole country and for every outfit', () => {
+    const { minX, maxX, minZ, maxZ } = NEIGHBORHOOD_BOUNDS;
+    for (const [x, z] of [
+      [minX, minZ],
+      [maxX, maxZ],
+    ] as const)
+      expect(readMotion(writeMotion(motionWith({ x, z })))).not.toBeNull();
+    const outfit = OUTFITS.length - 1;
+    expect(readMotion(writeMotion(motionWith({ outfit })))?.outfit).toBe(outfit);
+  });
+
+  it('is turned down as a whole when any of it makes no sense', () => {
+    const good = writeMotion(createMotion());
+    expect(readMotion(good)).not.toBeNull();
+    const at = (field: (typeof MOTION_FIELDS)[number], value: unknown): unknown[] =>
+      good.map((number, index) => (MOTION_FIELDS[index] === field ? value : number));
+    for (const bad of [
+      null,
+      'x',
+      {},
+      [],
+      good.slice(1),
+      [...good, 0],
+      at('x', 1e6),
+      at('y', null),
+      at('z', '3'),
+      at('x', Number.NaN),
+      at('time', -1),
+      at('outfit', 1.5),
+      at('leftArm', 99),
+      at('bicycle', 3),
+    ])
+      expect(readMotion(bad), JSON.stringify(bad)).toBeNull();
+  });
+
+  it('is mixed with the next: straight, the short way round, or at once', () => {
+    const [from, to, out] = [
+      motionWith({ x: 0, facing: 3, sandals: 2 }),
+      motionWith({ x: 2, facing: -3, sandals: 1 }),
+      createMotion(),
+    ];
+    mixMotion(from, to, 0.5, out);
+    expect(out.x).toBe(1);
+    // Over the back, not once around the front.
+    expect(Math.abs(wrapAngle(out.facing))).toBeCloseTo(Math.PI);
+    expect(out.sandals).toBe(2);
+    mixMotion(from, to, 1, out);
+    expect(out.sandals).toBe(1);
+  });
+});
+
+describe('the village that is shared', () => {
+  it('has room for every state that a dog can be in', () => {
+    const last = dogWith({ dog: DOG_COUNT - 1, state: DOG_STATES.length - 1 });
+    expect(DOG_TABLE.read(DOG_TABLE.write(last))).toEqual(last);
+  });
+});
+
+describe('codes and names', () => {
+  it('makes codes that can be read out, and reads what people make of them', () => {
+    let next = 0;
+    const code = createCode((below) => (next += 7) % below);
+    expect(code).toHaveLength(CODE_LENGTH);
+    expect(readCode(code)).toBe(code);
+    expect(readCode(` ${code.toLowerCase().slice(0, 2)} - ${code.slice(2)} `)).toBe(code);
+    for (const letter of 'O0I1L') expect(CODE_ALPHABET).not.toContain(letter);
+    for (const bad of ['', 'ABCD', 'ABCDEF', 'ABCD0', 'ABC!E']) expect(readCode(bad)).toBeNull();
+  });
+
+  it('keeps names of any language, and nothing that is not to be seen', () => {
+    expect(cleanName('  Bé   Út ')).toBe('Bé Út');
+    expect(cleanName('Tí\u202E\u0000\n')).toBe('Tí');
+    expect(cleanName('\u200B\t ')).toBe('');
+    // Letters with marks of their own count as one, and none is cut in two.
+    expect(cleanName('e\u0302\u0301'.repeat(NAME_LENGTH + 3))).toBe('\u1EBF'.repeat(NAME_LENGTH));
+    expect(cleanName('👩‍🌾'.repeat(2)).length).toBeGreaterThan(0);
+  });
+});
+
+describe('messages', () => {
+  const member = { seat: 1, name: 'Na', away: false };
+  const kept = {
+    dogs: [dogWith({ dog: 2, x: 4, state: 3 })],
+    sandals: [
+      { state: 1, x: 1, y: 2, z: 3, yaw: 1, spin: 4 },
+      { state: 0, x: 0, y: 0, z: 0, yaw: 0, spin: 0 },
+    ],
+    ferry: ferryWith({ trip: 3, crossing: 1, gone: 0.5 }),
+  };
+  const keepers = Array.from({ length: KEPT_COUNT }, () => 0);
+  const fromWindows: ClientMessage[] = [
+    { type: 'create', protocol: PROTOCOL, name: 'Tí' },
+    { type: 'join', protocol: PROTOCOL, code: 'ABCDE', name: 'Na' },
+    { type: 'resume', protocol: PROTOCOL, code: 'ABCDE', token: 't' },
+    { type: 'report', report: reportWith({}, kept) },
+    { type: 'report', report: reportWith() },
+    { type: 'take', dog: 6 },
+    { type: 'lure', dog: 0, x: 1.5, z: -3 },
+    { type: 'away', away: true },
+    { type: 'leave' },
+  ];
+  const fromServer: ServerMessage[] = [
+    { type: 'welcome', code: 'ABCDE', token: 't', seat: 1, members: [member], keepers },
+    { type: 'refused', reason: 'full' },
+    { type: 'member', member },
+    { type: 'left', seat: 3 },
+    { type: 'report', seat: 0, report: reportWith({}, kept) },
+    { type: 'keepers', keepers },
+    { type: 'lure', dog: 0, x: 1.5, z: -3 },
+  ];
+
+  it('are read as they were written', () => {
+    for (const message of fromWindows)
+      expect(readClientMessage(writeMessage(message))).toEqual(message);
+    for (const message of fromServer)
+      expect(readServerMessage(writeMessage(message))).toEqual(message);
+  });
+
+  it('are nothing at all when anything about them is wrong', () => {
+    const still = JSON.stringify(writeMotion(createMotion()));
+    for (const text of [
+      '',
+      '{',
+      'null',
+      '7',
+      '[]',
+      '{"type":"shout"}',
+      '{"type":"create","name":"Tí"}',
+      '{"type":"join","protocol":1,"code":7,"name":"Na"}',
+      '{"type":"resume","protocol":1,"code":"ABCDE"}',
+      '{"type":"report","motion":[1,2]}',
+      `{"type":"report","motion":${still},"dogs":[[1]]}`,
+      `{"type":"report","motion":${still},"dogs":"all"}`,
+      `{"type":"report","motion":${still},"ferry":7}`,
+      `{"type":"take","dog":${String(DOG_COUNT)}}`,
+      '{"type":"lure","dog":1,"x":"here","z":0}',
+      '{"type":"away","away":"yes"}',
+    ])
+      expect(readClientMessage(text), text).toBeNull();
+    for (const text of [
+      'nonsense',
+      '{"type":"welcome","code":"ABCDE","token":"t","seat":9,"members":[]}',
+      '{"type":"welcome","code":"ABCDE","token":"t","seat":0,"members":[]}',
+      '{"type":"keepers","keepers":[0,1]}',
+      '{"type":"welcome","code":"ABCDE","token":"t","seat":0,"members":[{"seat":0}]}',
+      '{"type":"refused","reason":"because"}',
+      '{"type":"member","member":null}',
+      '{"type":"left","seat":-1}',
+      '{"type":"report","seat":0,"motion":[]}',
+      '{"type":"create","protocol":1,"name":"Tí"}',
+    ])
+      expect(readServerMessage(text), text).toBeNull();
+  });
+});
+
+describe('the rooms', () => {
+  it('lets one open a room and another in with its code, and tells each of the other', () => {
+    const { hall } = createHall();
+    const host = new FakeWindow(hall).create('Tí');
+    const { code, seat, members } = host.welcome;
+    expect(readCode(code)).toBe(code);
+    expect(seat).toBe(0);
+    // Away until their window says that they play.
+    expect(members).toEqual([{ seat: 0, name: 'Tí', away: true }]);
+    host.news();
+
+    const guest = new FakeWindow(hall).join(code.toLowerCase(), ' Na ');
+    expect(guest.welcome.seat).toBe(1);
+    expect(guest.welcome.members.map(({ name }) => name)).toEqual(['Tí', 'Na']);
+    const na = { seat: 1, name: 'Na', away: true };
+    expect(host.news()).toEqual([{ type: 'member', member: na }]);
+    guest.say({ type: 'away', away: false });
+    // Tí has not begun to play: until then the village is Na's to look after.
+    const keepers = Array.from({ length: KEPT_COUNT }, () => 1);
+    expect(host.news()).toEqual([
+      { type: 'member', member: { ...na, away: false } },
+      { type: 'keepers', keepers },
+    ]);
+    // Nobody is told the token of another.
+    expect(JSON.stringify(host.told)).not.toContain(guest.welcome.token);
+    expect(hall.rooms).toBe(1);
+  });
+
+  it('passes on how somebody moves, to the others only, and to who comes later', () => {
+    const { hall } = createHall();
+    const host = new FakeWindow(hall).create('Tí');
+    const { code } = host.welcome;
+    const guest = new FakeWindow(hall).join(code, 'Na');
+    host.news();
+    guest.news();
+    const report = reportWith({ time: 1, x: 3 });
+    guest.say({ type: 'report', report });
+    expect(host.news()).toEqual([{ type: 'report', seat: 1, report }]);
+    expect(guest.news()).toEqual([]);
+
+    const late = new FakeWindow(hall).join(code, 'Bi');
+    expect(late.told.filter(({ type }) => type === 'report')).toEqual([
+      { type: 'report', seat: 1, report },
+    ]);
+    // One that cannot keep up is spared the next report, but not the news.
+    host.news();
+    host.backlog = 1e6;
+    guest.say({ type: 'report', report });
+    guest.say({ type: 'leave' });
+    expect(host.news()).toEqual([{ type: 'left', seat: 1 }]);
+  });
+
+  it('has one window at a time keep each dog, and believes nobody else about it', () => {
+    const { hall } = createHall();
+    const host = new FakeWindow(hall).create('Tí');
+    const { code } = host.welcome;
+    host.say({ type: 'away', away: false });
+    const guest = new FakeWindow(hall).join(code, 'Na');
+    guest.say({ type: 'away', away: false });
+    const everything = Array.from({ length: KEPT_COUNT }, () => 0);
+    expect(guest.welcome.keepers).toEqual(everything);
+    const tell = (window: FakeWindow, loose: 0 | 1): void => {
+      const dogs = [dogWith({ dog: 2, loose }), dogWith({ dog: 3, loose })];
+      window.say({ type: 'report', report: reportWith({}, { dogs, ferry: ferryWith() }) });
+    };
+    const heard = (window: FakeWindow): unknown[] =>
+      window
+        .news()
+        .flatMap((message) =>
+          message.type === 'report' ? [[message.report.dogs.length, message.report.ferry]] : [],
+        );
+    guest.news();
+    tell(host, 0);
+    expect(heard(guest)).toEqual([[2, ferryWith()]]);
+
+    // It is busy with somebody: whoever asks for it now does not get it.
+    host.news();
+    guest.say({ type: 'take', dog: 2 });
+    expect([...host.news(), ...guest.news()]).toEqual([]);
+    tell(host, 1);
+    guest.news();
+    guest.say({ type: 'take', dog: 2 });
+    const keepers = everything.map((_, index) => (index === 2 ? 1 : 0));
+    expect(host.news()).toEqual([{ type: 'keepers', keepers }]);
+    expect(guest.news()).toEqual([{ type: 'keepers', keepers }]);
+    // From now on only the new keeper is heard about it, and only about what is theirs.
+    tell(host, 1);
+    tell(guest, 1);
+    expect(heard(guest)).toEqual([[1, ferryWith()]]);
+    expect(heard(host)).toEqual([[1, null]]);
+
+    // A sandal beside it is for whoever keeps it.
+    host.say({ type: 'lure', dog: 2, x: 1, z: 2 });
+    guest.say({ type: 'lure', dog: 2, x: 1, z: 2 });
+    expect(guest.news()).toEqual([{ type: 'lure', dog: 2, x: 1, z: 2 }]);
+    expect(host.news()).toEqual([]);
+  });
+
+  it('leaves the dogs and the ferry to somebody who is there', () => {
+    const { hall } = createHall();
+    const host = new FakeWindow(hall).create('Tí');
+    host.say({ type: 'away', away: false });
+    const guest = new FakeWindow(hall).join(host.welcome.code, 'Na');
+    guest.news();
+    // With nobody else playing they stay with whoever only looks into the menu.
+    host.say({ type: 'away', away: true });
+    expect(guest.news().map(({ type }) => type)).toEqual(['member']);
+    guest.say({ type: 'away', away: false });
+    const theirs = { type: 'keepers', keepers: Array.from({ length: KEPT_COUNT }, () => 1) };
+    expect(guest.news()).toEqual([theirs]);
+    // Coming back takes nothing from anybody; asking does, but never the ferry.
+    host.say({ type: 'away', away: false });
+    host.say({ type: 'take', dog: 0 });
+    const shared = host.news().at(-1);
+    expect(shared?.type === 'keepers' && [shared.keepers[0], shared.keepers[FERRY]]).toEqual([
+      0, 1,
+    ]);
+    guest.vanish();
+    expect(host.news().at(-1)).toEqual({
+      type: 'keepers',
+      keepers: Array.from({ length: KEPT_COUNT }, () => 0),
+    });
+  });
+
+  it('keeps rooms apart', () => {
+    const { hall } = createHall();
+    const [here, there] = [new FakeWindow(hall).create('Tí'), new FakeWindow(hall).create('Na')];
+    expect(here.welcome.code).not.toBe(there.welcome.code);
+    here.news();
+    there.say({ type: 'report', report: reportWith() });
+    expect(here.news()).toEqual([]);
+  });
+
+  it('turns away whom it has to, says why, and closes the door', () => {
+    const { hall } = createHall();
+    const { code } = new FakeWindow(hall).create('Tí').welcome;
+    const lost = new FakeWindow(hall).join('ZZZZZ', 'Na');
+    expect([lost.refusal, lost.closed]).toEqual(['no-room', true]);
+    expect(new FakeWindow(hall).join('what?', 'Na').refusal).toBe('no-room');
+    const old = new FakeWindow(hall).say({ type: 'join', protocol: 0, code, name: 'Na' });
+    expect(old.refusal).toBe('outdated');
+    for (let seat = 1; seat < ROOM_CAPACITY; seat += 1)
+      expect(new FakeWindow(hall).join(code, 'Na').welcome.seat).toBe(seat);
+    expect(new FakeWindow(hall).join(code, 'Na').refusal).toBe('full');
+  });
+
+  it('tells two of the same name apart, and calls somebody without one something', () => {
+    const { hall } = createHall();
+    const { code } = new FakeWindow(hall).create('Tí').welcome;
+    new FakeWindow(hall).join(code, 'Tí');
+    const third = new FakeWindow(hall).join(code, 'Tí');
+    expect(third.welcome.members.map(({ name }) => name)).toEqual(['Tí', 'Tí 2', 'Tí 3']);
+    expect(new FakeWindow(hall).join(code, '\u200B').welcome.members[3]?.name).toBe('?');
+  });
+
+  it('keeps the place of somebody whose connection breaks, for a while', () => {
+    const { hall, wait } = createHall();
+    const host = new FakeWindow(hall).create('Tí');
+    const { code } = host.welcome;
+    const guest = new FakeWindow(hall).join(code, 'Na');
+    const { token } = guest.welcome;
+    guest.say({ type: 'away', away: false });
+    host.news();
+    guest.vanish();
+    const away = { type: 'member', member: { seat: 1, name: 'Na', away: true } };
+    expect(host.news()).toEqual([away]);
+    wait(GRACE_TIME - 1);
+    const back = new FakeWindow(hall).resume(code, token);
+    expect(back.welcome).toMatchObject({ seat: 1, token });
+    expect(host.news()).toMatchObject([{ type: 'member', member: { seat: 1, away: false } }]);
+
+    back.vanish();
+    wait(GRACE_TIME + 1);
+    expect(host.news().at(-1)).toEqual({ type: 'left', seat: 1 });
+    expect(new FakeWindow(hall).resume(code, token).refusal).toBe('no-room');
+    expect(new FakeWindow(hall).resume(code, 'a guess').refusal).toBe('no-room');
+  });
+
+  it('takes somebody back before it has noticed that their old connection is dead', () => {
+    const { hall } = createHall();
+    const host = new FakeWindow(hall).create('Tí');
+    const { code, token } = host.welcome;
+    const again = new FakeWindow(hall).resume(code, token);
+    expect(again.welcome.seat).toBe(0);
+    expect(host.closed).toBe(true);
+    // The end of the old one, when it comes, is not the end of the new one.
+    host.vanish();
+    const guest = new FakeWindow(hall).join(code, 'Na');
+    expect(again.news().at(-1)).toMatchObject({ type: 'member', member: { name: 'Na' } });
+    expect(guest.welcome.members).toHaveLength(2);
+  });
+
+  it('gives a free place to the next, and closes a room that stays empty', () => {
+    const { hall, wait } = createHall();
+    const host = new FakeWindow(hall).create('Tí');
+    const { code } = host.welcome;
+    host.say({ type: 'leave' });
+    expect(host.closed).toBe(true);
+    // Long enough to load the page again.
+    wait(50);
+    const back = new FakeWindow(hall).join(code, 'Tí');
+    expect(back.welcome.seat).toBe(0);
+    back.say({ type: 'leave' });
+    wait(61);
+    expect(hall.rooms).toBe(0);
+    expect(new FakeWindow(hall).join(code, 'Tí').refusal).toBe('no-room');
+  });
+
+  it('is not impressed by nonsense, silence, floods or guessing', () => {
+    const { hall, wait, clock } = createHall({ capacity: 2 });
+    const silent = new FakeWindow(hall);
+    const host = new FakeWindow(hall).create('Tí');
+    const { code } = host.welcome;
+    host.babble('{"type":"report","motion":[9]}');
+    host.babble('hello');
+    // Already in a room: another one is for another connection.
+    host.news();
+    host.create('Tí');
+    expect(host.news()).toEqual([]);
+    wait(11);
+    expect([silent.closed, host.closed]).toEqual([true, false]);
+
+    const report = reportWith();
+    const guest = new FakeWindow(hall).join(code, 'Na');
+    host.news();
+    for (let count = 0; count < 200; count += 1) guest.say({ type: 'report', report });
+    expect(host.news().length).toBeLessThan(130);
+    expect(guest.closed).toBe(false);
+    for (let count = 0; count < 400; count += 1) guest.say({ type: 'report', report });
+    expect(guest.closed).toBe(true);
+    expect(host.news().at(-1)).toEqual({ type: 'left', seat: 1 });
+
+    const guesses = Array.from({ length: 40 }, () =>
+      new FakeWindow(hall, 'far').join('AAAAA', '?'),
+    );
+    expect(guesses.at(-1)?.refusal).toBe('busy');
+    // Others are not made to wait for it, and in time neither is that address.
+    new FakeWindow(hall, 'near').create('Bi');
+    clock.now += 60;
+    expect(new FakeWindow(hall, 'far').join('AAAAA', '?').refusal).toBe('no-room');
+    expect(new FakeWindow(hall, 'other').create('Bi').refusal).toBe('busy');
+    hall.close();
+    expect(host.closed).toBe(true);
+  });
+});

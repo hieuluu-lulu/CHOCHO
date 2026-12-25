@@ -31,6 +31,8 @@ const HEAD_TURN = 1;
 const TURN_RATE = 2.6;
 /** How far the body turns towards somebody: not all the way, the head does the rest. */
 const BODY_SHARE = 0.75;
+/** They wave once the head can do what is left of the turn, with something to spare. */
+const FACING = 0.9;
 
 /**
  * Somebody of the village: they stand where they stand and turn to look at whoever comes near.
@@ -43,6 +45,9 @@ export class Villager {
   #headYaw = 0;
   /** Counts up while they have somebody to look at, for a wave at the right moment. */
   #greeted = false;
+  /** For how much longer they face whoever greeted them, and whether the wave is still to come. */
+  #hailed = 0;
+  #owesWave = false;
 
   constructor(placement: VillagerPlacement) {
     this.placement = placement;
@@ -63,25 +68,43 @@ export class Villager {
     return MathUtils.lerp(this.#previousFacing, this.#facing, alpha);
   }
 
-  /** One step. Returns true in the step in which they first notice whoever has come near. */
+  /** Somebody greets them: from a little farther than they look up by themselves. */
+  hail(x: number, z: number): void {
+    const { x: atX, z: atZ } = this.placement;
+    if (Math.hypot(x - atX, z - atZ) > STORY_CONFIG.hailRange) return;
+    this.#hailed = STORY_CONFIG.hailTime;
+    this.#owesWave = true;
+  }
+
+  /**
+   * One step. Returns true in the step in which they wave: when they have turned to somebody who
+   * has just come near, or who greeted them.
+   */
   update(dt: number, player: Point3): boolean {
     this.#previousFacing = this.#facing;
     const { x, z, facing: home } = this.placement;
     const [dx, dz] = [player.x - x, player.z - z];
-    const near = Math.hypot(dx, dz) <= STORY_CONFIG.attentionRange;
+    const hailed = this.#hailed > 0;
+    const near = hailed || Math.hypot(dx, dz) <= STORY_CONFIG.attentionRange;
     const towards = Math.atan2(-dx, -dz);
     // How far round they would have to look, from the way they stand when alone.
     const off = MathUtils.euclideanModulo(towards - home + Math.PI, Math.PI * 2) - Math.PI;
-    const body = near ? home + off * BODY_SHARE : home;
-    this.#facing = moveTowardsAngle(this.#facing, body, TURN_RATE * dt);
+    // Whoever is greeted turns all the way.
+    const body = near ? home + off * (hailed ? 1 : BODY_SHARE) : home;
+    this.#facing = moveTowardsAngle(this.#facing, body, TURN_RATE * (hailed ? 2 : 1) * dt);
     const rest = near
       ? MathUtils.euclideanModulo(towards - this.#facing + Math.PI, Math.PI * 2) - Math.PI
       : 0;
     const head = MathUtils.clamp(rest, -HEAD_TURN, HEAD_TURN);
     this.#headYaw = MathUtils.damp(this.#headYaw, head, 8, dt);
-    const noticed = near && !this.#greeted;
+    if (near && !this.#greeted) this.#owesWave = true;
+    if (!near) this.#owesWave = false;
     this.#greeted = near;
-    return noticed;
+    if (!this.#owesWave) this.#hailed = Math.max(this.#hailed - dt, 0);
+    // Nobody waves with their back to whoever it is for.
+    const waves = this.#owesWave && Math.abs(rest) < HEAD_TURN * FACING;
+    if (waves) this.#owesWave = false;
+    return waves;
   }
 }
 

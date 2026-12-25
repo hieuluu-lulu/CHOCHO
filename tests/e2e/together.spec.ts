@@ -1,0 +1,160 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import {
+  createFingers,
+  expectPhase,
+  LOAD_TIMEOUT,
+  startWithTelemetry,
+  waitForTelemetry,
+  watchProblems,
+} from './helpers';
+import { button, keyboardMover, touchMover, walk, walkUpTo, type Mover } from './movers';
+
+// Two games run side by side in each of these.
+test.describe.configure({ timeout: 120_000 });
+
+const SPAWN = { x: 0, z: 5.5 };
+/** Where the bicycle stands, on the road in front of the gate. */
+const BICYCLE = { x: -1.4, z: 4.3 };
+
+/** A window of somebody else: nothing of this one is shared with it. */
+async function openWindow(browser: Browser, url: string): Promise<Page> {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto(url);
+  await expectPhase(page, 'title', LOAD_TIMEOUT);
+  return page;
+}
+
+/** Presses as the player of this device would, so that the game keeps to its touch layout. */
+async function press(page: Page, name: string, touch: boolean): Promise<void> {
+  const target = button(page, name);
+  if (touch) await target.tap();
+  else await target.click();
+}
+
+/** Tí opens a room, and Na comes in by the link. Both are in the game at the end. */
+async function meet(host: Page, browser: Browser, touch: boolean) {
+  await host.goto('/?debug');
+  await expectPhase(host, 'title', LOAD_TIMEOUT);
+  await press(host, 'Chơi cùng bạn', touch);
+  await host.getByLabel('Tên của bạn').fill('Tí');
+  await press(host, 'Tạo phòng mới', touch);
+  const code = ((await host.locator('.invite__code').textContent()) ?? '').slice(-5);
+  expect(code).toMatch(/^[A-Z2-9]{5}$/);
+
+  const guest = await openWindow(browser, `/?debug&room=${code}`);
+  const problems = watchProblems(guest);
+  await guest.getByLabel('Tên của bạn').fill('Na');
+  await expect(guest.getByLabel('Mã phòng')).toHaveValue(code);
+  await press(guest, 'Vào phòng', touch);
+  await expectPhase(guest, 'running');
+  await expect(host.getByRole('listitem').filter({ hasText: 'Na' })).toBeVisible();
+  await press(host, 'Vào chơi', touch);
+  await expectPhase(host, 'running');
+  return { guest, code, problems };
+}
+
+/** Na walks, waves, and rides off on the bicycle, and Tí sees all of it. */
+async function goAbout(host: Page, guest: Page, mover: Mover, touch: boolean): Promise<void> {
+  // Each has a spot of their own in front of the gate, and sees the other on theirs.
+  const seen = await waitForTelemetry(host, 'Na is seen', (t) => t['friend1.known'] === true);
+  expect([seen.x, seen.z]).toEqual([SPAWN.x, SPAWN.z]);
+  expect(seen['friend1.x']).toBeCloseTo(1.15);
+  const other = await waitForTelemetry(guest, 'Tí is seen', (t) => t['friend0.known'] === true);
+  expect([other['friend0.name'], other['friend0.x']]).toEqual(['Tí', SPAWN.x]);
+  await expect(host.locator('.company')).toContainText('Na');
+
+  await mover.interact(touch ? 'Chào' : 'E');
+  await waitForTelemetry(host, 'Na waves', (t) => Number(t['friend1.rightArmSpread']) > 1);
+
+  const there = await walkUpTo(guest, mover, [BICYCLE], (t) => t.prompt === 'mount');
+  await waitForTelemetry(
+    host,
+    'Na is where Na has walked to',
+    (t) => Math.hypot(Number(t['friend1.x']) - there.x, Number(t['friend1.z']) - there.z) < 0.6,
+  );
+  await mover.interact(touch ? 'Lên xe' : 'E');
+  await waitForTelemetry(host, 'Na rides', (t) => t['friend1.bicycle'] === 1);
+  const far = await walk(
+    guest,
+    mover,
+    [
+      { x: 0, z: -2 },
+      { x: 0, z: -8 },
+    ],
+    (t) => t.z < -5,
+  );
+  await waitForTelemetry(host, 'Na rides up the lane', (t) => Number(t['friend1.z']) < -4);
+  expect(far.riding).toBe(true);
+  // Tí has not moved, and has a bicycle of their own that still stands there.
+  const still = await waitForTelemetry(host, 'Tí stands', (t) => t.speed === 0);
+  expect([still.x, still.z, still.riding]).toEqual([SPAWN.x, SPAWN.z, false]);
+  expect([still['bicycle.x'], still['bicycle.z']]).toEqual([BICYCLE.x, BICYCLE.z]);
+}
+
+/** Na takes a break, goes on, and goes home. */
+async function partWays(host: Page, guest: Page, touch: boolean): Promise<void> {
+  await press(guest, 'Tạm dừng', touch);
+  await waitForTelemetry(host, 'Na is on a break', (t) => t['friend1.away'] === true);
+  await expect(host.locator('.company')).toContainText('tạm nghỉ');
+  await press(guest, 'Tiếp tục', touch);
+  await waitForTelemetry(host, 'Na is back', (t) => t['friend1.away'] === false);
+  await press(guest, 'Tạm dừng', touch);
+  await press(guest, 'Rời phòng, về màn hình chính', touch);
+  await waitForTelemetry(host, 'Na is gone', (t) => t['company.friends'] === 0);
+  await expect(host.locator('.company')).toContainText('Na về nhà rồi.');
+}
+
+test('two players meet in a room and see each other walk, wave and ride', async ({
+  page,
+  browser,
+  browserName,
+  isMobile,
+}) => {
+  const problems = watchProblems(page);
+  const { guest, problems: others } = await meet(page, browser, isMobile);
+  const mover = isMobile
+    ? await touchMover(guest, await createFingers(guest, browserName))
+    : keyboardMover(guest);
+  await goAbout(page, guest, mover, isMobile);
+  await partWays(page, guest, isMobile);
+  expect(problems).toEqual([]);
+  expect(others).toEqual([]);
+  await guest.context().close();
+});
+
+test('a room is found by its code, and not by another', async ({ page, browser, isMobile }) => {
+  const { guest, code } = await meet(page, browser, isMobile);
+  const third = await openWindow(browser, '/?debug');
+  await press(third, 'Chơi cùng bạn', isMobile);
+  const field = third.getByLabel('Mã phòng');
+  await field.fill('22222');
+  await press(third, 'Vào phòng', isMobile);
+  await expect(third.getByRole('alert')).toHaveText(/Không có phòng nào/);
+  // Small letters and a dash will do, and there is room for a third.
+  await field.fill(`${code.slice(0, 2).toLowerCase()}-${code.slice(2)}`);
+  await press(third, 'Vào phòng', isMobile);
+  await expectPhase(third, 'running');
+  await waitForTelemetry(page, 'two friends', (t) => t['company.friends'] === 2);
+  // Whoever closes the window is gone at once, without a word.
+  await guest.context().close();
+  await waitForTelemetry(page, 'one friend', (t) => t['company.friends'] === 1);
+  await third.context().close();
+});
+
+test('whoever plays alone is in no room, and has nothing on the screen about one', async ({
+  page,
+}) => {
+  const problems = watchProblems(page);
+  const sockets: string[] = [];
+  page.on('websocket', (socket) => sockets.push(socket.url()));
+  await startWithTelemetry(page);
+  const { 'company.seat': seat } = await waitForTelemetry(
+    page,
+    'playing',
+    (t) => t.view === 'play',
+  );
+  expect(seat).toBe(-1);
+  await expect(page.locator('.company')).toHaveCount(0);
+  expect(sockets).toEqual([]);
+  expect(problems).toEqual([]);
+});

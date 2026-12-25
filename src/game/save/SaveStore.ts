@@ -45,9 +45,20 @@ export class SaveStore {
     return reading.status === 'repaired' ? reading.progress : EMPTY_PROGRESS;
   }
 
-  /** Does nothing while a save of a later version is there: it would be lost. */
+  /**
+   * Leaves the save to another window of this browser from now on: with two of them writing,
+   * each would undo what the other has achieved.
+   */
+  yield(): void {
+    this.#health = 'elsewhere';
+  }
+
+  /**
+   * Does nothing while a save of a later version is there, or one that is another window's: it
+   * would be lost.
+   */
   write(progress: SavedProgress): void {
-    if (this.#health === 'newer') return;
+    if (this.#health === 'newer' || this.#health === 'elsewhere') return;
     const written = this.#attempt((storage) => {
       storage.setItem(SAVE_KEY, serializeSave(progress, this.#now()));
       return true;
@@ -58,6 +69,7 @@ export class SaveStore {
 
   /** Removes everything that was ever saved, whatever version it is from. */
   clear(): void {
+    if (this.#health === 'elsewhere') return;
     const cleared = this.#attempt((storage) => {
       storage.removeItem(SAVE_KEY);
       storage.removeItem(DAMAGED_SAVE_KEY);

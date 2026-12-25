@@ -1,10 +1,10 @@
-import { DoubleSide, Group, Mesh, MeshToonMaterial, Vector3 } from 'three';
+import { Group } from 'three';
 import { ENCOUNTER_CONFIG } from '../data/encounters';
 import { PLAYER_CONFIG } from '../data/playerConfig';
 import type { ThirdPersonCamera } from '../game/camera/ThirdPersonCamera';
-import { BODY_ORDER, createToneRamp } from '../game/entities/celShading';
-import { createScrap } from '../game/entities/Cloth/clothShapes';
-import { StretchedCloth } from '../game/entities/Cloth/StretchedCloth';
+import type { Scraps } from '../game/entities/Cloth/Scraps';
+import { Tug } from '../game/entities/Cloth/Tug';
+import { createToneRamp } from '../game/entities/celShading';
 import type { Dog } from '../game/entities/Dog/Dog';
 import type { DogPackView } from '../game/entities/Dog/DogPackView';
 import type { DogState } from '../game/entities/Dog/DogState';
@@ -18,8 +18,10 @@ export interface BiteSources {
   readonly character: PlayerCharacter;
   readonly animator: PlayerAnimator;
   readonly dogs: DogPackView;
+  /** What every dog that has torn something off has in its mouth. */
+  readonly scraps: Scraps;
   readonly rig: ThirdPersonCamera;
-  /** Whether the player is on their own feet: neither in the saddle nor taken along by anything. */
+  /** Whether the player is on their own feet: neither on a bicycle nor taken along by anything. */
   readonly onFoot: () => boolean;
 }
 
@@ -51,11 +53,7 @@ export class BiteStage {
   readonly object = new Group();
   readonly #sources: BiteSources;
   readonly #tones = createToneRamp();
-  readonly #cloth = new StretchedCloth(this.#tones);
-  /** What every dog that has torn something off has in its mouth; made when it first does. */
-  readonly #scraps = new Map<Dog, Mesh<ReturnType<typeof createScrap>, MeshToonMaterial>>();
-  readonly #grip = new Vector3();
-  readonly #teeth = new Vector3();
+  readonly #cloth = new Tug(this.#tones);
   #dog: Dog | null = null;
   #time = 0;
   #torn = 0;
@@ -95,6 +93,11 @@ export class BiteStage {
     return 'torn';
   }
 
+  /** A friend's window thinks for this dog now, which cannot have the player by anything. */
+  lose(dog: Dog): void {
+    if (dog === this.#dog) this.release();
+  }
+
   /** Lets go without anything torn, e.g. because the player was put back at the spawn. */
   release(): void {
     this.#dog = null;
@@ -116,12 +119,17 @@ export class BiteStage {
     if (!this.#dog) return;
     this.#time += dt;
     if (sinceLook >= SIDE_VIEW.delay) rig.swingTowards(this.#view, SIDE_VIEW.rate * dt);
-    if (!onFoot()) return;
     const { x, z } = this.#dog.body.position;
     const [aheadX, aheadZ] = [player.position.x - x, player.position.z - z];
     const away = Math.atan2(-aheadX, -aheadZ);
     const distance = Math.max(Math.hypot(aheadX, aheadZ), 1e-3);
     const taut = this.#dog.profile.radius + PLAYER_CONFIG.radius + STRAIN.most;
+    if (!onFoot()) {
+      // Whoever sits behind a friend may roll on a little: the dog slides along, and holds on.
+      const pull = Math.max(distance - taut, 0) / distance;
+      if (pull > 0) this.#dog.body.nudge(aheadX * pull, aheadZ * pull);
+      return;
+    }
     const speed = distance < taut ? STRAIN.speed + PLAYER_CONFIG.deceleration * dt : 0;
     // Standing still slows them down again by as much as is added here.
     player.velocity.x = (aheadX / distance) * speed;
@@ -135,23 +143,8 @@ export class BiteStage {
     const { character, dogs } = this.#sources;
     const dog = this.#dog;
     const mouth = dog && dogs.mouthOf(dog);
-    const cloth = this.#cloth.object;
-    cloth.visible = mouth !== null && character.object.visible;
-    if (mouth && cloth.visible) {
-      const { grip, gripDepth } = character;
-      grip.updateWorldMatrix(true, false);
-      grip.localToWorld(this.#grip.set(0, 0, gripDepth - 0.012));
-      mouth.getWorldPosition(this.#teeth);
-      this.#cloth.stretch(this.#grip, this.#teeth, time);
-    }
-    for (const [owner, scrap] of this.#scraps) {
-      scrap.visible = owner.brain.hasTrophy;
-      if (!scrap.visible) continue;
-      // It swings with every step, and hangs down however high the dog carries its head.
-      const pace = Math.min(owner.body.speed, 3);
-      scrap.rotation.x = -0.3 + Math.sin(time * 9) * 0.07 * pace;
-      scrap.rotation.z = Math.sin(time * 6.3) * (0.06 + 0.07 * pace);
-    }
+    if (mouth && character.object.visible) this.#cloth.stretch(character, mouth, time);
+    else this.#cloth.hide();
   }
 
   /** Releases what `disposeObject3D` cannot reach. */
@@ -172,20 +165,9 @@ export class BiteStage {
 
   /** The cloth gives: a scrap for the dog, a patch for the shorts, and off flies the player. */
   #tear(dog: Dog): void {
-    const { player, character, animator, dogs, onFoot } = this.#sources;
+    const { player, character, animator, scraps, onFoot } = this.#sources;
     this.#torn += 1;
-    let scrap = this.#scraps.get(dog);
-    if (!scrap) {
-      scrap = new Mesh(
-        createScrap(),
-        new MeshToonMaterial({ vertexColors: true, gradientMap: this.#tones, side: DoubleSide }),
-      );
-      scrap.name = 'scrap';
-      scrap.renderOrder = BODY_ORDER;
-      this.#scraps.set(dog, scrap);
-      dogs.mouthOf(dog)?.add(scrap);
-    }
-    scrap.material.color.set(character.shorts);
+    scraps.give(dog, character.shorts);
     character.tear();
     animator.startCover(ENCOUNTER_CONFIG.coverDuration);
     if (onFoot()) player.launch(ENCOUNTER_CONFIG.launchSpeed, ENCOUNTER_CONFIG.launchLift);

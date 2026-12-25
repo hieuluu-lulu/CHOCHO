@@ -58,6 +58,16 @@ export const SOUND_CUES = {
     { noise: 'highpass', frequency: 2600, at: 0, duration: 0.09, level: 0.06 },
     { wave: 'sine', frequency: 85, slideTo: 60, at: 0, duration: 0.06, level: 0.04 },
   ],
+  /** Dry leaves underfoot, and under a broom: they crackle, and are dragged over the stone. */
+  leaves: [
+    { noise: 'highpass', frequency: 2400, at: 0, duration: 0.07, level: 0.11 },
+    { noise: 'bandpass', frequency: 3400, q: 1.6, at: 0.05, duration: 0.05, level: 0.12 },
+    { noise: 'highpass', frequency: 3000, at: 0.11, duration: 0.11, level: 0.08 },
+  ],
+  broom: [
+    { noise: 'bandpass', frequency: 2100, slideTo: 3300, q: 0.9, at: 0, duration: 0.3, level: 0.1 },
+    { noise: 'highpass', frequency: 4200, at: 0.08, duration: 0.24, level: 0.035 },
+  ],
   /** A step on planks or on a platform. */
   'step-wood': [
     { wave: 'triangle', frequency: 230, slideTo: 170, at: 0, duration: 0.07, level: 0.12 },
@@ -321,11 +331,14 @@ export const AMBIENCE = {
   ducked: 0.45,
   /** Where a monk chants, the tune falls back to this much: the two do not go together. */
   hushed: 0.08,
+  /** It has done so once such a sound has this share of its loudness, as one over it. */
+  yields: 2.5,
 } as const satisfies {
   wind: object;
   birds: { cues: readonly SynthesisedCue[]; wait: readonly number[] };
   ducked: number;
   hushed: number;
+  yields: number;
 };
 
 /** Notes of the tune, as hertz. A pentatonic scale on C: it cannot clash with itself. */

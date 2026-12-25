@@ -1,7 +1,10 @@
 import { PALETTE } from '../../../data/palette';
 import type { RitePlace } from '../../pastimes/Worship';
 import type { PavedStrip } from '../createGround';
+import type { LeafGround } from '../../entities/Leaves/LeafFall';
+import { BODHI_BED, BODHI_CROWN } from '../kit/bodhiTree';
 import { MAIN_HALL } from '../kit/mainHall';
+import { BANYAN_CROWN } from '../kit/oldBanyan';
 import { area, FACING } from '../neighborhood/layout';
 import { PAGODA } from './eastLayout';
 
@@ -12,10 +15,10 @@ import { PAGODA } from './eastLayout';
  *
  *     x = 119     126      134  139          151
  *          +-------------------------------+   <- z = -78
- *          |  tower        bodhi           |
- *          |  +--------+                   |
+ *          |  tower                        |
+ *          |  +--------+          bồ đề    |
  *          |  | altar  :steps  burner    gate   <- z = -53
- *          |  +--------+                   |
+ *          |  +--------+     heap  đa      |
  *          |  house        pond of Quan Âm |
  *          +-------------------------------+   <- z = -28
  */
@@ -28,7 +31,33 @@ export const HALL_SPOT = { x: 126, z: PAGODA_MIDDLE } as const;
 export const BURNER = { x: 138.8, z: PAGODA_MIDDLE } as const;
 export const PAGODA_GATE = { x: PAGODA.maxX - 0.8, z: PAGODA_MIDDLE } as const;
 export const GUANYIN_POND = { x: 141.4, z: -36.6, halfX: 4, halfZ: 3.2 } as const;
-export const BODHI = { x: 141.6, z: -69.4 } as const;
+/** The two old trees shade the court from either side: cây đề to the north, cây đa to the south. */
+export const BODHI = { x: 144.6, z: -63.6 } as const;
+export const BANYAN = { x: 146, z: -43.4 } as const;
+
+/** Where their leaves fall, and where the novice sweeps them together. No leaf lies on the pond. */
+export const PAGODA_LEAVES: LeafGround = {
+  trees: [
+    { kind: 'banyan', ...BANYAN, reach: BANYAN_CROWN.reach, from: 5, to: 8, trunk: 1.3 },
+    {
+      kind: 'bodhi',
+      ...BODHI,
+      reach: BODHI_CROWN.reach,
+      from: 5,
+      to: 8.5,
+      trunk: BODHI_BED.radius + 0.1,
+    },
+  ],
+  heap: { x: 139.2, z: -46.2, radius: 0.72, height: 0.34 },
+  clear: [
+    area(
+      GUANYIN_POND.x - GUANYIN_POND.halfX - 0.4,
+      GUANYIN_POND.z - GUANYIN_POND.halfZ - 0.4,
+      GUANYIN_POND.x + GUANYIN_POND.halfX + 0.4,
+      GUANYIN_POND.z + GUANYIN_POND.halfZ + 0.4,
+    ),
+  ],
+};
 
 /** A spot of the hall's own plan, `ahead` of its middle towards the steps, in the world. */
 export const inHall = (

@@ -177,7 +177,7 @@ export function limb(bone: FigureBoneName, parts: readonly ColoredPart[]): Figur
 }
 
 /** Hips to collar, with the origin at hip height. */
-function torso({ colors, number, apron }: FigureLook): FigurePart[] {
+function torso({ colors, apron }: FigureLook): FigurePart[] {
   const flat = (geometry: BufferGeometry): BufferGeometry => geometry.scale(1, 1, TORSO_DEPTH);
   const parts: ColoredPart[] = [
     {
@@ -226,31 +226,9 @@ function torso({ colors, number, apron }: FigureLook): FigurePart[] {
       ]),
       color: colors.trim,
     },
-    ...(number ? shirtNumber(colors) : []),
     ...(apron === null ? [] : apronOver(apron)),
   ];
   return limb('torso', parts);
-}
-
-/** A big "10" on the back, which is what the camera sees most of the time. */
-function shirtNumber(colors: FigureColors): ColoredPart[] {
-  const back = 0.187;
-  return [
-    {
-      geometry: new RoundedBoxGeometry(0.034, 0.14, 0.014, 1, 0.006),
-      color: colors.trim,
-      x: -0.05,
-      y: 0.245,
-      z: back - 0.004,
-    },
-    {
-      geometry: new TorusGeometry(0.037, 0.0135, 6, 18).scale(1, 1.5, 0.5),
-      color: colors.trim,
-      x: 0.045,
-      y: 0.245,
-      z: back - 0.004,
-    },
-  ];
 }
 
 /** A shop apron: a bib over the chest, a skirt to the knees and a cord round the neck. */

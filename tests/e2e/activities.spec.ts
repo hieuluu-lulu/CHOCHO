@@ -201,7 +201,15 @@ test('the ferry takes one over the river, and has to be bailed out on the way', 
   const problems = watchProblems(page);
   await startWithTelemetry(page);
   const mover = keyboardMover(page);
-  await walkUpTo(page, mover, [{ x: -80.4, z: 6.2 }], (t) => t.prompt === 'ferry');
+  // The boat goes back and forth by itself: it is there, or one calls and waits for it.
+  const landing = await walkUpTo(
+    page,
+    mover,
+    [{ x: -80.4, z: 6.2 }],
+    (t) => t.prompt === 'ferry' || t.prompt === 'call',
+  );
+  if (landing.prompt === 'call') await mover.interact('Gọi đò');
+  await waitForTelemetry(page, 'the boat', (t) => t.prompt === 'ferry', 75_000);
   await expect(page.getByText('Đi đò sang cồn')).toBeVisible();
   await mover.interact('Đi đò');
   await waitForTelemetry(page, 'aboard', (t) => t.pastime === 'ferry');
@@ -217,7 +225,7 @@ test('the ferry takes one over the river, and has to be bailed out on the way', 
   expect(Number((await readTelemetry(page))['pastime.gauge'])).toBeLessThanOrEqual(before + 0.05);
 
   const ashore = await waitForTelemetry(page, 'ashore', (t) => t.pastime === '', 60_000);
-  expect(ashore.x).toBeLessThan(-140);
+  expect(ashore.x).toBeLessThan(-170);
   await expect(page.getByText('Xong nhiệm vụ: Sang sông')).toBeVisible();
   expect(problems).toEqual([]);
 });

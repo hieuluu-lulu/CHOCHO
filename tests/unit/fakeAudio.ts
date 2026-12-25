@@ -87,9 +87,12 @@ export class FakeBufferSource extends FakeNode implements BufferSourceLike {
   readonly playbackRate = new FakeParam();
   startedAt: number | null = null;
   stoppedAt: number | null = null;
+  /** How far into its buffer it began. */
+  offset = 0;
 
-  start(when = 0): void {
+  start(when = 0, offset = 0): void {
     this.startedAt = when;
+    this.offset = offset;
   }
 
   stop(when = 0): void {

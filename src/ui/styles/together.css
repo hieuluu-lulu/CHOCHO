@@ -1,0 +1,298 @@
+/* Playing together: the way into a room, the room itself, and who is there while playing. */
+
+.field {
+  display: grid;
+  gap: 0.2rem;
+  text-align: left;
+}
+
+.field__label {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.field__input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.3rem 0.9rem 0.15rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 0.9rem;
+  background: #fffdf6;
+  box-shadow: inset 0 2px 0 rgb(var(--shade) / 8%);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.field__input::placeholder {
+  color: var(--ink-soft);
+  opacity: 0.6;
+}
+
+.field__input:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.field__input[aria-invalid='true'] {
+  border-color: var(--brick);
+}
+
+.field__input--code {
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.field__input--link {
+  font-size: 0.95rem;
+}
+
+.entrance {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+/* A line of paper's edge to either side of the word between the two ways in. */
+.panel .entrance__or {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0.25rem 0 -0.35rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.entrance__or::before,
+.entrance__or::after {
+  content: '';
+  flex: 1;
+  border-top: 2px dashed var(--paper-edge);
+}
+
+.entrance__code {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.panel .entrance__trouble,
+.panel .entrance__busy {
+  margin: 0;
+  font-weight: 700;
+}
+
+.entrance__trouble {
+  color: var(--brick);
+}
+
+.entrance__trouble:empty {
+  display: none;
+}
+
+.invite {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.1rem;
+  padding: 0.7rem 0.9rem 0.8rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 45%);
+  box-shadow: inset 0 0 0 1.5px var(--paper-edge);
+}
+
+.invite .field {
+  width: 100%;
+}
+
+.panel .invite__code {
+  margin: 0;
+  color: var(--terracotta-dark);
+  font-size: 2.5rem;
+  font-weight: 800;
+  /* The space after the last letter would push the code off the middle. */
+  letter-spacing: 0.2em;
+  line-height: 1.1;
+  text-indent: 0.2em;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.invite__copy {
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+.invite--small {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 0.45rem 0.6rem 0.6rem;
+}
+
+.invite--small .invite__code {
+  font-size: 1.7rem;
+}
+
+.invite--small .invite__copy {
+  padding-inline: 1rem;
+}
+
+.invite--small .field {
+  grid-column: 1 / -1;
+}
+
+.panel .invite__note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.members {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+.member__dot {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
+  margin-top: -0.15rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+
+.member__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.member__note {
+  margin-left: auto;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.lobby__members {
+  justify-content: center;
+  margin-bottom: 1.2rem;
+  font-size: 1.1rem;
+}
+
+/* While playing: under the points, out of the way of what the play has to say. */
+.company {
+  position: absolute;
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 0.7rem);
+  right: max(var(--edge), env(safe-area-inset-right));
+  display: grid;
+  gap: 0.25rem;
+  width: max-content;
+  min-width: 9.5rem;
+  max-width: 14rem;
+  padding: 0.45rem 0.9rem 0.4rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 1rem;
+  background: rgb(245 233 210 / 94%);
+  box-shadow: 0 3px 0 rgb(var(--shade) / 35%);
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.company p {
+  margin: 0;
+}
+
+.company__room {
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.company__waiting,
+.company__news {
+  font-weight: 600;
+}
+
+.company__trouble,
+.company__plight {
+  color: var(--brick);
+  font-weight: 700;
+}
+
+.company__friends .member--away {
+  opacity: 0.7;
+}
+
+/* News is read, and then makes room; the delay also holds for whoever wants less motion. */
+.company__news {
+  animation: news-out 0.3s 6s forwards;
+}
+
+.company > .company__news:only-child {
+  animation-duration: 0.01s;
+}
+
+@keyframes news-out {
+  to {
+    visibility: hidden;
+    height: 0;
+    opacity: 0;
+  }
+}
+
+/* The keys go down to the bottom corner, where they already are on a narrow screen. */
+@media (width >= 60rem) {
+  .company ~ .kit {
+    top: auto;
+    bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 3.4rem);
+  }
+}
+
+.compass__friend {
+  stroke: #fff;
+  stroke-width: 1.8;
+  filter: drop-shadow(0 0 0.6px var(--ink));
+}
+
+/* An upright phone: the mission's panel is right below the buttons, and this one below that. */
+@media (width < 40rem) {
+  .company {
+    top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 5.6rem);
+  }
+}
+
+/* A phone held sideways: only who is there, clear of the buttons under the thumb. */
+@media (height < 30rem) {
+  .company {
+    min-width: 8rem;
+    padding: 0.3rem 0.7rem 0.25rem;
+    font-size: 0.85rem;
+  }
+
+  .company__room {
+    display: none;
+  }
+
+  .company__friends {
+    gap: 0.05rem;
+  }
+}

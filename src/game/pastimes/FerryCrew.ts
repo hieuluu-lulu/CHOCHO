@@ -1,0 +1,342 @@
+import { MathUtils, Vector3 } from 'three';
+import { FOLK_CONFIG } from '../../data/folk';
+import { FERRY_CONFIG as CONFIG } from '../../data/pastimes';
+import { moveTowardsAngle } from '../../utils/moveTowardsAngle';
+import type { Spot } from '../navigation/Spot';
+import type { Bounds } from '../physics/CollisionWorld';
+import type { CylinderSolid } from '../physics/Solid';
+import type { FerryPlacement, FerrySide, Mooring } from './Ferry';
+
+/** Somewhere to stand, and the way to face there. */
+export interface Stand extends Spot {
+  readonly yaw: number;
+}
+
+/** What the people around the ferry go by: where it is in its timetable. */
+export interface FerryState {
+  /** Counts the crossings: an even one goes over to the islet, an odd one back. */
+  readonly trip: number;
+  /** Seconds since it moored. */
+  readonly since: number;
+  /** Whether it is out on the river. */
+  readonly crossing: boolean;
+  /** Whether it is about to cast off: whoever belongs aboard comes aboard. */
+  readonly leaving: boolean;
+  readonly heading: number;
+}
+
+/** So many passengers go together, and so many such parties there are: one of them aboard. */
+export const PARTY = 2;
+const PARTIES = 3;
+/** Seconds after mooring at which the first of a party gets off, or on, and the next after them. */
+const OFF = 0.4;
+const ON = 0.8;
+const NEXT = 0.55;
+/** Those who come and those who go keep this far to their side of the boards. */
+const LANE = 0.34;
+/** The ferryman takes a breath before he goes ashore. */
+const BREATHER = 0.9;
+const BODY = { radius: 0.24, height: 1.7, sunk: -40 } as const;
+/** How fast somebody turns, in radians per second, and how much ground a stride covers. */
+const TURN_RATE = 7;
+const STRIDE = 4.6;
+
+type MovingCylinder = { -readonly [Key in keyof CylinderSolid]: CylinderSolid[Key] };
+
+/** Somebody who comes and goes with the boat. */
+export class FerryPerson {
+  readonly position = new Vector3();
+  readonly previousPosition = new Vector3();
+  yaw = 0;
+  previousYaw = 0;
+  /** How far through a stride the legs are, and how much they swing: 0 while standing. */
+  stride = 0;
+  pace = 0;
+  /** Whether they are in their place in the boat. */
+  aboard = false;
+  /** Seconds for which they still face whoever greeted them, and where that was. */
+  greeting = 0;
+  readonly greeter = { x: 0, z: 0 };
+  /** How much of a wave there is, 0 to 1, and how far shoulders and head are turned for it. */
+  wave = 0;
+  twist = 0;
+  headYaw = 0;
+  readonly solid: MovingCylinder = {
+    kind: 'cylinder',
+    x: 0,
+    z: 0,
+    radius: BODY.radius,
+    minY: BODY.sunk,
+    maxY: BODY.sunk + BODY.height,
+    // In the way of feet, not of eyes.
+    unseen: true,
+  };
+}
+
+/** A way over land and boards, from the place in the boat to where somebody stands ashore. */
+interface Way {
+  readonly points: readonly Spot[];
+  readonly length: number;
+  readonly yaw: number;
+}
+
+function wayOf(points: readonly Spot[], yaw: number): Way {
+  let length = 0;
+  points.forEach((point, index) => {
+    const before = points[index - 1];
+    if (before) length += Math.hypot(point.x - before.x, point.z - before.z);
+  });
+  return { points, length, yaw };
+}
+
+/**
+ * The people of the ferry: ông Lái, who rows it, and those who cross with him. In the village he
+ * comes ashore and stands on his landing until it is time to go; on the islet he stays aboard. Of
+ * the passengers one party is always aboard and one waits on either side, so that at every
+ * landing somebody gets off and somebody gets on, and nobody ever comes out of nowhere. Where
+ * the passengers are follows from the timetable alone. Simulation only.
+ */
+export class FerryCrew {
+  readonly ferryman = new FerryPerson();
+  readonly passengers: readonly FerryPerson[] = Array.from(
+    { length: PARTY * PARTIES },
+    () => new FerryPerson(),
+  );
+  /** Where any of them is ever in somebody's way. */
+  readonly range: Bounds;
+  readonly #floorAt: (x: number, z: number) => number;
+  /** The place of somebody in the boat, so far behind its middle and to its right. */
+  readonly #seatAt: (along: number, aside: number, out: Vector3) => Vector3;
+  readonly #ways: Readonly<Record<FerrySide, readonly { readonly off: Way; readonly on: Way }[]>>;
+  readonly #home: Way;
+  /** Seconds after mooring at which everybody is where they belong. */
+  readonly settledAfter: number;
+  /** How far along his way ashore the ferryman is, in meters. */
+  #ashore: number;
+  readonly #seat = new Vector3();
+  readonly #to = new Vector3();
+
+  constructor(
+    placement: FerryPlacement,
+    floorAt: (x: number, z: number) => number,
+    seatAt: (along: number, aside: number, out: Vector3) => Vector3,
+  ) {
+    this.#floorAt = floorAt;
+    this.#seatAt = seatAt;
+    const { village, islet, ferryman } = placement;
+    this.#ways = { village: waysOf(village, islet), islet: waysOf(islet, village) };
+    const stern = inBoat(village, islet, CONFIG.ferryman, 0);
+    this.#home = wayOf([stern, village.step, ferryman], ferryman.yaw);
+    this.#ashore = this.#home.length;
+    const longest = [...this.#ways.village, ...this.#ways.islet].map(({ on }, index) => {
+      return ON + (index % PARTY) * NEXT + on.length / CONFIG.walk;
+    });
+    this.settledAfter = Math.max(...longest);
+    const spots = [village, islet].flatMap(({ boat, wait, step }) => [boat, step, ...wait]);
+    this.range = {
+      minX: Math.min(...spots.map(({ x }) => x)) - 1,
+      maxX: Math.max(...spots.map(({ x }) => x)) + 1,
+      minZ: Math.min(...spots.map(({ z }) => z), ferryman.z) - 1,
+      maxZ: Math.max(...spots.map(({ z }) => z), ferryman.z) + 1,
+    };
+  }
+
+  get people(): readonly FerryPerson[] {
+    return [this.ferryman, ...this.passengers];
+  }
+
+  /** Whether the ferryman stands on his landing, where he can be talked to. */
+  get home(): boolean {
+    return this.#ashore >= this.#home.length;
+  }
+
+  /** Whether the boat can go: everybody who comes along sits down, and he is at the oars. */
+  isReady({ since }: FerryState): boolean {
+    return since >= this.settledAfter && this.#ashore <= 0;
+  }
+
+  /** How long before casting off he has to be told. */
+  get notice(): number {
+    return this.#home.length / CONFIG.walk;
+  }
+
+  /** Puts everybody where they belong at once, e.g. at the start. */
+  settle(state: FerryState): void {
+    this.#ashore = this.#isExpected(state) ? this.#home.length : 0;
+    this.update(0, state);
+    for (const person of this.people) {
+      person.previousPosition.copy(person.position);
+      person.previousYaw = person.yaw;
+      person.pace = 0;
+    }
+  }
+
+  /** One step. Call it when the boat has moved. */
+  update(dt: number, state: FerryState): void {
+    const { trip, since, crossing, heading } = state;
+    const step = CONFIG.walk * dt;
+    this.#ashore = MathUtils.clamp(
+      this.#ashore + (this.#isExpected(state) ? step : -step),
+      0,
+      this.#home.length,
+    );
+    this.#move(dt, this.ferryman, this.#home, this.#ashore, CONFIG.ferryman, 0, heading);
+
+    const side: FerrySide = trip % 2 === 0 ? 'village' : 'islet';
+    const across: FerrySide = side === 'village' ? 'islet' : 'village';
+    this.passengers.forEach((person, index) => {
+      const number = index % PARTY;
+      const party = Math.floor(index / PARTY);
+      // 0 goes with this trip, 1 with the next one, from the other side; the last has just been.
+      const turn = MathUtils.euclideanModulo(party - trip, PARTIES);
+      const { off, on } = this.#ways[turn === 1 ? across : side][number] ?? this.#nowhere();
+      const { along, aside } = CONFIG.bench;
+      const place = number === 0 ? -aside : aside;
+      if (turn === 1) {
+        this.#move(dt, person, off, off.length, along, place, heading);
+      } else if (turn === 0) {
+        const gone = crossing ? on.length : walked(since, ON + number * NEXT);
+        this.#move(dt, person, on, on.length - gone, along, place, heading);
+      } else {
+        const gone = crossing ? off.length : walked(since, OFF + number * NEXT);
+        this.#move(dt, person, off, gone, along, place, heading);
+      }
+    });
+  }
+
+  /** The player waves: passengers near enough wave back, those ashore and those in the boat. */
+  hail(x: number, z: number): void {
+    const { hail, stay } = FOLK_CONFIG.greet;
+    for (const person of this.passengers) {
+      if (Math.hypot(person.position.x - x, person.position.z - z) >= hail) continue;
+      person.greeting = stay;
+      person.greeter.x = x;
+      person.greeter.z = z;
+    }
+  }
+
+  /** Shoulders, head and hand of somebody who has been greeted. */
+  #answer(dt: number, person: FerryPerson): void {
+    const { twist, head, facing } = FOLK_CONFIG.greet;
+    const off = person.greeting > 0 ? awayFrom(person) : 0;
+    const turned = MathUtils.clamp(off, -twist, twist);
+    person.twist = MathUtils.damp(person.twist, turned, 8, dt);
+    const rest = MathUtils.clamp(off - person.twist, -head, head);
+    person.headYaw = MathUtils.damp(person.headYaw, rest, 9, dt);
+    const faces = person.greeting > 0 && (person.aboard || Math.abs(off) < facing);
+    person.wave = MathUtils.damp(person.wave, faces ? 1 : 0, 8, dt);
+    person.greeting = Math.max(person.greeting - dt, 0);
+  }
+
+  /** Whether the ferryman has any reason to be ashore. */
+  #isExpected({ trip, since, crossing, leaving }: FerryState): boolean {
+    return trip % 2 === 0 && !crossing && !leaving && since >= BREATHER;
+  }
+
+  /** Somebody is so many meters from their place in the boat, along their way ashore. */
+  #move(
+    dt: number,
+    person: FerryPerson,
+    way: Way,
+    from: number,
+    along: number,
+    aside: number,
+    heading: number,
+  ): void {
+    const { position, previousPosition, solid } = person;
+    previousPosition.copy(position);
+    person.previousYaw = person.yaw;
+    const { x, z } = position;
+    const distance = MathUtils.clamp(from, 0, way.length);
+    person.aboard = distance === 0;
+    const seat = this.#seatAt(along, aside, this.#seat);
+    if (person.aboard) position.copy(seat);
+    else this.#follow(way, distance, seat, position);
+    const moved = person.aboard ? 0 : Math.hypot(position.x - x, position.z - z);
+    const walks = dt > 0 && moved > 1e-4 && moved < 1;
+    let yaw = distance < way.length ? person.yaw : way.yaw;
+    if (person.greeting > 0 && distance === way.length) yaw = person.yaw + awayFrom(person);
+    if (person.aboard) yaw = heading;
+    else if (walks) yaw = Math.atan2(x - position.x, z - position.z);
+    // In the boat they turn with it, however fast it does; and at the start they face their way.
+    const most = dt === 0 || (person.aboard && person.pace < 0.05) ? Math.PI : TURN_RATE * dt;
+    person.yaw = moveTowardsAngle(person.yaw, yaw, most);
+    person.stride += walks ? moved * STRIDE : 0;
+    person.pace = MathUtils.damp(person.pace, walks ? 1 : 0, 12, dt);
+    this.#answer(dt, person);
+    solid.x = position.x;
+    solid.z = position.z;
+    // Nobody bumps into anybody who steps into the boat, nor who sits in it.
+    const ashore = distance > (firstLeg(way) ?? 0);
+    solid.minY = ashore ? position.y - 0.3 : BODY.sunk;
+    solid.maxY = solid.minY + BODY.height + 0.3;
+  }
+
+  /** The spot so many meters along a way. The first leg leads out of the boat. */
+  #follow({ points }: Way, distance: number, seat: Vector3, out: Vector3): void {
+    let left = distance;
+    for (let index = 1; index < points.length; index += 1) {
+      const [from, to] = [points[index - 1], points[index]];
+      if (!from || !to) break;
+      const length = Math.hypot(to.x - from.x, to.z - from.z);
+      if (left > length && index < points.length - 1) {
+        left -= length;
+        continue;
+      }
+      const share = Math.min(left / Math.max(length, 1e-6), 1);
+      if (index === 1) {
+        out.lerpVectors(seat, this.#to.set(to.x, this.#floorAt(to.x, to.z), to.z), share);
+        return;
+      }
+      const [x, z] = [from.x + (to.x - from.x) * share, from.z + (to.z - from.z) * share];
+      out.set(x, this.#floorAt(x, z), z);
+      return;
+    }
+  }
+
+  #nowhere(): never {
+    throw new Error('A passenger without a way');
+  }
+}
+
+/** How far to the left somebody would have to turn to face whoever greeted them. */
+function awayFrom({ position, greeter, yaw }: FerryPerson): number {
+  const towards = Math.atan2(position.x - greeter.x, position.z - greeter.z);
+  return MathUtils.euclideanModulo(towards - yaw + Math.PI, Math.PI * 2) - Math.PI;
+}
+
+/** Meters that somebody has walked who set out so many seconds after the boat had moored. */
+function walked(since: number, delay: number): number {
+  return Math.max(since - delay, 0) * CONFIG.walk;
+}
+
+function firstLeg({ points: [from, to] }: Way): number | null {
+  return from && to ? Math.hypot(to.x - from.x, to.z - from.z) : null;
+}
+
+/** A place in the boat as it lies at a mooring, its bow towards the land. */
+function inBoat({ boat }: Mooring, { boat: other }: Mooring, along: number, aside: number): Spot {
+  const length = Math.hypot(other.x - boat.x, other.z - boat.z);
+  const [outX, outZ] = [(other.x - boat.x) / length, (other.z - boat.z) / length];
+  // Behind its middle is out on the river; its right-hand side is square to that.
+  return { x: boat.x + outX * along + outZ * aside, z: boat.z + outZ * along - outX * aside };
+}
+
+/** The ways of both of a party at a mooring, for getting off and for getting on. */
+function waysOf(here: Mooring, there: Mooring): readonly { readonly off: Way; readonly on: Way }[] {
+  const { along, aside } = CONFIG.bench;
+  return here.wait.map((stand, index) => {
+    const seat = inBoat(here, there, along, index === 0 ? -aside : aside);
+    const way = (lane: number): Way =>
+      wayOf(
+        [
+          seat,
+          { x: here.step.x, z: here.step.z + lane },
+          { x: here.foot.x, z: here.foot.z + lane },
+          stand,
+        ],
+        stand.yaw,
+      );
+    return { off: way(LANE), on: way(-LANE) };
+  });
+}

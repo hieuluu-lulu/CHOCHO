@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type {
+  CompanySource,
   CompassSource,
   GameplayHudSource,
   GameStatusSource,
@@ -18,8 +20,9 @@ import { LoadingScreen } from './screens/LoadingScreen';
 import { PauseOverlay } from './screens/PauseOverlay';
 import { RecoveringOverlay } from './screens/RecoveringOverlay';
 import { TitleScreen } from './screens/TitleScreen';
+import type { TogetherActions } from './screens/TogetherScreen';
 
-interface AppActions {
+interface AppActions extends TogetherActions {
   /** Enters the game from the title, with whatever progress there is. */
   readonly onPlay: () => void;
   /** Erases all progress and enters the game. */
@@ -42,6 +45,11 @@ interface ScreenProps extends AppActions {
   /** What the HUD shows of the play. */
   readonly hud: GameplayHudSource;
   readonly compass: CompassSource;
+  readonly company: CompanySource;
+  /** The name for the others, from last time; empty if there is none. */
+  readonly playerName: string;
+  /** The room that the page was opened to go into, from the link of an invitation. */
+  readonly invite: string | null;
   readonly progress: ProgressSource;
 }
 
@@ -60,14 +68,18 @@ interface Preferences {
 }
 
 /** DOM overlay above the canvas. `data-phase` exposes the current phase to tests and tooling. */
-export function App({ status: source, settings, quality, ...props }: AppProps) {
+export function App({ status: source, settings, quality, invite, ...props }: AppProps) {
   const status = useGameStatus(source);
   const preferences: Preferences = {
     touch: useTouchInput(),
     settings: useSettings(settings),
     quality: useQuality(quality),
   };
-  return <div data-phase={status.phase}>{renderScreen(status, preferences, props)}</div>;
+  // An invitation is for the first visit to the title, not for coming back from the game.
+  const [entered, setEntered] = useState(false);
+  if (status.phase === 'running' && !entered) setEntered(true);
+  const screenProps = { ...props, invite: entered ? null : invite };
+  return <div data-phase={status.phase}>{renderScreen(status, preferences, screenProps)}</div>;
 }
 
 function renderScreen(
@@ -87,7 +99,13 @@ function renderScreen(
           progress={props.progress}
           settings={settings}
           quality={quality}
+          company={props.company}
+          playerName={props.playerName}
+          invite={props.invite}
           onPlay={props.onPlay}
+          onCreateRoom={props.onCreateRoom}
+          onJoinRoom={props.onJoinRoom}
+          onLeaveRoom={props.onLeaveRoom}
           onNewGame={props.onNewGame}
           onWear={props.onWear}
           onSettings={props.onSettings}
@@ -103,6 +121,7 @@ function renderScreen(
           controls={props.controls}
           hud={props.hud}
           compass={props.compass}
+          company={props.company}
           onPause={props.onPause}
         />
       );
@@ -114,6 +133,7 @@ function renderScreen(
           hud={props.hud}
           settings={settings}
           quality={quality}
+          company={props.company}
           onResume={props.onResume}
           onRespawn={props.onRespawn}
           onTitle={props.onTitle}

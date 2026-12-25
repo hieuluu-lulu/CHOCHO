@@ -1,6 +1,6 @@
 # Implementation Status
 
-- Current phase: Phase 09 complete, and after it "Village life", "A village full of people", "A village that looks real" and "A dog that bites, into the shorts" (all below): nine pastimes, 341 people, a second market quarter, a town across the river, a pagoda
+- Current phase: Phase 09 complete, and after it "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts" and "Together, and a river full of boats" (all below): up to four players by room code, nine pastimes, 316 people, a second market quarter, a town across the river, a pagoda
 - Current build status: Passing
 - Last updated: 2026-12-24
 
@@ -15,6 +15,20 @@
 - [x] Phase 08 — Audio/polish
 - [x] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
+
+## Together, and a river full of boats (2026-12-24, owner requests after a dog that bites)
+Not a roadmap phase. A trial of playing together, and what the owner found while trying it. Decisions D-164 to D-180.
+- [x] Up to four players in one village by room code or link, with names, a list of who is there, a compass that points to them, and a place that is kept for 30 s when a connection breaks (D-165)
+- [x] The same dogs, ferry and boats in every window, each looked after by one of them (D-166); shirts 10, 7, 9 and 11 (D-167)
+- [x] Two on one bicycle: teased dogs run after both, the one behind is bitten, and both cross the river on it (D-168)
+- [x] Fewer people in the market on the cồn, and a ferry that goes to and fro with passengers of its own (D-164)
+- [x] The tea hill as rows of clipped bushes with people picking (D-169)
+- [x] Whoever is greeted turns round (D-170)
+- [x] The pagoda's statues, altar and broom made anew (D-171); an old banyan and a bodhi tree whose leaves fall, are swept up and fly (D-172)
+- [x] A wide river with three wharves and ten boats that go about their business (D-173), with wakes, current and hyacinth (D-174)
+- [x] A lift on any boat, with a paddle in the player's hands (D-175); a boat called from any landing where none lies (D-178), without jams or bumps (D-179)
+- [x] Something for the altar at the family's feast, with a compass that leads there (D-176), and a band with dancers (D-177)
+- [x] The save format did not change; one new dependency, `ws`
 
 ## A dog that bites, into the shorts (2026-12-24, owner request after a village that looks real)
 Not a roadmap phase. The owner: teasing a dog that only ever runs after you is half a joke. Decision D-162.
@@ -227,6 +241,41 @@ Requested by the owner; not a roadmap phase. Layout, collisions and controls of 
 - [x] Toolchain, responsive canvas, boot/loading/error screens, pause on hidden tab, WebGL recovery, fixed-step loop, asset manager
 
 ## Latest verification
+Run on 2026-12-24 after "Together, and a river full of boats", on a MacBook with an Apple M4 (macOS 26.5, Node 26.12), display at 60 Hz.
+
+| Command | Result | Notes |
+|---|---|---|
+| `npm run typecheck` | Pass | 0 errors, strict mode; server and messages included |
+| `npm run lint` | Pass | 0 errors, 0 warnings |
+| `npm run format:check` | Pass | |
+| `npx vitest run --maxWorkers=6` | Pass | 1718 tests in 75 files, 96 s. With more workers some tests run out of time |
+| `npm run build` | Pass | Scripts 584 kB gzipped in four files, 519 before; the band is another 338 kB, fetched by itself |
+| `npx playwright test` | Pass | 132 passed, 57 skipped (made for the other kind of device), 0 failed. The three profiles in two halves of two workers each, side by side: 7.6 and 6.5 minutes |
+
+Beside the suite, 480 quarters of an hour with one call for a boat after the other were simulated: no boat touched another or the ferry, and none lay still for more than 160 s.
+
+Frames, high level, 1280×720, Chromium, standing still for 2.5 s at each spot: 55 to 60 FPS, 95 % of frames within 16.8 ms, at the spawn, five spots on the tea hill, two in the pagoda's court, the lake, the ferry and all three wharves, the square and the street of the cồn three spots at the feast and one on the way there. The most draw calls are 149, at the spawn, the most triangles 1.13 million, at the feast. The levels low and medium, 2560×1440, the memory over many visits and frames with friends in the picture were not measured.
+
+How loud the band is, as the root mean square at the output of a browser with the volumes the game starts with:
+
+| Where | Level | Peak |
+|---|---|---|
+| In the village: tune, wind and birds | 0.021 | 0.13 |
+| At the ferry's landing on the cồn: the band at 13 % | 0.018 | 0.10 |
+| In the street of the cồn | 0.029 | 0.12 |
+| At the edge of the feast's yard | 0.067 | 0.25 |
+| By the loudspeaker | 0.077 | 0.32 |
+| At the altar | 0.070 | 0.27 |
+| A bark at the player's side, over the band | 0.109 | 0.66 |
+
+Found on the way, and fixed:
+- The bicycle of whoever came by boat was put down on the bed of the river below the wharf, and its rider with it, who could not get out again.
+- Boats that had been called could wait for each other or for the ferry for ever, and a bow could run into another boat's side. Hulls were two circles, which has gaps between them (D-179).
+- Nobody could call a boat from the very end of the ferry's jetties: the spot was too small.
+- The band was meant to be heard at the landing on the cồn and was not: its reach ended where the landing begins.
+- The compass pointed to the mission while a guest stood there with a basket and did not know where to go.
+
+### Verification of a dog that bites
 Run on 2026-12-24 after "A dog that bites, into the shorts", on a MacBook with an Apple M4 (macOS 26.5, Node 26.12), display at 60 Hz.
 
 | Command | Result | Notes |
@@ -712,7 +761,7 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - There are two dogs' voices for seven dogs, at pitches of their own: Ú and Mít share the small one, the others the big one. The growl is a phone recording of 0.6 s and the roughest of the files.
 - A sound has a side and a distance, not a front and a back: a dog behind the camera sounds like one in front of it (D-107).
 - There is one tune of four bars, ten seconds long. It goes quieter in a chase; it does not change.
-- People make no sound but the blip at the start of a line, the monk apart: the crowds of the market, the cồn and the feast are seen and not heard.
+- People make no sound but the blip at the start of a line, the monk apart: the crowds of the market, the cồn and the feast are seen and not heard, and nobody sings to the band at the feast (D-177).
 - The eight people of the story do not make way for a bicycle: they stand beside the ways, not on them.
 - The monk's chanting was recorded in Fuzhou, China, and is sung in Chinese: the one free recording from Viet Nam has drums over the voice. It was chosen by its spectrum and set by measurement, not by ear; whether it sounds right is for the owner to say. The monk's lips do not move with it, and the beats of his wooden fish keep their own time. The voices of buffaloes, hens, ducks and the flute are synthesised like the other sounds, set by measurement and not judged by anybody by ear. The loudspeaker is heard once, at the ending.
 - Sounds have no captions (D-100). What a dog is about to do is always shown as well, by the mark over it and the banner; steps, the bell and the village are heard only.
@@ -746,7 +795,7 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - The words were written by the developer. No Vietnamese reader other than the developer has read them, and the owner has not; tone is the owner's to judge.
 - Talks have no voice: a line begins with a blip at the speaker's pitch and appears at once, without a typewriter effect.
 - A person costs about 10,000 triangles and two draw calls, the player included. With all three in view by the shop that is 30,000 triangles more than before; it was measured on desktop only.
-- The 341 people of the crowds wave back, wait for whoever stands in their way and make way for the bell, and that is all: they do not talk or trade, and a chase passes them unnoticed. Nobody is met in xóm Đồng or at the school.
+- The 316 people of the crowds turn round and wave back, wait for whoever stands in their way and make way for the bell, and that is all: they do not talk or trade, and a chase passes them unnoticed. Nobody is met in xóm Đồng or at the school.
 - Football has one opponent who runs and two keepers. Nobody passes the ball, and there is no way to choose a side.
 - A guest at the feast eats what is put into the bowl. Hosts and guests do not speak.
 - Bông is white on green grass and reads well; Ú is sandy on red brick and small. Neither was looked at in motion.
@@ -790,7 +839,7 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - Pausing on a hidden tab is still tested by overriding `document.hidden`; automated Chromium never reports a hidden page.
 - At the medium and high level the hamlet and the market took up to 198 draw calls in the last full measurement (village life), over the 150 that `docs/02_TDD.md` aims for in the initial zone; the spots measured since take 152 at most. The frame rate does not suffer on this laptop; a weaker one was not tried, and "auto" or the low level (107) is what it has.
 - Village life, and the people and places added after it, were played by scripts and looked at in screenshots, not played by a person. Whether it is fun, whether the slopes, the bite of a fish and the pull of a kite feel right, and whether three dogs along the way are too many or too few, is for the owner to say.
-- The ferry goes when the player boards it, one way over; there is no timetable and nobody else on it. A bicycle that was left farther than 9 m from the landing stays behind.
+- A boat that was called takes the player to the other side and not to a landing of their choice. A bicycle that was left farther than 9 m from the landing stays behind.
 - The kite cannot be steered to the side, a fish cannot be kept, the rice does not grow: it is planted anew on every visit. Pastimes keep no records.
 - Buffaloes carry a rider where they want to go.
 - Wayside dogs do not leave their ground, and nothing happens if one catches a slow rider but the fright known from the hamlet.
@@ -802,12 +851,17 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - The character's look is a matter of taste and has been reworked once on the owner's feedback; it has not been confirmed yet.
 - Keys cannot be remapped (D-100).
 
+- Playing together is a trial. Missions, records, keepsakes, the crowd, football, the leaves and what stands on the altar are each player's own; a friend's fishing rod, bowl and kite are not shown. There is no chat.
+- It was tried in several windows of one computer, not between two computers and not over the internet, for which nothing is hosted. A window that is covered completely is paused by the browser, and its player stands still for the others.
+- How many people a room's server can carry was not measured; it is made for a handful of friends.
+
 ## Blockers
 - None.
 
 ## Next phase readiness
-Phases 01 to 09 pass their gates, and village life (above) is what the owner asked for before anything else. Next is **the owner's turn to play it**. After that there are two ways on, both the owner's to order:
-- **Several players in one village** (D-142). Needed first: where it is hosted and what it may cost, how players find each other (a link, a room code), how many at once, and whether they only see each other or do things together.
+Phases 01 to 09 pass their gates, and everything the owner asked for since is in. Next is **the owner's turn to play it with a friend**. After that there are three ways on, all the owner's to order:
+- **More to do together**: hide and seek, deliveries against the clock, things that happen by surprise; then the festival as a second part of the story.
+- **Friends over the internet.** Needed first: where the rooms are hosted and what that may cost (`docs/07_DEPLOYMENT.md`).
 - **Phase 10, the release.**
 
 What a release still needs besides, and is not code:

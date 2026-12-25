@@ -12,6 +12,8 @@ export type FolkTask =
   | 'reap'
   | 'bundle'
   | 'carry'
+  /** Among the tea: plucks shoots with both hands and throws them into the creel. */
+  | 'pick'
   | 'stroll'
   | 'sell'
   | 'chat'
@@ -22,6 +24,7 @@ export type FolkTask =
   | 'cook'
   | 'serve'
   | 'sing'
+  | 'dance'
   /** At the pagoda: with incense on one's feet, on a cushion, and at the wooden fish. */
   | 'pray'
   | 'kneel'
@@ -37,6 +40,7 @@ export type FolkHold =
   | 'sickle'
   | 'sheaf'
   | 'pole'
+  | 'creel'
   | 'basket'
   | 'broom'
   | 'fan'
@@ -126,7 +130,7 @@ export const FOLK_CONFIG = {
   shadow: 30,
   radius: 0.24,
   height: 1.55,
-  walk: { least: 0.85, spread: 0.45, child: 2.1, carry: 1.05 },
+  walk: { least: 0.85, spread: 0.45, child: 2.1, carry: 1.05, sweep: 0.42 },
   turnRate: 5,
   /** How close to the corner of a route counts as there, and how often somebody stops at one. */
   corner: 0.25,
@@ -137,8 +141,27 @@ export const FOLK_CONFIG = {
   knock: 1.35,
   /** Whoever finds the player in their way waits, and after a while turns round. */
   polite: { distance: 1.15, patience: 3.5 },
-  /** They look at the player from this close, and wave when they first see them, now and then. */
-  greet: { look: 5.5, wave: 3.6, time: 1.6, pause: 25, hail: 8 },
+  /**
+   * They look at the player from this close, and wave when they first see them, now and then.
+   * Greeted by the player from within `hail`, they turn round to them after a moment, `delay` at
+   * most, wave once they are no more than `facing` off, and go back to work after `stay`.
+   */
+  greet: {
+    look: 5.5,
+    wave: 3.6,
+    time: 1.6,
+    pause: 25,
+    hail: 8,
+    delay: 0.3,
+    facing: 0.5,
+    stay: 2.1,
+    /** How long somebody shakes their head whose work has been undone. */
+    dismay: 2.8,
+    turnRate: 6.5,
+    /** How far the upper body and the head turn without the feet. */
+    twist: 0.85,
+    head: 1.1,
+  },
   /** A bicycle rings: whoever is in front of it gets out of its way. */
   bell: {
     /** Heard from this far, for so long, and acted on every so often. */
@@ -178,6 +201,17 @@ const LEGS = ['#2B2A33', '#3A3F55', '#4A3B33', '#23303B', '#574A3D', '#6A5A7A'];
 const TRIMS = ['#F8F5EC', '#E9D7B0', '#2F2A2A'];
 const CAPS = ['#B33A3A', '#2F6FA8', '#E0B23C', '#3F7F5A'];
 
+/** What somebody has in their hands: what goes with their work, unless it is said otherwise. */
+export function holdOf({
+  hold,
+  task,
+}: {
+  readonly hold?: FolkHold | undefined;
+  readonly task: FolkTask;
+}): FolkHold {
+  return hold ?? HOLDS[task];
+}
+
 /** A person made up from a number: the same one every time, and unlike everybody else. */
 export function createFolkLook({
   seed,
@@ -191,7 +225,7 @@ export function createFolkLook({
   const random = createRandom(seed * 7919 + 13);
   const pick = <T>(options: readonly T[]): T => options[Math.floor(random() * options.length)] as T;
   const woman = random() < 0.52;
-  const farmer = task === 'plant' || task === 'reap' || task === 'bundle';
+  const farmer = ['plant', 'reap', 'bundle', 'pick'].includes(task);
   const hair: FolkHair = child
     ? pick(woman ? ['pigtails', 'bob', 'long'] : ['short', 'short', 'curly'])
     : woman
@@ -214,7 +248,7 @@ export function createFolkLook({
         ? pick(['blouse', 'tunic', 'blouse'])
         : pick(['shirt', 'shirt', 'vest']),
     rolled: farmer || (child && random() < 0.7),
-    hold: hold ?? HOLDS[task],
+    hold: holdOf({ hold, task }),
     face: {
       eyes: pick(['round', 'smiling', 'narrow', 'wide', 'round']),
       brows: pick(['thin', 'thick', 'raised', 'slanted']),
@@ -282,6 +316,7 @@ const HOLDS: Readonly<Record<FolkTask, FolkHold>> = {
   reap: 'sickle',
   bundle: 'sheaf',
   carry: 'pole',
+  pick: 'creel',
   stroll: 'none',
   sell: 'none',
   chat: 'none',
@@ -292,6 +327,7 @@ const HOLDS: Readonly<Record<FolkTask, FolkHold>> = {
   cook: 'ladle',
   serve: 'tray',
   sing: 'microphone',
+  dance: 'none',
   pray: 'incense',
   kneel: 'none',
   chant: 'mallet',

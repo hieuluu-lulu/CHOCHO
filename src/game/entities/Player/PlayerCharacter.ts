@@ -1,10 +1,12 @@
 import { DoubleSide, Mesh, MeshToonMaterial, type Object3D } from 'three';
+import { OWN_NUMBER, type ShirtNumber, type Team } from '../../../data/company';
 import { FIGURE_LOOKS } from '../../../data/figureLooks';
 import { DEFAULT_OUTFIT, OUTFITS, type OutfitId } from '../../../data/outfits';
 import { PLAYER_COLORS } from '../../../data/playerColors';
 import { BODY_ORDER, createToneRamp } from '../celShading';
 import { createPatch } from '../Cloth/clothShapes';
 import { Figure } from '../Figure/Figure';
+import { createShirtNumber } from './shirtNumber';
 
 export { HAT_RADIUS } from '../Figure/figureModel';
 export { HAND_DROP } from './playerRig';
@@ -18,14 +20,18 @@ const SEATS = [
 
 /**
  * Neighborhood kid in chibi proportions: a big head with a bowl cut under a leaf hat, a football
- * shirt with the number 10, shorts and honeycomb sandals. A `Figure` in the player's look, which
+ * shirt with a number on its back, shorts and honeycomb sandals. A `Figure` in the player's look, which
  * can change into the outfits the player has unlocked, and whose shorts get patched where dogs
  * have torn them.
  */
 export class PlayerCharacter extends Figure {
   readonly #tones = createToneRamp();
   readonly #patches: readonly Mesh[];
+  /** On the back; a piece of its own, since friends who play together have one each. */
+  readonly #back: Mesh;
+  #number: ShirtNumber = OWN_NUMBER;
   #outfit: OutfitId = DEFAULT_OUTFIT;
+  #team: Team | null = null;
   #shorts: string = PLAYER_COLORS.shorts;
   #torn = 0;
 
@@ -36,6 +42,10 @@ export class PlayerCharacter extends Figure {
       gradientMap: this.#tones,
       side: DoubleSide,
     });
+    this.#back = new Mesh(createShirtNumber(OWN_NUMBER, PLAYER_COLORS.trim), material);
+    this.#back.name = 'player-number';
+    this.#back.renderOrder = BODY_ORDER;
+    this.attach('torso', this.#back);
     this.#patches = SEATS.map(({ bone, y, tilt, ...shape }) => {
       const patch = new Mesh(createPatch(shape), material);
       patch.name = 'player-patch';
@@ -79,22 +89,43 @@ export class PlayerCharacter extends Figure {
 
   /** Takes every patch off again. */
   mend(): void {
-    this.#torn = 0;
-    for (const patch of this.#patches) patch.visible = false;
+    this.showPatches(0);
+  }
+
+  /** Shows shorts that have been torn so many times: by what is reported of a friend. */
+  showPatches(torn: number): void {
+    if (torn === this.#torn) return;
+    this.#torn = torn;
+    this.#patches.forEach((patch, index) => {
+      patch.visible = index < torn;
+    });
   }
 
   /**
    * Changes clothes: recolours shirt, shorts, sandals and hat. Does nothing if already worn.
-   * What is fresh out of the wardrobe has no patches.
+   * What is fresh out of the wardrobe has no patches. Among friends, `team` is what tells them
+   * apart: the number on their backs, and the colour of the football shirt. Whoever has earned
+   * other clothes keeps those colours.
    */
-  wear(outfit: OutfitId): void {
-    if (outfit === this.#outfit) return;
+  wear(outfit: OutfitId, team: Team | null = null): void {
+    if (outfit === this.#outfit && team === this.#team) return;
+    if (outfit !== this.#outfit) this.mend();
     this.#outfit = outfit;
-    this.mend();
+    this.#team = team;
+    this.#print(team?.number ?? OWN_NUMBER);
     const definition = OUTFITS.find(({ id }) => id === outfit);
     if (!definition) return;
-    this.#shorts = definition.colors.shorts;
-    this.dye(definition.colors);
+    const { colors } = definition;
+    this.#shorts = colors.shorts;
+    this.dye(team && outfit === DEFAULT_OUTFIT ? { ...colors, shirt: team.color } : colors);
+  }
+
+  /** Puts another number on the back. */
+  #print(number: ShirtNumber): void {
+    if (number === this.#number) return;
+    this.#number = number;
+    this.#back.geometry.dispose();
+    this.#back.geometry = createShirtNumber(number, PLAYER_COLORS.trim);
   }
 
   override dispose(): void {

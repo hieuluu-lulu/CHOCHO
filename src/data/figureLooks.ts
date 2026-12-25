@@ -34,8 +34,6 @@ export interface FigureLook {
    */
   readonly hair: 'bowl' | 'cropped' | 'pigtails' | 'bun' | 'crew' | 'receding';
   readonly face: FaceLook;
-  /** A big 10 on the back of the shirt. */
-  readonly number: boolean;
   /** Colour of an apron worn over the shirt; null for none. */
   readonly apron: string | null;
   /** Long trousers instead of shorts. */
@@ -46,7 +44,6 @@ export interface FigureLook {
 const CHILD = {
   scale: 1,
   headScale: 1,
-  number: false,
   apron: null,
   trousers: false,
 } as const;
@@ -55,19 +52,17 @@ const GROWN_UP = {
   scale: 1.22,
   headScale: 0.82,
   hat: 'none',
-  number: false,
   apron: null,
   trousers: true,
 } as const;
 
 export const FIGURE_LOOKS = {
-  /** The player: bowl cut under a leaf hat, football shirt number 10. */
+  /** The player: bowl cut under a leaf hat, football shirt. */
   player: {
     ...CHILD,
     hat: 'leaf',
     hair: 'bowl',
     face: FACE_LOOKS.player,
-    number: true,
     colors: PLAYER_COLORS,
   },
   /** Tí: all energy. Cropped hair with a tuft, an orange shirt, green shorts. */
@@ -112,7 +107,6 @@ export const FIGURE_LOOKS = {
     hat: 'none',
     hair: 'receding',
     face: FACE_LOOKS.bacTu,
-    number: false,
     apron: '#2F6F68',
     trousers: true,
     colors: {

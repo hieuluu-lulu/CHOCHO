@@ -1,5 +1,11 @@
 import { MathUtils } from 'three';
-import { FOLK_CONFIG as CONFIG, type FolkPlacement, type FolkTask } from '../../../data/folk';
+import {
+  FOLK_CONFIG as CONFIG,
+  holdOf,
+  type FolkHold,
+  type FolkPlacement,
+  type FolkTask,
+} from '../../../data/folk';
 import type { CylinderSolid } from '../../physics/Solid';
 import { wrapAngle, yawTowards, type Visitor } from '../Fauna/AnimalBody';
 import { SideStep } from './SideStep';
@@ -9,16 +15,22 @@ type MovingCylinder = { -readonly [Key in keyof CylinderSolid]: CylinderSolid[Ke
 
 /** Farmers shuffle along their row while they work: so far to either side, and so slowly. */
 const SHUFFLE = { reach: 0.55, rate: 0.16 } as const;
+const SHUFFLING: readonly FolkTask[] = ['plant', 'reap', 'pick'];
+/** On a stool, or at an oar: they turn from the hips, and greet from where they sit. */
+const SEATED: readonly FolkTask[] = ['sit', 'row'];
+/** Nobody looks up from a prayer. */
+const DEVOUT: readonly FolkTask[] = ['pray', 'kneel', 'chant'];
 /** Whoever stands about like this has their hands and feet free to get out of the way. */
 const NIMBLE: readonly FolkTask[] = ['stroll', 'carry', 'play', 'chat', 'sweep', 'serve'];
 
 /**
  * Somebody of the crowd: at work at a spot, or on the way along a route. They stop for the player
- * instead of walking into them, look up when somebody comes near, and wave now and then. When a
- * bicycle rings they step aside, watch it go by, and go back to what they were doing.
+ * instead of walking into them, look up when somebody comes near, and wave now and then. Greeted,
+ * they leave their work, turn round to whoever it was and wave back. When a bicycle rings they step aside, watch it go by, and go back to what they were doing.
  */
 export class Folk {
   readonly placement: FolkPlacement;
+  readonly hold: FolkHold;
   readonly solid: MovingCylinder;
   x: number;
   y: number;
@@ -33,9 +45,14 @@ export class Folk {
   pace = 0;
   /** Runs on for as long as somebody can see them; the poses are made from it. */
   clock: number;
-  /** Turns their head to the player, in radians, and how much of a wave there is, 0 to 1. */
+  /** Turn of the head against the shoulders and of those against the hips, to the left. */
   headYaw = 0;
+  twist = 0;
+  /** How much of a wave there is, and how far they have laid down their work for it, 0 to 1. */
   wave = 0;
+  heed = 0;
+  /** How much they shake their head at what somebody has done, 0 to 1. */
+  dismay = 0;
   /** The monk has knocked on the wooden fish in this step. */
   knocked = false;
   /** How far they have got out of somebody's way, and how much they walk instead of working. */
@@ -56,6 +73,15 @@ export class Folk {
   #blocked = 0;
   #waving = 0;
   #sinceWave: number;
+  /** For how much longer they face whoever greeted them, and how long until they notice. */
+  #attending = 0;
+  #slow = 0;
+  /** For how much longer they are put out about something. */
+  #dismayed = 0;
+  /** The hand goes up as soon as they have turned round. */
+  #owesWave = false;
+  /** Runs while they work along their row. */
+  #rowTime: number;
 
   constructor(
     placement: FolkPlacement,
@@ -63,6 +89,7 @@ export class Folk {
     heightAt: (x: number, z: number) => number,
   ) {
     this.placement = placement;
+    this.hold = holdOf(placement);
     this.#random = random;
     this.#heightAt = heightAt;
     this.#route = placement.route ?? [];
@@ -73,14 +100,17 @@ export class Folk {
     [this.previousX, this.previousY, this.previousZ] = [this.x, this.y, this.z];
     this.previousYaw = this.yaw;
     this.clock = random() * 30;
+    this.#rowTime = this.clock;
     this.#sinceWave = random() * CONFIG.greet.pause;
-    const { least, spread, child, carry } = CONFIG.walk;
+    const { least, spread, child, carry, sweep } = CONFIG.walk;
     this.#speed =
       placement.task === 'play'
         ? child
         : placement.task === 'carry'
           ? carry
-          : least + random() * spread;
+          : placement.task === 'sweep'
+            ? sweep
+            : least + random() * spread;
     const { radius, height } = CONFIG;
     this.solid = {
       kind: 'cylinder',
@@ -92,6 +122,16 @@ export class Folk {
       // In the way of feet, not of eyes: neither a dog nor the camera is stopped by a crowd.
       unseen: true,
     };
+  }
+
+  /** Whether they keep their seat whatever happens. */
+  get seated(): boolean {
+    return SEATED.includes(this.placement.task);
+  }
+
+  /** Whether they have turned, or are turning, to somebody who greeted them. */
+  get attending(): boolean {
+    return this.#attending > 0 && this.#slow <= 0 && !this.aside.active;
   }
 
   /** Whether they are on their way somewhere. */
@@ -108,7 +148,9 @@ export class Folk {
     this.clock += dt;
     this.knocked =
       this.placement.task === 'chant' && Math.floor(this.clock * CONFIG.knock) !== beat;
+    this.#slow = Math.max(this.#slow - dt, 0);
     if (this.aside.active) this.#makeRoom(dt, visitor);
+    else if (this.attending) this.#attend(dt, visitor);
     else if (this.walking) this.#walk(dt, visitor);
     else this.#work(dt);
     this.astir = MathUtils.damp(this.astir, this.aside.active ? 1 : 0, 12, dt);
@@ -119,9 +161,23 @@ export class Folk {
     this.#notice(dt, visitor);
   }
 
-  /** Somebody has greeted them: whoever is near enough waves back. */
+  /** Somebody has greeted them: whoever is near enough turns round and waves back. */
   hail(x: number, z: number): void {
-    if (Math.hypot(x - this.x, z - this.z) < CONFIG.greet.hail) this.#greet();
+    if (DEVOUT.includes(this.placement.task)) return;
+    if (Math.hypot(x - this.x, z - this.z) >= CONFIG.greet.hail) return;
+    // Some are quicker than others.
+    if (this.#attending <= 0) this.#slow = (CONFIG.greet.delay * (this.placement.seed % 5)) / 4;
+    this.#returnGreeting();
+  }
+
+  /** Somebody has undone their work: they turn round to them and shake their head. */
+  deplore(): void {
+    if (this.#dismayed > 0 || this.seated || DEVOUT.includes(this.placement.task)) return;
+    this.#dismayed = CONFIG.greet.dismay;
+    this.#attending = CONFIG.greet.dismay;
+    this.#slow = CONFIG.greet.delay;
+    this.#owesWave = false;
+    this.#sinceWave = 0;
   }
 
   /** Whether they can get out of the way: nobody runs from their stall, their stool or a prayer. */
@@ -179,6 +235,35 @@ export class Folk {
     this.#sinceWave = 0;
   }
 
+  /** They will turn round, and wave when they have. */
+  #returnGreeting(): void {
+    this.#attending = CONFIG.greet.stay;
+    this.#owesWave = true;
+    this.#sinceWave = 0;
+  }
+
+  /** Stands still and turns round to whoever greeted them; on a stool, as far as it takes. */
+  #attend(dt: number, visitor: Visitor): void {
+    const { turnRate, twist, head, facing } = CONFIG.greet;
+    const towards = yawTowards(visitor.x - this.x, visitor.z - this.z);
+    const reach = this.seated ? twist + head * 0.9 : 0;
+    const home = this.seated ? wrapAngle(towards - this.placement.yaw) : 0;
+    const goal = this.seated
+      ? this.placement.yaw + home - MathUtils.clamp(home, -reach, reach)
+      : towards;
+    const off = wrapAngle(goal - this.yaw);
+    const turn = MathUtils.clamp(off * 9, -turnRate, turnRate) * dt;
+    this.yaw += Math.abs(turn) > Math.abs(off) ? off : turn;
+    // They step round on the spot.
+    this.stride += Math.abs(turn) * 2.4;
+    this.pace = MathUtils.damp(this.pace, Math.min(Math.abs(off), 1) * 0.45, 12, dt);
+    if (this.#owesWave && Math.abs(off) < facing) {
+      this.#owesWave = false;
+      this.#greet();
+    }
+    if (!this.#owesWave) this.#attending = Math.max(this.#attending - dt, 0);
+  }
+
   /** Those who plant and reap move along their row; everybody else stays where they are. */
   #work(dt: number): void {
     const { task, x, z, yaw } = this.placement;
@@ -186,8 +271,9 @@ export class Folk {
     // Whoever stepped aside turns back to what they were doing.
     const most = CONFIG.turnRate * dt;
     this.yaw += MathUtils.clamp(wrapAngle(yaw - this.yaw), -most, most);
-    if (task !== 'plant' && task !== 'reap') return;
-    const along = Math.sin(this.clock * SHUFFLE.rate) * SHUFFLE.reach;
+    if (!SHUFFLING.includes(task)) return;
+    this.#rowTime += dt;
+    const along = Math.sin(this.#rowTime * SHUFFLE.rate) * SHUFFLE.reach;
     // To their side, seen from the way they face.
     const [toX, toZ] = [x + Math.cos(yaw) * along, z - Math.sin(yaw) * along];
     const moved = Math.hypot(toX - this.x, toZ - this.z);
@@ -251,21 +337,33 @@ export class Folk {
   }
 
   #notice(dt: number, visitor: Visitor): void {
-    const { look, wave, pause } = CONFIG.greet;
+    const { look, wave, pause, twist, head } = CONFIG.greet;
     const [dx, dz] = [visitor.x - this.x, visitor.z - this.z];
     const away = Math.hypot(dx, dz);
     const aside = wrapAngle(yawTowards(dx, dz) - this.yaw);
-    // Nobody looks at what is behind their back.
+    // Nobody looks at what is behind their back, unless it has called out to them.
     this.#alert = Math.max(this.#alert - dt, 0);
-    const seen = (away < look || this.#alert > 0) && Math.abs(aside) < 1.9;
+    const { attending } = this;
+    const seen = attending || ((away < look || this.#alert > 0) && Math.abs(aside) < 1.9);
+    // Whoever greets does it with more than the eyes: the shoulders come round as well.
+    const turned =
+      attending || (seen && this.#waving > 0) ? MathUtils.clamp(aside, -twist, twist) : 0;
+    this.twist = MathUtils.damp(this.twist, turned, 7, dt);
     this.headYaw = MathUtils.damp(
       this.headYaw,
-      seen ? MathUtils.clamp(aside, -1.1, 1.1) : 0,
-      5,
+      seen ? MathUtils.clamp(aside - this.twist, -head, head) : 0,
+      attending ? 9 : 5,
       dt,
     );
+    this.heed = MathUtils.damp(this.heed, attending ? 1 : 0, 8, dt);
+    this.#dismayed = Math.max(this.#dismayed - dt, 0);
+    const put = this.#dismayed > 0 && attending && this.#waving <= 0 ? 1 : 0;
+    this.dismay = MathUtils.damp(this.dismay, put, 7, dt);
     this.#sinceWave += dt;
-    if (seen && away < wave && this.#sinceWave > pause) this.#greet();
+    if (seen && away < wave && this.#sinceWave > pause && !DEVOUT.includes(this.placement.task)) {
+      if (this.walking) this.#greet();
+      else this.#returnGreeting();
+    }
     this.#waving = Math.max(this.#waving - dt, 0);
     this.wave = MathUtils.damp(this.wave, this.#waving > 0 ? 1 : 0, 8, dt);
   }

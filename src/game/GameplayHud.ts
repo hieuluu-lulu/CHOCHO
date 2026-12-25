@@ -32,6 +32,18 @@ export interface GameplayHud {
   readonly dialogue: DialogueView | null;
   /** What the player is doing besides: fishing, crossing the river, flying a kite. */
   readonly pastime: PastimeView | null;
+  /** Whether the player sits behind a friend, on the rack of their bicycle. */
+  readonly pillion: boolean;
+  /** What a dog is up to with a friend who plays along; null while they are left alone. */
+  readonly plight: FriendPlight | null;
+}
+
+/** A dog is after a friend, or has them by the shorts. */
+export interface FriendPlight {
+  readonly kind: 'chased' | 'bitten';
+  /** The names of the two. */
+  readonly dog: string;
+  readonly friend: string;
 }
 
 /** How a pastime stands. The words are the UI's, found by `id` and `line`. */
@@ -69,15 +81,18 @@ export interface DogWarning {
 /**
  * `tease`: set off a dog. `read`: read a notice; `close`: put it away again. `mount`: get onto the
  * bicycle. `ring`: set off a dog with the bicycle's bell. `talk`: talk to somebody. `run`: set
- * off on a run. `bell`: ring the bell at a marker of the run that is on. The others belong to the
- * pastimes.
+ * off on a run. `bell`: ring the bell at a marker of the run that is on. `hop`: get on behind a
+ * friend. The others belong to the pastimes.
  */
 export type InteractionAction =
-  'tease' | 'read' | 'close' | 'mount' | 'ring' | 'talk' | 'run' | 'bell' | PastimeAction;
+  'tease' | 'read' | 'close' | 'mount' | 'ring' | 'talk' | 'run' | 'bell' | 'hop' | PastimeAction;
 
 export interface InteractionPrompt {
   readonly action: InteractionAction;
-  /** Whom or what it is about: a dog's name, the id of a notice, a person or a run, or `bicycle`. */
+  /**
+   * Whom or what it is about: the name of a dog or a friend, the id of a notice, a person or a
+   * run, or `bicycle`.
+   */
   readonly target: string;
 }
 
@@ -150,6 +165,8 @@ export const EMPTY_HUD: GameplayHud = {
   riding: false,
   dialogue: null,
   pastime: null,
+  pillion: false,
+  plight: null,
 };
 
 /** Whether an outcome is a win for the player. */

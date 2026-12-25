@@ -65,9 +65,10 @@ export interface OutfitView {
 /**
  * How saving is going. `recovered`: the save was damaged and only what could be read was kept.
  * `unavailable`: the browser does not store anything. `newer`: the save comes from a later version
- * of the game and is left alone.
+ * of the game and is left alone. `elsewhere`: another window of this browser plays in a room too,
+ * and it is that one's progress that is kept.
  */
-export type SaveHealth = 'ok' | 'recovered' | 'unavailable' | 'newer';
+export type SaveHealth = 'ok' | 'recovered' | 'unavailable' | 'newer' | 'elsewhere';
 
 /** Something to tell the player about their progress, shown for a moment. */
 export type ProgressNews =

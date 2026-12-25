@@ -54,7 +54,14 @@ describe('what is heard of the play', () => {
     expect(heard[5]?.pan).toBeLessThan(-0.5);
     // Beyond earshot there is nothing to hear.
     expect(director.at('yip', { x: 0, z: -HEARING.far })).toBe(false);
-    expect(heard).toHaveLength(6);
+    // What is turned up further carries further, and says how far into it it is.
+    const reach = { near: 7, far: 78 };
+    expect(director.at('feast', { x: 0, z: -HEARING.far }, { reach, held: true, from: 3 })).toBe(
+      true,
+    );
+    expect(heard.at(-1)).toMatchObject({ cue: 'feast', held: true, from: 3 });
+    expect(director.at('feast', { x: 0, z: -78 }, { reach })).toBe(false);
+    expect(heard).toHaveLength(7);
   });
 
   it('lets nothing repeat faster than it is told to', () => {

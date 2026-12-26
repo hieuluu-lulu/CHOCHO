@@ -159,6 +159,20 @@ On a PC in Chromium (D-132).
 - [ ] 18 minutes are the right length for a day. (For the owner to say)
 - [ ] Snoring, crickets and the evening's tune sound right. (For the owner to say)
 
+## Village friends: acceptance (2026-12-26, D-224 to D-244)
+On a PC in Chromium (D-132).
+- [x] Two friends in a room write to each other and see each other's gestures; what is typed moves nobody. (Unit tests; end-to-end test with two windows)
+- [x] A thing for the home is chosen, paid and still there after a reload; a guest sees the host's room and cannot change it. (Unit, play and end-to-end tests; pictures of all sixteen)
+- [x] From seed to harvest to market and back with money; a bed that was forgotten is as it was. (Unit, play and end-to-end tests; pictures)
+- [x] A puppy is chosen and named, follows over steps, bridges, into the house, in the basket and in the boat, eats, grows and learns; nothing bad ever happens to it. (Unit, play and end-to-end tests; pictures)
+- [x] A whole game of ô ăn quan against Bin, to the end and once more. (Unit and end-to-end tests; pictures)
+- [x] Two friends play, Bin makes room and comes back; both see the same board, also whoever comes in later. (Unit tests; play test in the village; two windows by a script, pictures)
+- [x] At night Bin is in bed, and there is no invitation to play. (Unit test; pictures)
+- [x] A save from before loads with everything in it. (Unit test)
+- [ ] Bin is neither too easy nor too hard. (For the owner to say)
+- [ ] Prices and the pace of the garden and of the puppy feel right. (For the owner to say)
+- [ ] It works between two real computers. (Not tried)
+
 ## Device/browser matrix
 What to cover: desktop Chrome, Edge, Firefox and Safari (current stable), Android Chrome on a mid-range device, iOS Safari on a recent iPhone; mouse, trackpad, touch, keyboard and orientation change.
 

@@ -1,9 +1,18 @@
 import { across, createTable, line, step, turn, upwards, type Row } from './table.ts';
-import { BOAT_COUNT, FIND_COUNT, LANDING_COUNT } from './village.ts';
+import {
+  BOAT_COUNT,
+  FIND_COUNT,
+  GARDEN_LOOKS,
+  HOME_LOOKS,
+  LANDING_COUNT,
+  PUPPY_DOING_COUNT,
+  PUPPY_LOOKS,
+} from './village.ts';
 
 /**
  * What one player's window tells the others about how that player looks right now: where they
- * are, how every joint is bent, what they wear, and their bicycle. A report is some 250 bytes.
+ * are, how every joint is bent, what they wear, their bicycle and their
+ * puppy. A report is some 300 bytes, and no more than 400 with everything in it.
  */
 
 /** The joints of a player, as the player's animation poses them. */
@@ -97,6 +106,17 @@ const TABLE = createTable({
   hold: step(2),
   /** Whether they lie in bed. */
   asleep: step(1),
+  /** How they have furnished their home. */
+  home: step(HOME_LOOKS - 1),
+  /** And how the vegetable beds in their yard look. */
+  garden: step(GARDEN_LOOKS - 1),
+  /** Their puppy, 0 for none; where it is, and what it does. */
+  puppy: step(PUPPY_LOOKS - 1),
+  puppyX: across,
+  puppyY: upwards,
+  puppyZ: across,
+  puppyFacing: turn,
+  puppyDoing: step(PUPPY_DOING_COUNT - 1),
   bicycle: step(BICYCLE_LEFT),
   bicycleX: across,
   bicycleY: upwards,

@@ -4,7 +4,7 @@ import type { Report } from '../../shared/report';
 import type { CompassView } from '../../src/game/CompassView';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import type { SoundRequest } from '../../src/game/systems/SoundDirector';
-import type { Company, Friend } from '../../src/net/Company';
+import type { Company, Friend, Saying } from '../../src/net/Company';
 import { RemoteTrack } from '../../src/net/RemoteTrack';
 import { NeighborhoodScene } from '../../src/scenes/NeighborhoodScene';
 import { actionsWith } from './actionsWith';
@@ -12,15 +12,19 @@ import { createFakeAssets } from './fakeAssets';
 
 export const DT = 1 / 60;
 
+/** A friend as the test has them: it says what they say, and whether they are away. */
+export type Guest = { -readonly [Key in keyof Friend]: Friend[Key] };
+
 /** The hamlet with a room that the test fills, and what the scene reports to it. */
 export function together(seat: number | null = 0) {
   const told: Report[] = [];
   const sounds: SoundRequest[] = [];
-  const room: { seat: number | null; friends: Friend[]; keepers: number[] | null } = {
-    seat,
-    friends: [],
-    keepers: null,
-  };
+  const room: {
+    seat: number | null;
+    friends: Friend[];
+    keepers: number[] | null;
+    said: Saying | null;
+  } = { seat, friends: [], keepers: null, said: null };
   /** The dogs that the scene has asked for, and the sandals it told others of. */
   const taken: number[] = [];
   const lures: Lure[] = [];
@@ -46,6 +50,9 @@ export function together(seat: number | null = 0) {
       lures.push({ type: 'lure', dog, x, z });
     },
     nextLure: () => thrown.shift() ?? null,
+    get said() {
+      return room.said;
+    },
   };
   const compass: CompassView[] = [];
   const progress = new ProgressSystem();
@@ -61,8 +68,8 @@ export function together(seat: number | null = 0) {
       scene.interpolate(1);
     }
   };
-  const invite = (at: number, name = 'Na'): Friend => {
-    const friend = { seat: at, name, away: false, track: new RemoteTrack() };
+  const invite = (at: number, name = 'Na'): Guest => {
+    const friend: Guest = { seat: at, name, away: false, track: new RemoteTrack(), said: null };
     room.friends = [...room.friends, friend];
     return friend;
   };

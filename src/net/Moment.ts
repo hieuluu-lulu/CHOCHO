@@ -1,4 +1,5 @@
 import { copyMotion, createMotion, mixMotion, type Motion } from '../../shared/motion';
+import type { Sitting } from '../../shared/boardGame';
 import type { Report } from '../../shared/report';
 import {
   BOAT_COUNT,
@@ -30,6 +31,8 @@ export interface Moment {
   /** The boats of the river, if they were told of. */
   readonly boats: readonly BoatRow[];
   hasBoats: boolean;
+  /** The game that they sit at; null while they do not. */
+  board: Sitting | null;
 }
 
 export function createMoment(): Moment {
@@ -42,11 +45,13 @@ export function createMoment(): Moment {
     hasFerry: false,
     boats: Array.from({ length: BOAT_COUNT }, BOAT_TABLE.create),
     hasBoats: false,
+    board: null,
   };
 }
 
 export function writeMoment(report: Report, to: Moment): void {
   copyMotion(report.motion, to.motion);
+  to.board = report.board;
   to.kept.fill(false);
   for (const row of report.dogs) {
     const slot = to.dogs[row.dog];
@@ -102,6 +107,7 @@ export function mixMoments(
     SANDAL_TABLE.mix(before, after, worn ? Math.floor(share) : share, row);
   });
   mixBoats(from, to, share, out);
+  out.board = to.board;
   out.hasFerry = to.hasFerry;
   if (!to.hasFerry) return;
   // Another crossing begins at its own beginning.

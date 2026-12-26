@@ -162,6 +162,12 @@ export class Room {
     if (keeper !== member) keeper?.link?.send(writeMessage(lure));
   }
 
+  /** They say something, which everybody else in the room hears. */
+  say(member: Member, text: string): void {
+    if (this.#members.get(member.seat) !== member) return;
+    this.#tell({ type: 'said', seat: member.seat, text }, member);
+  }
+
   /** Gives up the places of those who have not come back. */
   sweep(now: number): void {
     for (const member of [...this.#members.values()]) {

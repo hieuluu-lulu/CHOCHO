@@ -11,9 +11,10 @@ import { SCHOOL_DRUM_HEIGHT } from '../kit/schoolhouse';
 import type { AreaPastimes } from '../Area';
 import { POND_FISHING } from './buildPondBlock';
 import { FERRYMAN, FIELD, FISHING_JETTY, LANDING } from './buildRiverside';
+import { GAME_BOARD } from './buildMarket';
 import { GIFT_SPOTS } from './giftStalls';
 import { FACING, MEADOW } from './layout';
-import { DELIVERY_PLACES, FISH_BUYERS, WAGES_SPOT } from './workPlaces';
+import { DELIVERY_PLACES, FISH_BUYERS, PRODUCE_BUYERS, WAGES_SPOT } from './workPlaces';
 
 /** The boat lies along the south side of either landing. */
 const BESIDE = 2.3;
@@ -100,10 +101,12 @@ export const NEIGHBORHOOD_PASTIMES: Omit<AreaPastimes, 'boat' | 'tea'> = {
   speaker: { ...FEAST_SPEAKER, y: ISLET.height, yaw: FACING.south },
   worship: PAGODA_RITES,
   fishBuyers: FISH_BUYERS,
+  produceBuyers: PRODUCE_BUYERS,
   delivery: DELIVERY_PLACES,
   bathing: {
     rings: { x: RING_LENDER.x + 0.95, z: RING_LENDER.z },
     jetty: { x: SEA_JETTY.x + SEA_JETTY.length - 2, z: SEA_JETTY.z },
     inland: COAST.plan.foot + 6,
   },
+  board: GAME_BOARD,
 };

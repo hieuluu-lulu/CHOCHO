@@ -23,6 +23,16 @@ export const PASTIME_IDS = [
   /** At home: a night's sleep, and something else to put on. */
   'sleep',
   'wardrobe',
+  /** And what stands in it is bought, and put where it looks best. */
+  'furnish',
+  /** The vegetable beds in its yard; and what grows there is sold at the market. */
+  'garden',
+  'produce',
+  /** The puppies in its yard, one of which is taken in; and what one does with that one. */
+  'litter',
+  'puppy',
+  /** Ô ăn quan, by the communal house. */
+  'mandarin',
 ] as const;
 export type PastimeId = (typeof PASTIME_IDS)[number];
 
@@ -77,6 +87,40 @@ export type PastimeAction =
   | 'nap'
   | 'getUp'
   | 'dress'
+  /** A spot of the room is set about, the next thing for it is looked at, and it is bought. */
+  | 'furnish'
+  | 'rearrange'
+  | 'buy'
+  /**
+   * At a vegetable bed: has a look at the seed there is, sees another kind, sows the one held up;
+   * waters what grows, and picks what is ripe. And the basket of it is sold.
+   */
+  | 'seeds'
+  | 'nextSeed'
+  | 'sow'
+  | 'water'
+  | 'harvest'
+  | 'sellProduce'
+  /**
+   * Has a look at the litter, sees another one, takes it in; tries another name on it, and calls
+   * it that. It is fed, played with, and somebody else's is petted; while one plays one thinks of
+   * something else to do with it, and does it.
+   */
+  | 'seePuppies'
+  | 'nextPuppy'
+  | 'takePuppy'
+  | 'nextName'
+  | 'callPuppy'
+  | 'feed'
+  | 'playPuppy'
+  | 'petPuppy'
+  | 'nextTrick'
+  | 'doTrick'
+  /** At the board: sits down, sows a square to the left or to the right, and begins again. */
+  | 'sitDown'
+  | 'sowLeft'
+  | 'sowRight'
+  | 'playAgain'
   /** What a day in the paddy has earned is paid by whoever it belongs to. */
   | 'wages';
 

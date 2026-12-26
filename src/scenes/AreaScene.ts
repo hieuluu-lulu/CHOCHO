@@ -1,5 +1,6 @@
 import { Fog, MathUtils, PerspectiveCamera, Scene } from 'three';
 import { BICYCLE_CONFIG } from '../data/bicycle';
+import type { EmoteId } from '../data/emotes';
 import { ENCOUNTER_CONFIG } from '../data/encounters';
 import { PALETTE } from '../data/palette';
 import { QUALITY_PRESETS, type QualityPreset } from '../data/settings';
@@ -10,6 +11,7 @@ import { DogDebugOverlay } from '../game/debug/DogDebugOverlay';
 import { BicycleView } from '../game/entities/Bicycle/BicycleView';
 import { Scraps } from '../game/entities/Cloth/Scraps';
 import { DogPackView } from '../game/entities/Dog/DogPackView';
+import { wrapAngle } from '../game/entities/Fauna/AnimalBody';
 import { FaunaView } from '../game/entities/Fauna/FaunaView';
 import { FolkView } from '../game/entities/Folk/FolkView';
 import { KeepsakeView } from '../game/entities/Keepsakes/KeepsakeView';
@@ -57,6 +59,7 @@ import { SecretStage } from './SecretStage';
 import { SkyGaze } from './SkyGaze';
 import { SlumberStage } from './SlumberStage';
 import { StoryStage } from './StoryStage';
+import { ROUND_ABOUT, TRADE_PITCH, TradeView, type Counter } from './TradeView';
 import { TitleStage } from './TitleStage';
 
 const BASE_FOV = 50;
@@ -70,12 +73,20 @@ const TALK_CAMERA = { delay: 0.4, rate: 2.4, offset: 0.55 } as const;
 const SWIM_VIEW = 0.5;
 /** On the ferry it looks ahead past the ferryman, who stands behind the player. */
 const BOAT_CAMERA = 0.62;
-/** At a counter it comes down and round to one side, to see under the hat what hands do there. */
-const TRADE_CAMERA = { aside: 1.12, pitch: 0.1, damping: 3 } as const;
+/** At a counter it comes down and round to one side, as `TradeView` has it, so quickly. */
+const TRADE_DAMPING = 3;
+/** So it does for a puppy, which is small: it looks down on it, from lower than usual. */
+const PUPPY_CAMERA = { pitch: 0.34, lift: -0.5 } as const;
 /** At the pagoda it looks past the player's shoulder at the altar. */
 const RITE_CAMERA = 0.32;
 /** Whoever sleeps is seen from above the door: roof and walls are gone while one is inside. */
 const BED_CAMERA = { aside: 0.5, pitch: 0.62, damping: 3, lift: -0.6 } as const;
+/**
+ * Whoever plays on a board looks down on it as they would with their own eyes, at the other one
+ * across from them. They would only be in the way of that themselves, as long as the camera is no
+ * more than `aside` round from behind them.
+ */
+const BOARD_CAMERA = { pitch: 0.62, damping: 3, rate: 2.8, lift: -0.82, aside: 0.9 } as const;
 /** From here on it is too dark to work in the fields. */
 const DARK = 1.5;
 /** The compass is told every so many steps: fifteen times a second is as fast as it is read. */
@@ -102,6 +113,7 @@ const NO_INPUT: PlayerActions = {
   skipPressed: false,
   resetPressed: false,
   pausePressed: false,
+  emote: null,
 };
 
 export interface AreaSceneOptions {
@@ -150,6 +162,8 @@ export class AreaScene implements GameScene {
   readonly #fauna: FaunaSystem;
   readonly #faunaView: FaunaView;
   readonly #folk: FolkSystem;
+  /** From where the player is seen while they trade. */
+  readonly #tradeView: TradeView;
   readonly #slumber: SlumberStage;
   readonly #folkView: FolkView;
   readonly #leaves: LeafStage | null;
@@ -251,6 +265,10 @@ export class AreaScene implements GameScene {
     };
     this.#folk = new FolkSystem(world, area.folk, onKnock, hush);
     this.#folkView = new FolkView(this.#folk, area.surf);
+    this.#tradeView = new TradeView(
+      world,
+      this.#folk.groups.flatMap(({ people }) => people),
+    );
     this.#leaves = area.leaves
       ? new LeafStage({
           ground: area.leaves,
@@ -305,6 +323,7 @@ export class AreaScene implements GameScene {
       dealers: new Dealers(this.#folk, this.#story),
       talking: () => this.#story.system.active,
       household: this.#household,
+      basket: () => this.#bicycleView?.basket ?? null,
       onEvent: (event, id, spot) => {
         this.#feel.pursued(event, id, spot);
       },
@@ -496,6 +515,8 @@ export class AreaScene implements GameScene {
     if (listening && this.#sinceLook >= TALK_CAMERA.delay) {
       const over = this.#player.facing + TALK_CAMERA.offset;
       this.#cameraRig.swingTowards(over, TALK_CAMERA.rate * dt);
+    } else if (this.#pastimes.watching) {
+      this.#watch(dt, this.#pastimes.watching, PUPPY_CAMERA.pitch, ROUND_ABOUT);
     } else if (this.#sinceLook >= TALK_CAMERA.delay) {
       this.#gaze.step(dt, this.#player.position, this.#pastimes.flying);
     }
@@ -509,6 +530,7 @@ export class AreaScene implements GameScene {
     // Whoever gets off in this step does not get straight back on with the same breath.
     if (input.interactPressed && !gotOff) this.#interact();
     if (input.throwPressed) this.#throw();
+    if (input.emote !== null) this.#showOff(input.emote);
     this.#animator.step(dt, this.#presence);
 
     if (this.#area.world.isOutOfBounds(this.#player.position)) {
@@ -518,11 +540,16 @@ export class AreaScene implements GameScene {
       this.#leavePlay();
       this.#snapCamera();
     } else {
-      this.#cameraRig.closeUp = this.#pastimes.dealing !== null;
+      const { dealing, watching } = this.#pastimes;
+      const sight = this.#pastimes.board?.sight ?? null;
+      this.#cameraRig.closeUp = dealing !== null || watching !== null || sight !== null;
       const lies = this.#pastimes.home?.facing != null;
-      this.#cameraRig.lift = this.#player.swimming ? SWIM_VIEW : lies ? BED_CAMERA.lift : 0;
+      const beside = watching ? PUPPY_CAMERA.lift : sight ? BOARD_CAMERA.lift : 0;
+      const low = lies ? BED_CAMERA.lift : beside;
+      this.#cameraRig.lift = this.#player.swimming ? SWIM_VIEW : low;
       this.#pastimes.home?.enter(this.#player.position);
-      this.#cameraRig.follow(dt, this.#player.position);
+      // Whoever plays on a board looks at that, and not at their own back.
+      this.#cameraRig.follow(dt, sight?.middle ?? this.#player.position);
     }
 
     // Dogs react to where the player has got to in this step.
@@ -572,7 +599,9 @@ export class AreaScene implements GameScene {
       object.position.copy(rack.position);
       object.rotation.copy(rack.rotation);
     }
-    object.visible = title || this.#cameraRig.hasRoomForTarget;
+    const overBoard = this.#isOverBoard;
+    object.visible = title || (this.#cameraRig.hasRoomForTarget && !overBoard);
+    if (this.#pastimes.board) this.#pastimes.board.ownEyes = overBoard;
     this.#character.wear(this.#progress.outfit, this.#company?.team);
     // Off with hat and sandals, for whoever goes to bed.
     const { home } = this.#pastimes;
@@ -640,6 +669,13 @@ export class AreaScene implements GameScene {
         return company()?.present ?? [];
       },
     };
+  }
+
+  /** Whether the player plays on a board, and the camera looks at it from behind them. */
+  get #isOverBoard(): boolean {
+    const sight = this.#pastimes.board?.sight;
+    if (!sight) return false;
+    return Math.abs(wrapAngle(sight.yaw - this.#cameraRig.yaw)) < BOARD_CAMERA.aside;
   }
 
   /** On the night by the river the player carries a lantern, whenever that hand is free. */
@@ -723,6 +759,7 @@ export class AreaScene implements GameScene {
       grounded,
       facing,
       waving: this.#animator.waving,
+      emoting: this.#animator.emoting,
       startled: this.#animator.startled,
       held: this.#bite.holding,
       torn: this.#bite.torn,
@@ -795,6 +832,7 @@ export class AreaScene implements GameScene {
       dogViews: this.#dogViews,
       scraps: this.#scraps,
       rack: this.#bicycleView?.object ?? null,
+      figure: character.object,
       looks: {
         get outfit() {
           return progress.outfit;
@@ -834,6 +872,18 @@ export class AreaScene implements GameScene {
         },
         get asleep() {
           return pastimes.home?.asleep ?? false;
+        },
+        get home() {
+          return progress.furnishings.code;
+        },
+        get garden() {
+          return progress.garden.code;
+        },
+        get puppy() {
+          return pastimes.puppy;
+        },
+        get sitting() {
+          return pastimes.board?.sitting ?? null;
         },
         get hold() {
           return story.hold;
@@ -951,17 +1001,32 @@ export class AreaScene implements GameScene {
       this.#cameraRig.swingTowards(facing, cameraRate * dt);
   }
 
+  /** Left alone, the camera comes round to where hands, or a puppy, can be seen. */
+  #watch(dt: number, counter: Counter, pitch: number, asides?: readonly number[]): void {
+    if (this.#sinceLook < TALK_CAMERA.delay) return;
+    const { yaw } = this.#cameraRig;
+    const heading = this.#tradeView.headingFor(counter, yaw, pitch, asides);
+    this.#cameraRig.swingTowards(heading, TALK_CAMERA.rate * dt);
+    this.#cameraRig.tiltTowards(pitch, TRADE_DAMPING, dt);
+  }
+
   /** One step of a player who is taken along by something: a boat, or a buffalo. */
   #goAlong(dt: number): false {
     this.#ride.update(dt, NO_INPUT, this.#cameraRig.yaw);
     this.#player.wait(dt);
     // Left alone, the camera looks where the boat goes, or at the altar one bows to.
-    const { course, devotion, dealing, home } = this.#pastimes;
+    const { course, devotion, dealing, home, board } = this.#pastimes;
     if (dealing !== null && this.#sinceLook >= TALK_CAMERA.delay) {
-      const { aside, pitch, damping } = TRADE_CAMERA;
-      const side = Math.sin(this.#cameraRig.yaw - dealing) < -0.05 ? -aside : aside;
-      this.#cameraRig.swingTowards(dealing + side, TALK_CAMERA.rate * dt);
-      this.#cameraRig.tiltTowards(pitch, damping, dt);
+      this.#watch(dt, dealing, TRADE_PITCH);
+      return false;
+    }
+    if (board?.sight) {
+      if (this.#sinceLook < TALK_CAMERA.delay) return false;
+      // All the way round if need be: from the other side left would be right.
+      const turn = wrapAngle(board.sight.yaw - this.#cameraRig.yaw);
+      const quarter = MathUtils.clamp(turn, -Math.PI / 2, Math.PI / 2);
+      this.#cameraRig.swingTowards(this.#cameraRig.yaw + quarter, BOARD_CAMERA.rate * dt);
+      this.#cameraRig.tiltTowards(BOARD_CAMERA.pitch, BOARD_CAMERA.damping, dt);
       return false;
     }
     if (this.#sinceLook < BICYCLE_CONFIG.cameraDelay) return false;
@@ -1026,6 +1091,24 @@ export class AreaScene implements GameScene {
   #wave(): void {
     this.#animator.startWave();
     this.#secrets.waved();
+  }
+
+  /**
+   * Shows something off for whoever looks: on their own feet, with both hands free and nothing
+   * else to do. People who see a wave wave back, as they do when they are hailed.
+   */
+  #showOff(emote: EmoteId): void {
+    const busy = this.#ride.riding || this.#pillion.behind !== null || this.#pastimes.carrying;
+    if (busy || this.#pastimes.system.active || this.#encounters.kind !== 'none') return;
+    if (emote !== 'wave') {
+      this.#animator.startEmote(emote);
+      return;
+    }
+    this.#wave();
+    const { x, z } = this.#player.position;
+    this.#folk.hail(x, z);
+    this.#story.system.hail(x, z);
+    this.#pastimes.hail(x, z);
   }
 
   /** Throws a sandal, if there is one left: where a dog is, else where the camera looks. */

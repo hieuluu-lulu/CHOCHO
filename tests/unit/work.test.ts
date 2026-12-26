@@ -1,4 +1,6 @@
+import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { CAMERA_CONFIG } from '../../src/data/cameraConfig';
 import { GIFT_CONFIG } from '../../src/data/feast';
 import {
   CHEAPEST_GIFT,
@@ -30,10 +32,12 @@ import { NEIGHBORHOOD_FOLK } from '../../src/game/world/neighborhood/neighborhoo
 import {
   DELIVERY_PLACES,
   FISH_BUYERS,
+  PRODUCE_BUYERS,
   TEA_PLACES,
   WAGES_SPOT,
 } from '../../src/game/world/neighborhood/workPlaces';
 import { Dealers } from '../../src/scenes/Dealers';
+import { TradeView } from '../../src/scenes/TradeView';
 import { createRandom } from '../../src/utils/createRandom';
 import { viPastimes } from '../../src/ui/strings/viPastimes';
 import { enPastimes } from '../../src/ui/strings/enPastimes';
@@ -423,6 +427,7 @@ describe('work in the village', () => {
     ['landowner', WAGES_SPOT],
     ...GIFT_SPOTS.map((spot, index) => [`cake stall ${String(index)}`, spot] as const),
     ...FISH_BUYERS.map((spot, index) => [`fish buyer ${String(index)}`, spot] as const),
+    ...PRODUCE_BUYERS.map((spot, index) => [`greens buyer ${String(index)}`, spot] as const),
     ...customers.map((spot) => [spot.id, spot] as const),
   ] as const;
   const folk = new FolkSystem(world, NEIGHBORHOOD_FOLK);
@@ -457,7 +462,44 @@ describe('work in the village', () => {
     }
     // The cake seller is a customer as well; nobody else has two jobs.
     expect(met.size).toBe(places.length - 1);
+    // Whoever buys fish or greens is the one who sells them there, not a customer of theirs.
+    for (const spot of [...FISH_BUYERS, ...PRODUCE_BUYERS])
+      expect(dealers.at(spot)?.sells, `${String(spot.x)}, ${String(spot.z)}`).toBe(true);
     expect(dealers.at({ x: 0, z: 400 })).toBeNull();
+  });
+
+  it('can be watched from one side, past posts and whoever looks on', () => {
+    const dealers = new Dealers(folk, { system: story, poseOf: () => null });
+    const crowd = folk.groups.flatMap(({ people }) => people);
+    const view = new TradeView(world, crowd);
+    const { distance, closeUp, pivotHeight, clearance } = CAMERA_CONFIG;
+    for (const [name, { x, z }] of places) {
+      const post = dealers.at({ x, z })?.post ?? { x, z: z - 1 };
+      const floor = world.terrainHeight(x, z);
+      const counter = { x, z, floor, yaw: Math.atan2(x - post.x, z - post.z) };
+      for (const yaw of [counter.yaw - 0.6, counter.yaw + 0.6]) {
+        const heading = view.headingFor({ ...counter }, yaw);
+        // Not from right behind them, nor from beyond the table.
+        const aside = Math.abs(
+          Math.atan2(Math.sin(heading - counter.yaw), Math.cos(heading - counter.yaw)),
+        );
+        expect(aside, name).toBeGreaterThan(0.25);
+        expect(aside, name).toBeLessThan(1.2);
+        const arm = new Vector3(Math.sin(heading), 0, Math.cos(heading));
+        const eye = new Vector3(x, floor + pivotHeight, z);
+        const room = world.castSphere(eye, arm, distance * closeUp, clearance);
+        expect(room, `room for the camera at ${name}`).toBeGreaterThan(2);
+        for (const person of crowd) {
+          const out = (person.x - x) * arm.x + (person.z - z) * arm.z;
+          const off = Math.abs((person.x - x) * arm.z - (person.z - z) * arm.x);
+          if (out > 0.7 && out < room) expect(off, `the view at ${name}`).toBeGreaterThan(0.4);
+        }
+      }
+    }
+    // It keeps to the side it has chosen for as long as the deal goes on.
+    const counter = { x: 53.1, z: -12.2, floor: 0, yaw: 0 };
+    const heading = view.headingFor(counter, 0.5);
+    expect(view.headingFor(counter, -2)).toBe(heading);
   });
 
   it('waits where no dog is at home', () => {

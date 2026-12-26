@@ -1,3 +1,5 @@
+import { plainLine } from './plainLine.ts';
+
 /** Codes are read aloud and typed: nothing in them can be taken for something else. */
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const CODE_LENGTH = 5;
@@ -21,17 +23,7 @@ export function readCode(text: string): string | null {
   return Array.from(code).every((letter) => CODE_ALPHABET.includes(letter)) ? code : null;
 }
 
-/**
- * A name fit to be shown to others: one line of letters, digits, marks and plain signs, none of
- * the invisible characters that turn text around. Empty if nothing is left of it.
- */
+/** A name fit to be shown to others. Empty if nothing is left of it. */
 export function cleanName(text: string): string {
-  const plain = text
-    .normalize('NFC')
-    .replace(/\s+/gu, ' ')
-    .replace(/[^\p{L}\p{M}\p{N}\p{P}\p{S} ]/gu, '')
-    .trim();
-  // A letter with its marks, or a picture made of several, is cut off whole or not at all.
-  const letters = Array.from(new Intl.Segmenter().segment(plain), ({ segment }) => segment);
-  return letters.slice(0, NAME_LENGTH).join('').trim();
+  return plainLine(text, NAME_LENGTH);
 }

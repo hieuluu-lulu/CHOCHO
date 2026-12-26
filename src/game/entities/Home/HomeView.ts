@@ -10,6 +10,12 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { KEEPSAKE_IDS, type KeepsakeId } from '../../../data/collectibles';
+import {
+  FURNISHING_SPOTS,
+  type Furnished,
+  type FurnishingId,
+  type FurnishingSpot,
+} from '../../../data/furnishings';
 import type { OutfitId } from '../../../data/outfits';
 import { mergeColoredParts } from '../../../utils/mergeColoredParts';
 import type { HomePlaces } from '../../pastimes/HomePlaces';
@@ -17,6 +23,7 @@ import { hasBed } from '../../pastimes/Sleep';
 import { shelfPlaces } from '../../world/kit/homeFurniture';
 import { createToneRamp } from '../celShading';
 import { createKeepsakeGeometry } from '../Keepsakes/keepsakeModels';
+import { createFurnishingGeometry } from './furnishingModels';
 import { createHungHat, createNet, createSandalPair, matParts } from './homeModels';
 
 /** Keepsakes stand on the shelf at this share of the size at which they lie about. */
@@ -25,6 +32,8 @@ const SHARE = 0.46;
 const NET_TIME = 0.7;
 /** Sandals stand beside the bed: so far from the hips towards the feet, and out from its middle. */
 const SANDALS = { along: 0.42, out: 0.66, apart: 0.34 } as const;
+/** What is only tried out at its spot swells and shrinks by so much, so often a second. */
+const TRIED = { swell: 0.035, rate: 7 } as const;
 
 /** Somebody who lies in bed: their place in the room of friends, and what they have taken off. */
 export interface Sleeper {
@@ -40,10 +49,16 @@ interface Belonging {
   outfit: OutfitId | null;
 }
 
+/** A spot of the room, and what has been put there. */
+interface Furnishing {
+  readonly mesh: Mesh;
+  id: FurnishingId | null;
+}
+
 /**
  * What of the player's home changes: the shelf fills up with what they have found; a mosquito net
  * comes down over whoever sleeps, their hat hangs on the wall and their sandals stand by the bed;
- * and a mat lies beside it for friends who stay.
+ * a mat lies beside it for friends who stay; and it is furnished with what has been bought for it.
  */
 export class HomeView {
   readonly object = new Group();
@@ -66,6 +81,7 @@ export class HomeView {
   /** What each of them has taken off, by their place in the room. */
   readonly #hats: readonly Belonging[];
   readonly #sandals: readonly Belonging[];
+  readonly #furnishings: Readonly<Record<FurnishingSpot, Furnishing>>;
   #shown = 0;
 
   constructor(home: HomePlaces) {
@@ -111,6 +127,23 @@ export class HomeView {
       this.object.add(mesh);
     }
     this.object.add(this.#shelf, this.#mat);
+    const furnishing = (spot: FurnishingSpot): Furnishing => {
+      const mesh = new Mesh(undefined, this.#stuff);
+      const place = home.furnishings[spot];
+      mesh.name = `home-${spot}`;
+      mesh.position.set(place.x, place.y, place.z);
+      mesh.rotation.y = place.yaw;
+      mesh.visible = false;
+      this.object.add(mesh);
+      return { mesh, id: null };
+    };
+    this.#furnishings = {
+      wall: furnishing('wall'),
+      sideboard: furnishing('sideboard'),
+      bed: furnishing('bed'),
+      floor: furnishing('floor'),
+      ceiling: furnishing('ceiling'),
+    };
   }
 
   /** The light of the lamp in the room, by which its colours are multiplied. */
@@ -138,6 +171,24 @@ export class HomeView {
     this.#shelf.geometry.dispose();
     this.#shelf.geometry = mergeGeometries(things);
     for (const thing of things) thing.dispose();
+  }
+
+  /**
+   * Shows what stands at each spot at a point in time, in seconds. What is only `tried` at one
+   * of them, to see how it would look, does not keep still.
+   */
+  furnish(furnished: Furnished, tried: FurnishingSpot | null, time: number): void {
+    for (const spot of FURNISHING_SPOTS) {
+      const furnishing = this.#furnishings[spot];
+      const { mesh } = furnishing;
+      const id = furnished[spot];
+      mesh.visible = id !== null;
+      mesh.scale.setScalar(spot === tried ? 1 + Math.sin(time * TRIED.rate) * TRIED.swell : 1);
+      if (id === null || id === furnishing.id) continue;
+      furnishing.id = id;
+      mesh.geometry.dispose();
+      mesh.geometry = createFurnishingGeometry(id);
+    }
   }
 
   /** Shows who sleeps where, `seconds` after the last time. */

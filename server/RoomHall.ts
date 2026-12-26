@@ -1,6 +1,7 @@
 import { PROTOCOL, readClientMessage, writeMessage, type Refusal } from '../shared/protocol.ts';
 import { cleanName, createCode, readCode } from '../shared/roomCode.ts';
-import { Allowance } from './Allowance.ts';
+import { SAYINGS } from '../shared/saying.ts';
+import { Allowance } from '../shared/Allowance.ts';
 import { Room, type Link, type Member } from './Room.ts';
 
 export interface HallOptions {
@@ -35,6 +36,8 @@ interface Guest {
   readonly link: Link;
   readonly address: string;
   readonly allowance: Allowance;
+  /** For what they say to the others. */
+  readonly sayings: Allowance;
   readonly since: number;
   excess: number;
   seat: { readonly room: Room; readonly member: Member } | null;
@@ -65,6 +68,7 @@ export class RoomHall {
       link,
       address,
       allowance: new Allowance(MESSAGES.rate, MESSAGES.burst, now),
+      sayings: new Allowance(SAYINGS.rate, SAYINGS.burst, now),
       since: now,
       excess: 0,
       seat: null,
@@ -137,6 +141,10 @@ export class RoomHall {
         return;
       case 'lure':
         seat?.room.lure(seat.member, message);
+        return;
+      case 'say':
+        // Whoever talks too fast is not heard for a moment, and not told so.
+        if (seat && guest.sayings.take(now)) seat.room.say(seat.member, message.text);
         return;
       case 'away':
         seat?.room.setAway(seat.member, message.away);

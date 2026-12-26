@@ -52,6 +52,8 @@ export interface BicycleMotion {
  */
 export class BicycleView {
   readonly object = new Group();
+  /** The bottom of the basket before the handlebar, with which it turns: a puppy can sit there. */
+  readonly basket = new Object3D();
   readonly #bicycle: BicycleMotion;
   readonly #tones = createToneRamp();
   readonly #fork: Mesh;
@@ -109,7 +111,9 @@ export class BicycleView {
     );
     this.#ringing.position.set(0.085, 0.69, -0.215 - SHAPE.steeringZ);
     this.#ringing.visible = false;
-    this.#fork.add(this.#ringing);
+    const { basket } = SHAPE;
+    this.basket.position.set(0, basket.y, basket.z - SHAPE.steeringZ);
+    this.#fork.add(this.#ringing, this.basket);
 
     this.#marker = new Mesh(
       new RingGeometry(0.72, 0.86, 32).rotateX(-Math.PI / 2),

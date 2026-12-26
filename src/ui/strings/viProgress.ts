@@ -502,6 +502,7 @@ export const viProgress = {
       planting: 'Tiền công cấy lúa',
       tea: 'Tiền công hái chè',
       delivery: 'Tiền công giao hàng',
+      garden: 'Tiền bán rau',
     },
     /** Another part of the day begins. */
     day: {

@@ -24,11 +24,16 @@ import { GiftBasket } from '../Pastimes/GiftBasket';
 import { HandPaddle } from '../Pastimes/HandPaddle';
 import { SandalView } from '../Sandals/SandalView';
 import { HandLantern } from '../Story/HandLantern';
+import { createToneRamp } from '../celShading';
+import { FriendPuppy } from './FriendPuppy';
 import { NameTag } from './NameTag';
+import { SpeechBubble, type Said } from './SpeechBubble';
 import { ReportedBicycle, ReportedSandal } from './reported';
 
 /** The name hangs so high over the feet: clear of the hat, also of one in the saddle. */
 const TAG_HEIGHT = 1.78;
+/** What they say hangs over their name: so far above it, as a share of the distance. */
+const BUBBLE_LIFT = 0.058;
 /** Of two on one bicycle, the name of the one behind hangs over that of the rider. */
 const PILLION_TAG_HEIGHT = 2.12;
 /** A bicycle this close to somebody on the ferry is on it as well. */
@@ -65,7 +70,10 @@ export class FriendView {
   readonly #gift = new GiftBasket();
   readonly #lantern = new HandLantern();
   readonly #back = new BackLoad();
+  readonly #tones = createToneRamp();
+  readonly #puppy = new FriendPuppy(this.#tones);
   readonly #tag: NameTag;
+  readonly #bubble = new SpeechBubble(BUBBLE_LIFT);
   readonly #team: Team;
   readonly #pose = createPose();
   /** From 0, as reported, to 1: standing still, since nothing is reported any more. */
@@ -80,8 +88,10 @@ export class FriendView {
     this.object.name = 'friend';
     this.#character.object.rotation.order = 'YXZ';
     if (this.#tag.object) this.object.add(this.#tag.object);
+    if (this.#bubble.object) this.object.add(this.#bubble.object);
     this.object.add(this.#character.object, this.#bicycleView.object, this.#sandalView.object);
     this.object.add(this.#paddle.object, this.#gift.object, this.#lantern.object);
+    this.object.add(this.#puppy.object);
     this.#character.attach('torso', this.#back.object);
   }
 
@@ -93,6 +103,16 @@ export class FriendView {
   /** The light of a lamp they stand in, by which their colours are multiplied. */
   setLight(light: Color): void {
     this.#character.setLight(light);
+  }
+
+  /** What they said last: it hangs over them for a while, if it is news. */
+  hear(saying: Said | null): void {
+    this.#bubble.hear(saying);
+  }
+
+  /** What hangs over them right now; empty when nothing does. */
+  get says(): string {
+    return this.#bubble.text;
   }
 
   /** Whoever has these shorts on; for the dog that has hold of them. */
@@ -118,6 +138,7 @@ export class FriendView {
     seconds: number,
   ): boolean {
     this.#time = time;
+    this.#bubble.update(seconds);
     this.#paddle.object.visible = false;
     const riding = motion.bicycle === BICYCLE_RIDDEN;
     // In the saddle, behind somebody, on a stool or on their knees they stay as they are.
@@ -157,6 +178,8 @@ export class FriendView {
     this.#bells = motion.bells;
     this.#bicycleView.object.visible = motion.bicycle !== BICYCLE_NONE;
     if (this.#bicycleView.object.visible) this.#bicycleView.update(1, time, this.#sinceBell);
+    this.#puppy.update(motion, seconds);
+    this.#puppy.goAlong(motion, object.position, riding ? this.#bicycleView.basket : null);
     return rang;
   }
 
@@ -175,6 +198,7 @@ export class FriendView {
     object.position.copy(berth);
     object.rotation.set(0, heading, 0, 'YXZ');
     this.#place(TAG_HEIGHT);
+    this.#puppy.goAlong(told, berth, null);
     if (apart <= ON_BOARD) this.#stow(rack, heading, told);
   }
 
@@ -185,6 +209,7 @@ export class FriendView {
     object.rotation.set(0, heading, 0, 'YXZ');
     this.#paddle.hold(seat, heading, this.#pose);
     this.#place(PILLION_TAG_HEIGHT);
+    this.#puppy.goAlong(told, seat, null);
     const apart = Math.hypot(told.bicycleX - told.x, told.bicycleZ - told.z);
     if (apart <= ON_BOARD && told.bicycleY > ON_ROOF) this.#stow(rack, heading, told);
   }
@@ -206,6 +231,7 @@ export class FriendView {
     const distance = this.position.distanceTo(camera.position);
     this.#character.setDetail(distance < outlineDistance, distance < SHADOW_DISTANCE);
     this.#bicycleView.cull(camera);
+    this.#puppy.cull(camera);
   }
 
   /** Releases what `disposeObject3D` cannot reach. */
@@ -218,6 +244,9 @@ export class FriendView {
     this.#lantern.dispose();
     this.#back.dispose();
     this.#tag.dispose();
+    this.#bubble.dispose();
+    this.#puppy.dispose();
+    this.#tones.dispose();
   }
 
   #shoulder(load: number): void {
@@ -235,5 +264,6 @@ export class FriendView {
     if (this.#lantern.object.visible)
       this.#lantern.hang(position, rotation.y, this.#pose, this.#time);
     this.#tag.object?.position.set(x, y + height, z);
+    this.#bubble.object?.position.set(x, y + height, z);
   }
 }

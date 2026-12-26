@@ -27,6 +27,9 @@ const HOME: HomePlaces = {
   wardrobe: { x: -3, z: 0 },
   shelf: { x: -5, z: 2, y: 0.3, yaw: 0 },
   hats: [0, 1, 2, 3].map((x) => ({ x, y: 1.7, z: 3, yaw: 0 })),
+  furnishings: NEIGHBORHOOD_HOME.furnishings,
+  garden: NEIGHBORHOOD_HOME.garden,
+  puppy: NEIGHBORHOOD_HOME.puppy,
 };
 
 interface Room {

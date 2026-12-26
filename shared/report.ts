@@ -1,3 +1,4 @@
+import { readSitting, writeSitting, type Sitting } from './boardGame.ts';
 import { readMotion, writeMotion, type Motion } from './motion.ts';
 import type { Table } from './table.ts';
 import {
@@ -25,17 +26,20 @@ export interface Report {
   readonly ferry: Readonly<FerryRow> | null;
   /** All boats of the river, in their order; empty unless this window keeps the ferry. */
   readonly boats: readonly Readonly<BoatRow>[];
+  /** The game of ô ăn quan as it stands with the player; null while they do not sit at it. */
+  readonly board: Sitting | null;
 }
 
 /** As it is sent: what there is nothing to say of is left out. */
 export function writeReport(report: Report): Record<string, unknown> {
-  const { motion, dogs, sandals, ferry, boats } = report;
+  const { motion, dogs, sandals, ferry, boats, board } = report;
   return {
     motion: writeMotion(motion),
     ...(dogs.length > 0 && { dogs: dogs.map(DOG_TABLE.write) }),
     ...(sandals.length > 0 && { sandals: sandals.map(SANDAL_TABLE.write) }),
     ...(ferry && { ferry: FERRY_TABLE.write(ferry) }),
     ...(boats.length > 0 && { boats: boats.map(BOAT_TABLE.write) }),
+    ...(board && { board: writeSitting(board) }),
   };
 }
 
@@ -58,12 +62,14 @@ export function readReport(sent: Readonly<Record<string, unknown>>): Report | nu
   const sandals = readRows(SANDAL_TABLE, sent.sandals, SANDAL_COUNT);
   const ferry = sent.ferry === undefined ? null : FERRY_TABLE.read(sent.ferry);
   const boats = readRows(BOAT_TABLE, sent.boats, BOAT_COUNT);
+  const board = sent.board === undefined ? null : readSitting(sent.board);
   if (!motion || !dogs || !sandals || !boats) return null;
   if (sent.ferry !== undefined && !ferry) return null;
-  return { motion, dogs, sandals, ferry, boats };
+  if (sent.board !== undefined && !board) return null;
+  return { motion, dogs, sandals, ferry, boats, board };
 }
 
 /** A report of nothing but how somebody looks. */
 export function reportOf(motion: Readonly<Motion>): Report {
-  return { motion, dogs: [], sandals: [], ferry: null, boats: [] };
+  return { motion, dogs: [], sandals: [], ferry: null, boats: [], board: null };
 }

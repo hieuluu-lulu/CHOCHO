@@ -5,7 +5,7 @@ import { addArecaPalm } from '../kit/palms';
 import { addBananaPlant } from '../kit/banana';
 import { addShed } from '../kit/sheds';
 import { VERANDA_FLOOR } from '../kit/countryHouseFrame';
-import { addKeepsakeShelf, addWardrobe } from '../kit/homeFurniture';
+import { addKeepsakeShelf, addSideboard, addWardrobe } from '../kit/homeFurniture';
 import { addCeilingLamp, addHammock, addHatPegs, addHomeAltar, addTeaTable } from '../kit/homeRoom';
 import type { CompoundOptions } from './compounds';
 import { HOME } from './homePlan';
@@ -28,7 +28,8 @@ const FADED = PALETTE.wallPink;
 
 /**
  * A: first on the left behind the village gate, where the player lives. Areca palms in the corner of
- * its yard; the door is open, and everything of the player's is inside.
+ * its yard, and the water jar between them, by the vegetable beds; the door is open, and everything
+ * of the player's is inside.
  */
 export const HOME_COMPOUND: CompoundOptions = {
   x: -MAIN,
@@ -47,6 +48,7 @@ export const HOME_COMPOUND: CompoundOptions = {
       addHomeAltar(room, { ...HOME.altar, y });
       addWardrobe(room, { ...HOME.wardrobe, y });
       addKeepsakeShelf(room, { ...HOME.shelf, y });
+      addSideboard(room, { ...HOME.sideboard, y, yaw: -Math.PI / 2 });
       addTeaTable(room, { ...HOME.table, y });
       addHammock(room, { ...HOME.hammock, y });
       addCeilingLamp(room, { ...HOME.lamp, y });
@@ -64,7 +66,7 @@ export const HOME_COMPOUND: CompoundOptions = {
   furnish(world) {
     addArecaPalm(world, { x: -3.1, z: 1.4, height: 6.8 });
     addArecaPalm(world, { x: -1.6, z: 1.2, yaw: 2.1, height: 6 });
-    addClayJar(world, { x: -3.1, z: 3.4 });
+    addClayJar(world, HOME.jar);
     addDryingTray(world, { x: 3.1, z: 1.1, yaw: 0.4, load: 'rice' });
     addDryingTray(world, { x: 3.1, z: 2.2, yaw: 1.9, load: 'chili' });
   },

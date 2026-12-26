@@ -81,6 +81,20 @@ export type PastimeEvent =
   | 'lie'
   | 'wake'
   | 'dress'
+  /** In the garden: seed goes into a bed, water onto it, and what is ripe into the basket. */
+  | 'sow'
+  | 'water'
+  | 'harvest'
+  /** With a puppy: it yaps, is taken in, fed, petted, and told to do something. */
+  | 'yip'
+  | 'adopt'
+  | 'feed'
+  | 'pet'
+  | 'command'
+  /** At the board: stones are taken up, one falls onto a square, and what is won is raked in. */
+  | 'scoop'
+  | 'stone'
+  | 'gather'
   /** It has been done the way it is done: worth remembering. */
   | 'done';
 export type OnPastime = (event: PastimeEvent, id: PastimeId) => void;
@@ -102,6 +116,8 @@ export interface Pastime {
   readonly action: PastimeAction | null;
   /** What that is about; the UI has a name for it. */
   readonly target: string;
+  /** Whom the line that is told is about, by name; nobody for most. */
+  readonly subject?: string | null;
   /** What the action costs, or brings in, in đồng; nothing for most. */
   readonly amount?: number | null;
   /** What the button that throws sandals does for it instead; none for most. */

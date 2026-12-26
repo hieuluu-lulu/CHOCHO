@@ -30,6 +30,7 @@ import type { DrumPlacement } from '../pastimes/SchoolDrum';
 import type { FootballPlacement } from '../pastimes/football/Football';
 import type { DeliveryPlaces } from '../pastimes/Delivery';
 import type { HomePlaces } from '../pastimes/HomePlaces';
+import type { BoardPlace } from '../pastimes/mandarin/boardPlan';
 import type { OpenHouse } from './OpenHouse';
 import type { PlantingPlaces } from '../pastimes/RicePlanting';
 import type { BathingPlaces } from '../pastimes/RingLending';
@@ -72,12 +73,16 @@ export interface AreaPastimes {
   readonly worship: readonly RitePlace[];
   /** Where somebody buys the fish that the player has caught. */
   readonly fishBuyers: readonly Spot[];
+  /** And the vegetables that they have grown at home. */
+  readonly produceBuyers: readonly Spot[];
   /** Where tea is picked for wages; null where none grows. */
   readonly tea: TeaPlaces | null;
   /** Where parcels are handed out, and who waits for one; null where there are none. */
   readonly delivery: DeliveryPlaces | null;
   /** Where one bathes, and is lent a swim ring for it; null where there is no beach. */
   readonly bathing: BathingPlaces | null;
+  /** Where a board for ô ăn quan is drawn on the ground; null where there is none. */
+  readonly board: BoardPlace | null;
 }
 
 export const NO_PASTIMES: AreaPastimes = {
@@ -93,9 +98,11 @@ export const NO_PASTIMES: AreaPastimes = {
   speaker: null,
   worship: [],
   fishBuyers: [],
+  produceBuyers: [],
   tea: null,
   delivery: null,
   bathing: null,
+  board: null,
 };
 
 /** A river with boats on it: where they go, what they look like, and where plants drift down it. */

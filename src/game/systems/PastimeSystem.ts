@@ -53,17 +53,22 @@ export class PastimeSystem {
       return null;
     }
     const { id, line, count, total, gauge } = pastime;
+    const subject = pastime.subject ?? undefined;
     const other = this.#current?.other ?? null;
     const full = gauge === null ? null : Math.round(gauge * GAUGE_STEPS) / GAUGE_STEPS;
     const before = this.#view;
     const same =
       before?.id === id &&
       before.line === line &&
+      before.subject === subject &&
       before.count === count &&
       before.total === total &&
       before.gauge === full &&
       before.other === other;
-    if (!same) this.#view = { id, line, count, total, gauge: full, other };
+    if (!same) {
+      const view = { id, line, count, total, gauge: full, other };
+      this.#view = subject === undefined ? view : { ...view, subject };
+    }
     return this.#view;
   }
 

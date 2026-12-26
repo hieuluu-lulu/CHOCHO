@@ -40,6 +40,13 @@ export const enTogether: UiStrings['together'] = {
   left: '{name} went home.',
   chased: '{dog} is after {name}!',
   bitten: '{dog} has {name} by the shorts!',
+  chat: {
+    label: 'Talk to the room',
+    hint: 'talk',
+    placeholder: 'Say something to the room…',
+    said: '{name}:',
+    unsent: 'That was not sent. A little slower, please.',
+  },
   astray: 'Connection lost, trying again…',
   lost: 'The connection to the room is lost. You can go on playing alone.',
 };

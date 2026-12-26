@@ -36,12 +36,16 @@ export function ScoreBadge({ score, keepsakes }: ScoreBadgeProps) {
 interface PurseBadgeProps {
   /** In đồng. */
   readonly amount: number;
-  /** How many fish there are to be sold. */
+  /** How many fish there are to be sold, and how much from the garden. */
   readonly fish: number;
+  readonly produce: number;
 }
 
-/** What the player has to spend, below their points, and the fish in their creel, if any. */
-export function PurseBadge({ amount, fish }: PurseBadgeProps) {
+/**
+ * What the player has to spend, below their points, with the fish in their creel and what they
+ * have picked in their garden, if any.
+ */
+export function PurseBadge({ amount, fish, produce }: PurseBadgeProps) {
   return (
     <p className="purse-badge">
       <Icon name="coin" />
@@ -52,6 +56,13 @@ export function PurseBadge({ amount, fish }: PurseBadgeProps) {
           <Icon name="fish" />
           <span aria-hidden="true">{fish}</span>
           <span className="visually-hidden">{fill(text.creel, { count: fish })}</span>
+        </>
+      )}
+      {produce > 0 && (
+        <>
+          <Icon name="sprout" />
+          <span aria-hidden="true">{produce}</span>
+          <span className="visually-hidden">{fill(text.basket, { count: produce })}</span>
         </>
       )}
     </p>
@@ -152,19 +163,22 @@ interface PastimePanelProps {
  * Where there is a keyboard it names the key for the other thing to do, like winding in the kite.
  */
 export function PastimePanel({ pastime, touch }: PastimePanelProps) {
-  const { id, line, count, total, gauge, other } = pastime;
+  const { id, line, subject, count, total, gauge, other } = pastime;
   const copy = text.pastimes.about[id];
   const label = copy.gauge ?? copy.title;
   const told = (value: number): string | number => (copy.money === true ? money(value) : value);
+  const name = subject ?? '';
   return (
     <div className="play-status">
       <div className={line === 'flood' || line === 'bite' ? 'banner banner--warning' : 'banner'}>
         <strong>{copy.title}</strong>
-        <span role="status">{lookUp(copy.lines, line)}</span>
+        <span role="status">{fill(lookUp(copy.lines, line) ?? '', { name })}</span>
         {(copy.count !== undefined || gauge !== null) && (
           <span className="banner__meter">
             {copy.count !== undefined && count !== null && (
-              <span>{fill(copy.count, { count: told(count), total: told(total ?? count) })}</span>
+              <span>
+                {fill(copy.count, { count: told(count), total: told(total ?? count), name })}
+              </span>
             )}
             {gauge !== null && (
               <span
@@ -252,6 +266,9 @@ function nameOf(action: Prompt['action'], target: string): string {
   if (action === 'ferry' || action === 'lift') return lookUp(text.pastimes.ways, target) ?? target;
   if (action === 'gift' || action === 'swap') return lookUp(text.pastimes.gifts, target) ?? target;
   if (action === 'deliver') return lookUp(text.pastimes.customers, target) ?? target;
+  if (action === 'furnish') return lookUp(text.pastimes.spots, target) ?? target;
+  if (action === 'water' || action === 'harvest')
+    return lookUp(text.pastimes.crops, target) ?? target;
   return target;
 }
 

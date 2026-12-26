@@ -17,6 +17,8 @@ export interface ProgressView {
   /** What the player has to spend, in đồng, and how many fish to sell. */
   readonly money: number;
   readonly fish: number;
+  /** How much there is in the basket of what they have grown. */
+  readonly produce: number;
   readonly missions: readonly MissionView[];
   /** The mission the HUD points to: the first that can be worked on. Null when all are done. */
   readonly objective: Objective | null;

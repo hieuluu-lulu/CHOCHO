@@ -31,6 +31,9 @@ import type { SaveStore } from '../save/SaveStore';
 import { EMPTY_PROGRESS, type SavedProgress } from '../save/saveSchema';
 import { DayClock } from './DayClock';
 import type { ChallengeLedger, ChallengeRecord } from './EncounterSystem';
+import { Furnishings } from './Furnishings';
+import { Garden } from './Garden';
+import { Puppy } from './Puppy';
 import { Purse } from './Purse';
 
 interface ProgressOptions {
@@ -62,6 +65,24 @@ export class ProgressSystem implements ChallengeLedger {
   readonly clock = new DayClock(() => {
     this.#commit();
   });
+  /** What they have bought for their home, and where it stands. */
+  readonly furnishings = new Furnishings(() => {
+    this.#commit();
+  });
+  /** What grows in the beds of their yard, and the basket with what they have picked. */
+  readonly garden = new Garden(
+    () => this.clock.day,
+    () => {
+      this.#commit();
+    },
+  );
+  /** The puppy that they have taken in, if they have. */
+  readonly puppy = new Puppy(
+    () => this.clock.day,
+    () => {
+      this.#commit();
+    },
+  );
   readonly #store: SaveStore | undefined;
   readonly #missions: readonly MissionDefinition[];
   readonly #listeners = new Set<() => void>();
@@ -252,6 +273,14 @@ export class ProgressSystem implements ChallengeLedger {
     info['purse.money'] = this.purse.money;
     info['purse.fish'] = this.purse.fish;
     info['purse.gift'] = this.purse.gift ?? '';
+    info['home.owned'] = this.furnishings.count;
+    info['home.code'] = this.furnishings.code;
+    info['garden.code'] = this.garden.code;
+    info['garden.produce'] = this.garden.produce;
+    info['puppy.name'] = this.puppy.name;
+    info['puppy.stage'] = this.puppy.stage;
+    info['puppy.hungry'] = this.puppy.hungry;
+    info['puppy.along'] = this.puppy.along;
     info['progress.saving'] = saving;
     this.clock.describe(info);
   }
@@ -364,11 +393,14 @@ export class ProgressSystem implements ChallengeLedger {
     const found = [this.#keepsakes, this.#places, this.#lessons, this.#secrets];
     const facts = [...found, this.#flags, this.#best];
     const { money, fish } = this.purse;
+    const settled = this.furnishings.count > 0 || !this.garden.isEmpty || this.puppy.exists;
+    const idle = this.purse.isEmpty && !settled;
     return {
-      started: !this.purse.isEmpty || facts.some(({ size }) => size > 0),
+      started: !idle || facts.some(({ size }) => size > 0),
       score,
       money,
       fish,
+      produce: this.garden.produce,
       missions,
       objective,
       keepsakes: KEEPSAKE_IDS.map((id) => ({ id, found: this.#keepsakes.has(id) })),
@@ -427,6 +459,9 @@ export class ProgressSystem implements ChallengeLedger {
     }
     this.purse.restore(saved.purse);
     this.clock.restore(saved.clock);
+    this.furnishings.restore(saved.home);
+    this.garden.restore(saved.garden);
+    this.puppy.restore(saved.puppy);
     const [worn] = known([saved.wornCosmeticId], OUTFIT_IDS);
     this.#worn = worn && this.#isUnlocked(worn) ? worn : DEFAULT_OUTFIT;
   }
@@ -445,6 +480,9 @@ export class ProgressSystem implements ChallengeLedger {
       purse: this.purse.save(),
       foundSecretIds: [...this.#secrets],
       clock: this.clock.save(),
+      home: this.furnishings.save(),
+      garden: this.garden.save(),
+      puppy: this.puppy.save(),
     });
     this.#reportHealth();
   }

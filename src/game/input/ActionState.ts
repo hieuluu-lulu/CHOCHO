@@ -1,4 +1,5 @@
 import type { HeldAction, PressAction } from '../../data/controlsConfig';
+import type { EmoteId } from '../../data/emotes';
 import type { PlayerActions } from './PlayerActions';
 import type { VirtualControls } from './VirtualControls';
 
@@ -24,7 +25,9 @@ export class ActionState implements VirtualControls {
     skipPressed: false,
     resetPressed: false,
     pausePressed: false,
+    emote: null,
   };
+  #emote: EmoteId | null = null;
   #stickX = 0;
   #stickY = 0;
   #stickSprint = false;
@@ -55,6 +58,11 @@ export class ActionState implements VirtualControls {
     if (this.#enabled) this.#pressed.add(action);
   }
 
+  /** The last one asked for before a step counts. */
+  emote(id: EmoteId): void {
+    if (this.#enabled) this.#emote = id;
+  }
+
   addLook(x: number, y: number): void {
     if (!this.#enabled) return;
     this.#lookX += x;
@@ -78,6 +86,7 @@ export class ActionState implements VirtualControls {
   clear(): void {
     this.#held.clear();
     this.#pressed.clear();
+    this.#emote = null;
     this.#stickX = 0;
     this.#stickY = 0;
     this.#lookX = 0;
@@ -116,6 +125,8 @@ export class ActionState implements VirtualControls {
     actions.skipPressed = this.#pressed.has('skip');
     actions.resetPressed = this.#pressed.has('reset');
     actions.pausePressed = this.#pressed.has('pause');
+    actions.emote = this.#emote;
+    this.#emote = null;
 
     this.#lookX = 0;
     this.#lookY = 0;

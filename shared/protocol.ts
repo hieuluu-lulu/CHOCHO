@@ -1,4 +1,5 @@
 import { readReport, writeReport, type Report } from './report.ts';
+import { cleanSaying } from './saying.ts';
 import { DOG_COUNT, KEPT_COUNT } from './village.ts';
 
 /**
@@ -8,7 +9,7 @@ import { DOG_COUNT, KEPT_COUNT } from './village.ts';
  */
 
 /** Goes up whenever the messages change, so that an old page and a new server notice. */
-export const PROTOCOL = 7;
+export const PROTOCOL = 8;
 /** Where the server of the game answers. */
 export const ROOM_PATH = '/room';
 /** How many can be in a room. */
@@ -18,7 +19,7 @@ export const REPORT_RATE = 20;
 /** For how long the place of somebody whose connection broke is kept, in seconds. */
 export const GRACE_TIME = 30;
 /** The longest message that anybody may send, in bytes. */
-export const MESSAGE_LIMIT = 2048;
+export const MESSAGE_LIMIT = 2560;
 
 /**
  * Why the server turns somebody away: no such room, no free place, a page of another version,
@@ -63,6 +64,8 @@ export type ClientMessage =
   /** Asks to keep a dog from now on, which nobody is busy with. */
   | { readonly type: 'take'; readonly dog: number }
   | Lure
+  /** Something to tell everybody in the room. */
+  | { readonly type: 'say'; readonly text: string }
   | { readonly type: 'away'; readonly away: boolean }
   | { readonly type: 'leave' };
 
@@ -83,6 +86,8 @@ export type ServerMessage =
   | { readonly type: 'report'; readonly seat: number; readonly report: Report }
   /** Who keeps what of the village from now on, by its order there: the places of windows. */
   | { readonly type: 'keepers'; readonly keepers: readonly number[] }
+  /** Whoever has this place says something. */
+  | { readonly type: 'said'; readonly seat: number; readonly text: string }
   | Lure;
 
 export function writeMessage(message: ClientMessage | ServerMessage): string {
@@ -110,6 +115,11 @@ const isDog = (value: unknown): value is number =>
 
 function readKeepers(sent: unknown): readonly number[] | null {
   return Array.isArray(sent) && sent.length === KEPT_COUNT && sent.every(isSeat) ? sent : null;
+}
+
+/** What somebody says, as it may be shown; null if that is nothing. */
+function readSaying(sent: unknown): string | null {
+  return (typeof sent === 'string' && cleanSaying(sent)) || null;
 }
 
 function readLure({ dog, x, z }: Fields): Lure | null {
@@ -141,6 +151,10 @@ export function readClientMessage(text: string): ClientMessage | null {
       return isDog(sent.dog) ? { type, dog: sent.dog } : null;
     case 'lure':
       return readLure(sent);
+    case 'say': {
+      const text = readSaying(sent.text);
+      return text === null ? null : { type, text };
+    }
     case 'away':
       return typeof away === 'boolean' ? { type, away } : null;
     case 'leave':
@@ -187,6 +201,10 @@ export function readServerMessage(text: string): ServerMessage | null {
     case 'keepers': {
       const keepers = readKeepers(sent.keepers);
       return keepers && { type, keepers };
+    }
+    case 'said': {
+      const text = readSaying(sent.text);
+      return isSeat(seat) && text !== null ? { type, seat, text } : null;
     }
     case 'lure':
       return readLure(sent);

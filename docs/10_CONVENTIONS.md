@@ -124,7 +124,15 @@ ESLint enforces the two important boundaries: the game never imports React, `ui`
 - A pastime with somebody at the other end is out of reach while `exchange.isDeserted(spot)`; one without anybody (fishing, the kite, the bell) is open all night.
 - A lamp is a `prop.glow`, and a lit window or a pool on the ground its like, wherever the thing itself is built; `NightLights` draws them all, and no light source is added (D-210, D-217). Windows of houses go dark while the village sleeps, the player's own does not.
 - What stands in the room at home is in `homePlan.ts`, measured from the house. Solids of the house itself have `house: true`, so that the camera looks through them from inside.
+- What can be bought for the home is a line in `src/data/furnishings.ts`, a model in `furnishingModels.ts` and its words; what grows in the garden a line in `src/data/garden.ts`, its models in `entities/Garden` and its words. Both are told to friends as one number, by their order there, whose limits are in `shared/village.ts`: only ever add to the end of a spot's things or of the crops, and raise `PROTOCOL` (D-227, D-232).
+- What grows or gets hungry counts days, not seconds, and changes when a day turns. Nothing withers, runs away or falls ill (rule 07, D-229, D-233).
+- The puppy is no dog of the village: `DogAISystem`, missions and hidden missions do not know of it. A new trick is a line in `src/data/puppy.ts` and a pose in `entities/Puppy` (D-234, D-236).
 - `{name}` in a line is the player's name, twelve letters at most: `Story.test.ts` measures lines with the longest one.
+
+## Games at a board
+- The rules are pure functions over a plain board and return what is moved as a list of steps (`mandarin/rules.ts`). The pastime, the picture and whoever plays for the village all use the same ones. `mandarinRules.test.ts` plays two hundred games at random and counts the stones after every move.
+- Among friends send the history, not the board, and let every window work it out (D-241). A digit of it is never given another meaning without a new `PROTOCOL`.
+- Whoever of the village plays along is there by day and goes to bed like everybody else: ask `Hush` (D-240).
 
 ## Hidden missions
 - They are data in `src/data/secrets.ts`: what is done (`deed`), where, for how long or how often, and how close a friend has to be who does the same. The riddle and the name are in the `Progress` strings, the places on the `Area` as `secrets`. Only ever add to the end of the list: the ids are in saves.
@@ -135,7 +143,7 @@ ESLint enforces the two important boundaries: the game never imports React, `ui`
 - `ProgressSystem` (`src/game/systems/`) is created once in `bootstrap` and outlives the scene. It stores facts; the score, the state of missions and unlocked outfits follow from them. Never add points directly: add a fact that counts once, or a challenge with a best score (D-067).
 - What there is to find and do is data: `collectibles.ts`, `missions.ts` and `outfits.ts` in `src/data/`. Where it lies is on the `Area` as `finds`; the hamlet's is in `neighborhoodFinds.ts`. `tests/unit/exploration.test.ts` checks that every keepsake and place is there once and can be reached.
 - Ids of keepsakes, places, missions, lessons, challenges and outfits are written into saves. Never rename or reuse one. An id the game does not know is ignored on loading.
-- To change the save format: append a step to `SAVE_MIGRATIONS` in `src/game/save/saveSchema.ts`, which raises the version by itself, and add a test with a real save of the version before, as `tests/unit/save.test.ts` has for version 1. Never change a step that was released. The format is at version 5 (D-088, D-190, D-209, D-215).
+- To change the save format: append a step to `SAVE_MIGRATIONS` in `src/game/save/saveSchema.ts`, which raises the version by itself, and add a test with a real save of the version before, as `tests/unit/save.test.ts` has for version 1. Never change a step that was released. The format is at version 6 (D-088, D-190, D-209, D-215, D-228).
 - Only `SaveStore` touches LocalStorage, and it lets no storage error out. Save ids and numbers, nothing about the person who plays.
 - `restart()` on `Game` and `GameScene` starts the running scene over after the progress was erased. A system that remembers anything about the visit has to be reset there.
 

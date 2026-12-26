@@ -1,9 +1,15 @@
 import { MathUtils } from 'three';
-import { DOG_LOOKS } from '../../../data/dogLooks';
+import { DOG_LOOKS, type DogLook, type DogLookId } from '../../../data/dogLooks';
 import type { DogProfile } from '../../../data/dogs';
 import { hashString } from '../../../utils/hashString';
 import { DOG_LEGS } from './dogRig';
 import type { DogState } from './DogState';
+
+/** What of a dog has a say in how it moves; every profile has it. */
+export interface DogBuild extends Pick<DogProfile, 'id' | 'personality' | 'reaction' | 'runSpeed'> {
+  /** What it looks like, or the name of that. */
+  readonly look: DogLookId | Pick<DogLook, 'scale'>;
+}
 
 /** What the animation is derived from; a dog's simulation provides it. */
 export interface DogMotion {
@@ -295,8 +301,9 @@ export class DogAnimator {
   #jaw = 0;
   #roll = 0;
 
-  constructor(profile: DogProfile) {
-    const { scale } = DOG_LOOKS[profile.look];
+  constructor(profile: DogBuild) {
+    const { look } = profile;
+    const { scale } = typeof look === 'string' ? DOG_LOOKS[look] : look;
     this.#runSpeed = profile.runSpeed;
     this.#strideScale = 0.5 + 0.5 * scale;
     this.#idle = idleMood(profile);
@@ -526,7 +533,7 @@ export class DogAnimator {
 }
 
 /** How a dog waits while nothing is going on. */
-function idleMood({ personality }: DogProfile): Mood {
+function idleMood({ personality }: DogBuild): Mood {
   switch (personality) {
     case 'balanced':
       return MOODS.sitting;

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CONTROLS_CONFIG } from '../../src/data/controlsConfig';
+import { EMOTES } from '../../src/data/emotes';
 import { ActionState } from '../../src/game/input/ActionState';
 import { InputManager } from '../../src/game/input/InputManager';
 import { joystickVector } from '../../src/utils/joystickVector';
@@ -151,6 +152,42 @@ describe('InputManager', () => {
     expect(input.consume().moveX).toBe(0);
     expect(key('keydown', 'KeyR', { metaKey: true }).defaultPrevented).toBe(false);
     expect(input.consume().resetPressed).toBe(false);
+  });
+
+  it('shows off at a press of the keys 1 to 6, once, and the last one counts', () => {
+    expect(input.consume().emote).toBeNull();
+    key('keydown', 'Digit3');
+    expect(input.consume().emote).toBe('cheer');
+    expect(input.consume().emote).toBeNull();
+    key('keydown', 'Digit2');
+    key('keydown', 'Digit6');
+    expect(input.consume().emote).toBe('dance');
+    key('keydown', 'Digit1', { repeat: true });
+    expect(input.consume().emote).toBeNull();
+    expect(Object.values(CONTROLS_CONFIG.keys.emotes).sort()).toEqual([...EMOTES].sort());
+  });
+
+  it('leaves the keys to whoever types into a field, and lets go of those that were down', () => {
+    key('keydown', 'KeyW');
+    const field = document.createElement('input');
+    document.body.append(field);
+    field.focus();
+    expect(input.consume().moveY).toBe(0);
+    expect(key('keydown', 'Space').defaultPrevented).toBe(false);
+    key('keydown', 'KeyE');
+    key('keydown', 'KeyD');
+    key('keydown', 'Digit3');
+    key('keydown', 'Escape');
+    expect(input.consume()).toMatchObject({
+      moveX: 0,
+      jumpPressed: false,
+      interactPressed: false,
+      pausePressed: false,
+      emote: null,
+    });
+    field.blur();
+    key('keydown', 'KeyD');
+    expect(input.consume().moveX).toBe(1);
   });
 
   it('leaves Space to a focused button but keeps other keys working', () => {

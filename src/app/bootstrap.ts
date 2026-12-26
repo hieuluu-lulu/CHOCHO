@@ -182,6 +182,7 @@ export function bootstrap(): void {
     onRespawn: () => {
       game.respawnPlayer();
     },
+    onSay: (text) => room.say(text),
     onWear: (id) => {
       progress.wear(id);
     },

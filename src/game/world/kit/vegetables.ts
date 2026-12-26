@@ -1,4 +1,4 @@
-import { IcosahedronGeometry, Vector3 } from 'three';
+import { IcosahedronGeometry, Vector3, type BufferGeometry } from 'three';
 import { PALETTE } from '../../../data/palette';
 import { CELLS, type Cell } from '../foliage/atlas';
 import { Leaves, type Tint } from '../foliage/Leaves';
@@ -270,9 +270,10 @@ const morningGlory: Grower = (prop, patch, random) => {
 };
 
 const PUMPKIN_RIBS = 8;
+export const PUMPKIN_ORANGE = '#E2852B';
 
-/** A ribbed pumpkin on its side of the bed, with what is left of its stalk. */
-export function addPumpkin(prop: PropBuilder, [x, y, z]: Point, radius: number, turn = 0): void {
+/** The ribbed body of a pumpkin around its own middle, in tones for the orange it is painted. */
+export function pumpkinBody(radius: number): BufferGeometry {
   const heights = [-0.7, -0.55, 0, 0.5, 0.68, 0.6];
   const reach = [0, 0.66, 1, 0.74, 0.34, 0];
   const body = loft(
@@ -287,11 +288,15 @@ export function addPumpkin(prop: PropBuilder, [x, y, z]: Point, radius: number, 
       swell: (angle) => 0.94 + 0.08 * Math.cos(angle * PUMPKIN_RIBS),
     },
   );
-  shaded(body, (spot) => {
+  return shaded(body, (spot) => {
     const angle = Math.atan2(spot.z, spot.x);
     return 0.93 + 0.13 * Math.cos(angle * PUMPKIN_RIBS) + (spot.y / radius) * 0.16;
   });
-  prop.shape(body, '#E2852B', { x, y: y + radius * 0.68, z, yaw: turn });
+}
+
+/** A ribbed pumpkin on its side of the bed, with what is left of its stalk. */
+export function addPumpkin(prop: PropBuilder, [x, y, z]: Point, radius: number, turn = 0): void {
+  prop.shape(pumpkinBody(radius), PUMPKIN_ORANGE, { x, y: y + radius * 0.68, z, yaw: turn });
   const top = y + radius * 1.28;
   prop.shape(
     tube([x, top - 0.02, z], [x + 0.03, top + 0.07, z + 0.02], 0.024, 5, 0.017),

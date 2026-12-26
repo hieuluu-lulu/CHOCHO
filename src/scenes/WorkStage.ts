@@ -9,6 +9,7 @@ import type { Spot } from '../game/navigation/Spot';
 import { Delivery } from '../game/pastimes/Delivery';
 import type { Exchange } from '../game/pastimes/Exchange';
 import { FishTrade } from '../game/pastimes/FishTrade';
+import { ProduceTrade, type Produce } from '../game/pastimes/ProduceTrade';
 import type { OnPastime, Pastime } from '../game/pastimes/Pastime';
 import type { RicePlanting } from '../game/pastimes/RicePlanting';
 import { RingLending } from '../game/pastimes/RingLending';
@@ -27,6 +28,8 @@ export type WorkLesson = Extract<LessonId, 'sell-fish' | 'pick-tea' | 'deliver-p
 export interface WorkSources {
   readonly area: Area;
   readonly purse: Purse;
+  /** The basket with what the player has grown at home. */
+  readonly produce: Produce;
   /** The plot of rice that is planted for wages; null where there is none. */
   readonly paddy: RicePlanting | null;
   /** Whether the player is in water too deep to stand in. */
@@ -44,9 +47,9 @@ export function plotOf({ planting }: Area['pastimes']): readonly Spot[] {
 }
 
 /**
- * The jobs in a scene by which money is earned: selling fish, picking tea and delivering parcels,
- * with what the player has on their back for it, and the sign over whoever waits for a parcel. A swim
- * ring is worn instead of any of that, and so it is lent here as well.
+ * The jobs in a scene by which money is earned: selling fish and what grows in the garden, picking
+ * tea and delivering parcels, with what the player has on their back for it, and the sign over
+ * whoever waits for a parcel. A swim ring is worn instead of any of that, and so it is lent here as well.
  */
 export class WorkStage {
   readonly object = new Group();
@@ -65,8 +68,8 @@ export class WorkStage {
 
   constructor(sources: WorkSources) {
     this.#sources = sources;
-    const { area, purse, exchange, isAfloat, emit } = sources;
-    const { fishBuyers, tea, delivery, bathing } = area.pastimes;
+    const { area, purse, produce, exchange, isAfloat, emit } = sources;
+    const { fishBuyers, produceBuyers, tea, delivery, bathing } = area.pastimes;
     // One thing at a time is enough on anybody's back.
     this.#tea = tea
       ? new TeaPicking(tea, purse, () => this.#delivery?.customer != null, exchange, emit)
@@ -85,6 +88,7 @@ export class WorkStage {
     this.#rings = bathing ? new RingLending(bathing, isLaden, isAfloat, exchange, emit) : null;
     this.pastimes = [
       new FishTrade(fishBuyers, purse, exchange, emit),
+      new ProduceTrade(produceBuyers, produce, purse, exchange, emit),
       this.#delivery,
       this.#tea,
       this.#rings,
@@ -124,9 +128,10 @@ export class WorkStage {
    * enough for it, or else wherever there is work.
    */
   get wages(): readonly Spot[] {
-    const { area, purse, paddy } = this.#sources;
-    const { fishing, fishBuyers } = area.pastimes;
+    const { area, purse, produce, paddy } = this.#sources;
+    const { fishing, fishBuyers, produceBuyers } = area.pastimes;
     if (purse.fish > 0 && purse.money + purse.worth >= CHEAPEST_GIFT) return fishBuyers;
+    if (purse.money + produce.worth >= CHEAPEST_GIFT) return produceBuyers;
     return [
       ...(this.#delivery ? [this.#delivery.depot] : []),
       ...(this.#tea ? [this.#tea.stand] : []),

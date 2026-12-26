@@ -329,8 +329,45 @@ export class FeelStage {
       case 'beat':
         this.#sounds.near('drum');
         break;
+      case 'yip':
+        this.#sounds.near('yip', { gain: 0.5, rate: rate * 1.3 });
+        break;
+      case 'adopt':
+        this.#sounds.near('yip', { gain: 0.6, rate: rate * 1.3 });
+        this.#sounds.near('chime');
+        break;
+      case 'feed':
+        this.#sounds.near('clink', { rate });
+        this.#sounds.near('munch', { rate: rate * 1.2 });
+        break;
+      case 'pet':
+        this.#sounds.near('yip', { gain: 0.3, rate: rate * 1.45 });
+        break;
+      case 'command':
+        this.#sounds.near('blip', { rate: rate * 1.2 });
+        break;
       case 'plant':
         this.#sounds.near('step-water', { rate });
+        break;
+      case 'scoop':
+        play('step-stone', { gain: 0.45, rate: rate * 1.3 });
+        break;
+      case 'stone':
+        play('clink', { gain: 0.32, rate: rate * 0.8 });
+        break;
+      case 'gather':
+        play('step-stone', { gain: 0.6, rate: rate * 1.1 });
+        play('pickup', { gain: 0.45 });
+        break;
+      case 'sow':
+        this.#sounds.near('pluck', { gain: 0.6, rate: rate * 0.8 });
+        break;
+      case 'water':
+        this.#sounds.near('splash', { gain: 0.4, rate: rate * 1.3 });
+        break;
+      case 'harvest':
+        this.#sounds.near('pluck', { rate });
+        this.#sounds.near('pickup', { gain: 0.6 });
         break;
       case 'perch':
         this.#sounds.near('moo', { gain: 0.6, rate });
@@ -347,7 +384,8 @@ export class FeelStage {
           id === 'kite' ||
           id === 'feast' ||
           id === 'gift' ||
-          id === 'worship'
+          id === 'worship' ||
+          id === 'puppy'
         )
           this.#sounds.near('chime');
         break;

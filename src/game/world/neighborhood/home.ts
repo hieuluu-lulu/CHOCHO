@@ -1,7 +1,8 @@
+import { BED_SIZE } from '../../../data/garden';
 import type { HomePlaces } from '../../pastimes/HomePlaces';
-import { BED_HEIGHT } from '../kit/bambooBed';
+import { BAMBOO_BED, BED_HEIGHT } from '../kit/bambooBed';
 import { VERANDA_FLOOR } from '../kit/countryHouseFrame';
-import { MAT_HEIGHT } from '../kit/homeFurniture';
+import { MAT_HEIGHT, SIDEBOARD } from '../kit/homeFurniture';
 import { HOME_COMPOUND } from './compoundPlan';
 import { onMap } from './compounds';
 import { HOME } from './homePlan';
@@ -23,7 +24,9 @@ export const MOTHER = {
 
 /** Their heads lie at the far end from the altar, on the pillow. */
 const LYING = { yaw: yaw + Math.PI / 2, floor: VERANDA_FLOOR } as const;
-const { bed, mat, beside, reach, shelf, room, hats } = HOME;
+const { bed, mat, beside, reach, shelf, room, hats, sideboard, furnish, beds, puppy } = HOME;
+/** Whatever stands against the wall on the left of the door looks into the room. */
+const LEFT_WALL = yaw - Math.PI / 2;
 
 /** The player's home in Xóm Quẹo: the first compound on the left behind the village gate. */
 export const NEIGHBORHOOD_HOME: HomePlaces = {
@@ -49,4 +52,52 @@ export const NEIGHBORHOOD_HOME: HomePlaces = {
     y: VERANDA_FLOOR + hats.y,
     yaw: yaw + Math.PI / 2,
   })),
+  furnishings: {
+    wall: {
+      ...at(furnish.wall.x, furnish.wall.z),
+      y: VERANDA_FLOOR + furnish.wall.y,
+      yaw: LEFT_WALL,
+      stand: at(furnish.wall.stand.x, furnish.wall.stand.z),
+    },
+    sideboard: {
+      ...at(sideboard.x, sideboard.z),
+      y: VERANDA_FLOOR + SIDEBOARD.height,
+      yaw: LEFT_WALL,
+      stand: at(furnish.sideboard.stand.x, furnish.sideboard.stand.z),
+    },
+    bed: {
+      ...at(bed.x, bed.z),
+      y: VERANDA_FLOOR + BAMBOO_BED.height,
+      yaw,
+      stand: at(furnish.bed.stand.x, furnish.bed.stand.z),
+    },
+    floor: {
+      ...at(furnish.floor.x, furnish.floor.z),
+      y: VERANDA_FLOOR + furnish.floor.y,
+      yaw,
+      stand: at(furnish.floor.stand.x, furnish.floor.stand.z),
+    },
+    ceiling: {
+      ...at(furnish.ceiling.x, furnish.ceiling.z),
+      y: VERANDA_FLOOR + furnish.ceiling.y,
+      yaw,
+      stand: at(furnish.ceiling.stand.x, furnish.ceiling.stand.z),
+    },
+  },
+  // Row after row, each from the hedge towards the way in.
+  garden: { beds: beds.z.flatMap((z) => beds.x.map((x) => at(x, z))), yaw },
+  puppy: {
+    nest: { ...at(puppy.nest.x, puppy.nest.z), yaw: yaw + 0.5 },
+    bowl: at(puppy.bowl.x, puppy.bowl.z),
+  },
 };
+
+/** Weeds keep this far away from a vegetable bed. */
+const WEEDED = BED_SIZE / 2 + 0.12;
+
+/** Whether a spot is dug over for vegetables, so that no grass grows there. */
+export function isDug(x: number, z: number): boolean {
+  return NEIGHBORHOOD_HOME.garden.beds.some(
+    (bed) => Math.abs(x - bed.x) < WEEDED && Math.abs(z - bed.z) < WEEDED,
+  );
+}

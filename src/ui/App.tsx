@@ -32,6 +32,8 @@ interface AppActions extends TogetherActions {
   readonly onPause: () => void;
   readonly onResume: () => void;
   readonly onRespawn: () => void;
+  /** Says something to the friends in the room. False if it was not said. */
+  readonly onSay: (text: string) => boolean;
   /** Leaves the game for the title. */
   readonly onTitle: () => void;
   readonly onWear: (id: OutfitId) => void;
@@ -139,6 +141,7 @@ function renderScreen(
           compass={props.compass}
           company={props.company}
           onPause={props.onPause}
+          onSay={props.onSay}
         />
       );
     case 'paused':

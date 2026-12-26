@@ -1,8 +1,8 @@
 # Implementation Status
 
-- Current phase: Phase 09 complete, and after it "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, up to four players by room code, nine pastimes and a beach to bathe at, 392 people, a second market quarter, a town across the river, a pagoda
+- Current phase: Phase 09 complete, and after it "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, up to four players by room code, nine pastimes and a beach to bathe at, 392 people, a second market quarter, a town across the river, a pagoda
 - Current build status: Passing
-- Last updated: 2026-12-25
+- Last updated: 2026-12-26
 
 ## Phase checklist
 - [x] Phase 01 — Foundation
@@ -15,6 +15,39 @@
 - [x] Phase 08 — Audio/polish
 - [x] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
+
+## Village friends: talk, a home of one's own, a garden, a puppy and a game at the đình (2026-12-26, owner request)
+Not a roadmap phase. The owner knows the old phone game Avatar and chose five things that this game lacks beside it: chat and gestures, a home to furnish and to visit, a farm of one's own, a pet, and a place to meet for small games. Decisions D-224 to D-244.
+- [x] Talking to the room: Enter opens a line, what is said hangs over the speaker's head and is listed in the corner; six gestures on the keys 1 to 6, which friends see (D-224, D-225). Room protocol 8
+- [x] The home furnished by whoever lives there, and seen by friends who come: sixteen things for five spots, bought with money at the spot (E the next, F buy), kept by save version 6; a guest sees the host's (D-226 to D-228)
+- [x] A garden in the front yard: six beds, three crops, sown, watered once a day, picked, and sold at the market; friends see the host's (D-229 to D-232)
+- [x] A puppy of one's own: one of a litter of four in the yard, named by whoever takes it in; it comes along on foot, in the basket of the bicycle and in the boat, is fed once a day, grows over four stages, learns six tricks, sleeps beside the bed; friends see and pet it (D-233 to D-238)
+- [x] Ô ăn quan under the banyan of the đình, on a chalk board: against Bin, who keeps it by day and adapts to whoever plays, or against a friend, while Bin looks on (D-239 to D-244)
+
+| Check | Result |
+|---|---|
+| Typecheck, lint, format, build | Pass. Scripts are 739 kB gzipped, 701 before |
+| Unit tests, all | 2,142 pass in 108 files, on the final code |
+| End-to-end, Chromium desktop | All 51 pass, 19 for phones skipped (D-132), in two runs. The full run, with two workers in 11.1 minutes, had 49 pass and two of the home fail: on a busy machine the scripted player stopped 1.1 m from a spot that is in reach from 0.8 m. `walkUpTo` in `tests/e2e/movers.ts` walks right up to it now. After that the 13 tests of the three files that use it passed, the two among them, and those two also with the processor slowed down four times. The game was not changed in between |
+| Frames, in through the gate and up the lane, 1280×720, Core i5-12500H with Iris Xe, one run each | High 87.1 a second, 87.3 before; medium 96.6 and 94.4; low 115.0 and 116.8. At most 201 draw calls and 1.02 million triangles at the high level, 180 and 0.97 before |
+| `npm run measure` | Stood still at the question for a name since D-212; it answers it now |
+| Talk and gestures, unit tests | `chat.test.ts`, `ChatBox.test.tsx`, `emotes.test.ts`, `input.test.ts`: pass |
+| Talk and gestures, two windows in Chromium | `tests/e2e/together.spec.ts`: Na types a line and cheers, Tí reads the one and sees the other. Pass |
+| Pictures | Two players with a line over each head, the five new gestures, the open line to write on |
+| Furnishing, unit tests | `furnish.test.ts` (data, state, the pastime, the sixteen models, and two plays in the hamlet: buying a television, and a guest in a host's home), `save.test.ts` with a save of version 5: pass |
+| Furnishing in Chromium | `tests/e2e/home.spec.ts`: a save of version 5 with money, a fan bought at the low cupboard, still there after a reload; and the night at home as before. Pass. Every one of the sixteen things bought and looked at in the room, in three sets of pictures |
+| What the first run found | A lantern hung by the hammock took the key from whoever wanted to wake mother; and whoever stepped back from the cupboard to the picture was still at the cupboard. The spots were moved, and the nearer one takes over (`furnish.test.ts` holds both) |
+| Garden, unit tests | `homeGarden.test.ts`: 23 tests of the data, growing over nights, saving, tending, selling, the nine models, the yard, and two plays in the hamlet (sow to harvest with a friend watching; a guest in a host's garden). `work.test.ts` checks the three buyers and the camera at every counter: pass |
+| Garden in Chromium | `tests/e2e/home.spec.ts`: a bed watered the day before is picked, sown again, watered, and is as it was after a reload. All three tests of the home pass, twice in a row. By a script: from the yard to the market, four things sold for 53,000 đ |
+| Puppy, unit tests | `puppy.test.ts` (16: look, growth, hunger, tricks, save, litter, play), `puppyWalk.test.ts` (19: corners, steps, walls, basket, boat, river, errands), `puppyHome.test.ts` (11: how it is drawn, its place in the yard, and five plays in the hamlet, one with a friend's puppy): pass |
+| Puppy in Chromium | `tests/e2e/home.spec.ts`: the second of the litter is looked at, named Đậu, fed, and sits beside the player after a reload. All four tests of the home and all three of the rooms pass |
+| Ô ăn quan, unit tests | `mandarinRules.test.ts` (24: every rule, that no stone is lost however it is played, how Bin plays, what is sent), `mandarin.test.ts` (24: sitting down, choosing, sowing, two windows that disagree, two on one stool, bedtime), `mandarinYard.test.ts` (3: room for the board, nobody in the way, and a game between two windows in the village): pass |
+| Ô ăn quan in Chromium | `tests/e2e/activities.spec.ts`: sit down, choose, sow, Bin answers, get up. Pass, with the five other pastimes there. By a script: a whole game against Bin, lost 31 to 39, and the next one begun; two windows in a room with the same moves in both, Bin moving over and taking the free place again; and the board at night, without Bin |
+| What the pictures of the board found | The chalk lay under the paving; the player's hat covered the board, so it is seen through the player's own eyes now; numbers lay on big piles; Bin's raised arms hid his face. All four put right |
+| What the tests of the board found | The line said for an instant that it was the other's turn right after a move, and the chosen square was gone for one frame. A report of the worst case was 8 bytes too long for a message, so the limit was raised (D-244) |
+| What the tests of the puppy found | It stopped and started again beside somebody who walked; it ran through a river along its bed instead of waiting on the shore; and it hopped through a wall that was higher than its hop. All three put right |
+| What its pictures found | The litter could not be seen, with the camera against the wall behind the player: it has a view of its own now. Its bow looked like a crouch and was made deeper. The list of friends lay under the time of the day, since there is one: it moved down |
+| What the pictures found | Grass and flowers grew through the beds; the camera sat in the player's hat at the end of a stall; and the stand for the rug, too near the door, took the key from whoever wanted to wake mother. All three put right |
 
 ## A name, a home, day and night, and a village asleep (2026-12-25, owner requests after Part Two)
 Not a roadmap phase. The owner asked why the player has no name and cannot go home to sleep when it gets dark, then for sleeping indoors without a hat, and for everybody else to sleep at night as well. Decisions D-212 to D-223.
@@ -902,7 +935,7 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - Two tabs open at once do not know of each other's settings either: the one that changes last wins.
 - Running the end-to-end suite on a Mac keeps its display on until the run ends (D-104).
 - Of the side stories of the document there are two: chú Bảy's bell and a snack to be delivered. The others are not built.
-- The main character never speaks and cannot be named; the friends say "cậu". The document's nickname and customisation are not built.
+- The main character never speaks. They have a name (D-212), and outfits to wear; the document's other customisation is not built.
 - Whether Vàng barks or chases when the page is fetched depends on where Vàng is in its yard. A player who walks up from the east side of the lane may pick the page up and hear nothing, and then the "lesson in getting away" of the document does not happen.
 - The document's slapstick after Vàng's bark (a bicycle falling over, a chair rolling into the lane, a neighbour calling) is not there: Vàng barks or chases, and Tí tells it taller afterwards.
 - Vàng growls at whoever stands at the counter while it looks out of its gate. The talk with bác Tư goes on under the warning; only a chase breaks it off.
@@ -935,9 +968,9 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - How the bicycle steers, how fast dogs run after it and how far a sandal flies were tuned by scripts and screenshots, not by a person playing; nothing was tried on a real phone.
 - Surf, splashes, strokes and steps on sand were made by measurement and heard by nobody. Bathers and the volleyball players are silent.
 - Friends see each other swim and see the swim ring, but no rings or drops on the water round them, and the volleyball is not theirs to play.
-- The vegetables, the salt and the melons are looked at, not picked or sold.
+- The vegetables in the fields, the salt and the melons are looked at, not picked or sold; what grows in the player's own garden is.
 - The country has grown to 1.33 million triangles and 392 people. It was measured on one laptop with an Apple M4; on a weaker PC "auto" or the low level is what there is.
-- Money buys gifts for the feast and nothing else (D-182); outfits come from missions. Prices are fixed: nobody haggles.
+- Money buys gifts for the feast, seed and things for the home (D-182, D-226, D-229); outfits come from missions. Prices are fixed: nobody haggles.
 - A plot that is planted in part is bare again after a reload.
 - Two tabs open at once do not know of each other: the one that saves last wins.
 - Progress lives in one browser. It cannot be exported, and clearing the site's data deletes it.
@@ -973,7 +1006,11 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - The character's look is a matter of taste and has been reworked once on the owner's feedback; it has not been confirmed yet.
 - Keys cannot be remapped (D-100).
 
-- Playing together is a trial. Missions, records, keepsakes, the crowd, football, the leaves and what stands on the altar are each player's own; a friend's fishing rod, bowl and kite are not shown. There is no chat.
+- Playing together is a trial. Missions, records, keepsakes, the crowd, football, the leaves and what stands on the altar are each player's own; a friend's fishing rod, bowl and kite are not shown.
+- What friends write to each other goes to their room only and is not checked for bad words: a room is for people who have been given its code (D-224). It is written on a keyboard only.
+- There is one house in the hamlet: in a room everybody sees that of whoever has the first place. Visiting somebody means joining their room (D-227).
+- Two puppies may sit in the same spot when two players start at the same time. They do not play with each other, and the dogs of the village take no notice of them.
+- There is one board for ô ăn quan. Bin's strength, the prices of the furniture and the pace of garden and puppy were set by simulation, not by people playing.
 - It was tried in several windows of one computer, not between two computers and not over the internet, for which no rooms are hosted yet (D-223). A window that is covered completely is paused by the browser, and its player stands still for the others.
 - How many people a room's server can carry was not measured; it is made for a handful of friends.
 

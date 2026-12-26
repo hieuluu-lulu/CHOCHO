@@ -6,8 +6,8 @@ import type { Spot } from '../navigation/Spot';
 import { away, type Performer, type Steering } from './Pastime';
 import { Seat, type SeatPlace } from './Seat';
 
-/** What goes from hand to hand; `notes` is money. */
-export type Goods = 'notes' | 'creel' | 'basket' | 'parcel' | 'dented' | 'ring' | Gift;
+/** What goes from hand to hand; `notes` is money, `greens` a flat basket from the garden. */
+export type Goods = 'notes' | 'creel' | 'greens' | 'basket' | 'parcel' | 'dented' | 'ring' | Gift;
 
 /** Somebody to do business with: a `Folk` or a `Villager` is one. */
 export interface Dealer {

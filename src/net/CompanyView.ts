@@ -18,6 +18,19 @@ export interface CompanyView {
   readonly problem: CompanyProblem | null;
   /** The last to come or go while the player was there; null if nobody has. */
   readonly news: CompanyNews | null;
+  /** What was said in the room of late, the oldest first. */
+  readonly lines: readonly ChatLine[];
+}
+
+/** Something that somebody said to the room. */
+export interface ChatLine {
+  /** Another number for every line. */
+  readonly id: number;
+  readonly seat: number;
+  readonly name: string;
+  readonly text: string;
+  /** Said by the player of this window. */
+  readonly me: boolean;
 }
 
 export interface CompanyNews {
@@ -45,4 +58,5 @@ export const NO_COMPANY: CompanyView = {
   members: [],
   problem: null,
   news: null,
+  lines: [],
 };

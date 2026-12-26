@@ -49,6 +49,14 @@ export const viTogether = {
   /** What a dog is up to with a friend. */
   chased: '{dog} đang dí {name}!',
   bitten: '{dog} ngoạm quần {name} rồi!',
+  /** Talking to the room, while playing. */
+  chat: {
+    label: 'Trò chuyện với cả phòng',
+    hint: 'trò chuyện',
+    placeholder: 'Nói gì với cả phòng…',
+    said: '{name}:',
+    unsent: 'Chưa gửi được. Nói chậm lại một chút nhé.',
+  },
   astray: 'Mất kết nối, đang nối lại…',
   lost: 'Mất kết nối với phòng. Bạn vẫn chơi tiếp một mình được.',
 } as const;

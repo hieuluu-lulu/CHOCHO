@@ -1,3 +1,5 @@
+import type { EmoteId } from './emotes';
+
 /** Actions that last for as long as a key is down. */
 export type HeldAction = 'forward' | 'back' | 'left' | 'right' | 'sprint';
 /** Actions that fire once per press. */
@@ -7,6 +9,8 @@ export type PressAction = 'jump' | 'interact' | 'throw' | 'skip' | 'reset' | 'pa
 export interface KeyBindings {
   readonly held: Readonly<Record<string, HeldAction>>;
   readonly press: Readonly<Record<string, PressAction>>;
+  /** What the player shows off at the press of a key. */
+  readonly emotes: Readonly<Record<string, EmoteId>>;
 }
 
 export const CONTROLS_CONFIG = {
@@ -30,6 +34,14 @@ export const CONTROLS_CONFIG = {
       KeyQ: 'skip',
       KeyR: 'reset',
       Escape: 'pause',
+    },
+    emotes: {
+      Digit1: 'wave',
+      Digit2: 'clap',
+      Digit3: 'cheer',
+      Digit4: 'greet',
+      Digit5: 'laugh',
+      Digit6: 'dance',
     },
   } satisfies KeyBindings,
   /** Camera rotation in radians per CSS pixel of pointer travel. */

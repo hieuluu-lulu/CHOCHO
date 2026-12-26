@@ -43,6 +43,7 @@ function renderApp(
     onPause: vi.fn(),
     onResume: vi.fn(),
     onRespawn: vi.fn(),
+    onSay: vi.fn(() => true),
     onErase: vi.fn(),
     onRetry: vi.fn(),
     onReload: vi.fn(),

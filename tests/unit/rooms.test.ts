@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MOST_MOVES, MOST_ROUNDS } from '../../shared/boardGame';
 import {
   createMotion,
   mixMotion,
@@ -71,6 +72,7 @@ describe('a report of how a player looks', () => {
         sandals: Array.from({ length: SANDAL_COUNT }, () => wide(SANDAL_TABLE.fields)),
         ferry: wide(FERRY_TABLE.fields),
         boats: Array.from({ length: BOAT_COUNT }, () => wide(BOAT_TABLE.fields)),
+        board: { side: 1, round: MOST_ROUNDS, moves: '9'.repeat(MOST_MOVES) },
       },
     });
     expect(text.length).toBeLessThan(MESSAGE_LIMIT);

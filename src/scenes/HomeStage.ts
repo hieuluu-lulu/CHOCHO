@@ -1,17 +1,28 @@
-import { Color, type Object3D } from 'three';
+import { Color, Group, type Object3D } from 'three';
+import { furnishedCode, furnishedFrom, type Furnished } from '../data/furnishings';
+import { gardenCode, gardenFrom, type GardenLook } from '../data/garden';
 import type { OutfitId } from '../data/outfits';
+import { GardenView } from '../game/entities/Garden/GardenView';
 import { HomeView, type Sleeper } from '../game/entities/Home/HomeView';
+import { Furnish } from '../game/pastimes/Furnish';
+import { Gardening } from '../game/pastimes/Gardening';
 import { isInside, type HomePlaces } from '../game/pastimes/HomePlaces';
 import type { OnPastime, Pastime } from '../game/pastimes/Pastime';
 import { Sleep, type Household } from '../game/pastimes/Sleep';
 import { Wardrobe } from '../game/pastimes/Wardrobe';
 import type { CollisionWorld, Point3 } from '../game/physics/CollisionWorld';
 import type { ProgressSystem } from '../game/systems/ProgressSystem';
+import type { Fellow } from '../game/pastimes/mandarin/Mandarin';
 import type { OpenHouse } from '../game/world/OpenHouse';
+import type { PuppyFriend } from './PuppyStage';
 
-/** A friend in the room, as far as the house has to do with them. */
-interface Guest extends Sleeper {
+/** A friend in the room, as far as the house has to do with them, their puppy, and a game. */
+interface Guest extends Sleeper, PuppyFriend, Fellow {
   readonly asleep: boolean;
+  /** How they have furnished their own home, as one number; see `furnishedCode`. */
+  readonly home: number;
+  /** And how the beds in their own yard look; see `gardenCode`. */
+  readonly garden: number;
 }
 
 /** Everybody who lives through the same day, with what they put down beside the bed. */
@@ -34,29 +45,58 @@ const NO_LAMP = new Color(1, 1, 1);
 
 /**
  * The player's home in a scene: the house that opens for whoever goes in, the bed, the wardrobe,
- * and the shelf on which everything stands that they have found.
+ * the shelf on which everything stands that they have found, and the vegetable beds in the yard.
  */
 export class HomeStage {
   readonly pastimes: readonly Pastime[];
   readonly #sources: HomeSources;
   readonly #sleep: Sleep;
+  readonly #furnish: Furnish;
+  readonly #gardening: Gardening;
+  readonly #object = new Group();
   readonly #view: HomeView;
+  readonly #garden: GardenView;
   /** The player as one of those who sleep here. */
   readonly #self: { seat: number; sandals: number; outfit: OutfitId };
   readonly #sleepers: Sleeper[] = [];
+  /** How the house is furnished now, and from what that was worked out. */
+  #look: Furnished = furnishedFrom(0);
+  #lookOf: { base: Furnished | number; spot: string | null; shown: string | null } | null = null;
+  /** The beds as a host has them, and the number from which that was read. */
+  #beds: GardenLook = gardenFrom(0);
+  #bedsOf = 0;
   #time = 0;
 
   constructor(sources: HomeSources) {
-    const { places, progress, household, emit } = sources;
+    const { places, progress, household, world, emit } = sources;
     this.#sources = sources;
     this.#sleep = new Sleep(places, progress.clock, household, emit);
-    this.pastimes = [this.#sleep, new Wardrobe(places, progress, emit)];
+    const visiting = (): boolean => this.#host !== null;
+    const hosts = {
+      get visiting() {
+        return visiting();
+      },
+    };
+    this.#furnish = new Furnish(places, progress.furnishings, progress.purse, hosts, emit);
+    const { beds, yaw } = places.garden;
+    this.#gardening = new Gardening(beds, progress.garden, progress.purse, hosts, emit);
+    this.pastimes = [
+      this.#sleep,
+      new Wardrobe(places, progress, emit),
+      this.#furnish,
+      this.#gardening,
+    ];
     this.#view = new HomeView(places);
+    this.#garden = new GardenView(
+      beds.map(({ x, z }) => ({ x, y: world.terrainHeight(x, z), z, yaw })),
+    );
+    this.#object.name = 'home-stage';
+    this.#object.add(this.#view.object, this.#garden.object);
     this.#self = { seat: 0, sandals: 0, outfit: progress.outfit };
   }
 
   get object(): Object3D {
-    return this.#view.object;
+    return this.#object;
   }
 
   /** Whether the player lies in bed. */
@@ -67,6 +107,41 @@ export class HomeStage {
   /** The way the house looks that the player lies at, for the camera; null while they are up. */
   get facing(): number | null {
     return this.#sleep.facing;
+  }
+
+  /**
+   * Whose home it is, as long as friends are about: that of whoever has the first place in the
+   * room. Null when that is the player, who then has it their own way.
+   */
+  get #host(): Guest | null {
+    const { seat, others } = this.#sources.household;
+    let host: Guest | null = null;
+    if (seat === null) return host;
+    for (const guest of others) if (guest.seat < (host?.seat ?? seat)) host = guest;
+    return host;
+  }
+
+  /** What stands at each spot: the host's choice, with what the player is trying out just now. */
+  get #furnished(): Furnished {
+    const base = this.#host?.home ?? this.#sources.progress.furnishings.placed;
+    const { spot, shown } = this.#furnish;
+    const before = this.#lookOf;
+    if (before?.base === base && before.spot === spot && before.shown === shown) return this.#look;
+    const settled = typeof base === 'number' ? furnishedFrom(base) : base;
+    this.#look = spot === null ? settled : { ...settled, [spot]: shown };
+    this.#lookOf = { base, spot, shown };
+    return this.#look;
+  }
+
+  /** How the beds in the yard look: those of the host, among friends. */
+  get #grown(): GardenLook {
+    const host = this.#host;
+    if (!host) return this.#sources.progress.garden.look;
+    if (host.garden !== this.#bedsOf) {
+      this.#bedsOf = host.garden;
+      this.#beds = gardenFrom(host.garden);
+    }
+    return this.#beds;
   }
 
   /** The player is here now: once inside, roof and walls are out of their way. */
@@ -98,10 +173,20 @@ export class HomeStage {
     }
     for (const guest of household.others) if (guest.asleep) this.#sleepers.push(guest);
     this.#view.update(seconds, this.#sleepers);
+    this.#view.furnish(this.#furnished, this.#furnish.forSale ? this.#furnish.spot : null, time);
     this.#view.setLight(house?.lamp ?? NO_LAMP);
+    this.#garden.show(this.#grown, this.#gardening.bed, this.#gardening.seed, time);
+  }
+
+  /** Values for the debug panel. */
+  describe(info: Record<string, number | string | boolean>): void {
+    info['home.shown'] = furnishedCode(this.#furnished);
+    info['home.visiting'] = this.#host !== null;
+    info['garden.shown'] = gardenCode(this.#grown);
   }
 
   dispose(): void {
     this.#view.dispose();
+    this.#garden.dispose();
   }
 }

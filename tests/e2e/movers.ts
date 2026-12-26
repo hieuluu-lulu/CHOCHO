@@ -16,8 +16,8 @@ export async function centerOf(locator: Locator): Promise<{ x: number; y: number
 
 /** Something that moves the player in one of the directions of the map; north is negative z. */
 export interface Mover {
-  /** Sets the direction to move in; `{ x: 0, z: 0 }` stands still. */
-  head(direction: Spot): Promise<void>;
+  /** Sets the direction to move in; `{ x: 0, z: 0 }` stands still. Keys can walk as well. */
+  head(direction: Spot, sprint?: boolean): Promise<void>;
   /** Presses "interact". */
   interact(label: string): Promise<void>;
   /** Presses "jump": on the bicycle that gets the rider off, and the button says so. */
@@ -29,7 +29,7 @@ export interface Mover {
 /** The throw button says how many sandals are left; it is found by how its name begins. */
 const thrower = (page: Page): Locator => page.getByRole('button', { name: /^Ném dép/ });
 
-/** W, A, S and D with the camera looking north, as it does after the start. Always at a sprint. */
+/** W, A, S and D with the camera looking north, as it does after the start. At a sprint, unless told not to. */
 export function keyboardMover(page: Page): Mover {
   const held = new Set<string>();
   const set = async (key: string, down: boolean): Promise<void> => {
@@ -43,8 +43,8 @@ export function keyboardMover(page: Page): Mover {
     }
   };
   return {
-    async head({ x, z }) {
-      await set('ShiftLeft', x !== 0 || z !== 0);
+    async head({ x, z }, sprint = true) {
+      await set('ShiftLeft', sprint && (x !== 0 || z !== 0));
       await set('KeyW', z < 0);
       await set('KeyS', z > 0);
       await set('KeyA', x < 0);
@@ -120,6 +120,7 @@ export async function walk(
   way: readonly Spot[] | ((telemetry: Telemetry) => Spot),
   done: (telemetry: Telemetry) => boolean,
   timeout = 60_000,
+  sprint = true,
 ): Promise<Telemetry> {
   const spots = typeof way === 'function' ? null : [...way];
   const deadline = Date.now() + timeout;
@@ -136,7 +137,7 @@ export async function walk(
     if (!next) break;
     stuck = telemetry.speed < 0.2 ? stuck + 1 : 0;
     const goal = stuck > STUCK_AFTER ? besideTheWay(telemetry, next) : next;
-    await mover.head(directionTo(telemetry, goal, telemetry.cameraYaw));
+    await mover.head(directionTo(telemetry, goal, telemetry.cameraYaw), sprint);
     await page.waitForTimeout(60);
     telemetry = await readTelemetry(page);
   }
@@ -146,7 +147,8 @@ export async function walk(
 
 /**
  * Walks up to something and stands there. On a slow machine a sprint carries on for a step or two
- * after `done` held; whoever has run past it turns round and comes back.
+ * after `done` held; whoever has run past it turns round and walks back, right up to the last
+ * spot: some things are in reach only from closer than `WAY_REACH`.
  */
 export async function walkUpTo(
   page: Page,
@@ -154,8 +156,11 @@ export async function walkUpTo(
   way: readonly Spot[],
   done: (telemetry: Telemetry) => boolean,
 ): Promise<Telemetry> {
+  const last = way.at(-1);
+  if (!last) throw new Error('No way to walk');
+  await walk(page, mover, way, done);
   for (let attempt = 0; attempt < 6; attempt += 1) {
-    await walk(page, mover, attempt === 0 ? way : way.slice(-1), done);
+    await walk(page, mover, () => last, done, 20_000, false);
     const there = await waitForTelemetry(page, 'standing', ({ speed }) => speed === 0);
     if (done(there)) return there;
   }

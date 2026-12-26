@@ -16,6 +16,9 @@ export const SHELF = {
   height: 1.56,
 } as const;
 
+/** Tủ thấp: the low cupboard on which the family puts what it is proud of. */
+export const SIDEBOARD = { width: 0.94, depth: 0.42, height: 0.62 } as const;
+
 /** Chiếu: a sedge mat to lie on, and how high above the floor one lies on it. */
 export const MAT_HEIGHT = 0.03;
 export const MAT = { width: 1.9, depth: 0.92 } as const;
@@ -65,6 +68,26 @@ export function addWardrobe(world: WorldBuilder, origin: Offset): void {
       prop.box(colors.shirt, 0.05, 0.5, 0.09, { x, y: rail - 0.54, z: front - 0.025 });
       prop.box(colors.shorts, 0.045, 0.26, 0.08, { x, y: rail - 0.82, z: front - 0.02 });
     });
+  });
+}
+
+/** A low cupboard with two doors, and room on top of it. Its front is towards -Z. */
+export function addSideboard(world: WorldBuilder, origin: Offset): void {
+  const { width, depth, height } = SIDEBOARD;
+  world.place(origin, (prop) => {
+    prop.solidBox(width, UNCLIMBED, depth);
+    const [front, foot] = [-depth / 2, 0.09];
+    for (const side of [-1, 1])
+      prop.box(PALETTE.woodDark, 0.07, foot, depth - 0.08, { x: side * (width / 2 - 0.07) });
+    prop.box(PALETTE.wood, width - 0.04, height - foot - 0.04, depth - 0.04, { y: foot }, 'wood');
+    prop.box(PALETTE.woodDark, width, 0.04, depth, { y: height - 0.04 }, 'wood');
+    const [leaf, tall] = [width / 2 - 0.06, height - foot - 0.14];
+    for (const side of [-1, 1]) {
+      const x = side * (leaf / 2 + 0.012);
+      prop.box(PALETTE.bark, leaf, tall, 0.03, { x, y: foot + 0.05, z: front + 0.005 }, 'wood');
+      prop.box(PALETTE.wood, leaf - 0.1, tall - 0.1, 0.02, { x, y: foot + 0.1, z: front - 0.005 });
+      prop.box(PALETTE.gold, 0.03, 0.07, 0.03, { x: side * 0.045, y: 0.34, z: front - 0.02 });
+    }
   });
 }
 

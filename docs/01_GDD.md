@@ -143,6 +143,14 @@ The player has a name of their own and a home behind the village gate, where the
 
 At night the village sleeps. Stalls are shut, the ferry is tied up, dogs lie before their houses, and over the doors rise Zs. Nothing is forbidden: one may fish, fly a kite or ride about under the moon, call a boat of the night market, and knock at a door if there is something to tell. The story goes on at any hour. Friends in a room live through the same day, and it is morning when all of them have gone to bed.
 
+### Village friends (D-224 to D-244)
+Five things to come back for, alone or with friends. None is needed for the story, none is a score, and nothing is ever lost by staying away.
+- **Talk.** Friends in a room write each other short lines, which hang over the head of whoever says them, and make six gestures: wave, clap, cheer, a child's greeting with crossed arms, laugh, dance.
+- **A home to furnish.** Sixteen things for five spots in the room, from a calendar for 20,000 đ to a television for 180,000 đ, bought with what the odd jobs pay. Friends come in and see it.
+- **A garden.** Six beds in the front yard. Water spinach, tomatoes and pumpkins grow over one, two and three nights if they were watered by day, and are sold at the market. A bed that was forgotten waits.
+- **A puppy.** One of a litter of four, with a name of its own. It comes along on foot, in the basket of the bicycle and in the boat, eats once a day, grows up within a week and learns six tricks. A hungry one learns nothing new, and that is all that happens to it.
+- **Ô ăn quan.** The old game with pebbles, on a chalk board under the banyan of the đình, against a friend or against Bin, who plays a little easier for whoever has lost.
+
 ## 12. NPCs and world life
 Ambient residents may walk short loops, sit, sweep, or chat. Keep them non-interactive initially and use simple low-cost animation. A resident may react with a comic gesture when a chase passes, but must not encourage harming animals.
 

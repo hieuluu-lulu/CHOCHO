@@ -1,7 +1,7 @@
 import { MathUtils, Vector3 } from 'three';
 import { DOG_AI_CONFIG, type DogProfile } from '../../../data/dogs';
 import { moveTowardsAngle } from '../../../utils/moveTowardsAngle';
-import type { CollisionWorld } from '../../physics/CollisionWorld';
+import type { CollisionWorld, Point3 } from '../../physics/CollisionWorld';
 
 /** Up to this heading error a dog keeps its full speed… */
 const FULL_SPEED_TURN = 0.3;
@@ -13,6 +13,9 @@ const MAX_NUDGE = 0.1;
 /** Told to be this much farther on, it does not run there: it is there. */
 const LEAP = 3;
 
+/** What of a dog its body needs; every profile has it. */
+export type DogFrame = Pick<DogProfile, 'radius' | 'height' | 'acceleration' | 'turnRate'>;
+
 /** Where a dog is and how it moves, as another window tells it. */
 export interface DogStance {
   readonly x: number;
@@ -23,9 +26,11 @@ export interface DogStance {
 }
 
 /**
- * Kinematic body of a dog on the bare land: it climbs nothing that stands there. It always moves the way it faces, turns at a
- * limited rate and changes speed with a limited acceleration, so it neither teleports nor spins.
- * Solids push it out like the player. Pure simulation with a fixed step.
+ * Kinematic body of a dog. A dog of the village keeps to the bare land and climbs nothing that
+ * stands there; one that is told how high it may `climb` also goes up steps, and into houses. It
+ * always moves the way it faces, turns at a limited rate and changes speed with a limited
+ * acceleration, so it neither teleports nor spins. Solids push it out like the player. Pure
+ * simulation with a fixed step.
  */
 export class DogBody {
   /** Spot on the ground between the paws. */
@@ -33,15 +38,24 @@ export class DogBody {
   readonly previousPosition = new Vector3();
   readonly #velocity = new Vector3();
   readonly #world: CollisionWorld;
-  readonly #profile: DogProfile;
+  readonly #profile: DogFrame;
+  readonly #climb: number | null;
   #facing: number;
   #previousFacing: number;
   #speed = 0;
   #turnSpeed = 0;
 
-  constructor(world: CollisionWorld, profile: DogProfile, x: number, z: number, facing: number) {
+  constructor(
+    world: CollisionWorld,
+    profile: DogFrame,
+    x: number,
+    z: number,
+    facing: number,
+    climb: number | null = null,
+  ) {
     this.#world = world;
     this.#profile = profile;
+    this.#climb = climb;
     this.position.set(x, world.terrainHeight(x, z), z);
     this.previousPosition.copy(this.position);
     this.#facing = facing;
@@ -122,6 +136,23 @@ export class DogBody {
     this.#step(dt, null, 0);
   }
 
+  /** One step of being taken along: through the air, or by whatever it sits in. */
+  glideTo({ x, y, z }: Point3, facing: number, speed = 0): void {
+    this.previousPosition.copy(this.position);
+    this.#previousFacing = this.#facing;
+    this.position.set(x, y, z);
+    this.#facing = facing;
+    this.#speed = speed;
+    this.#turnSpeed = 0;
+  }
+
+  /** Put somewhere else at once. */
+  placeAt(spot: Point3, facing: number): void {
+    this.glideTo(spot, facing);
+    this.previousPosition.copy(this.position);
+    this.#previousFacing = facing;
+  }
+
   /** One step of going where another window has it. */
   follow({ x, z, facing, speed, turnSpeed }: DogStance): void {
     this.previousPosition.copy(this.position);
@@ -186,7 +217,11 @@ export class DogBody {
   }
 
   #standOnGround(): void {
-    this.position.y = this.#world.terrainHeight(this.position.x, this.position.z);
+    const { x, y, z } = this.position;
+    this.position.y =
+      this.#climb === null
+        ? this.#world.terrainHeight(x, z)
+        : this.#world.groundHeight(x, z, this.#profile.radius, y + this.#climb);
   }
 
   /** Pushes the body out of anything it overlaps. Returns false if there is no room. */
@@ -197,7 +232,7 @@ export class DogBody {
       this.position,
       this.#velocity,
       radius,
-      y + DOG_AI_CONFIG.stepHeight,
+      y + (this.#climb ?? DOG_AI_CONFIG.stepHeight),
       y + height,
     );
   }

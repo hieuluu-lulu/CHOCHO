@@ -13,6 +13,9 @@ import {
 } from '../../src/data/pastimes';
 import { FEAST_CONFIG, FEAST_DISHES, GIFTS } from '../../src/data/feast';
 import { RITES, WORSHIP_CONFIG } from '../../src/data/worship';
+import { FURNISHING_IDS } from '../../src/data/furnishings';
+import { CROP_IDS } from '../../src/data/garden';
+import { PUPPY_COATS, PUPPY_NAMES, PUPPY_TRICKS } from '../../src/data/puppy';
 import { OUTFITS } from '../../src/data/outfits';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { Feast } from '../../src/game/pastimes/Feast';
@@ -682,6 +685,12 @@ describe('at the pagoda', () => {
   });
 });
 
+/** Whoever a line is about may be called this. */
+const LONGEST_NAME = PUPPY_NAMES.reduce(
+  (longest, { name }) => (name.length > longest.length ? name : longest),
+  '',
+);
+
 describe('what is said of it', () => {
   it.each(['vi', 'en'] as const)('has words for every line, in %s', (language) => {
     const { about, ways } = stringsOf(language).play.pastimes;
@@ -719,12 +728,40 @@ describe('what is said of it', () => {
       ],
       sleep: ['down', 'wait', 'sleep', 'nap'],
       wardrobe: ['only', ...OUTFITS.map(({ id }) => id)],
+      furnish: ['bare', 'guest', 'bought', 'short', ...FURNISHING_IDS],
+      garden: [
+        ...['bare', 'thirsty', 'tomorrow', 'later', 'ripe', 'short', 'full', 'guest'],
+        ...CROP_IDS,
+      ],
+      produce: ['weigh', 'sold'],
+      litter: ['litter', 'name', ...PUPPY_COATS],
+      puppy: [
+        ...[
+          'hungry',
+          'grew',
+          'full',
+          'fed',
+          'unfed',
+          'pet',
+          'petted',
+          'stay',
+          'stays',
+          'come',
+          'comes',
+        ],
+        ...['puzzled', 'learned', 'good', ...PUPPY_TRICKS.map(({ id }) => id)],
+      ],
+      mandarin: [
+        ...['first', 'second', 'third', 'yours', 'theirs', 'sowing', 'watching', 'refill'],
+        ...['took', 'tookMandarin', 'lost', 'lostMandarin', 'won', 'beaten', 'even'],
+        ...['alone', 'sleepy'],
+      ],
     };
     for (const id of PASTIME_IDS) {
       expect(Object.keys(about[id].lines).sort(), id).toEqual([...lines[id]].sort());
       for (const line of Object.values(about[id].lines)) {
         expect(line.length).toBeGreaterThan(4);
-        expect(line.length).toBeLessThanOrEqual(80);
+        expect(line.replaceAll('{name}', LONGEST_NAME).length).toBeLessThanOrEqual(80);
       }
     }
     expect(Object.keys(ways).sort()).toEqual([

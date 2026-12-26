@@ -29,6 +29,8 @@ const ARCH_PILLAR = 0.5;
 const FRONT = MARKET.south - FENCE / 2;
 /** The communal house stands at the back of its yard, facing the gate. */
 export const COMMUNAL_HOUSE = { x: MARKET_AISLE, z: -34.6 } as const;
+/** In the shade of the banyan in its yard children have drawn a board for ô ăn quan. */
+export const GAME_BOARD = { x: 70.8, z: -23.2, floor: 0 } as const;
 const PRECINCT_WALL = 2.6;
 const GATE_WIDTH = 3.2;
 

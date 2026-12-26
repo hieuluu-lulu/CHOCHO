@@ -19,6 +19,14 @@ export const FERRY = DOG_COUNT;
 export const KEPT_COUNT = DOG_COUNT + 1;
 /** What the story leaves lying about, by its order there: one who finds it tells the others. */
 export const FIND_COUNT = 21;
+/** How a home is furnished is told as one number, less than this; see `furnishedCode`. */
+export const HOME_LOOKS = 5 ** 5;
+/** And so are the beds in its yard, with what grows in each; see `gardenCode`. */
+export const GARDEN_LOOKS = 16 ** 6;
+/** And which puppy somebody has, how big it is and what it is called; see `puppyCode`. */
+export const PUPPY_LOOKS = 1 + 4 * 4 * 8;
+/** What a puppy can be doing. */
+export const PUPPY_DOING_COUNT = 13;
 /** The sandals that a player can throw. */
 export const SANDAL_COUNT = 2;
 

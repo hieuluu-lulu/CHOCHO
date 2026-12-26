@@ -55,6 +55,33 @@ async function meet(host: Page, browser: Browser, touch: boolean) {
   return { guest, code, problems };
 }
 
+/** Na says something and cheers, with the keyboard, and Tí reads the one and sees the other. */
+async function talk(host: Page, guest: Page): Promise<void> {
+  const words = 'Tí ơi, ra đình chơi đi!';
+  await expect(guest.locator('.chat__hint')).toBeVisible();
+  await guest.keyboard.press('Enter');
+  const field = guest.getByRole('textbox', { name: 'Trò chuyện với cả phòng' });
+  await expect(field).toBeFocused();
+  // What is typed is typed, and moves nobody: W, A, S and D are letters here.
+  const before = await waitForTelemetry(guest, 'Na stands', (t) => t.speed === 0);
+  await guest.keyboard.type(words);
+  await guest.keyboard.press('Enter');
+  await expect(field).toHaveCount(0);
+  await expect(host.locator('.chat__line')).toHaveText(`Na: ${words}`);
+  await expect(guest.locator('.chat__line--me')).toHaveText(`Na: ${words}`);
+  await waitForTelemetry(host, 'it hangs over Na', (t) => t['friend1.says'] === words);
+  const after = await waitForTelemetry(guest, 'over Na too', (t) => t['company.says'] === words);
+  expect([after.x, after.z]).toEqual([before.x, before.z]);
+
+  // A cheer lasts under two seconds: Na cheers again until Tí has seen both hands up.
+  await expect(async () => {
+    await guest.keyboard.press('Digit3');
+    const cheers = (t: Telemetry): boolean =>
+      Number(t['friend1.leftArmSpread']) > 2 && Number(t['friend1.rightArmSpread']) > 2;
+    await waitForTelemetry(host, 'Na cheers', cheers, 2500);
+  }).toPass({ timeout: 12_000 });
+}
+
 /** Na walks, waves, and rides off on the bicycle, and Tí sees all of it. */
 async function goAbout(host: Page, guest: Page, mover: Mover, touch: boolean): Promise<void> {
   // Each has a spot of their own in front of the gate, and sees the other on theirs.
@@ -71,6 +98,8 @@ async function goAbout(host: Page, guest: Page, mover: Mover, touch: boolean): P
     const isWaving = (t: Telemetry): boolean => Number(t['friend1.rightArmSpread']) > 1;
     await waitForTelemetry(host, 'Na waves', isWaving, 2500);
   }).toPass({ timeout: 12_000 });
+
+  if (!touch) await talk(host, guest);
 
   const there = await walkUpTo(guest, mover, [BICYCLE], (t) => t.prompt === 'mount');
   await waitForTelemetry(

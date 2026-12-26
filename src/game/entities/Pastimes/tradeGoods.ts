@@ -135,3 +135,57 @@ export function creelParts(corded = false): ColoredPart[] {
       : []),
   ];
 }
+
+/**
+ * Rổ rau: a flat round basket of bamboo, heaped with what grew in the garden: bunches of greens,
+ * a few tomatoes and a small pumpkin. It stands on its origin.
+ */
+export function greensParts(): ColoredPart[] {
+  const rim = 0.075;
+  const bunch = (x: number, z: number, turn: number, color: string): ColoredPart => ({
+    geometry: lump(0.092, 0.03, 0.04).rotateZ(0.18).rotateY(turn),
+    color,
+    x,
+    y: rim + 0.004,
+    z,
+  });
+  const fruit = (x: number, z: number, size: number, color: string): ColoredPart => ({
+    geometry: lump(size, size * 0.86, size),
+    color,
+    x,
+    y: rim + size * 0.6,
+    z,
+  });
+  return [
+    {
+      geometry: turned(
+        [
+          [0, 0.012],
+          [0.1, 0.008],
+          [0.165, 0.04],
+          [0.186, rim],
+          [0.172, rim],
+          [0.152, 0.048],
+          [0.095, 0.024],
+          [0, 0.028],
+        ],
+        16,
+      ),
+      color: PALETTE.straw,
+    },
+    {
+      geometry: new TorusGeometry(0.18, 0.011, 5, 16).rotateX(Math.PI / 2),
+      color: PALETTE.bambooOld,
+      y: rim,
+    },
+    // Earth-dark at the bottom, so that nothing of the weave shows through the heap.
+    { geometry: lump(0.14, 0.02, 0.14), color: '#3C6B34', y: rim - 0.022 },
+    bunch(-0.045, 0.05, 0.5, PALETTE.leafGreen),
+    bunch(-0.06, -0.02, -0.3, '#62A34B'),
+    bunch(0.01, 0.085, 2.4, PALETTE.leafLight),
+    fruit(0.075, 0.03, 0.03, '#D93A26'),
+    fruit(0.105, -0.025, 0.027, '#E04A2A'),
+    fruit(0.06, -0.045, 0.026, '#EC8A34'),
+    fruit(-0.005, -0.085, 0.05, '#E2852B'),
+  ];
+}

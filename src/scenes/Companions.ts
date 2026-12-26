@@ -1,6 +1,8 @@
 import { Vector3 } from 'three';
+import type { Sitting } from '../../shared/boardGame';
 import { BICYCLE_RIDDEN } from '../../shared/motion';
 import { DEFAULT_OUTFIT, OUTFITS, type OutfitId } from '../data/outfits';
+import type { Spot } from '../game/navigation/Spot';
 import type { FerryGuest } from '../game/pastimes/Ferry';
 import type { RiverGuest } from './RiverStage';
 import type { Rack } from '../game/systems/PillionSystem';
@@ -72,6 +74,31 @@ export class Companion implements Rack, FerryGuest, RiverGuest {
   /** Whether they lie in bed. */
   get asleep(): boolean {
     return this.moment.motion.asleep === 1;
+  }
+
+  /** How they have furnished their home, as one number. */
+  get home(): number {
+    return this.moment.motion.home;
+  }
+
+  /** And how the beds in their yard look. */
+  get garden(): number {
+    return this.moment.motion.garden;
+  }
+
+  /** Their puppy, as one number, and where it is. */
+  get puppy(): number {
+    return this.moment.motion.puppy;
+  }
+
+  get puppySpot(): Spot {
+    const { puppyX, puppyZ } = this.moment.motion;
+    return { x: puppyX, z: puppyZ };
+  }
+
+  /** The game of ô ăn quan that they sit at. */
+  get sitting(): Sitting | null {
+    return this.moment.board;
   }
 
   /** What they have on, and how many sandals. */

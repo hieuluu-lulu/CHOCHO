@@ -197,10 +197,10 @@
   font-size: 1.1rem;
 }
 
-/* While playing: under the points and the purse, out of the way of what the play has to say. */
+/* While playing: under the points, the purse and the time of the day, out of the way of what the play has to say. */
 .company {
   position: absolute;
-  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 36px + 1.35rem);
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 36px + 32px + 1.9rem);
   right: max(var(--edge), env(safe-area-inset-right));
   display: grid;
   gap: 0.25rem;
@@ -295,4 +295,126 @@
   .company__friends {
     gap: 0.05rem;
   }
+}
+
+/* Talking to the room: in the corner on the left, where nothing else is at a desk. */
+.chat {
+  position: absolute;
+  bottom: max(var(--edge), env(safe-area-inset-bottom));
+  left: max(var(--edge), env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: min(22rem, calc(100% - 2rem));
+  color: var(--ink);
+}
+
+.chat__lines {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* What was said is read, and then makes room; while writing all of it stays. */
+.chat__line {
+  max-width: 100%;
+  margin-bottom: 0.25rem;
+  padding: 0.25rem 0.75rem 0.1rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 0.85rem;
+  background: rgb(245 233 210 / 94%);
+  box-shadow: 0 2px 0 rgb(var(--shade) / 25%);
+  font-size: 0.95rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  animation: chat-out 0.3s 14s forwards;
+}
+
+.chat__line--me {
+  background: rgb(253 246 231 / 94%);
+}
+
+.chat__line b {
+  font-weight: 800;
+}
+
+.chat--writing .chat__line {
+  animation: none;
+}
+
+@keyframes chat-out {
+  to {
+    visibility: hidden;
+    height: 0;
+    margin: 0;
+    padding-block: 0;
+    border-width: 0;
+    opacity: 0;
+  }
+}
+
+.chat__hint {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.3rem 0.8rem 0.15rem;
+  border-radius: 999px;
+  background: rgb(245 233 210 / 82%);
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.chat__hint kbd {
+  margin-top: -0.15rem;
+}
+
+.chat__form {
+  display: grid;
+  gap: 0.25rem;
+  width: 100%;
+}
+
+.chat__input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.25rem 0.85rem 0.1rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 0.9rem;
+  background: #fffdf6;
+  box-shadow: 0 3px 0 rgb(var(--shade) / 35%);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  pointer-events: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.chat__input::placeholder {
+  color: var(--ink-soft);
+  opacity: 0.6;
+}
+
+.chat__input:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.chat__unsent {
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.2rem 0.75rem 0.1rem;
+  border-radius: 0.8rem;
+  background: rgb(245 233 210 / 94%);
+  color: var(--brick);
+  font-size: 0.9rem;
+  font-weight: 700;
 }

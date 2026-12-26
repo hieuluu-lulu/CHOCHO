@@ -15,7 +15,15 @@ import {
   parcelParts,
 } from '../Player/backLoads';
 import type { PlayerPose } from '../Player/PlayerAnimator';
-import { creelParts, HANDFUL, noteParts, NOTES, notesFor, type Note } from './tradeGoods';
+import {
+  creelParts,
+  greensParts,
+  HANDFUL,
+  noteParts,
+  NOTES,
+  notesFor,
+  type Note,
+} from './tradeGoods';
 
 /** How a thing is held in two hands: its foot so far below them, and its middle so far ahead. */
 interface Grip {
@@ -26,6 +34,7 @@ const GIFT_GRIP: Grip = { below: 0.08, ahead: 0.12 };
 const GRIPS: Readonly<Record<Goods, Grip>> = {
   notes: { below: -0.02, ahead: 0.05 },
   creel: { below: 0.13, ahead: 0.12 },
+  greens: { below: 0.04, ahead: 0.14 },
   basket: { below: 0.24, ahead: 0.16 },
   parcel: { below: 0.13, ahead: 0.1 },
   dented: { below: 0.1, ahead: 0.1 },
@@ -173,7 +182,8 @@ export class ExchangeView {
       position.lerp(this.#mine.body(spot.set(0, RING_WAIST, 0)), away);
       position.y += Math.sin(away * Math.PI) * OVER_HEAD;
       rotation.x = (1 - away) * UPRIGHT;
-    } else if (goods === 'creel') position.lerp(this.#mine.body(spot.set(...SIDE)), away);
+    } else if (goods === 'creel' || goods === 'greens')
+      position.lerp(this.#mine.body(spot.set(...SIDE)), away);
     else if (goods === 'basket' || goods === 'parcel' || goods === 'dented') {
       const [x, y, z] = goods === 'basket' ? BASKET_FOOT : PARCEL_FOOT;
       position.lerp(this.#mine.body(spot.set(x, y, z)), away);
@@ -278,6 +288,9 @@ export class ExchangeView {
         break;
       case 'creel':
         thing.add(this.#mesh(creelParts()));
+        break;
+      case 'greens':
+        thing.add(this.#mesh(greensParts()));
         break;
       case 'basket': {
         const basket = this.#mesh(basketParts(false));

@@ -232,6 +232,57 @@ test('the ferry takes one over the river, and has to be bailed out on the way', 
   expect(problems).toEqual([]);
 });
 
+test('ô ăn quan is played under the banyan with whoever keeps the board', async ({
+  page,
+  browserName,
+  isMobile,
+}) => {
+  const problems = watchProblems(page);
+  await startWithTelemetry(page);
+  const mover = await moverFor(page, browserName, isMobile);
+  // Along the market road, through the market, and in at the gate of the communal house.
+  const way: readonly Spot[] = [
+    ...[
+      { x: 0, z: 4 },
+      { x: 39.2, z: 4 },
+      { x: 43.2, z: 3.2 },
+      { x: 45.6, z: -0.8 },
+    ],
+    ...[
+      { x: 49.6, z: -1.6 },
+      { x: 52.8, z: -5.6 },
+      { x: 54.4, z: -8.8 },
+      { x: 58.4, z: -8.8 },
+    ],
+    ...[
+      { x: 62.4, z: -11.2 },
+      { x: 62.4, z: -15.2 },
+      { x: 64.4, z: -19.2 },
+    ],
+    ...[
+      { x: 66.4, z: -22.6 },
+      { x: 70.6, z: -21.7 },
+    ],
+  ];
+  await walkUpTo(page, mover, way, (t) => t.prompt === 'sitDown');
+  await mover.interact('Chơi ô ăn quan');
+  await waitForTelemetry(page, 'one’s turn', (t) => t.prompt === 'sowLeft');
+  await expect(page.locator('.banner')).toContainText('Mình 0 – 0 Bin');
+  await mover.interact('Rải sang trái');
+  await waitForTelemetry(page, 'stones fall', (t) => t['board.busy'] === true);
+  // Whoever keeps the board thinks, and answers.
+  const isMine = (t: Telemetry): boolean => t.prompt === 'sowLeft';
+  const answered = await waitForTelemetry(page, 'an answer', isMine, 40_000);
+  expect(String(answered['board.moves'])).toMatch(/^4\d$/);
+  // The other key sows the other way.
+  if (!isMobile) {
+    await page.keyboard.press('KeyF');
+    const sown = await waitForTelemetry(page, 'to the right', (t) => t['board.busy'] === true);
+    expect(Number(String(sown['board.moves']).charAt(2)) % 2).toBe(1);
+  }
+  expect(problems).toEqual([]);
+});
+
 test('fish are sold at the landing, and a basket for the feast is bought next door', async ({
   page,
   browserName,

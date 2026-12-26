@@ -44,6 +44,7 @@ On macOS the suite keeps the display awake while it runs: Playwright's WebKit ta
 | Interact | E: talks to somebody in reach, teases a dog, reads the notice board, sets off a run at its post, gets on the bicycle or behind a friend, rings its bell, calls for a boat and gets into it, buys, sells and hands over, otherwise waves | The button says which: Nói, Chọc, Đọc, Đóng, Xuất phát, Lên xe, Chuông, Gọi or Chào |
 | In a talk | E for the next line, Q to skip to the end | Tiếp or Xong, and Bỏ qua, in the box |
 | Throw a sandal | F; at a stall it asks for the next basket | Ném, with the number left |
+| With friends: write, gestures | Enter to write and to send, Esc to put the line away; 1 to 6 | none |
 | Back to safe spawn | R, or the pause menu | Pause menu |
 | Pause | Esc, or the pause button | Pause button |
 
@@ -72,6 +73,8 @@ The village is wide enough to cycle for a while. North of the hamlet a way leads
 
 There is more to do than teasing dogs, all of it with interact: sit down and fish at the pond, the lotus lake or the river (pull when the float goes under), play football two against two by the river, fly a kite (run to lift it, then tug; F winds it in), beat the school's drum, plant a corner of a paddy, sit on a buffalo's back, be a guest at a family's feast across the river (buy a basket for the altar at a stall called BÁNH TRÁI on the way; the compass leads you there), burn incense, bow and leave an offering at the pagoda, where a monk chants, and bathe in the sea: walk in and swim, borrow a swim ring on the beach and hang in it, or jump off the jetty. Hens, ducks and egrets make way for you.
 
+The home behind the gate is yours to furnish: at five spots in the room (wall, low cupboard, bed, floor and ceiling) press E for the next thing and F to buy it. In the front yard are six vegetable beds: E shows the next seed and F sows it, water each bed once a day, and what is ripe goes into the basket and is sold to the greens sellers at the market. Before the house lies a litter of four puppies, and one of them is yours if you like: it comes along wherever you go, eats once a day, grows up and learns tricks. And under the banyan of the communal house Bin sits by a chalk board and waits for somebody to play ô ăn quan with: A and D choose a square, E sows to the left, F to the right.
+
 A basket for the feast costs 30,000 to 60,000 đ, and money is earned: sell the fish you have caught to a fish seller at the landing, in the market or on the cồn; plant the plot behind the hamlet and fetch your wages from the farmer; pick tea into a basket from the stall CÂN CHÈ; or take a parcel from GỬI HÀNG by the village gate to whoever waits for it, with something on top if you are quick and no dog gets at the box. What you have shows under the score.
 
 You have two sandals to throw. A sandal lands beside a dog, never on it: Vàng takes it as a tease, Mực runs off with it and gives it back to whoever wins its round, and a Vàng that is chasing you turns off to sniff at one, which gets you away. Walk over a sandal to put it back on; one that is left lying comes back by itself.
@@ -86,6 +89,8 @@ Progress is saved in this browser only, as ids and numbers. "Xóa tiến trình"
 Up to four can walk about in the same village. Press "Chơi cùng bạn" on the title, give yourself a name and open a new room; friends open the link that you copy, or type the code. To try it alone, open the link in a second window and put the two side by side: a window that is covered completely pauses, as the browser wants it.
 
 You see each other walk, wave, ride and row, in shirts with numbers of your own, and the compass points to everybody. Stand beside a friend on a bicycle and press interact to get on behind them; jump gets you off. You tease the same dogs, and one that catches the bicycle holds on to whoever sits behind. You cross the river in the same boats.
+
+Press Enter to write a line to the others, and 1 to 6 to wave, clap, cheer, greet, laugh or dance. The house, its garden and what stands in it are those of whoever opened the room, so to visit a friend, join theirs. Everybody's puppy comes along, and two can sit down at the board of ô ăn quan.
 
 You live through the same day, and it is morning as soon as everybody has gone to bed. In the story you look for things together: whoever finds a page, a corner of the photograph or a carving has found it for everybody who is looking for it too. Seven of the hidden missions can only be done by two.
 

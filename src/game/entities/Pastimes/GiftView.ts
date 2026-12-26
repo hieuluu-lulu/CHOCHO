@@ -1,5 +1,6 @@
 import { Group, MathUtils, Vector3 } from 'three';
 import { GIFTS } from '../../../data/feast';
+import { MANDARIN_CONFIG } from '../../../data/mandarin';
 import { SEAT_CONFIG } from '../../../data/pastimes';
 import type { GiftGiving } from '../../pastimes/GiftGiving';
 import type { PlayerPose, Posture } from '../Player/PlayerAnimator';
@@ -10,6 +11,7 @@ const ASIDE = 0.46;
 const PUT_DOWN: Partial<Readonly<Record<Posture, number>>> = {
   angling: SEAT_CONFIG.height,
   dining: SEAT_CONFIG.height,
+  playing: MANDARIN_CONFIG.stool.height,
   // On the thwart, which is as high as they sit.
   paddling: 0,
   lying: 0,

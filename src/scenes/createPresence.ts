@@ -95,6 +95,9 @@ export function createPresence({
     get arms() {
       return pastimes.arms;
     },
+    get sowing() {
+      return pastimes.board?.sowing ?? null;
+    },
     get held() {
       return bite.holding;
     },

@@ -11,9 +11,10 @@ import type { Objective, ProgressNews } from './ProgressView';
  */
 export interface GameplayHud {
   readonly score: number;
-  /** What the player has to spend, in đồng, and the fish they have to sell. */
+  /** What the player has to spend, in đồng, and the fish and the garden produce they have to sell. */
   readonly money: number;
   readonly fish: number;
+  readonly produce: number;
   readonly keepsakes: { readonly found: number; readonly total: number };
   /** The mission to point to; null when all are done. */
   readonly objective: Objective | null;
@@ -56,6 +57,8 @@ export interface FriendPlight {
 export interface PastimeView {
   readonly id: PastimeId;
   readonly line: string;
+  /** Whom the line is about, by name; left out where it names nobody. */
+  readonly subject?: string;
   /** How many, or how high, and of how many; null where nothing is counted. */
   readonly count: number | null;
   readonly total: number | null;
@@ -173,6 +176,7 @@ export const EMPTY_HUD: GameplayHud = {
   score: 0,
   money: 0,
   fish: 0,
+  produce: 0,
   keepsakes: { found: 0, total: 0 },
   objective: null,
   news: null,

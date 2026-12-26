@@ -185,8 +185,8 @@ describe('carrying it', () => {
   it('is put down by whoever needs both hands', () => {
     for (const posture of [null, 'perched', 'pillion'] as const)
       expect(hasHandFor(posture), String(posture)).toBe(true);
-    for (const posture of ['angling', 'dining', 'paddling', 'praying', 'kneeling'] as const)
-      expect(hasHandFor(posture), posture).toBe(false);
+    const busy = ['angling', 'dining', 'playing', 'paddling', 'praying', 'kneeling'] as const;
+    for (const posture of busy) expect(hasHandFor(posture), posture).toBe(false);
   });
 });
 

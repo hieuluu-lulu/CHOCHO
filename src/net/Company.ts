@@ -2,12 +2,20 @@ import type { Lure } from '../../shared/protocol';
 import type { Report } from '../../shared/report';
 import type { RemoteTrack } from './RemoteTrack';
 
+/** Something that somebody said to the room. Another `id` for every time. */
+export interface Saying {
+  readonly id: number;
+  readonly text: string;
+}
+
 /** Somebody else in the room. The same object for as long as they are in it. */
 export interface Friend {
   readonly seat: number;
   readonly name: string;
   readonly away: boolean;
   readonly track: RemoteTrack;
+  /** What they said last; null as long as they have said nothing. */
+  readonly said: Saying | null;
 }
 
 /** What a scene needs of the room: its place, who else is there, and somewhere to report to. */
@@ -21,6 +29,8 @@ export interface Company {
    * nobody to share it with: then this window keeps everything.
    */
   readonly keepers: readonly number[] | null;
+  /** What the player said last in this room; null as long as that is nothing. */
+  readonly said: Saying | null;
   /** Tells the others how the player looks now, and what becomes of what this window keeps. */
   report(report: Report): void;
   /** Asks to keep a dog that somebody else keeps. If it is to be had, `keepers` will say so. */

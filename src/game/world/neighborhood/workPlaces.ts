@@ -65,6 +65,16 @@ export const FISH_BUYERS: readonly Spot[] = [
   { x: -190.6, z: -4.8 + MAT_FRONT },
 ];
 
+/**
+ * Where what grows in the garden at home is bought: at the two stalls of the market that sell
+ * greens, and by whoever sells them from a mat on the main aisle.
+ */
+export const PRODUCE_BUYERS: readonly Spot[] = [
+  { x: 53.1, z: -13.4 + FRONT },
+  { x: 49.8, z: -6.4 - FRONT },
+  { x: 61 + MAT_FRONT, z: -7.6 },
+];
+
 export function buildWorkStall(world: WorldBuilder, { x, z, ...stall }: WorkStall): void {
   onLand(world, { x, z }, () => {
     addMarketStall(world, { x, z, ...stall });

@@ -7,6 +7,8 @@ const WIDTH = 0.85;
 const HEIGHT = 0.42;
 /** What one lies on, over the floor. */
 export const BED_HEIGHT = HEIGHT + 0.03;
+/** How long and wide it is, and how high its slats lie. */
+export const BAMBOO_BED = { length: LENGTH, width: WIDTH, height: HEIGHT } as const;
 const FRAME = 0.36;
 const SLATS = 5;
 

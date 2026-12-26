@@ -1,5 +1,6 @@
 import type { CompanySource, CompassSource, GameplayHudSource } from '../../app/gameStore';
 import type { VirtualControls } from '../../game/input/VirtualControls';
+import { ChatBox } from '../components/ChatBox';
 import { CompanyPanel } from '../components/CompanyPanel';
 import { Compass } from '../components/Compass';
 import { DialogueBox } from '../components/DialogueBox';
@@ -32,6 +33,8 @@ interface HudProps {
   readonly compass: CompassSource;
   readonly company: CompanySource;
   readonly onPause: () => void;
+  /** Says something to the friends in the room. False if it was not said. */
+  readonly onSay: (text: string) => boolean;
 }
 
 /** Overlay during play. Only its controls take pointer events; the rest reaches the canvas. */
@@ -44,6 +47,7 @@ export function Hud({
   compass,
   company,
   onPause,
+  onSay,
 }: HudProps) {
   const hud = useGameplayHud(source);
   // The objective stands back while anything else has something to say.
@@ -62,7 +66,7 @@ export function Hud({
       <Compass source={compass} />
       <CompanyPanel source={company} compass={compass} plight={hud.plight} />
       <ScoreBadge score={hud.score} keepsakes={hud.keepsakes} />
-      <PurseBadge amount={hud.money} fish={hud.fish} />
+      <PurseBadge amount={hud.money} fish={hud.fish} produce={hud.produce} />
       {hud.time && <TimeBadge time={hud.time} />}
       <button
         type="button"
@@ -81,6 +85,7 @@ export function Hud({
       <NoticeCard notice={hud.notice} touch={touch} />
       <InteractionPrompt prompt={hud.prompt} touch={touch} />
       {dialogue && <DialogueBox dialogue={dialogue} touch={touch} controls={controls} />}
+      {!touch && !dialogue && <ChatBox source={company} onSay={onSay} />}
       {touch ? (
         <TouchControls
           controls={controls}
@@ -101,7 +106,10 @@ export function Hud({
               </li>
             ))}
           </ul>
-          {!pastime?.other && <KitHint sandals={hud.sandals} seat={seat} />}
+          {/* Nobody throws sandals over a board, not even while the other one thinks. */}
+          {!pastime?.other && pastime?.id !== 'mandarin' && (
+            <KitHint sandals={hud.sandals} seat={seat} />
+          )}
         </>
       )}
     </div>

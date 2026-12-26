@@ -35,6 +35,8 @@ const { values: options } = parseArgs({
 const PORT = 4179;
 /** What the pause menu calls the way back to the title. */
 const TITLE_BUTTON = 'Về màn hình chính';
+/** And what the field for the player's name is called. */
+const NAME_FIELD = 'Tên của bạn';
 const SETTINGS_KEY = 'choc-cho.settings';
 const DESKTOP = { viewport: { width: 1280, height: 720 } };
 const PHONE = devices['Pixel 7 landscape'];
@@ -204,13 +206,18 @@ async function play(device, level, slowdown) {
   );
   await page.goto(url);
   await page.waitForSelector('[data-phase="title"]', { state: 'attached', timeout: 60_000 });
-  await enter(page);
+  await enter(page, true);
   await page.waitForTimeout(500);
   return { context, page };
 }
 
-async function enter(page) {
+/** Whoever plays for the first time is asked for a name before that. */
+async function enter(page, isNew = false) {
   await page.locator('.title__primary').click();
+  if (isNew) {
+    await page.getByRole('textbox', { name: NAME_FIELD }).fill('Bin');
+    await page.keyboard.press('Enter');
+  }
   await page.waitForSelector('[data-phase="running"]', { state: 'attached' });
 }
 

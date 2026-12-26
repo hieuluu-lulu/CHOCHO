@@ -14,6 +14,7 @@ export function actionsWith(overrides: Partial<PlayerActions>): PlayerActions {
     skipPressed: false,
     resetPressed: false,
     pausePressed: false,
+    emote: null,
     ...overrides,
   };
 }

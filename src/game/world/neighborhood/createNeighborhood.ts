@@ -112,7 +112,7 @@ import { isPaved, NEIGHBORHOOD_GROUND, NEIGHBORHOOD_LIT } from './ground';
 import { INLAND_WATERS } from './inlandWaters';
 import { area, EAST_LAND, NEIGHBORHOOD_BOUNDS, NEIGHBORHOOD_SPAWN } from './layout';
 import type { HouseBuilders } from './compounds';
-import { NEIGHBORHOOD_HOME } from './home';
+import { isDug, NEIGHBORHOOD_HOME } from './home';
 import { NEIGHBORHOOD_ANIMALS } from './neighborhoodAnimals';
 import { NEIGHBORHOOD_FOLK } from './neighborhoodFolk';
 import { createNeighborhoodNavigation, NEIGHBORHOOD_DOGS } from './neighborhoodDogs';
@@ -345,7 +345,7 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
   let viewDistance = QUALITY_PRESETS.high.viewDistance;
   const isBare = (x: number, z: number): boolean => {
     if (isRiver(x, z) || isPaved(x, z) || COUNTRY_LANDSCAPE.isOnWay(x, z)) return false;
-    if (isWorkedCoast(x, z)) return false;
+    if (isWorkedCoast(x, z) || isDug(x, z)) return false;
     const land = COUNTRY_LANDSCAPE.heightAt(x, z);
     return land > MIRE_DEPTH && world.groundHeight(x, z, TUFT_RADIUS, Infinity) === land;
   };

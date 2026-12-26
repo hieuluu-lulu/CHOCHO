@@ -12,6 +12,7 @@ import {
   LOAD_RING,
   POSE_FIELDS,
 } from '../../shared/motion';
+import type { Sitting } from '../../shared/boardGame';
 import type { Report } from '../../shared/report';
 import {
   BOAT_TABLE,
@@ -37,6 +38,7 @@ import type { BoatLift } from '../game/pastimes/BoatLift';
 import type { Ferry } from '../game/pastimes/Ferry';
 import type { Boat } from '../game/river/Boat';
 import type { RideSystem } from '../game/systems/RideSystem';
+import type { ToldPuppy } from './PuppyStage';
 
 /** What of the player and of the place is told to the others. */
 export interface ReportSources {
@@ -67,6 +69,13 @@ export interface ReportSources {
     readonly lantern: boolean;
     /** Whether they lie in bed, how dark their story wants it, and what time it is. */
     readonly asleep: boolean;
+    /** How they have furnished their home, and how the beds in its yard look, as one number each. */
+    readonly home: number;
+    readonly garden: number;
+    /** Their puppy, and what it is up to. */
+    readonly puppy: Readonly<ToldPuppy> | null;
+    /** The game of ô ăn quan that they sit at. */
+    readonly sitting: Sitting | null;
     readonly hold: Hold;
     readonly time: number;
   };
@@ -135,6 +144,7 @@ export class ReportWriter {
       sandals: out ? this.#sandals : [],
       ferry: tells ? this.#ferry : null,
       boats: tells ? this.#boats : [],
+      board: this.#sources.looks.sitting,
     };
   }
 
@@ -162,6 +172,15 @@ export class ReportWriter {
     motion.lantern = looks.lantern ? 1 : 0;
     motion.swimming = player.swimming ? 1 : 0;
     motion.asleep = looks.asleep ? 1 : 0;
+    motion.home = looks.home;
+    motion.garden = looks.garden;
+    const { puppy } = looks;
+    motion.puppy = puppy?.code ?? 0;
+    motion.puppyX = puppy?.x ?? 0;
+    motion.puppyY = puppy?.y ?? 0;
+    motion.puppyZ = puppy?.z ?? 0;
+    motion.puppyFacing = puppy?.facing ?? 0;
+    motion.puppyDoing = puppy?.doing ?? 0;
     motion.hold = looks.hold;
     motion.clock = angleOf(looks.time);
     motion.aboard = looks.behind === null ? 0 : looks.behind + 1;

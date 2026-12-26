@@ -1,3 +1,4 @@
+import type { FurnishingSpot } from '../../data/furnishings';
 import type { Spot } from '../navigation/Spot';
 import type { Bounds, Point3 } from '../physics/CollisionWorld';
 
@@ -25,12 +26,23 @@ export interface HomePlaces {
   readonly shelf: Fixture;
   /** The pegs for the hats of whoever sleeps, by their place in the room of friends. */
   readonly hats: readonly Fixture[];
+  /** What the room can be furnished with: where each thing goes. */
+  readonly furnishings: Readonly<Record<FurnishingSpot, FurnishingPlace>>;
+  /** The vegetable beds in the yard: the middle of each, in their order, and the way they lie. */
+  readonly garden: { readonly beds: readonly Spot[]; readonly yaw: number };
+  /** The basket with the puppies, which look that way out of it, and the bowl beside it. */
+  readonly puppy: { readonly nest: Spot & { readonly yaw: number }; readonly bowl: Spot };
 }
 
 /** Something that has its place in the house, and the way that its front looks. */
 export interface Fixture extends Spot {
   readonly y: number;
   readonly yaw: number;
+}
+
+/** Where something that is bought for the house goes, and where one stands to set about it. */
+export interface FurnishingPlace extends Fixture {
+  readonly stand: Spot;
 }
 
 /** Whether somebody is in the house, and not behind its wall. */

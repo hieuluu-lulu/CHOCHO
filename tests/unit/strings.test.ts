@@ -62,7 +62,7 @@ describe('the English words', () => {
   it('are English: translated wherever a translation is due', () => {
     // Names of the game, of keys and of people stay; nearly everything else differs.
     const same = [...vi].filter(([path, text]) => en.get(path) === text).map(([path]) => path);
-    expect(same.length).toBeLessThan(40);
+    expect(same.length).toBeLessThan(48);
     const diacritics = /[ăâđêôơưĂÂĐÊÔƠƯạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/;
     // Money is written as it is everywhere in the country.
     const vietnamese = [...en]

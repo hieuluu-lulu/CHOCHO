@@ -78,7 +78,9 @@ tests/
 - Messages carry a protocol number (`PROTOCOL` in `shared/protocol.ts`). Raise it whenever `shared/` changes; an old page is told to reload.
 - A report also counts how often the player has waved and says what of the story they have found themselves in this visit, a bit for each thing. Whoever is looking for the same thing marks it as found (D-208). Progress itself is never sent.
 - The time of the day is told by whoever keeps the river, as an angle, so that midnight is no jump. A report says how dark the player's story wants the evening and whether they lie in bed: the darkest of all holds, and the night passes once everybody sleeps (D-218).
-- A name and the motion of the player are all that is ever sent. Nothing is written down on the server.
+- What is sent is a name, the motion of the player, what friends see of their home, garden and puppy, and the lines they write to each other. Nothing is written down on the server. A line is cleaned to plain text on both ends (`shared/plainLine.ts`, D-224).
+- The house in the hamlet is one for all: it is that of whoever has the first place in the room (`Guest` in `HomeStage`), and the others look on (D-227, D-232).
+- A game of ô ăn quan is told as its history, a digit for each move, by those who sit at the board; every window plays it through by itself (`shared/boardGame.ts`, merge rule in `Mandarin.ts`, D-241).
 
 ### Water and what is dug for it (D-197, D-202 to D-204)
 - `terrain/Coast.ts` is where the land ends: the shore, how the sand falls, how deep the water is. The swell in `sea/swell.ts` exists in TypeScript and in GLSL; a change to one is a change to the other, and `sea.test.ts` checks that both use the same numbers.
@@ -103,6 +105,20 @@ Exchange --> ExchangeView (things), dealPoses (arms), the trade camera
 - `HomeStage` is the player's home: bed, wardrobe, shelf, the house that opens (`OpenHouse`), and what its lamp shines on.
 
 The colours of a time are mixed from three (`daytime.ts`: day, dusk, night) by `DayClock.dusk`, in 200 steps from one to the next, so that nothing is recoloured in a frame in which nothing has changed.
+
+### Home, garden, puppy and the board (D-226 to D-244)
+```text
+Furnishings, Garden, Puppy   what is owned and how far it has grown; on the clock of the village,
+                             saved by ProgressSystem
+Furnish, Gardening, Litter,  the pastimes: what the keys do at a spot
+PuppyPlay, ProduceTrade
+PuppyWalker + Trail          the puppy follows the crumbs that its owner lays, not a route
+MandarinTable                the true board, and the one that is shown, a step at a time
+BoardKeeper, opponent        Bin: where he sits, when he goes to bed, what he moves
+```
+- `HomeStage`, `PuppyStage` and `BoardStage` put these into a scene, with their views in `entities/Home`, `Garden`, `Puppy` and `Board`.
+- What grows does so when a day turns, from what was done on that day: nothing counts seconds, so a game that was closed for a week goes on as it was left.
+- `rules.ts` returns a move as a list of steps (so many stones from here to there). The board is played with it, the picture shows it, and Bin thinks with it.
 
 ### The river (D-173 to D-179)
 `src/game/river/` knows nothing of what is drawn. `RiverRoute` is a round, `Passage` a way gone once, `Boat` one boat on either; `Harbour` finds ways, `Lookout` says who waits, `RiverTraffic` sends the boats and moves them. `BoatLift` and `Ferry` in `src/game/pastimes/` are what the player does with them. Where wharves and rounds are is data (`riverLayout.ts`, `riverBerths.ts`).
@@ -247,7 +263,7 @@ interface SaveDataV1 {
   };
 }
 ```
-This is the first version, for the shape of it. The current one is version 3 in `src/game/save/saveSchema.ts`; since then `progress` has a `purse` with money, fish, the gift that is being carried and the jobs that have been begun (D-190).
+This is the first version, for the shape of it. The current one is version 6 in `src/game/save/saveSchema.ts`; since then `progress` has a `purse` with money, fish, the gift that is being carried and the jobs that have been begun (D-190).
 
 Validate parsed data, handle corrupted JSON, migrate by version, and provide reset-save UI with confirmation. Do not store personal data.
 

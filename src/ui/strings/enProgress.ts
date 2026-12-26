@@ -550,6 +550,7 @@ export const enProgress: UiStrings['progress'] = {
       planting: 'Wages for planting rice',
       tea: 'Wages for picking tea',
       delivery: 'For delivering a parcel',
+      garden: 'For the vegetables you sold',
     },
     day: {
       morning: { title: 'Cock-a-doodle-doo! Morning', detail: 'Day {day} in Xóm Quẹo' },

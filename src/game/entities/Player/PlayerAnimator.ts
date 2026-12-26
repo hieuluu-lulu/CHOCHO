@@ -1,11 +1,14 @@
 import { MathUtils } from 'three';
+import { EMOTE_STILL, EMOTE_TIME, type EmoteId } from '../../../data/emotes';
 import { PLAYER_CONFIG } from '../../../data/playerConfig';
 import { BICYCLE_SHAPE } from '../Bicycle/bicycleShape';
+import { atBoard, idleSowing, type Sowing } from '../Figure/boardPoses';
 import { holdOut, restingArms, type Arms } from '../Figure/dealPoses';
 import { holdInPrayer, kneelInPrayer, reachInPrayer, standInPrayer } from '../Figure/prayerPoses';
 import { coverUp, scramble } from '../Figure/tugPoses';
 import { lie } from '../Figure/sleepPoses';
 import { cannonball, holdRing, swim } from '../Figure/swimPoses';
+import { emote } from './emotePoses';
 import { paddle } from './paddlePose';
 import { pluck, PLUCK_DURATION, stoop, STOOP_DURATION } from './workPoses';
 import {
@@ -22,13 +25,14 @@ import {
 
 /**
  * Sitting on something: broad, like the back of a buffalo, with dangling legs; or on a stool,
- * with a fishing rod in both hands or with a bowl and chopsticks; or in a boat, with a paddle.
+ * with a fishing rod in both hands, with a bowl and chopsticks, or `playing` at a board on the
+ * ground; or in a boat, with a paddle.
  * `pillion`: astride the rack of a bicycle, holding on to whoever rides it. `lying`: in bed, on
  * one's back. At the pagoda: the palms together, on one's feet or knees, or both hands around
  * something that is offered and then put down.
  */
 export type Posture =
-  'perched' | 'angling' | 'dining' | 'paddling' | 'pillion' | 'lying' | DevoutPosture;
+  'perched' | 'angling' | 'dining' | 'paddling' | 'playing' | 'pillion' | 'lying' | DevoutPosture;
 export type DevoutPosture = 'praying' | 'kneeling' | 'offering' | 'reaching';
 
 /** What the animation is derived from; a `PlayerController` provides the first two. */
@@ -46,6 +50,8 @@ export interface PlayerMotion {
   readonly gesture?: number;
   /** What the arms do for somebody one trades with; null with nobody. */
   readonly arms?: Readonly<Arms> | null;
+  /** At a board on the ground: what the hand does that drops the stones. */
+  readonly sowing?: Readonly<Sowing> | null;
   /** How far above the feet the water stands that they swim in; null on their feet. */
   readonly afloat?: number | null;
   /** In the air over deep water. */
@@ -227,6 +233,10 @@ export class PlayerAnimator {
   #squash = 0;
   #waveTimer = 0;
   #wave = 0;
+  /** What they show off, for how long they have, and how much of it shows. */
+  #emote: Exclude<EmoteId, 'wave'> = 'clap';
+  #emoteTime = Infinity;
+  #emoteAmount = 0;
   #startleTimer = 0;
   #startle = 0;
   /** Whether a dog holds on to the shorts, for how long it has, and how much of that shows. */
@@ -244,6 +254,7 @@ export class PlayerAnimator {
   #pluckTimer = 0;
   /** What the arms do while something goes from hand to hand. */
   readonly #arms = restingArms();
+  readonly #sowing = idleSowing();
   /** 0 on foot, 1 in the saddle: how far along, and the same eased. */
   #seating = 0;
   #ride = 0;
@@ -254,6 +265,7 @@ export class PlayerAnimator {
   #lying = 0;
   #rod = 0;
   #dine = 0;
+  #board = 0;
   #paddle = 0;
   #strokeTimer = 0;
   #pillion = 0;
@@ -310,30 +322,47 @@ export class PlayerAnimator {
   /** Friendly wave: the visible reaction to "interact" when nothing is in reach. */
   startWave(): void {
     this.#waveTimer = WAVE_DURATION;
+    this.#emoteTime = Infinity;
+  }
+
+  /** Whether they show something off right now, other than a wave. */
+  get emoting(): boolean {
+    return this.#emoteTime < EMOTE_TIME[this.#emote];
+  }
+
+  /** Shows something off, for as long as that takes or until they walk on. */
+  startEmote(id: EmoteId): void {
+    if (id === 'wave') {
+      this.startWave();
+      return;
+    }
+    this.#emote = id;
+    this.#emoteTime = 0;
+    this.#waveTimer = 0;
   }
 
   /** Throws overarm with the right hand. */
   startThrow(): void {
     this.#throwTimer = THROW_DURATION;
-    this.#waveTimer = 0;
+    this.#still();
   }
 
   /** Swings the right leg through a ball. */
   startKick(): void {
     this.#kickTimer = KICK_DURATION;
-    this.#waveTimer = 0;
+    this.#still();
   }
 
   /** Bends down and puts a handful of seedlings into the mud. */
   startStoop(): void {
     this.#stoopTimer = STOOP_DURATION;
-    this.#waveTimer = 0;
+    this.#still();
   }
 
   /** Plucks a handful of tea with both hands, and throws it into the basket on the back. */
   startPluck(): void {
     this.#pluckTimer = PLUCK_DURATION;
-    this.#waveTimer = 0;
+    this.#still();
   }
 
   /** Takes a mouthful: the chopsticks go up from the bowl. */
@@ -354,7 +383,7 @@ export class PlayerAnimator {
   /** Caught by a dog: leans back with both arms flailing in the air for the given time. */
   startStartle(duration: number): void {
     this.#startleTimer = duration;
-    this.#waveTimer = 0;
+    this.#still();
   }
 
   /** The fright is over before its time, e.g. because the player was put back at the spawn. */
@@ -368,7 +397,7 @@ export class PlayerAnimator {
   set held(held: boolean) {
     if (held && !this.#held) this.#heldTime = 0;
     this.#held = held;
-    this.#waveTimer = 0;
+    this.#still();
   }
 
   /** Once any fright is over, both hands go behind the back until this many seconds from now. */
@@ -376,11 +405,23 @@ export class PlayerAnimator {
     this.#coverTimer = duration;
   }
 
+  /** Nothing is waved or shown off any more: the hands are needed. */
+  #still(): void {
+    this.#waveTimer = 0;
+    this.#emoteTime = Infinity;
+  }
+
   step(dt: number, player: PlayerMotion): void {
     const speed = player.horizontalSpeed;
     this.#time += dt;
     this.#stride += speed * STRIDE_RADIANS_PER_METER * dt;
     this.#waveTimer = Math.max(this.#waveTimer - dt, 0);
+    // Whoever walks on, leaves the ground or sits down has stopped showing off.
+    const busy = speed > EMOTE_STILL || !player.grounded || player.riding === true;
+    if (busy || (player.posture ?? null) !== null || (player.afloat ?? null) !== null)
+      this.#emoteTime = Infinity;
+    else this.#emoteTime += dt;
+    this.#emoteAmount = MathUtils.damp(this.#emoteAmount, this.emoting ? 1 : 0, 12, dt);
     this.#startleTimer = Math.max(this.#startleTimer - dt, 0);
     this.#throwTimer = Math.max(this.#throwTimer - dt, 0);
     const pillion = player.posture === 'pillion';
@@ -415,6 +456,8 @@ export class PlayerAnimator {
     this.#laden = MathUtils.damp(this.#laden, player.laden === true ? 1 : 0, BLEND_DAMPING, dt);
     this.#rod = held(this.#rod, 'angling');
     this.#dine = held(this.#dine, 'dining');
+    this.#board = held(this.#board, 'playing');
+    if (player.sowing) Object.assign(this.#sowing, player.sowing);
     this.#paddle = held(this.#paddle, 'paddling');
     this.#strokeTimer = Math.max(this.#strokeTimer - dt, 0);
     this.#biteTimer = Math.max(this.#biteTimer - dt, 0);
@@ -523,6 +566,10 @@ export class PlayerAnimator {
     pose.rightArm = lerp(pose.rightArm, 0, this.#wave);
     pose.rightElbow = lerp(pose.rightElbow, 0.25, this.#wave);
     pose.rightArmSpread = lerp(pose.rightArmSpread, waveSpread, this.#wave);
+    if (this.#emoteAmount > 1e-3) {
+      const duration = EMOTE_TIME[this.#emote];
+      emote(pose, this.#emote, Math.min(this.#emoteTime, duration), duration, this.#emoteAmount);
+    }
 
     // Throws overarm: the hand comes from behind the head and follows through.
     const fling = MathUtils.smoothstep(1 - this.#throwTimer / THROW_DURATION, 0.1, 0.7);
@@ -639,6 +686,7 @@ export class PlayerAnimator {
     pose.rightArmSpread = lerp(pose.rightArmSpread, 0.55, perch);
     if (this.#rod > 1e-3) this.#angle();
     if (this.#dine > 1e-3) this.#eat();
+    if (this.#board > 1e-3) atBoard(pose, this.#sowing, this.#time, this.#board);
     if (this.#paddle > 1e-3) paddle(pose, this.stroke, this.#paddle);
   }
 

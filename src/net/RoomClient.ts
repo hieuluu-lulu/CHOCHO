@@ -9,8 +9,16 @@ import {
   type ServerMessage,
 } from '../../shared/protocol';
 import type { Report } from '../../shared/report';
-import type { Company, Friend } from './Company';
-import { NO_COMPANY, type CompanyNews, type CompanyProblem, type CompanyView } from './CompanyView';
+import { Allowance } from '../../shared/Allowance';
+import { cleanSaying, SAYINGS } from '../../shared/saying';
+import type { Company, Friend, Saying } from './Company';
+import {
+  NO_COMPANY,
+  type ChatLine,
+  type CompanyNews,
+  type CompanyProblem,
+  type CompanyView,
+} from './CompanyView';
 import { RemoteTrack } from './RemoteTrack';
 
 /** A connection to the server. */
@@ -43,6 +51,10 @@ const RETRY = { first: 400, factor: 1.7, longest: 5000 } as const;
 const BACKLOG_LIMIT = 16 * 1024;
 /** Sandals of friends that have not been looked at; nobody throws more than that at once. */
 const LURE_LIMIT = 8;
+/** So many of the last things that were said are kept for the UI. */
+const LINES_KEPT = 30;
+/** A little less than the server lets through, so that nothing said here is lost on the way. */
+const OWN_SAYINGS = { rate: SAYINGS.rate * 0.8, burst: SAYINGS.burst - 1 } as const;
 
 interface Place {
   readonly code: string;
@@ -53,6 +65,7 @@ interface Place {
 interface Companion extends Friend {
   name: string;
   away: boolean;
+  said: Saying | null;
 }
 
 /** On the way into a room: what is asked of the server, and who waits to hear how it went. */
@@ -85,6 +98,9 @@ export class RoomClient implements Company {
   #news: CompanyNews | null = null;
   #keepers: readonly number[] | null = null;
   readonly #lures: Lure[] = [];
+  #lines: readonly ChatLine[] = [];
+  #said: Saying | null = null;
+  #sayings = new Allowance(OWN_SAYINGS.rate, OWN_SAYINGS.burst, 0);
   #timer: ReturnType<typeof setTimeout> | undefined;
   #retries = 0;
   /** When the connection broke, in milliseconds; null while it holds. */
@@ -116,6 +132,10 @@ export class RoomClient implements Company {
   /** While the connection is broken nobody knows what the others keep. */
   get keepers(): readonly number[] | null {
     return this.#brokenAt === null ? this.#keepers : null;
+  }
+
+  get said(): Saying | null {
+    return this.#said;
   }
 
   /** Opens a room. Resolves with whether the player is in it, and never rejects. */
@@ -159,6 +179,20 @@ export class RoomClient implements Company {
 
   nextLure(): Lure | null {
     return this.#lures.shift() ?? null;
+  }
+
+  /**
+   * Says something to everybody in the room. False if nothing was said: there was nothing to
+   * say, nobody to say it to, or too much has been said in too short a time.
+   */
+  say(typed: string): boolean {
+    const text = cleanSaying(typed);
+    if (!text || !this.#me || !this.#wire?.ready) return false;
+    if (!this.#sayings.take(Date.now() / 1000)) return false;
+    this.#send({ type: 'say', text });
+    this.#said = this.#note(this.#me, text, true);
+    this.#publish();
+    return true;
   }
 
   #knock(message: ClientMessage): Promise<boolean> {
@@ -248,6 +282,13 @@ export class RoomClient implements Company {
       case 'keepers':
         this.#keepers = message.keepers;
         return;
+      case 'said': {
+        const friend = this.#companions.get(message.seat);
+        if (!friend) return;
+        friend.said = this.#note(friend, message.text, false);
+        this.#publish();
+        return;
+      }
       case 'lure':
         if (this.#lures.length < LURE_LIMIT) this.#lures.push(message);
     }
@@ -261,7 +302,14 @@ export class RoomClient implements Company {
     }
     const known = this.#companions.get(seat);
     if (known?.name === name) known.away = away;
-    else this.#companions.set(seat, { seat, name, away, track: new RemoteTrack() });
+    else this.#companions.set(seat, { seat, name, away, track: new RemoteTrack(), said: null });
+  }
+
+  /** Writes down what somebody said, for the UI, and returns it for the scene. */
+  #note({ seat, name }: MemberInfo | Friend, text: string, me: boolean): Saying {
+    const id = (this.#lines.at(-1)?.id ?? 0) + 1;
+    this.#lines = [...this.#lines.slice(1 - LINES_KEPT), { id, seat, name, text, me }];
+    return { id, text };
   }
 
   #hear(kind: CompanyNews['kind'], name: string): void {
@@ -302,6 +350,9 @@ export class RoomClient implements Company {
     this.#news = null;
     this.#keepers = null;
     this.#lures.length = 0;
+    this.#lines = [];
+    this.#said = null;
+    this.#sayings = new Allowance(OWN_SAYINGS.rate, OWN_SAYINGS.burst, Date.now() / 1000);
     this.#brokenAt = null;
     this.#retries = 0;
     this.#companions.clear();
@@ -330,6 +381,7 @@ export class RoomClient implements Company {
       members,
       problem: null,
       news: this.#news,
+      lines: this.#lines,
     };
     this.#announce();
   }

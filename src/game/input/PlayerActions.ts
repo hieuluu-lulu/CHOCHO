@@ -1,3 +1,5 @@
+import type { EmoteId } from '../../data/emotes';
+
 /** Device-independent input for one simulation step. */
 export interface PlayerActions {
   /** Strafe, right is positive. `(moveX, moveY)` never exceeds unit length. */
@@ -16,4 +18,6 @@ export interface PlayerActions {
   readonly skipPressed: boolean;
   readonly resetPressed: boolean;
   readonly pausePressed: boolean;
+  /** What the player wants to show off; null for nothing. */
+  readonly emote: EmoteId | null;
 }

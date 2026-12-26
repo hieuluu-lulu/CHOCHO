@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DAMAGED_SAVE_KEY, SAVE_KEY, SaveStore } from '../../src/game/save/SaveStore';
 import {
+  BARE_GARDEN,
+  BARE_HOME,
   currentVersion,
   EMPTY_PROGRESS,
   EMPTY_PURSE,
@@ -30,6 +32,19 @@ const PROGRESS: SavedProgress = {
   },
   foundSecretIds: ['wave-back'],
   clock: { day: 3, time: 640 },
+  home: { ownedIds: ['calendar', 'television'], placed: { sideboard: 'television' } },
+  garden: {
+    beds: [
+      { cropId: 'tomato', grown: 1, wateredOn: 3 },
+      null,
+      { cropId: 'spinach', grown: 0, wateredOn: 0 },
+    ],
+    produce: { pumpkin: 2 },
+  },
+  puppy: {
+    ...{ coatId: 'inky', nameId: 'dau', meals: 3, fedOn: 2, along: false },
+    practice: { sit: 2, paw: 1 },
+  },
 };
 
 /** A save exactly as version 1 of the game wrote it, before there was a story. */
@@ -91,6 +106,12 @@ describe('the save format', () => {
           jobs: { planted: 'yes', tea: -2, parcelFor: 4, dented: 1 },
         },
         clock: { day: 2, time: 99_999 },
+        home: { ownedIds: ['clock', 3], placed: { wall: 'clock', bed: null } },
+        garden: {
+          beds: [{ cropId: 'tomato', grown: 1, wateredOn: 3 }, 'weeds', { cropId: 7 }, null],
+          produce: { pumpkin: 2, stone: 'heavy' },
+        },
+        puppy: { ...PROGRESS.puppy, fedOn: 'today', along: 1, practice: { sit: 2, paw: -1 } },
       },
     };
     expect(readSave(JSON.stringify(damaged))).toEqual({
@@ -104,7 +125,32 @@ describe('the save format', () => {
         storyFlagIds: [],
         purse: { ...EMPTY_PURSE, fish: { ro: 2 } },
         clock: FIRST_MORNING,
+        home: { ownedIds: ['clock'], placed: { wall: 'clock' } },
+        garden: {
+          beds: [{ cropId: 'tomato', grown: 1, wateredOn: 3 }, null, null, null],
+          produce: { pumpkin: 2 },
+        },
+        // It is still theirs, and comes along.
+        puppy: { ...PROGRESS.puppy, fedOn: 0, along: true, practice: { sit: 2 } },
       },
+    });
+    const overgrown = { version: currentVersion(), progress: { ...PROGRESS, garden: 'weeds' } };
+    expect(readSave(JSON.stringify(overgrown))).toEqual({
+      status: 'repaired',
+      progress: { ...PROGRESS, garden: BARE_GARDEN },
+    });
+    const nameless = {
+      version: currentVersion(),
+      progress: { ...PROGRESS, puppy: { ...PROGRESS.puppy, nameId: 5 } },
+    };
+    expect(readSave(JSON.stringify(nameless))).toEqual({
+      status: 'repaired',
+      progress: { ...PROGRESS, puppy: null },
+    });
+    const homeless = { version: currentVersion(), progress: { ...PROGRESS, home: ['clock'] } };
+    expect(readSave(JSON.stringify(homeless))).toEqual({
+      status: 'repaired',
+      progress: { ...PROGRESS, home: BARE_HOME },
     });
   });
 
@@ -116,7 +162,7 @@ describe('the save format', () => {
 
 describe('migration', () => {
   it('brings a save from before the story along: everything in it, and no story yet', () => {
-    expect(currentVersion()).toBe(5);
+    expect(currentVersion()).toBe(6);
     expect(readSave(VERSION_1_SAVE)).toEqual({
       status: 'ok',
       progress: {
@@ -125,6 +171,9 @@ describe('migration', () => {
         purse: EMPTY_PURSE,
         foundSecretIds: [],
         clock: FIRST_MORNING,
+        home: BARE_HOME,
+        garden: BARE_GARDEN,
+        puppy: null,
       },
     });
   });
@@ -132,7 +181,15 @@ describe('migration', () => {
   it('brings one from before there was money along, with empty pockets', () => {
     expect(readSave(VERSION_2_SAVE)).toEqual({
       status: 'ok',
-      progress: { ...PROGRESS, purse: EMPTY_PURSE, foundSecretIds: [], clock: FIRST_MORNING },
+      progress: {
+        ...PROGRESS,
+        purse: EMPTY_PURSE,
+        foundSecretIds: [],
+        clock: FIRST_MORNING,
+        home: BARE_HOME,
+        garden: BARE_GARDEN,
+        puppy: null,
+      },
     });
   });
 
@@ -141,16 +198,43 @@ describe('migration', () => {
     expect(foundSecretIds).not.toEqual([]);
     expect(readSave(JSON.stringify({ version: 3, progress: before }))).toEqual({
       status: 'ok',
-      progress: { ...PROGRESS, foundSecretIds: [], clock: FIRST_MORNING },
+      progress: {
+        ...PROGRESS,
+        foundSecretIds: [],
+        clock: FIRST_MORNING,
+        home: BARE_HOME,
+        garden: BARE_GARDEN,
+        puppy: null,
+      },
     });
   });
 
   it('brings one from before there were nights along, on a first morning', () => {
-    const { clock, ...before } = PROGRESS;
+    const { clock, home, ...before } = PROGRESS;
     expect(clock).not.toEqual(FIRST_MORNING);
+    expect(home).not.toEqual(BARE_HOME);
     expect(readSave(JSON.stringify({ version: 4, progress: before }))).toEqual({
       status: 'ok',
-      progress: { ...PROGRESS, clock: FIRST_MORNING },
+      progress: {
+        ...PROGRESS,
+        clock: FIRST_MORNING,
+        home: BARE_HOME,
+        garden: BARE_GARDEN,
+        puppy: null,
+      },
+    });
+  });
+
+  it('brings one from before there was anything to buy for the house, or to sow, along', () => {
+    const { home, garden, puppy, ...before } = PROGRESS;
+    expect(home).not.toEqual(BARE_HOME);
+    expect(garden).not.toEqual(BARE_GARDEN);
+    expect(puppy).not.toBeNull();
+    // Exactly as version 5 wrote it.
+    const saved = JSON.stringify({ version: 5, updatedAt: 3, progress: before });
+    expect(readSave(saved)).toEqual({
+      status: 'ok',
+      progress: { ...PROGRESS, home: BARE_HOME, garden: BARE_GARDEN, puppy: null },
     });
   });
 
@@ -169,6 +253,9 @@ describe('migration', () => {
         purse: EMPTY_PURSE,
         foundSecretIds: [],
         clock: FIRST_MORNING,
+        home: BARE_HOME,
+        garden: BARE_GARDEN,
+        puppy: null,
       },
     });
   });

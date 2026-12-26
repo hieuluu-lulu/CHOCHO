@@ -1,0 +1,149 @@
+import { Group, Vector3, type Camera, type Object3D } from 'three';
+import type { Sitting } from '../../shared/boardGame';
+import { FOLK_CONFIG } from '../data/folk';
+import { BoardView } from '../game/entities/Board/BoardView';
+import { KeeperView } from '../game/entities/Board/KeeperView';
+import { createToneRamp } from '../game/entities/celShading';
+import type { Sowing } from '../game/entities/Figure/boardPoses';
+import { stoolOf, type BoardPlace } from '../game/pastimes/mandarin/boardPlan';
+import { Mandarin, type Fellow } from '../game/pastimes/mandarin/Mandarin';
+import { SowingHand } from '../game/pastimes/mandarin/SowingHand';
+import type { OnPastime } from '../game/pastimes/Pastime';
+import { ViewCuller } from '../game/rendering/ViewCuller';
+import type { Hush } from '../game/systems/Hush';
+import { createRandom } from '../utils/createRandom';
+
+/** Fixes how whoever keeps the board thinks. */
+const BOARD_SEED = 61;
+const CULL_RADIUS = 2.6;
+
+export interface BoardSources {
+  readonly place: BoardPlace;
+  readonly hush: Hush;
+  /** The player, wherever they are. */
+  readonly player: { readonly position: Vector3 };
+  readonly fellows: () => readonly Fellow[];
+  readonly seat: () => number | null;
+  readonly emit: OnPastime;
+}
+
+/** From where the board is looked at by whoever plays: the middle of it, and the way they face. */
+export interface BoardSight {
+  readonly middle: Vector3;
+  readonly yaw: number;
+}
+
+/**
+ * Ô ăn quan in a scene: the board under the banyan with its stones, whoever keeps it, and what
+ * the hands of those do who play.
+ */
+export class BoardStage {
+  readonly pastime: Mandarin;
+  readonly #sources: BoardSources;
+  readonly #object = new Group();
+  readonly #tones = createToneRamp();
+  readonly #view: BoardView;
+  readonly #keeper: KeeperView;
+  readonly #mine = new SowingHand();
+  readonly #theirs = new SowingHand();
+  readonly #middle: Vector3;
+  readonly #culler = new ViewCuller();
+  /** Whether the player is seen, or the board through their eyes. */
+  ownEyes = false;
+  #sight: BoardSight | null = null;
+  #time = 0;
+
+  constructor(sources: BoardSources) {
+    this.#sources = sources;
+    const { place, hush, fellows, seat } = sources;
+    this.pastime = new Mandarin({
+      ...{ place, hush, fellows, seat, random: createRandom(BOARD_SEED) },
+      emit: (event, id) => {
+        // Whoever keeps the board is glad of what the other one is sorry for, if they played.
+        const played = this.pastime.keeper.side !== null;
+        if (played && (event === 'won' || event === 'lost')) this.#keeper.react(event === 'lost');
+        sources.emit(event, id);
+      },
+    });
+    const { table, keeper } = this.pastime;
+    this.#view = new BoardView(table.board, this.#tones);
+    this.#keeper = new KeeperView(keeper, place, this.#tones);
+    this.#middle = new Vector3(place.x, place.floor, place.z);
+    this.#view.object.position.copy(this.#middle);
+    this.#object.name = 'board-stage';
+    this.#object.add(this.#view.object, this.#keeper.object);
+  }
+
+  get object(): Object3D {
+    return this.#object;
+  }
+
+  /** What the others are told of the game; null while the player does not sit at it. */
+  get sitting(): Sitting | null {
+    return this.pastime.sitting;
+  }
+
+  /** What the player's hand does; null while they do not sit here. */
+  get sowing(): Readonly<Sowing> | null {
+    return this.pastime.active ? this.#mine.sowing : null;
+  }
+
+  /** For the camera, while the player sits here; the same until they sit somewhere else. */
+  get sight(): BoardSight | null {
+    const { side } = this.pastime;
+    if (side === null) this.#sight = null;
+    else {
+      const { yaw } = stoolOf(side);
+      if (this.#sight?.yaw !== yaw) this.#sight = { middle: this.#middle, yaw };
+    }
+    return this.#sight;
+  }
+
+  /** One simulation step, after that of the pastime. */
+  step(dt: number): void {
+    const { table, side, keeper } = this.pastime;
+    this.#mine.step(dt, table, side);
+    this.#theirs.step(dt, table, keeper.side);
+  }
+
+  /** Shows it all as it is at a point in simulation time in seconds. */
+  update(time: number): void {
+    const seconds = Math.max(time - this.#time, 0);
+    this.#time = time;
+    const { table, side, chosen, keeper } = this.pastime;
+    this.#view.hideStool(this.ownEyes ? side : null);
+    this.#view.update(table, side ?? 0, chosen, seconds, time);
+    const { board, busy, moves } = table;
+    const playing = keeper.side !== null && moves !== '' && !board.over;
+    const thinks = playing && !busy && board.turn === keeper.side;
+    const { position } = this.#sources.player;
+    this.#keeper.update(this.#theirs.sowing, { thinks, playing }, position, seconds, time);
+  }
+
+  /** Leaves out what the camera cannot see. Call after it has been placed. */
+  cull(camera: Camera): void {
+    this.#culler.set(camera);
+    const away = this.#middle.distanceTo(camera.position);
+    this.#object.visible = away < FOLK_CONFIG.draw && this.#culler.sees(this.#middle, CULL_RADIUS);
+    this.#keeper.setDetail(away);
+  }
+
+  describe(info: Record<string, number | string | boolean>): void {
+    const { table, side, keeper, chosen, count, total } = this.pastime;
+    info['board.side'] = side ?? -1;
+    info['board.round'] = table.round;
+    info['board.moves'] = table.moves;
+    info['board.turn'] = table.board.turn;
+    info['board.over'] = table.board.over;
+    info['board.busy'] = table.busy;
+    info['board.chosen'] = chosen ?? -1;
+    info['board.score'] = `${String(count)}:${String(total)}`;
+    info['board.keeper'] = keeper.here ? (keeper.side ?? -1) : -2;
+  }
+
+  dispose(): void {
+    this.#view.dispose();
+    this.#keeper.dispose();
+    this.#tones.dispose();
+  }
+}

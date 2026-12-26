@@ -15,6 +15,7 @@ const DONE: Readonly<Record<WorkId, Partial<SavedJobs>>> = {
   planting: { planted: false },
   tea: { tea: null },
   delivery: { parcelFor: '', dented: false },
+  garden: {},
 };
 
 /** Nobody carries more than this around, whatever a save says. */
@@ -109,6 +110,14 @@ export class Purse {
     if (price > this.#money) return false;
     this.#money = Math.min(this.#money - price, MOST);
     this.#gift = gift;
+    this.#onChange(null);
+    return true;
+  }
+
+  /** Pays so much for something that is not carried about. Returns false if it is too dear. */
+  spend(amount: number): boolean {
+    if (amount < 0 || amount > this.#money) return false;
+    this.#money -= Math.round(amount);
     this.#onChange(null);
     return true;
   }

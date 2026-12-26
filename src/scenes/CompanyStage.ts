@@ -12,6 +12,7 @@ import type { Dog } from '../game/entities/Dog/Dog';
 import type { DogPackView } from '../game/entities/Dog/DogPackView';
 import type { DogState } from '../game/entities/Dog/DogState';
 import { FriendView } from '../game/entities/Friend/FriendView';
+import { SpeechBubble } from '../game/entities/Friend/SpeechBubble';
 import type { FriendPlight } from '../game/GameplayHud';
 import type { Spot } from '../game/navigation/Spot';
 import type { FerryCompany } from '../game/pastimes/Ferry';
@@ -38,6 +39,8 @@ export interface CompanySources extends ReportSources {
   readonly scraps: Scraps;
   /** The player's own bicycle, as it is drawn. */
   readonly rack: Object3D | null;
+  /** The player as they are drawn: what they say hangs over them. */
+  readonly figure: Object3D;
   /** A friend rings the bell of their bicycle, here. */
   readonly onRing: (spot: Spot) => void;
   /** A friend of this name has found something of the story. */
@@ -46,6 +49,8 @@ export interface CompanySources extends ReportSources {
 
 /** A friend this far off the ground has jumped, or stands on something: look no further down. */
 const STEP_UP = 0.3;
+/** What the player says hangs so high over their feet: right over the hat. */
+const BUBBLE_HEIGHT = 1.52;
 
 /**
  * The others in the room, in a scene. Before a step it says where they are, so that dogs, the
@@ -62,6 +67,8 @@ export class CompanyStage {
   readonly #writer: ReportWriter;
   readonly #tugs: FriendTugs;
   readonly #views = new Map<Friend, FriendView>();
+  /** What the player has just said themselves. */
+  readonly #bubble = new SpeechBubble();
   readonly #spots: FriendSpot[] = [];
   /** What each friend had found when it was looked at last. */
   readonly #finds = new WeakMap<Friend, number>();
@@ -92,6 +99,10 @@ export class CompanyStage {
     this.#tugs = new FriendTugs({ dogs: sources.dogViews, scraps: sources.scraps });
     this.object.name = 'company';
     this.object.add(this.#tugs.object);
+    if (this.#bubble.object) {
+      this.#bubble.object.position.y = BUBBLE_HEIGHT;
+      sources.figure.add(this.#bubble.object);
+    }
   }
 
   /** The player's own place in the room; null outside of one. */
@@ -219,9 +230,12 @@ export class CompanyStage {
     const { company, world, onRing } = this.#sources;
     const seconds = Math.max(time - this.#time, 0);
     this.#time = time;
+    this.#bubble.hear(company.said);
+    this.#bubble.update(seconds);
     this.#seat(company.friends);
     for (const [friend, view] of this.#views) {
       const { track } = friend;
+      view.hear(friend.said);
       track.advance(seconds);
       view.object.visible = track.known;
       if (!track.known) continue;
@@ -268,11 +282,13 @@ export class CompanyStage {
     info['company.friends'] = this.#views.size;
     info['company.keepers'] = company.keepers?.join(' ') ?? '';
     info['company.plight'] = this.plight ? `${this.plight.kind} ${this.plight.dog}` : '';
+    info['company.says'] = this.#bubble.text;
     for (const [{ seat, name, away, track }, view] of this.#views) {
       const key = `friend${String(seat)}`;
       const { motion } = track;
       info[`${key}.name`] = name;
       info[`${key}.away`] = away;
+      info[`${key}.says`] = view.says;
       info[`${key}.known`] = track.known;
       info[`${key}.x`] = view.position.x;
       info[`${key}.y`] = view.position.y;
@@ -285,6 +301,7 @@ export class CompanyStage {
       info[`${key}.waves`] = motion.waves;
       info[`${key}.lantern`] = motion.lantern;
       info[`${key}.rightArmSpread`] = motion.rightArmSpread;
+      info[`${key}.leftArmSpread`] = motion.leftArmSpread;
     }
   }
 
@@ -292,6 +309,8 @@ export class CompanyStage {
     for (const view of this.#views.values()) view.dispose();
     this.#views.clear();
     this.#tugs.dispose();
+    this.#bubble.object?.removeFromParent();
+    this.#bubble.dispose();
   }
 
   /** Whatever friends have found since the last step. What they had before one met them is theirs. */

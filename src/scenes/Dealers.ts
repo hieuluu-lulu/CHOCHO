@@ -96,9 +96,11 @@ export class Dealers {
     for (const person of [...crowd, ...this.#story.system.villagers]) {
       const { x, z, yaw } = person.post;
       const distance = Math.hypot(spot.x - x, spot.z - z);
-      // Whoever buys something there as well has their back to it, or their side.
       const off = wrapAngle(Math.atan2(x - spot.x, z - spot.z) - yaw);
-      if (distance >= nearest || Math.abs(off) > CONFIG.facing) continue;
+      if (distance >= CONFIG.near || Math.abs(off) > CONFIG.facing) continue;
+      // Whoever sells there is meant, also when a customer of theirs stands nearer and looks on.
+      const sooner = person.sells === found?.sells ? distance < nearest : person.sells;
+      if (found !== null && !sooner) continue;
       [nearest, found] = [distance, person];
     }
     return found;

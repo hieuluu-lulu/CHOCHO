@@ -153,12 +153,13 @@ export class HudReporter {
     }
     const alert: DogWarning | null =
       warning === null ? null : { dog: warning, teased: warningTeased };
-    const { score, money, fish, objective, keepsakes } = progress;
+    const { score, money, fish, produce, objective, keepsakes } = progress;
     const price = amount === null ? {} : { amount };
     this.#publish({
       score,
       money,
       fish,
+      produce,
       keepsakes: {
         found: keepsakes.filter(({ found }) => found).length,
         total: keepsakes.length,

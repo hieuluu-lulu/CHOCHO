@@ -7,7 +7,7 @@ import { DEFAULT_OUTFIT } from '../../src/data/outfits';
 import { SLEEP_CONFIG, WARDROBE_CONFIG } from '../../src/data/pastimes';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { HomeView, type Sleeper } from '../../src/game/entities/Home/HomeView';
-import { isInside, type HomePlaces } from '../../src/game/pastimes/HomePlaces';
+import { isInside, shareRoom, type HomePlaces } from '../../src/game/pastimes/HomePlaces';
 import type { PastimeEvent } from '../../src/game/pastimes/Pastime';
 import { hasBed, Sleep, type Household } from '../../src/game/pastimes/Sleep';
 import { Wardrobe } from '../../src/game/pastimes/Wardrobe';
@@ -20,7 +20,14 @@ import { createNeighborhoodNav, roam } from './neighborhoodMap';
 import { Child, DT, STILL } from './trading';
 
 const HOME: HomePlaces = {
+  yard: { x: 0, z: 0 },
+  nameBoards: [],
+  neighbours: [],
   room: { minX: -6, maxX: 6, minZ: -1, maxZ: 3 },
+  rooms: [
+    { minX: -6, maxX: 4.5, minZ: -1, maxZ: 3 },
+    { minX: 4.5, maxX: 6, minZ: -1, maxZ: 3 },
+  ],
   floor: 0,
   bed: { x: 0, z: 1.4, yaw: Math.PI / 2, floor: 0.3, height: 0.5, out: { x: 0, z: 0, yaw: 0 } },
   mat: { x: 4, z: 1.4, yaw: Math.PI / 2, floor: 0.3, height: 0.1, out: { x: 4, z: 0, yaw: 0 } },
@@ -125,6 +132,12 @@ describe('going to bed', () => {
     // Nor through the wall.
     child.goTo({ x: 0, z: -1.1 });
     expect(sleep.distanceFrom(child.position, false)).toBe(Infinity);
+    // Nor from the next room, however close that is.
+    household.seat = 2;
+    child.goTo({ x: 4.4, z: 0 });
+    expect(sleep.distanceFrom(child.position, false)).toBeLessThan(0.5);
+    child.goTo({ x: 4.6, z: 0 });
+    expect(sleep.distanceFrom(child.position, false)).toBe(Infinity);
   });
 });
 
@@ -204,7 +217,7 @@ describe('the home in the village', () => {
   const { world } = createNeighborhoodNav();
   const { radius, height, stepHeight } = PLAYER_CONFIG;
   // Xóm Quẹo as far as the player's gate, their yard, and through the door into the house.
-  const land = roam(world, stepHeight, { minX: -16, maxX: 3, minZ: -20, maxZ: 6 });
+  const land = roam(world, stepHeight, { minX: -18, maxX: 3, minZ: -20, maxZ: 6 });
   const { bed, mat, wardrobe } = NEIGHBORHOOD_HOME;
   const mother = NEIGHBORHOOD_STORY.villagers.find(({ id }) => id === 'mother');
 
@@ -226,7 +239,8 @@ describe('the home in the village', () => {
     if (!mother) throw new Error('She is not at home');
     const { x: atX, y: floor = 0, z: atZ } = mother;
     expect(isInside(NEIGHBORHOOD_HOME, { x: atX, y: floor, z: atZ })).toBe(true);
-    expect(Math.hypot(mother.x - bed.x, mother.z - bed.z)).toBeLessThan(6);
+    // She is in the parlour, and the player sleeps in the bedroom.
+    expect(shareRoom(NEIGHBORHOOD_HOME, mother, bed)).toBe(false);
     for (const { x, z } of [bed.out, wardrobe])
       expect(Math.hypot(mother.x - x, mother.z - z)).toBeGreaterThan(1.2);
   });

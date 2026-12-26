@@ -1,10 +1,23 @@
 import { OUTFITS } from '../../../data/outfits';
 import { PALETTE } from '../../../data/palette';
-import type { Offset, WorldBuilder } from '../WorldBuilder';
+import type { Offset, PropBuilder, WorldBuilder } from '../WorldBuilder';
 import { tube } from './shapes';
 
 /** What stands against the wall blocks up to here: nobody climbs onto it. */
-export const UNCLIMBED = 2.4;
+const UNCLIMBED = 2.4;
+
+/** Blocks up a piece of furniture: the camera looks over it as high as it is, but nobody jumps on it. */
+export function blockUp(
+  prop: PropBuilder,
+  width: number,
+  height: number,
+  depth: number,
+  at: Offset = {},
+): void {
+  prop.solidBox(width, height, depth, at);
+  prop.barrierBox(width, UNCLIMBED - height, depth, { ...at, y: (at.y ?? 0) + height });
+}
+
 /** The wardrobe seen from above, its doors towards -Z. */
 export const WARDROBE = { width: 0.86, depth: 0.44, height: 1.78 } as const;
 /** The shelf for keepsakes: its boards from the lowest up, and how many things stand on each. */
@@ -40,7 +53,7 @@ export function shelfPlaces(): readonly Required<Pick<Offset, 'x' | 'y' | 'z'>>[
 export function addWardrobe(world: WorldBuilder, origin: Offset): void {
   const { width, depth, height } = WARDROBE;
   world.place(origin, (prop) => {
-    prop.solidBox(width, UNCLIMBED, depth);
+    blockUp(prop, width, height, depth);
     const [front, foot] = [-depth / 2, 0.1];
     prop.box(PALETTE.woodDark, width - 0.08, foot, depth - 0.08, {}, 'wood');
     const body = { y: foot, z: 0.02 };
@@ -75,7 +88,7 @@ export function addWardrobe(world: WorldBuilder, origin: Offset): void {
 export function addSideboard(world: WorldBuilder, origin: Offset): void {
   const { width, depth, height } = SIDEBOARD;
   world.place(origin, (prop) => {
-    prop.solidBox(width, UNCLIMBED, depth);
+    blockUp(prop, width, height, depth);
     const [front, foot] = [-depth / 2, 0.09];
     for (const side of [-1, 1])
       prop.box(PALETTE.woodDark, 0.07, foot, depth - 0.08, { x: side * (width / 2 - 0.07) });
@@ -95,7 +108,7 @@ export function addSideboard(world: WorldBuilder, origin: Offset): void {
 export function addKeepsakeShelf(world: WorldBuilder, origin: Offset): void {
   const { width, depth, boards, height } = SHELF;
   world.place(origin, (prop) => {
-    prop.solidBox(width, UNCLIMBED, depth);
+    blockUp(prop, width, height, depth);
     for (const side of [-1, 1]) {
       const x = side * (width / 2 - 0.02);
       prop.box(PALETTE.woodDark, 0.04, height, depth, { x }, 'wood');

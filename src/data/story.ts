@@ -20,6 +20,7 @@ export const SPEAKER_IDS = [
   'ba-sau',
   'ong-lai',
   'mother',
+  'father',
 ] as const;
 export type SpeakerId = (typeof SPEAKER_IDS)[number];
 
@@ -33,6 +34,7 @@ export const SPEAKER_LOOKS: Readonly<Record<SpeakerId, FigureLookId>> = {
   'ba-sau': 'baSau',
   'ong-lai': 'ongLai',
   mother: 'mother',
+  father: 'father',
 };
 
 /** How high each of them speaks: 1 is the middle, children are above it. */
@@ -45,6 +47,7 @@ export const SPEAKER_VOICES: Readonly<Record<SpeakerId, number>> = {
   'ba-sau': 1.05,
   'ong-lai': 0.7,
   mother: 1.1,
+  father: 0.86,
 };
 
 export type Emotion = 'happy' | 'worried' | 'surprised' | 'annoyed' | 'curious';
@@ -69,6 +72,8 @@ export interface StoryCondition {
   readonly dark?: true;
   /** Only to whoever wakes them up at night: their first words then, and the only ones. */
   readonly abed?: true;
+  /** Only to whoever calls them to the door while they are at home, and up. */
+  readonly indoors?: true;
 }
 
 /** What a thing of the story looks like. */

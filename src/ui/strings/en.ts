@@ -44,6 +44,7 @@ export const en: UiStrings = {
       ring: 'Bell',
       talk: 'Talk',
       wake: 'Wake',
+      knock: 'Knock',
       run: 'Start',
       bell: 'Bell',
       hop: 'Hop on',
@@ -122,6 +123,7 @@ export const en: UiStrings = {
       meters: '{distance} m',
       target: 'Compass: the goal is {way}, {distance} meters away',
       none: 'Compass',
+      home: '. Home is {way}, {distance} meters away',
       ways: {
         ahead: 'ahead',
         aheadLeft: 'ahead on the left',
@@ -179,6 +181,7 @@ export const en: UiStrings = {
       ring: 'Ring the bell at {name}',
       talk: 'Talk to {name}',
       wake: 'Wake {name} up',
+      knock: 'Knock on the door of {name}',
       run: 'Set off: {name}',
       bell: 'Ring the bell!',
       hop: 'Hop on behind {name}',

@@ -88,23 +88,27 @@ test('whoever plays is asked for a name, goes home at night, and sleeps until th
   expect((time?.y ?? 0) + (time?.height ?? 0)).toBeLessThanOrEqual(hint?.y ?? 0);
   const night = await readTelemetry(page);
   expect(String(night['story.asleep']).split(',')).toEqual(
-    expect.arrayContaining(['ti', 'na', 'bac-tu', 'mother']),
+    expect.arrayContaining(['ti', 'na', 'bac-tu', 'mother', 'father']),
   );
 
-  // Home, through the gate of the yard and in by the door. Mother lies in the hammock beside it.
+  // Home, through the gate of the yard, in by the door and through the kitchen: the parents' bed
+  // is in the room behind it.
   const mover = keyboardMover(page);
   const wayIn: readonly Spot[] = [
     { x: 0, z: -4.05 },
     { x: -4.6, z: -4.05 },
     { x: -6.4, z: -5.65 },
-    { x: -9.3, z: -5.65 },
-    { x: -8.7, z: -4.9 },
+    { x: -9.6, z: -5.65 },
+    { x: -10.8, z: -7 },
+    { x: -13.2, z: -8 },
+    { x: -15.8, z: -7.6 },
+    { x: -15.8, z: -4.8 },
   ];
   const mother = await walkUpTo(
     page,
     mover,
     wayIn,
-    (t) => t.x < -8 && t['prompt.target'] === 'mother',
+    (t) => t.x < -14.5 && t['prompt.target'] === 'mother',
   );
   expect(mother.y).toBeGreaterThan(0.1);
   await expect(page.getByText('Gọi Mẹ dậy')).toBeVisible();
@@ -114,7 +118,16 @@ test('whoever plays is asked for a name, goes home at night, and sleeps until th
   await page.keyboard.press('KeyQ');
   await waitForTelemetry(page, 'the end of the talk', (t) => t.dialogue === '');
 
-  await walkUpTo(page, mover, [{ x: -11.1, z: -4.9 }], (t) => t.prompt === 'sleep');
+  // Back to the front room, and into one's own.
+  const toBed: readonly Spot[] = [
+    { x: -15.8, z: -7.6 },
+    { x: -13.2, z: -8 },
+    { x: -10.8, z: -6.4 },
+    { x: -10.9, z: -4.7 },
+    { x: -12.6, z: -4.2 },
+    { x: -14.2, z: -4.7 },
+  ];
+  await walkUpTo(page, mover, toBed, (t) => t.prompt === 'sleep');
   await mover.interact('Đi ngủ');
   await waitForTelemetry(page, 'in bed', (t) => t.pastime === 'sleep');
   await waitForTelemetry(page, 'morning', (t) => t['day.count'] === 2, 40_000);
@@ -152,7 +165,10 @@ test('whoever has earned some money furnishes the house, and finds it so the nex
   await page.keyboard.press('Enter');
   await expectPhase(page, 'running');
   await expect(page.locator('#debug-panel')).toContainText('cameraDistance');
-  expect((await readTelemetry(page))['home.code']).toBe(0);
+  const outside = await readTelemetry(page);
+  expect([outside['home.code'], outside['home.name']]).toEqual([0, NAME]);
+  // The compass has the way home on it, until one is there.
+  await expect(page.locator('.compass')).toHaveAttribute('aria-label', /Nhà mình ở phía trước/);
 
   // In at the door, and over to the low cupboard by the wall.
   const mover = keyboardMover(page);
@@ -161,12 +177,14 @@ test('whoever has earned some money furnishes the house, and finds it so the nex
     { x: -4.6, z: -4.05 },
     { x: -6.4, z: -5.65 },
     { x: -9.6, z: -5.65 },
-    { x: -10.6, z: -7.9 },
+    { x: -10.8, z: -7 },
+    { x: -10.8, z: -8 },
   ];
   const isAtCupboard = (t: Telemetry): boolean =>
     t.prompt === 'furnish' && t['prompt.target'] === 'sideboard';
   await walkUpTo(page, mover, wayIn, isAtCupboard);
   await expect(page.getByText('Trang trí nóc tủ thấp')).toBeVisible();
+  await expect(page.locator('.compass')).not.toHaveAttribute('aria-label', /Nhà mình/);
   await mover.interact('Trang trí');
   await waitForTelemetry(page, 'a fan held up', (t) => t['pastime.line'] === 'fan');
   await expect(page.getByText('Quạt con cóc, nhỏ mà mát cả góc nhà.')).toBeVisible();

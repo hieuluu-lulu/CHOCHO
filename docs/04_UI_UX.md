@@ -27,12 +27,14 @@
 - Bottom-right (mobile): jump, sprint and interact buttons.
 - Context prompt appears near target and also in a consistent HUD location.
 - In a room: who is there, in the colour of their shirt, and a pointer to each of them on the compass.
+- The compass has a small house on its rim towards the player's home, with the distance below while the mission leads nowhere (D-246).
 - Whatever is in the player's hand and meant for somewhere, like the basket for the feast, has the compass point there (D-176).
 - Money under the score, and beside it the fish in the creel once there are any; what a job has paid is said like other news. A prompt that costs or earns something says how much (D-181).
 - While a basket is held up at a stall: its name and price, interact to buy it, throw (F, Ném) for the next one.
 - In a room Enter opens a line to write on, Enter sends it and Esc puts it away; the last lines are listed in the corner. The keys 1 to 6 are gestures (D-224, D-225).
 - Wherever there is something to choose, interact and throw (F) are both named with what they do: the next thing and buy it, the next seed and sow it, the next trick and do it, sow to the left and to the right (D-226 to D-239).
-- At the board of ô ăn quan the line at the top says whose turn it is and what has just happened, with the score below; the square that is chosen lights up on the board, with an arrow to either side (D-242).
+- At the board of ô ăn quan the line at the top says whose turn it is and what has just happened, with the score below; the square that is chosen lights up on the board, with an arrow to either side. The camera looks over the player's shoulder, and the hat lies beside them (D-249).
+- A speech bubble in the world shrinks away right before the camera, so that it never covers the picture indoors (D-260).
 - On a landing without a boat: the prompt to call one, then how many meters it still has to come (D-178).
 - Chase alert: short banner and subtle screen/audio cue; do not obscure controls.
 

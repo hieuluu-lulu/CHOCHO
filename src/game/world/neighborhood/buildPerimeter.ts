@@ -109,12 +109,13 @@ export function buildFront(world: WorldBuilder): void {
   addTree(world, { x: 9, z: 1.5, scale: 1.7, solid: true });
   addStoneBench(world, { x: 6.7, z: 2.6, yaw: FACING.south });
   addNoticeBoard(world, { ...NOTICE_BOARD, yaw: FACING.south });
-  // Read from the road: the river lies to the west, the market and the sea to the east.
+  // Read from the road: the river and the communal house to the west, market and sea to the east.
   addSignpost(world, {
     x: 3.3,
     z: 3,
     yaw: FACING.south,
     arms: [
+      { text: 'ĐÌNH LÀNG', towards: 'left' },
       { text: 'SÔNG', towards: 'left' },
       { text: 'CHỢ', towards: 'right' },
       { text: 'BIỂN', towards: 'right' },

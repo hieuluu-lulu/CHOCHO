@@ -129,8 +129,8 @@ const RESULTS = {
 } as const satisfies Record<string, ResultText>;
 
 /**
- * Vietnamese UI copy. Every other locale provides the same shape (`UiStrings`); `en.ts` is one. Words in braces,
- * such as `{name}`, are filled in with `fill`.
+ * Vietnamese UI copy. Every other locale provides the same shape (`UiStrings`); `en.ts` is one.
+ * Words in braces, such as `{name}`, are filled in with `fill`.
  */
 export const vi = {
   gameTitle: 'CHỌC CHÓ',
@@ -172,6 +172,7 @@ export const vi = {
       ring: 'Chuông',
       talk: 'Nói',
       wake: 'Gọi dậy',
+      knock: 'Gõ cửa',
       run: 'Xuất phát',
       bell: 'Chuông',
       hop: 'Ngồi sau',
@@ -253,6 +254,7 @@ export const vi = {
       /** Read out, since the dial itself says nothing to a screen reader. */
       target: 'La bàn: mục tiêu ở {way}, cách {distance} mét',
       none: 'La bàn',
+      home: '. Nhà mình ở {way}, cách {distance} mét',
       ways: {
         ahead: 'phía trước',
         aheadLeft: 'phía trước bên trái',
@@ -310,6 +312,7 @@ export const vi = {
       ring: 'Bấm chuông chọc {name}',
       talk: 'Nói chuyện với {name}',
       wake: 'Gọi {name} dậy',
+      knock: 'Gõ cửa nhà {name}',
       run: 'Xuất phát: {name}',
       bell: 'Bấm chuông!',
       hop: 'Lên xe {name} chở',

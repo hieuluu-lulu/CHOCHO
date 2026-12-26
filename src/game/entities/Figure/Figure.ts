@@ -40,8 +40,9 @@ export class Figure {
     readonly contour: SkinnedMesh;
   };
   readonly #awake: FigureSkin;
-  /** Bareheaded and with their eyes shut; made the first time that they go to bed. */
+  /** Bareheaded with their eyes shut, and open; made the first time that they are needed. */
   #asleep: FigureSkin | null = null;
+  #bareheaded: FigureSkin | null = null;
   #skin: FigureSkin;
   #dye: Dye = {};
   #sandals = 2;
@@ -111,11 +112,15 @@ export class Figure {
     this.#paint.color.copy(light);
   }
 
-  /** Whoever goes to bed takes off their hat, and shuts their eyes. */
-  setAsleep(asleep: boolean): void {
-    const skin = asleep
-      ? (this.#asleep ??= new FigureSkin({ ...this.#look, hat: 'none', asleep: true }))
-      : this.#awake;
+  /**
+   * Whoever goes to bed takes off their hat, and shuts their eyes; `bareheaded` is for whoever has
+   * only taken it off.
+   */
+  setAsleep(asleep: boolean, bareheaded = false): void {
+    let skin = this.#awake;
+    if (asleep)
+      skin = this.#asleep ??= new FigureSkin({ ...this.#look, hat: 'none', asleep: true });
+    else if (bareheaded) skin = this.#bareheaded ??= new FigureSkin({ ...this.#look, hat: 'none' });
     if (skin === this.#skin) return;
     this.#skin = skin;
     skin.dye(this.#dye);
@@ -143,6 +148,7 @@ export class Figure {
   dispose(): void {
     this.#awake.dispose();
     this.#asleep?.dispose();
+    this.#bareheaded?.dispose();
     this.#skeleton.dispose();
     if (this.#ownsTones) this.#tones.dispose();
   }

@@ -68,12 +68,16 @@ const PLACES: Readonly<Record<string, readonly [x: number, z: number]>> = {
   'behind the stalls': [56, -17.2],
   'the tea stall of the market': [76, -5],
   "the repair stall's bicycles": [84.6, -5],
-  'the yard of the communal house': [65, -25],
-  'the steps of the communal house': [65, -28.6],
-  'beside the communal house': [53, -34.6],
+  'the way over the ditch to the communal house': [-24, 11],
+  'the yard of the communal house': [-24, 18.2],
+  'the steps of the communal house': [-24, 22],
+  'beside the communal house': [-12, 28],
+  'the paddy behind its wall': [-24, 33.6],
+  'the orchard behind the market': [65, -25],
+  'under the oldest tree in it': [62.2, -35.4],
+  'the far end of the orchard': [55, -39],
   'the west garden': [46, -30],
   'the east garden': [84, -25],
-  'behind the yard wall': [65, -39.1],
   'the way into the meadow': [-61, -3],
   'the football field': [-61, -21],
   'the mouth of the north goal': [-61, -30.8],
@@ -88,8 +92,8 @@ const PLACES: Readonly<Record<string, readonly [x: number, z: number]>> = {
   'the shop yard': [9.6, -17.2],
   "compound A's yard": [-4.6, -4],
   "Vàng's yard": [-5, -13.8],
-  "compound C's yard": [-17, -15.6],
-  "compound C's garden": [-16.6, -6.6],
+  "compound C's yard": [-17, -16.2],
+  "compound C's garden": [-18.2, -8.2],
   "compound E's garden": [17.2, -6.6],
   "compound D's yard": [5, -9.8],
   "compound E's yard": [17, -15.6],
@@ -158,15 +162,15 @@ describe('the hamlet', () => {
 
   it('is built from pieces that are low enough to stand on or too tall to climb', () => {
     // What stands out in the fields stands higher or lower; `countryside.test.ts` looks at that.
-    const odd = solids.filter(
-      ({ x, z, maxY }) =>
-        z > EDGE.north - 1.5 &&
-        !isOverLake(x, z) &&
-        !isOverRiver(x, z) &&
-        !isOverSea(x, z) &&
-        maxY - world.terrainHeight(x, z) > HOP + 0.05 &&
-        maxY - world.terrainHeight(x, z) < BLOCKING - 0.05,
-    );
+    // Furniture is as high as it looks, with a barrier on it: nobody gets up on that either.
+    const isTopped = ({ x, z, maxY }: Solid): boolean =>
+      solids.some((over) => over.unseen && over.x === x && over.z === z && over.minY === maxY);
+    const odd = solids.filter((solid) => {
+      const { x, z, maxY } = solid;
+      const height = maxY - world.terrainHeight(x, z);
+      if (z < EDGE.north - 1.5 || height < HOP + 0.05 || height > BLOCKING - 0.05) return false;
+      return !isTopped(solid) && !isOverLake(x, z) && !isOverRiver(x, z) && !isOverSea(x, z);
+    });
     expect(odd).toEqual([]);
   });
 
@@ -184,14 +188,14 @@ describe('the hamlet', () => {
       meshes += 1;
       triangles += (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
     });
-    // Sixty districts of at most five surfaces each. The island and the village are never seen
+    // Seventy districts of at most five surfaces each. The island and the village are never seen
     // from close by together: the haze hides all but a third of them.
-    expect(meshes).toBeLessThanOrEqual(160);
+    expect(meshes).toBeLessThanOrEqual(185);
     expect(casters).toBeLessThanOrEqual(object.children.length);
-    // Leaves, thatch, tiles, worn walls and carved figures, a garden of vegetables one by one, the
-    // coast, and a wood of bamboo in the north. The haze hides most of it from anywhere: with its
-    // shadows, 330,000 to 800,000 triangles are drawn at a time.
-    expect(triangles).toBeLessThan(1_340_000);
+    // Leaves, thatch, tiles, worn walls and carved figures, a garden of vegetables one by one, an
+    // orchard, the coast, and a wood of bamboo in the north. The haze hides most of it from
+    // anywhere: with its shadows, 330,000 to 800,000 triangles are drawn at a time.
+    expect(triangles).toBeLessThan(1_500_000);
   });
 
   it('can be walked from the spawn to every lane, yard and landmark', () => {
@@ -207,7 +211,7 @@ describe('the hamlet', () => {
       walking.spots.some(
         (spot) => Math.hypot(spot.x - x, spot.z - z) < 0.5 && Math.abs(spot.y - y) < 0.05,
       );
-    expect(stoodOn(65, -30.4, 0.28)).toBe(true);
+    expect(stoodOn(-24, 23.8, 0.28)).toBe(true);
     expect(stoodOn(-83.6, -24, 0.24)).toBe(true);
     expect(stoodOn(-85.2, 5.9, 0.24)).toBe(true);
     // Nobody gets off the end of a jetty, or onto the river beside it.

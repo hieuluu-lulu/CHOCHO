@@ -122,7 +122,8 @@ export class FleetView {
       const x = MathUtils.lerp(boat.previousX, boat.x, alpha);
       const z = MathUtils.lerp(boat.previousZ, boat.z, alpha);
       const away = Math.hypot(x - camera.position.x, z - camera.position.z);
-      const seen = away < DRAW && this.#culler.sees(this.#spot.set(x, 1.6, z), RADIUS);
+      const seen =
+        !boat.away && away < DRAW && this.#culler.sees(this.#spot.set(x, 1.6, z), RADIUS);
       bone.scale.setScalar(seen ? 1 : 0);
       if (!seen) {
         this.#crew.hide(helm);
@@ -140,7 +141,7 @@ export class FleetView {
         'YXZ',
       );
       bone.updateMatrixWorld(true);
-      const near = away < FOLK_CONFIG.draw;
+      const near = boat.manned && away < FOLK_CONFIG.draw;
       const greets = boat.greeting > 0.35 ? 1 : 0;
       hand.wave = MathUtils.damp(hand.wave, greets, 7, seconds);
       this.#poseHelm(hand, index, stroke, clock, near);

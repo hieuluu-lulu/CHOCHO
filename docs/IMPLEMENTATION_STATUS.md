@@ -1,6 +1,6 @@
 # Implementation Status
 
-- Current phase: Phase 09 complete, and after it "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, up to four players by room code, nine pastimes and a beach to bathe at, 392 people, a second market quarter, a town across the river, a pagoda
+- Current phase: Phase 09 complete, and after it "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, up to four players by room code, nine pastimes and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
 - Current build status: Passing
 - Last updated: 2026-12-26
 
@@ -16,12 +16,42 @@
 - [x] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
 
+## The way home: a house with rooms, an evening, and houses for everybody (2026-12-26, owner requests after village friends)
+Not a roadmap phase. The owner asked for these one after another while the first was being built. Decisions D-245 to D-260.
+- [x] Boards with the names at the homes of the player, Tí and Na, and the way home on the compass (D-245, D-246)
+- [x] A house of four rooms: living room without a bed, kitchen, the player's room, and one for father and mother; with a roof and walls that nobody looks through (D-247, D-248)
+- [x] A father (D-252)
+- [x] Tí, Na and the others go home, at noon and in the evening, and can be met there (D-251)
+- [x] In the evening everybody walks home, each at a time of their own, through doors that open (D-250)
+- [x] At night the landings are closed, the boats tied up, and birds and hens in their trees and coops (D-253)
+- [x] The communal house in a yard of its own, away from the market, and one name for the market (D-254)
+- [x] The camera at the board of ô ăn quan shows the player, with the hat laid down (D-249)
+- [x] Cats and cows, and a second, better model for each (D-255, D-256)
+- [x] Three hamlets with 18 houses, their people and hens (D-257)
+- [x] Six friends' houses with rooms, furniture and a family (D-258, D-259)
+
+| Check | Result |
+|---|---|
+| Typecheck, lint, format, build | Pass. Scripts are 767 kB gzipped, 739 before |
+| Unit tests, all | 2,197 pass in 112 files |
+| End-to-end, Chromium desktop | On the final code all 51 pass, 19 for phones skipped (D-132). In the run before that two in `menu.spec.ts` and `progress.spec.ts` ran out of time while the game was loading on a slowed machine; both files passed when run again |
+| Frames, in through the gate and up the lane, 1280×720, Core i5-12500H with Iris Xe, by turns with `main` on the same evening, two runs each (`main`: three) | High 71.9 a second, `main` 74.2; medium 80.0 and 82.7; low 94.5 and 116.0, where one of the two runs of this branch had 81.3. The machine was slower that evening than for the numbers of the sections below, so compare only these with each other. At most 255 draw calls and 1.21 million triangles at the high level, 200 and 1.01 on `main` |
+| What the frames found | The six friends' houses were drawn apart from their blocks, 36 draw calls more, and the high level fell to 64.7. Their outsides are baked with the blocks again |
+| Evening and rounds, unit tests | `rounds.test.ts`: everybody's way is walked to the bed and back, at lunch and in the evening, with somebody met on the way. `Folk.test.ts`, `night.test.ts` and `night.play.test.ts`: the crowd walks home, nobody vanishes in sight, all are back in the morning. Pass |
+| Landings at night, unit tests | `nightRiver.test.ts`: boats row in and stay until the morning, a call is answered with a word and no boat, the ferry takes nobody over but fetches whoever is stuck on the cồn, and its passengers walk home. Pass |
+| Houses, unit tests | `home.test.ts` and `neighbours.test.ts`: every room and every bed is walked to, no furniture stands in a doorway, the family is at the table at noon and in bed at night. Pass |
+| Animals, unit tests | `Fauna.test.ts`: how cats and cows live, and what their models cost. Pass |
+| Pictures | The rooms of all seven houses by day, at noon and at night; people on the road at dusk; the quiet landing; father on the settee and both parents asleep; the board from the player's shoulder; cats and cows from all sides and in the village. The bed of cô Hạnh was not photographed at night, only tested |
+| Review before merging | Two independent readings of the code. Put right: indoors a quick pull of the mouse turned the camera over the player's head; the camera leapt forward at the door; the title kept the wide view of a room; friends' verandas had no floor from afar; a house's shadow went on and off with whoever came in; mother sent one to the wrong corner for the wardrobe; birds that had not all left stayed away for a day; a boat without a rower blocked a landing in the morning; the compass led to stalls that had closed; ông Lái dropped out of the circle on the night by the river; working out a way home took up to 82 ms, now 16 at most and mostly far less. Left as they are: a passenger who sat in the ferry when it closes gets up and sits down again; on the evening of a friend's story the people of one's own story still go home |
+| What the pictures found | The lamps made a room glare in orange in the evening; father's speech bubble filled the picture; a banana plant and a bicycle stood in the way; the first cat and cow looked like put together from tubes. All put right |
+
 ## Village friends: talk, a home of one's own, a garden, a puppy and a game at the đình (2026-12-26, owner request)
 Not a roadmap phase. The owner knows the old phone game Avatar and chose five things that this game lacks beside it: chat and gestures, a home to furnish and to visit, a farm of one's own, a pet, and a place to meet for small games. Decisions D-224 to D-244.
 - [x] Talking to the room: Enter opens a line, what is said hangs over the speaker's head and is listed in the corner; six gestures on the keys 1 to 6, which friends see (D-224, D-225). Room protocol 8
 - [x] The home furnished by whoever lives there, and seen by friends who come: sixteen things for five spots, bought with money at the spot (E the next, F buy), kept by save version 6; a guest sees the host's (D-226 to D-228)
 - [x] A garden in the front yard: six beds, three crops, sown, watered once a day, picked, and sold at the market; friends see the host's (D-229 to D-232)
 - [x] A puppy of one's own: one of a litter of four in the yard, named by whoever takes it in; it comes along on foot, in the basket of the bicycle and in the boat, is fed once a day, grows over four stages, learns six tricks, sleeps beside the bed; friends see and pet it (D-233 to D-238)
+- [x] The way home: boards with the player's name at the gate, and a house on the compass (D-245, D-246). Asked for after the rest had been merged
 - [x] Ô ăn quan under the banyan of the đình, on a chalk board: against Bin, who keeps it by day and adapts to whoever plays, or against a friend, while Bin looks on (D-239 to D-244)
 
 | Check | Result |
@@ -903,7 +933,7 @@ The integrated GPU is what limits 2560×1440, with and without dogs. The debug o
 Four seeded runs of random play, five simulated minutes each, never put the player or the camera inside a solid and never got stuck. They ran again on the redecorated yard, and again with the dogs in it. This table was verified on macOS before Phase 04; the browsers it names beyond the three emulated profiles were not run again.
 
 ## Known limitations
-- The compass points to one spot at a time and knows nothing of walls: the way there is the player's to find. It does not point at keepsakes, on purpose (D-101), and there is no minimap.
+- The compass points to one goal at a time, and to the home, and knows nothing of walls: the way there is the player's to find. It does not point at keepsakes, on purpose (D-101), and there is no minimap.
 - The English was written by the developer and read by nobody else. Signs in the world (TẠP HÓA, CHỢ, SÔNG) stay Vietnamese, as do all names.
 - Changing the language reloads the page (D-102). A game with a dog that is running at that moment is lost; everything else is saved.
 - The sounds were made and mixed by measurement, not by ear. The owner has judged a synthesised bark (D-116); nobody has said anything yet about the recordings, the steps, the bell, the wind, the birds or the tune.

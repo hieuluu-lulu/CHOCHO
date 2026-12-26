@@ -53,5 +53,6 @@ export const giftSeller = ({ x, z }: GiftStall, seed: number): FolkPlacement => 
 
 export const GIFT_STALL_FOLK: FolkGroup = {
   id: 'gift-stall',
+  late: true,
   people: [giftSeller(village, 1393)],
 };

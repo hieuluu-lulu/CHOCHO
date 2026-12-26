@@ -153,10 +153,11 @@ export const ISLET_FOLK: readonly FolkGroup[] = [
       ),
     ],
   },
-  { id: 'islet-feast-west', people: guests([0, 1, 4, 5], 1200) },
-  { id: 'islet-feast-east', people: guests([2, 3, 6, 7], 1200) },
+  { id: 'islet-feast-west', late: true, people: guests([0, 1, 4, 5], 1200) },
+  { id: 'islet-feast-east', late: true, people: guests([2, 3, 6, 7], 1200) },
   {
     id: 'islet-feast-hosts',
+    late: true,
     people: [
       // Out of the kitchen with one tray after another, round the tables and back.
       stroller(

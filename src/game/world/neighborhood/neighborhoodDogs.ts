@@ -112,17 +112,17 @@ export const NEIGHBORHOOD_WAYPOINTS: readonly Waypoint[] = [
   { id: 'a-yard-north', x: -5.2, z: -7.6 },
   // Compound C: its yard, the path beside the house and the garden behind.
   { id: 'cross-c', x: -16.4, z: -20 },
-  { id: 'c-yard', x: -16.4, z: -15.6 },
-  { id: 'c-yard-west', x: -19.4, z: -14.6 },
-  { id: 'c-side', x: -14.72, z: -13.9 },
-  { id: 'c-side-south', x: -14.72, z: -7.1 },
-  { id: 'c-garden', x: -16.6, z: -6.6 },
-  { id: 'c-garden-west', x: -21.3, z: -7.1 },
+  { id: 'c-yard', x: -16.4, z: -16.1 },
+  { id: 'c-yard-west', x: -21.1, z: -16 },
+  { id: 'c-side', x: -21.37, z: -14.2 },
+  { id: 'c-side-south', x: -21.37, z: -9.2 },
+  { id: 'c-garden', x: -18.8, z: -8.4 },
+  { id: 'c-garden-west', x: -21.2, z: -7.7 },
   // Compound D.
   { id: 'd-gate', x: 2.2, z: -9.95 },
   { id: 'd-yard', x: 5, z: -9.95 },
   { id: 'd-yard-south', x: 5.9, z: -6.5 },
-  // Compound E, laid out like C.
+  // Compound E, in the opposite corner.
   { id: 'cross-e', x: 16.4, z: -20 },
   { id: 'e-yard', x: 16.4, z: -15.6 },
   { id: 'e-yard-east', x: 19.4, z: -14.6 },
@@ -144,19 +144,12 @@ export const NEIGHBORHOOD_WAYPOINTS: readonly Waypoint[] = [
 
 /**
  * Hand-placed waypoints of market and meadow, where the grid does not reach or a gap has to be
- * found: the gate of the communal house, the ways round its yard, the fisherman's corner.
+ * found: the way into the orchard behind the stalls, the fisherman's corner.
  */
 export const OUTLYING_WAYPOINTS: readonly Waypoint[] = [
-  { id: 'precinct-gate-out', x: 65, z: -18.6 },
-  { id: 'precinct-gate', x: 65, z: -20.15 },
-  { id: 'precinct-gate-in', x: 65, z: -21.8 },
-  { id: 'precinct-north-west', x: 49.2, z: -39.1 },
-  { id: 'precinct-north-mid-west', x: 57, z: -39.1 },
-  { id: 'precinct-north', x: 65, z: -39.1 },
-  { id: 'precinct-north-mid-east', x: 73, z: -39.1 },
-  { id: 'precinct-north-east', x: 80.8, z: -39.1 },
-  { id: 'hall-west', x: 54.6, z: -34.6 },
-  { id: 'hall-east', x: 75.4, z: -34.6 },
+  { id: 'orchard-gap-out', x: 65, z: -18.4 },
+  { id: 'orchard-gap', x: 65, z: -20 },
+  { id: 'orchard-gap-in', x: 65, z: -21.8 },
   { id: 'hut-door', x: -73.6, z: -21 },
   { id: 'hut-north', x: -78.9, z: -25.6 },
   { id: 'hut-rack', x: -77.9, z: -18.2 },
@@ -166,8 +159,8 @@ export const OUTLYING_WAYPOINTS: readonly Waypoint[] = [
 /**
  * Vàng guards the yard behind the open gate at the crossroads; Mực hangs around the far corner of
  * the village yard, next to the passage and the footpath it bolts into. Ú dozes behind the
- * stalls of the market, by the gate of the communal house, far enough from the road for a
- * chase to be one. Bông waits in front of the fisherman's hut by the river.
+ * stalls of the market, by the fence of the orchard, far enough from the road for a chase to be
+ * one. Bông waits in front of the fisherman's hut by the river.
  */
 export const NEIGHBORHOOD_DOGS: readonly DogPlacement[] = [
   { profile: DOG_PROFILES.vang, x: -5.2, z: -15.2, facing: -Math.PI / 2 },

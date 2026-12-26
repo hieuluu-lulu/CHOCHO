@@ -6,6 +6,7 @@ import { Boat, type RoundStop } from './Boat';
 import { laneOf, type Liner } from './ferryLane';
 import { Harbour, type Obstacle, type RiverChart, type Stop } from './Harbour';
 import { Lookout, STILL } from './Lookout';
+import { NightRest } from './NightRest';
 import { Passage } from './Passage';
 import { RiverRoute, type RiverRoutePlan } from './RiverRoute';
 
@@ -22,13 +23,14 @@ export interface RiverPlacement {
  * right of way. The ferry has it before all others: a boat only sets out across its way if it is
  * over before the ferry comes, and once it is on it, it does not stop. Whoever calls from an
  * empty landing is fetched by the boat that gets there first, whatever its round is, and whoever
- * gets in is taken over to the other side, before all others but the ferry.
+ * gets in is taken over to the other side, before all others but the ferry. At night they rest.
  */
 export class RiverTraffic {
   readonly boats: readonly Boat[];
   readonly #random: () => number;
   readonly #lookout: Lookout;
   readonly #harbour: Harbour;
+  readonly night: NightRest;
   /** From where somebody calls for a boat just now, and where on that landing they stand. */
   readonly #calls = new Map<Landing, Spot>();
   #sinceLook = 0;
@@ -55,6 +57,7 @@ export class RiverTraffic {
     const chart = { stops: stops.map((stop) => settle(stop, rounds)), isWater };
     this.#harbour = new Harbour(chart, this.boats, ferry && laneOf(ferry));
     this.#lookout = new Lookout(this.boats, ferry);
+    this.night = new NightRest(this.boats, random);
     for (const round of rounds) this.#lookout.survey(round);
     for (const boat of this.boats) {
       const [only, ...others] = boat.stops;
@@ -67,8 +70,14 @@ export class RiverTraffic {
     return this.#lookout.blocksFerry;
   }
 
+  /** Whether nobody is taken over the river now, since it is night. */
+  get closed(): boolean {
+    return this.night.closed;
+  }
+
   /** In how many seconds a boat could fetch somebody from there; Infinity if none can now. */
   arrivalAt(landing: Landing): number {
+    if (this.closed) return Infinity;
     return this.#harbour.nearestTo(landing)?.voyage.seconds ?? Infinity;
   }
 
@@ -84,7 +93,7 @@ export class RiverTraffic {
 
   /** Somebody stands on that landing and calls, in this step. */
   call(landing: Landing, { x, z }: Spot): void {
-    if (!this.#calls.has(landing)) this.#calls.set(landing, { x, z });
+    if (!this.closed && !this.#calls.has(landing)) this.#calls.set(landing, { x, z });
   }
 
   /** One step. Where another window keeps the boats, it has `told` where each of them is. */
@@ -96,10 +105,12 @@ export class RiverTraffic {
         boat.greeting = Math.max(boat.greeting - dt, 0);
         if (row) boat.follow(dt, row);
       });
+      this.night.follow();
       this.#calls.clear();
       return;
     }
     for (const boat of this.boats) if (boat.isTold) this.#takeOver(boat);
+    this.night.update(dt);
     this.#sinceLook += dt;
     const looks = this.#sinceLook >= CONFIG.lookout.every;
     if (looks) {
@@ -109,6 +120,7 @@ export class RiverTraffic {
     for (const boat of this.boats) {
       boat.remember();
       boat.greeting = Math.max(boat.greeting - dt, 0);
+      if (boat.away) continue;
       if (looks) {
         boat.crosses = this.#lookout.isCrossing(boat);
         boat.yields = this.#lookout.hasToWait(boat);
@@ -118,8 +130,10 @@ export class RiverTraffic {
         if (waits && boat.waitsFor) this.#goRound(boat);
         const blocker = boat.waitsFor;
         // Whoever lies there for somebody who has called does not run away from them.
-        if (blocker?.moored && !blocker.errand)
+        if (blocker?.moored && !blocker.errand) {
           blocker.stay = Math.min(blocker.stay, CONFIG.stay.crowded);
+          this.night.rouse(blocker);
+        }
         // Nobody dawdles in front of whoever takes somebody over.
         if (blocker && boat.laden) blocker.hurry(CONFIG.lift.brisk);
       }
@@ -131,7 +145,7 @@ export class RiverTraffic {
   /** Somebody on land, or in the ferry, waves: whoever is near enough waves back. */
   hail(x: number, z: number): void {
     for (const boat of this.boats) {
-      if (Math.hypot(boat.x - x, boat.z - z) > CONFIG.hail.reach) continue;
+      if (!boat.manned || Math.hypot(boat.x - x, boat.z - z) > CONFIG.hail.reach) continue;
       boat.greet({ x, z });
     }
   }
@@ -177,6 +191,7 @@ export class RiverTraffic {
       boat.advance(left);
       boat.moor(stay.least + this.#random() * stay.spread);
       this.#putIn(boat);
+      boat.rests = this.closed && !boat.errand && !boat.laden;
     } else boat.advance(meters);
   }
 

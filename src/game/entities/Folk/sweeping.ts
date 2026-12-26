@@ -11,5 +11,6 @@ export function strokeOf(clock: number): number {
 
 /** Whether somebody is sweeping at this moment, and not greeting or getting out of the way. */
 export function isSweeping(person: Folk): boolean {
-  return person.placement.task === 'sweep' && !person.attending && !person.aside.active;
+  const { placement, atWork, attending, aside } = person;
+  return placement.task === 'sweep' && atWork && !attending && !aside.active;
 }

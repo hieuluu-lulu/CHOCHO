@@ -545,6 +545,7 @@ describe('the compass', () => {
       compass.setCompass({
         heading: Math.PI / 2,
         target: { bearing: 0, distance: 25 },
+        home: null,
         friends: [],
       });
     });
@@ -558,12 +559,42 @@ describe('the compass', () => {
       compass.setCompass({
         heading: 0,
         target: { bearing: (Math.PI * 3) / 4, distance: 7 },
+        home: null,
         friends: [],
       });
     });
     expect(screen.getByRole('img', { name: /phía sau bên trái, cách 7 mét/ })).toBeTruthy();
     expect(turnOf('.compass g')).toBeCloseTo(0);
     expect(turnOf('.compass__target')).toBeCloseTo(-135);
+  });
+
+  it('has a house on its rim towards home, and says how far that is while nothing else leads', () => {
+    const { compass } = renderApp({ phase: 'running' });
+    const show = (target: { bearing: number; distance: number } | null): void => {
+      act(() => {
+        // Home lies due west, and the player looks north: a quarter turn to the left.
+        compass.setCompass({
+          ...{ heading: 0, friends: [], target },
+          home: { bearing: Math.PI / 2, distance: 40 },
+        });
+      });
+    };
+    show(null);
+    const dial = screen.getByRole('img', { name: 'La bàn. Nhà mình ở bên trái, cách 40 mét' });
+    const house = dial.querySelector('.compass__home');
+    expect(house?.parentElement?.getAttribute('transform')).toBe('rotate(-90 24 24)');
+    // It stands upright all the same.
+    expect(house?.getAttribute('transform')).toContain('rotate(90 24');
+    expect(dial.querySelector('.compass__distance')?.textContent).toBe('40 m');
+    expect(dial.querySelector('.compass__house')).toBeTruthy();
+
+    show({ bearing: 0, distance: 25 });
+    expect(dial.getAttribute('aria-label')).toBe(
+      'La bàn: mục tiêu ở phía trước, cách 25 mét. Nhà mình ở bên trái, cách 40 mét',
+    );
+    expect(dial.querySelector('.compass__distance')?.textContent).toBe('25 m');
+    expect(dial.querySelector('.compass__house')).toBeNull();
+    expect(dial.querySelectorAll('.compass__home')).toHaveLength(1);
   });
 
   it('names all eight ways, and belongs to the game alone', () => {
@@ -575,6 +606,7 @@ describe('the compass', () => {
           heading: 0,
           friends: [],
           target: { bearing: (eighth * Math.PI) / 4, distance: 9 },
+          home: null,
         });
       });
       ways.push(document.querySelector('.compass')?.getAttribute('aria-label') ?? '');
@@ -717,7 +749,9 @@ describe('progress', () => {
     play({ time: { part: 'night', day: 2 }, news: { kind: 'day', turn: 'night', day: 2 } });
     expect(badge?.textContent).toBe('ĐêmNgày 2');
     expect(badge?.className).toContain('time-badge--dark');
-    expect(document.querySelector('.toast--news')?.textContent).toMatch(/Khuya rồi.*gõ cửa/);
+    expect(document.querySelector('.toast--news')?.textContent).toMatch(
+      /Khuya rồi.*vào tận nhà mà gọi/,
+    );
     play({ news: { kind: 'day', turn: 'morning', day: 3 } });
     expect(document.querySelector('.toast--news')?.textContent).toMatch(/Sáng rồi.*Ngày thứ 3/);
   });

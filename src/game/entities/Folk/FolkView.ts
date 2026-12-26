@@ -1,4 +1,4 @@
-import { Group, MathUtils, Vector3, type Camera } from 'three';
+import { Group, MathUtils, Vector3, type Camera, type Color } from 'three';
 import { createFolkLook, FOLK_CONFIG as CONFIG } from '../../../data/folk';
 import { QUALITY_PRESETS } from '../../../data/settings';
 import { ViewCuller } from '../../rendering/ViewCuller';
@@ -34,6 +34,7 @@ export class FolkView {
   readonly #tones = createToneRamp();
   readonly #culler = new ViewCuller();
   readonly #pose = createFolkPose();
+  readonly #around = { center: new Vector3(), radius: 0 };
   readonly #spray: WaterSpray;
   readonly #rose = new Vector3();
   readonly #ahead = new Vector3();
@@ -67,19 +68,30 @@ export class FolkView {
     this.#outlineDistance = distance;
   }
 
-  /** Poses whoever the camera can see, `alpha` of the way between the last two steps. */
-  update(alpha: number, time: number, camera: Camera): void {
+  /**
+   * Poses whoever the camera can see, `alpha` of the way between the last two steps. `lightAt` knows
+   * the lamps of the houses.
+   */
+  update(
+    alpha: number,
+    time: number,
+    camera: Camera,
+    lightAt: ((spot: Vector3) => Color) | null = null,
+  ): void {
     const { lerp } = MathUtils;
     this.#culler.set(camera);
     this.#spray.begin();
-    this.#folk.groups.forEach(({ people }, index) => {
+    this.#folk.groups.forEach(({ group, people }, index) => {
       const shown = this.#crews[index];
       if (!shown) return;
-      const { crew, center, radius, scales } = shown;
+      const { crew, scales } = shown;
+      const { center, radius } = people.some(({ trip }) => trip) ? this.#gather(people) : shown;
       const away = Math.max(center.distanceTo(camera.position) - radius, 0);
-      crew.object.visible = away < CONFIG.draw && this.#culler.sees(center, radius);
+      const draw = group.household === true ? CONFIG.indoors : CONFIG.draw;
+      crew.object.visible = radius > 0 && away < draw && this.#culler.sees(center, radius);
       if (!crew.object.visible) return;
       crew.setDetail(away < this.#outlineDistance * 0.6, away < CONFIG.shadow);
+      if (group.household === true && lightAt) crew.setLight(lightAt(center));
       people.forEach((person, number) => {
         const yaw = person.previousYaw + wrapAngle(person.yaw - person.previousYaw) * alpha;
         const x = lerp(person.previousX, person.x, alpha);
@@ -97,6 +109,20 @@ export class FolkView {
       });
     });
     this.#spray.end();
+  }
+
+  /** Round whoever is still to be seen of a group that is on its way home; nothing if nobody is. */
+  #gather(people: readonly Folk[]): { readonly center: Vector3; readonly radius: number } {
+    let [minX, maxX, minZ, maxZ] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const { home, x, z } of people) {
+      if (home) continue;
+      [minX, maxX] = [Math.min(minX, x), Math.max(maxX, x)];
+      [minZ, maxZ] = [Math.min(minZ, z), Math.max(maxZ, z)];
+    }
+    const around = this.#around;
+    around.center.set((minX + maxX) / 2, 0.9, (minZ + maxZ) / 2);
+    around.radius = minX > maxX ? 0 : Math.hypot(maxX - minX, maxZ - minZ) / 2 + 1.8;
+    return around;
   }
 
   /** How high the sea stands over the feet of somebody who bathes. */

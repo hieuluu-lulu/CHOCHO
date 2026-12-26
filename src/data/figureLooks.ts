@@ -213,6 +213,24 @@ export const FIGURE_LOOKS = {
       sandal: '#3E8E8A',
     },
   },
+  /** Ba: the player's father. A leaf hat, a shirt that the sun has bleached, sleeves for work. */
+  father: {
+    ...GROWN_UP,
+    scale: 1.26,
+    hat: 'leaf',
+    hair: 'crew',
+    face: FACE_LOOKS.father,
+    colors: {
+      ...PLAYER_COLORS,
+      skin: '#C48A5C',
+      skinShade: '#AE764A',
+      hair: '#221A17',
+      shirt: '#7FA08A',
+      shorts: '#3C4150',
+      trim: '#E9E6D6',
+      sandal: '#5A4636',
+    },
+  },
   /** Tèo: plays up front against the player. A red shirt, white shorts, hair cut at home. */
   teo: {
     ...CHILD,

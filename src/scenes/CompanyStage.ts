@@ -51,6 +51,8 @@ export interface CompanySources extends ReportSources {
 const STEP_UP = 0.3;
 /** What the player says hangs so high over their feet: right over the hat. */
 const BUBBLE_HEIGHT = 1.52;
+/** So far away a friend may still make out a boat, or whoever is in it. */
+const NOTICED = 60;
 
 /**
  * The others in the room, in a scene. Before a step it says where they are, so that dogs, the
@@ -159,6 +161,13 @@ export class CompanyStage {
     for (const [{ seat, track }, { position }] of this.#views)
       if (track.known) this.#spots.push({ seat, x: position.x, z: position.z });
     return this.#spots;
+  }
+
+  /** Whether a friend is so near to a spot that they would see what happens there. */
+  isNear(x: number, z: number): boolean {
+    for (const [{ track }, { position }] of this.#views)
+      if (track.known && Math.hypot(position.x - x, position.z - z) < NOTICED) return true;
+    return false;
   }
 
   /** Whether the friend with this place has got on the ferry. */

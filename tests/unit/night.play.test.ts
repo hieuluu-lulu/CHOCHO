@@ -10,7 +10,6 @@ import { createNeighborhood } from '../../src/game/world/neighborhood/createNeig
 import { NEIGHBORHOOD_HOME } from '../../src/game/world/neighborhood/home';
 import { NEIGHBORHOOD_DOGS } from '../../src/game/world/neighborhood/neighborhoodDogs';
 import { NEIGHBORHOOD_FOLK } from '../../src/game/world/neighborhood/neighborhoodFolk';
-import { NEIGHBORHOOD_STORY } from '../../src/game/world/neighborhood/neighborhoodStory';
 import { AreaScene } from '../../src/scenes/AreaScene';
 import { actionsWith } from './actionsWith';
 import { createFakeAssets } from './fakeAssets';
@@ -25,15 +24,31 @@ afterEach(() => {
   for (const close of open.splice(0)) close();
 });
 
-/** From the crossroads through the gate of the yard and the door, to beside the bed. */
+/** From the crossroads through the gate of the yard, the door and the parlour, into the bedroom. */
 const WAY_HOME = [
   [0, -4.05],
   [-4.6, -4.05],
   [-7.4, -5.65],
   [-9.6, -5.65],
+  [-10.9, -4.95],
+  [-11.75, -4.5],
+  [-13.3, -4.35],
+] as const;
+/** From the yard of bà Sáu through her door and round the table to the side of her bed. */
+const WAY_TO_BA_SAU = [
+  [8.3, -6.35],
+  [9.4, -6.95],
+  [11.4, -6.95],
+  [11.7, -5.35],
+  [11.6, -4.7],
+  [11.6, -4],
 ] as const;
 const { bed, mat } = NEIGHBORHOOD_HOME;
-const everybody = NEIGHBORHOOD_FOLK.reduce((sum, { people }) => sum + people.length, 0);
+/** The crowd; the families of the friends are always at home. */
+const everybody = NEIGHBORHOOD_FOLK.filter(({ household }) => !household).reduce(
+  (sum, { people }) => sum + people.length,
+  0,
+);
 
 /** The hamlet at an hour, for whoever has come so far in the story. */
 function hamletAt(time: number, last?: StoryFlag) {
@@ -54,19 +69,24 @@ function hamletAt(time: number, last?: StoryFlag) {
 
 describe('a night in the village', () => {
   it('finds everybody in bed, who can be woken, and the dogs asleep', () => {
-    const { info, run, goTo, until, hud, step } = hamletAt(DAY_BEGINS.night + 30, 'met-friends');
+    const game = hamletAt(DAY_BEGINS.night + 30, 'met-friends');
+    const { info, run, goTo, towards, until, hud, step, read } = game;
     run(0.2);
     expect(String(info()['story.asleep']).split(',').sort()).toEqual([...SPEAKER_IDS].sort());
     expect(info()['folk.home']).toBe(everybody);
     for (const { profile } of NEIGHBORHOOD_DOGS)
       expect(info()[`${profile.id}.asleep`], profile.id).toBe(true);
 
-    const door = NEIGHBORHOOD_STORY.beds?.find(({ id }) => id === 'ba-sau');
-    if (!door) throw new Error('Bà Sáu has no bed');
+    // Her door stands open: past the table, through the next door, and to her bed.
     goTo(0, -9.95);
     goTo(4.4, -9.95);
     goTo(5.4, -6.4);
-    until('one can knock', () => hud().prompt?.action === 'wake', 6);
+    for (const [x, z] of WAY_TO_BA_SAU) {
+      const there = (): boolean => Math.hypot(x - read('x'), z - read('z')) < 0.3;
+      for (let i = 0; i < 6 / DT && !there(); i += 1) step(towards(x, z, false));
+      expect(there(), `${String(x)}, ${String(z)}`).toBe(true);
+    }
+    until('one can wake her', () => hud().prompt?.action === 'wake', 2);
     expect(hud().prompt?.target).toBe('ba-sau');
     step({ interactPressed: true });
     expect(hud().dialogue).toMatchObject({ speaker: 'ba-sau', line: 'abed-ba-sau-1' });
@@ -190,7 +210,7 @@ describe('two who live in one house', () => {
   ] as const)('sleep side by side, and only then does the night fly by%s', async (_, last, now) => {
     const flags = STORY_FLAGS.slice(0, STORY_FLAGS.indexOf(last) + (now ? 0 : 1));
     const { ti, na, step, until, run, dispose } = await twoWindows(
-      { spawn: { x: -9.4, y: bed.floor, z: -5.65, yaw: Math.PI / 2 } },
+      { spawn: { x: -13.4, y: bed.floor, z: -4.4, yaw: Math.PI / 2 } },
       flags,
     );
     open.push(dispose);

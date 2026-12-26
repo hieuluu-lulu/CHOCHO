@@ -31,6 +31,7 @@ const ACTION_ICONS: Readonly<Record<InteractionAction, IconName>> = {
   ring: 'bell',
   talk: 'chat',
   wake: 'chat',
+  knock: 'chat',
   run: 'flag',
   bell: 'bell',
   hop: 'bicycle',

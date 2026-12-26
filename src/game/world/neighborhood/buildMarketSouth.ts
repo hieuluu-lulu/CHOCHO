@@ -9,6 +9,7 @@ import { addShadeTree, addTree } from '../kit/plants';
 import { addBarrel, addCrate } from '../kit/props';
 import { addBunting, addStoolTable, addStreetVendor, type VendorGoods } from '../kit/streetLife';
 import type { WorldBuilder } from '../WorldBuilder';
+import { MARKET_NAME } from './buildMarket';
 import { FACING } from './layout';
 import { HALL_TABLES, HALL_VENDORS } from './marketSouthFolk';
 
@@ -37,7 +38,7 @@ const STALL_GOODS: readonly (readonly [awning: string, goods: StallGoods])[] = [
  * the square in front, and the backs of things behind it, where the carts are unloaded.
  */
 export function buildMarketSouth(world: WorldBuilder): void {
-  addMarketHall(world, { ...HALL, name: 'CHỢ XÓM QUẸO' });
+  addMarketHall(world, { ...HALL, name: MARKET_NAME });
   COUNTERS.x.forEach((x, index) => {
     for (const side of [-1, 1]) {
       addCounter(world, {

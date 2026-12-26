@@ -291,7 +291,7 @@ test('the game is played in English when that is chosen, and in Vietnamese again
   await pressPlay(page);
   await expect(button(page, 'Pause')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Mission' })).toContainText('Getting to know');
-  await expect(page.locator('.compass')).toHaveAttribute('aria-label', 'Compass');
+  await expect(page.locator('.compass')).toHaveAttribute('aria-label', /^Compass\. Home is /);
   await press(button(page, 'Pause'), isMobile);
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
   await press(button(page, 'Journal'), isMobile);

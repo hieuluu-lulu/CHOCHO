@@ -29,6 +29,12 @@ import type { Point3 } from '../physics/CollisionWorld';
 import type { ProgressView } from '../ProgressView';
 import { Hush } from './Hush';
 import type { ProgressSystem } from './ProgressSystem';
+import {
+  VillagerRounds,
+  type Homeward,
+  type VillageLife,
+  type VillagerHome,
+} from './VillagerRounds';
 
 /** Where something of the story lies in an area. */
 export interface StoryThingPlacement {
@@ -55,6 +61,8 @@ export interface AreaStory {
   readonly gathering?: readonly VillagerPlacement[];
   /** Where everybody sleeps; those who are left out stay up all night. */
   readonly beds?: readonly VillagerBed[];
+  /** By which door they go home in the evening; those who are left out stay where they are. */
+  readonly homes?: readonly VillagerHome[];
   /** What is in the way where people stand, if they are to be bumped into. */
   readonly bodies?: VillagerBodies;
   readonly festival?: FestivalPlacement;
@@ -150,7 +158,9 @@ export class StorySystem {
   #known: ProgressView | null = null;
   #trailShown = false;
   #talk: StoryDialogue | null = null;
-  /** Whether what is being said is only what somebody says who has been woken up for that talk. */
+  /** Whom the player talks with. */
+  #partner: SpeakerId | null = null;
+  /** Whether what is being said is only what somebody says who has been called to their door. */
   #waking = false;
   #line: DialogueLine | null = null;
   #view: DialogueView | null = null;
@@ -159,21 +169,18 @@ export class StorySystem {
   /** Who is not at their place now, like the ferryman out on the river. */
   readonly #out = new Set<SpeakerId>();
   readonly #evenings: readonly Evening[];
-  readonly #gathering: ReadonlyMap<SpeakerId, VillagerPlacement>;
-  readonly #beds: ReadonlyMap<SpeakerId, VillagerBed>;
-  readonly #homes: readonly VillagerPlacement[];
-  readonly #hush: Hush;
-  readonly #bodies: VillagerBodies | undefined;
+  readonly #rounds: VillagerRounds;
+  readonly #life: VillageLife;
 
-  /** `hush` knows when everybody goes to bed. */
+  /** `hush` knows when everybody goes to bed, and `homeward` how they get home. */
   constructor(
     progress: ProgressSystem,
     story: AreaStory,
     listener: StoryListener = {},
     hush = new Hush(),
+    homeward: Homeward | null = null,
   ) {
     this.#progress = progress;
-    this.#hush = hush;
     this.villagers = story.villagers.map((placement) => new Villager(placement));
     this.trail = story.trail;
     this.board = story.board;
@@ -194,16 +201,16 @@ export class StorySystem {
         return isShown(thing);
       },
     }));
-    this.#homes = story.villagers;
-    this.#gathering = new Map((story.gathering ?? []).map((place) => [place.id, place]));
-    this.#beds = new Map((story.beds ?? []).map((bed) => [bed.id, bed]));
-    this.#bodies = story.bodies;
+    const { villagers: posts, gathering = [], beds = [], homes = [], bodies } = story;
+    const places = { posts, gathering, beds, homes, bodies };
+    this.#rounds = new VillagerRounds(this.villagers, places, hush, homeward);
+    this.#life = this.#watchLife();
     // What had ended before this visit has lingered long enough.
     this.#evenings = [EVENING, FESTIVAL].map((rule) => ({
       rule,
       since: progress.hasFlag(rule.ending) ? rule.lingers : 0,
     }));
-    this.#gather(null);
+    this.#rounds.restart(this.festive);
     this.#refresh();
   }
 
@@ -252,6 +259,23 @@ export class StorySystem {
   /** Whether somebody is in bed, and has to be woken up to be spoken to. */
   isAsleep(id: string): boolean {
     return this.villagers.some(({ placement, asleep }) => asleep && placement.id === id);
+  }
+
+  /** Whether somebody is at home behind their door, up, and has to be called to it. */
+  isIndoors(id: string): boolean {
+    return this.villagers.some(({ placement, indoors }) => indoors && placement.id === id);
+  }
+
+  /** Whether somebody is at home, up, and says so first: behind their door, or at their table. */
+  isAtHome(id: string): boolean {
+    return this.villagers.some(
+      ({ placement, indoors, atHome }) => (indoors || atHome) && placement.id === id,
+    );
+  }
+
+  /** Whether somebody has left their place for the day: at home, or on the way there. */
+  hasLeft(id: SpeakerId): boolean {
+    return this.#rounds.hasLeft(id);
   }
 
   /** How dark the story wants it now, whatever the hour is; 0 leaves the day to itself. */
@@ -319,18 +343,22 @@ export class StorySystem {
 
   /**
    * Starts the talk that somebody has to offer now. Returns false unless the story is `ready`.
-   * Whoever is woken up for it says so first; with nothing new to tell that is all there is.
+   * Whoever is woken up for it, or called on at home, says so first; with nothing new to tell
+   * that is all there is.
    */
   talkTo(id: SpeakerId): boolean {
     if (!this.ready || this.isAway(id)) return false;
     this.#refresh();
     const offer = this.#offers.get(id);
-    const waking = this.isAsleep(id)
-      ? TALKS.find(({ abed, by }) => abed === true && by.includes(id))
-      : undefined;
+    const [asleep, indoors] = [this.isAsleep(id), this.isAtHome(id)];
+    const waking =
+      asleep || indoors
+        ? TALKS.find((talk) => talk[asleep ? 'abed' : 'indoors'] === true && talk.by.includes(id))
+        : undefined;
     const talk = waking && offer?.news !== true ? waking : offer?.talk;
     if (!talk) return false;
     this.#talk = talk;
+    this.#partner = id;
     this.#waking = waking !== undefined && talk !== waking;
     this.#say(`${(waking ?? talk).id}-1`);
     if (!waking) this.#listener.onGreeting?.(id);
@@ -356,6 +384,7 @@ export class StorySystem {
   /** Breaks the talk off, e.g. because a dog gives chase. It settles nothing and can be had again. */
   abort(): void {
     this.#talk = null;
+    this.#partner = null;
     this.#waking = false;
     this.#line = null;
     this.#view = null;
@@ -363,20 +392,17 @@ export class StorySystem {
 
   /** The player waves: whoever is near turns to them and waves back. */
   hail(x: number, z: number): void {
-    for (const villager of this.villagers)
-      if (!villager.asleep && !this.isAway(villager.placement.id)) villager.hail(x, z);
+    for (const villager of this.villagers) if (this.#isAbout(villager)) villager.hail(x, z);
   }
 
   /** One step: people look at the player, things are reached by walking up to them. */
   update(dt: number, player: Point3): void {
     this.#rest = Math.max(this.#rest - dt, 0);
     this.#passTime(dt);
-    this.#gather(player);
-    this.#turnIn();
-    for (const villager of this.villagers) {
-      if (villager.asleep || this.isAway(villager.placement.id)) continue;
-      if (villager.update(dt, player)) this.#listener.onGreeting?.(villager.placement.id);
-    }
+    this.#rounds.update(dt, player, this.#life);
+    for (const villager of this.villagers)
+      if (this.#isAbout(villager) && villager.update(dt, player))
+        this.#listener.onGreeting?.(villager.placement.id);
     this.#refresh();
     for (const thing of this.#things) thing.flight = Math.max(thing.flight - dt, 0);
     if (this.active) return;
@@ -396,8 +422,7 @@ export class StorySystem {
     this.abort();
     this.#rest = 0;
     for (const evening of this.#evenings) evening.since = 0;
-    for (const villager of this.villagers) if (villager.asleep) this.#getUp(villager);
-    this.#gather(null);
+    this.#rounds.restart(this.festive);
     this.#refresh();
   }
 
@@ -405,18 +430,52 @@ export class StorySystem {
     info.dialogue = this.#line?.id ?? '';
     info['story.hold'] = this.hold;
     info['story.festive'] = this.festive;
-    info['story.asleep'] = this.villagers
-      .filter(({ asleep }) => asleep)
-      .map(({ placement }) => placement.id)
-      .join(',');
+    const idsOf = (which: (villager: Villager) => boolean): string =>
+      this.villagers
+        .filter(which)
+        .map(({ placement }) => placement.id)
+        .join(',');
+    info['story.asleep'] = idsOf(({ asleep }) => asleep);
+    info['story.home'] = idsOf(({ placement, walking }) => !walking && this.hasLeft(placement.id));
+    info['story.walking'] = idsOf(({ walking }) => walking);
     info['story.things'] = this.#things
       .filter(({ shown }) => shown)
       .map(({ rule }) => rule.flag)
       .join(',');
-    info['story.news'] = this.villagers
-      .filter(({ placement }) => this.hasNews(placement.id))
-      .map(({ placement }) => placement.id)
-      .join(',');
+    info['story.news'] = idsOf(({ placement }) => this.hasNews(placement.id));
+  }
+
+  /** Whether somebody is up and about here, and sees whoever comes near. */
+  #isAbout({ asleep, indoors, placement }: Villager): boolean {
+    return !asleep && !indoors && !this.isAway(placement.id);
+  }
+
+  /** What there is to know for whoever sees to it where everybody is; always as of now. */
+  #watchLife(): VillageLife {
+    const { clock } = this.#progress;
+    const isWakeful = (): boolean => this.restless || this.hold !== 0;
+    const isFestive = (): boolean => this.festive;
+    const isActive = (): boolean => this.active;
+    const partnerOf = (): SpeakerId | null => this.#partner;
+    return {
+      get time() {
+        return clock.time;
+      },
+      get festive() {
+        return isFestive();
+      },
+      get wakeful() {
+        return isWakeful();
+      },
+      get active() {
+        return isActive();
+      },
+      get partner() {
+        return partnerOf();
+      },
+      hasNews: (id) => this.hasNews(id),
+      isAway: (id) => this.isAway(id),
+    };
   }
 
   #isOn(rule: StoryEvening): boolean {
@@ -431,58 +490,6 @@ export class StorySystem {
       evening.since += dt;
       if (this.#progress.clock.isDay) this.#progress.mark(over);
     }
-  }
-
-  /**
-   * On the night of the festival people go down to the river, and home again after it. Nobody is
-   * seen to vanish: they go while the player is far from both. With nobody to see it, at once.
-   */
-  #gather(player: Point3 | null): void {
-    if (this.#gathering.size === 0) return;
-    const { festive } = this;
-    for (const [index, villager] of this.villagers.entries()) {
-      const { placement } = villager;
-      const home = this.#homes[index];
-      const wanted = festive ? (this.#gathering.get(placement.id) ?? home) : home;
-      if (!wanted || wanted === placement || villager.asleep) continue;
-      const isSeen = [placement, wanted].some(
-        ({ x, z }) =>
-          player !== null && Math.hypot(player.x - x, player.z - z) < STORY_CONFIG.unseen,
-      );
-      if (isSeen) continue;
-      villager.moveTo(wanted);
-      this.#bodies?.move(placement.id, wanted === home ? 'home' : 'gathering');
-    }
-  }
-
-  /**
-   * To bed at night, and up again when it ends. Nobody does that before the player's eyes, or in
-   * the middle of a talk; and whoever is called away gets up at once.
-   */
-  #turnIn(): void {
-    if (this.active) return;
-    for (const villager of this.villagers) {
-      const { placement } = villager;
-      const bed = this.#beds.get(placement.id);
-      const away = this.isAway(placement.id);
-      const sleeps = this.#hush.asleep && !away;
-      if (!bed || sleeps === villager.asleep) continue;
-      const home = this.villagers.indexOf(villager);
-      const seen = [villager.asleep ? this.#homes[home] : placement];
-      if (bed.lies !== undefined) seen.push(bed);
-      if (!away && seen.some((spot) => spot && this.#hush.sees(spot.x, spot.z))) continue;
-      if (sleeps) {
-        villager.goToBed(bed);
-        this.#bodies?.move(placement.id, 'bed');
-      } else this.#getUp(villager);
-    }
-  }
-
-  #getUp(villager: Villager): void {
-    const home = this.#homes[this.villagers.indexOf(villager)];
-    if (!home) return;
-    villager.moveTo(home);
-    this.#bodies?.move(home.id, 'home');
   }
 
   /** Works out who has what to say and what lies about, if anything has happened since. */
@@ -521,10 +528,11 @@ export class StorySystem {
     }
   }
 
-  #holds({ after = [], since, done, dark, abed }: StoryCondition): boolean {
+  #holds({ after = [], since, done, dark, abed, indoors }: StoryCondition): boolean {
     const progress = this.#progress;
     return (
       abed === undefined &&
+      indoors === undefined &&
       after.every((flag) => progress.hasFlag(flag)) &&
       (since === undefined || progress.isOpen(since)) &&
       (done === undefined || progress.isDone(done)) &&

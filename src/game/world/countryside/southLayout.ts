@@ -1,17 +1,27 @@
 import type { Bounds } from '../../physics/CollisionWorld';
-import { area, DITCH, MARKET_SOUTH, MEADOW, ROAD, ROAD_END } from '../neighborhood/layout';
+import {
+  area,
+  DITCH,
+  MARKET_SOUTH,
+  MEADOW,
+  PRECINCT,
+  ROAD,
+  ROAD_END,
+} from '../neighborhood/layout';
 import type { Way } from '../terrain/Way';
+import { LANE_CROSSINGS } from './hamletLayout';
 import type { Canal } from '../water/waterSheet';
 
 /**
  * South of the dike road: a strip of paddies that one can wade into straight from the village
- * gate, with a path on its bunds, and the new quarter of the market across from the old one.
+ * gate, with a path on its bunds, the yard of the communal house in the midst of them, the new
+ * quarter of the market across from the old one, and three hamlets: see `hamletLayout.ts`.
  *
- *   x = -80    -56            1.5            44         86          126             250
- *    =====dike road===========+=gate=========+==culvert==+============+==============
- *    ~~ ditch ~~+~~~~~~~~~~~~~+~~~~~~~~~~~~~~|           |~~~~~~~~~~~~+~~~~~~~~~~~~~~
- *         paddy |   paddies   |   paddies    |  market   |  paddies   |   paddies
- *               '--.__________+______________|   hall    |_________.--'
+ *   x = -80    -56  -39    -9  1.5           44         86          126             250
+ *    =====dike road==+======+==+=gate========+==culvert==+============+==============
+ *    ~~ ditch ~~+~~~~|      |~~+~~~~~~~~~~~~~|           |~~~~~~~~~~~~+~~~~~~~~~~~~~~
+ *         paddy |    | yard |  |   paddies   |  market   |  paddies   |   paddies
+ *               '--._+------+__+_____________|   hall    |_________.--'
  *    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ canal ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  */
 export const SOUTH = { west: MEADOW.west, east: ROAD_END.east, south: 40 } as const;
@@ -21,6 +31,15 @@ const CANAL = 3;
 export const BEHIND_BEACH = 126;
 /** The ditch runs under the road's edge here, where one crosses over to the new market. */
 export const CULVERT = { west: 57, east: 73 } as const;
+/** And here, in front of the gate of the communal house. */
+export const YARD_CROSSING = { west: -27, east: -21 } as const;
+/** What the paddies leave to its yard: up to the ditch, and round the walls the width of a bund. */
+export const YARD_GROUNDS: Bounds = area(
+  PRECINCT.west - 1,
+  DITCH.south,
+  PRECINCT.east + 1,
+  PRECINCT.south + 1,
+);
 
 const HIGH = 0.25;
 export const PATH = { width: 2.4, bank: 0.55 } as const;
@@ -91,13 +110,22 @@ export const SOUTH_FIELDS: readonly (Bounds & {
   rows: 'z' as const,
 }));
 
+/** Every place where it does, from the west to the east. */
+export const DITCH_CROSSINGS: readonly { readonly west: number; readonly east: number }[] = [
+  YARD_CROSSING,
+  CULVERT,
+  ...LANE_CROSSINGS,
+].sort((one, other) => one.west - other.west);
+
 /**
- * The ditch along the road, with the culvert left out, the canal in the south, and the one in the
+ * The ditch along the road, with all culverts left out, the canal in the south, and the one in the
  * east that joins them, behind the dune.
  */
 export const SOUTH_WATER: readonly Canal[] = [
-  { ...area(SOUTH.west, DITCH.north, CULVERT.west, DITCH.south), current: -0.42 },
-  { ...area(CULVERT.east, DITCH.north, SOUTH.east, DITCH.south), current: -0.42 },
+  ...[...DITCH_CROSSINGS, { west: SOUTH.east }].map(({ west }, index) => ({
+    ...area(DITCH_CROSSINGS[index - 1]?.east ?? SOUTH.west, DITCH.north, west, DITCH.south),
+    current: -0.42,
+  })),
   // Behind the beach, from beyond its end: it feeds all the others.
   { ...area(SOUTH.east, DITCH.north, SOUTH.east + CANAL, BEHIND_BEACH), current: -0.4 },
   { ...area(SOUTH.west, SOUTH.south, SOUTH.east, SOUTH.south + CANAL), current: -0.6 },

@@ -59,6 +59,7 @@ export function together(seat: number | null = 0) {
   const scene = new NeighborhoodScene(createFakeAssets(), {
     company,
     progress,
+    playerName: () => 'Tí',
     onCompass: (view) => compass.push(view),
     onSound: (sound) => sounds.push(sound),
   });

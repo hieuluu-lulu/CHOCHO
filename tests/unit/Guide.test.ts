@@ -5,6 +5,7 @@ import type { CompassView } from '../../src/game/CompassView';
 import { GuideSystem, type GuideSources } from '../../src/game/systems/GuideSystem';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import { StorySystem } from '../../src/game/systems/StorySystem';
+import { NEIGHBORHOOD_HOME } from '../../src/game/world/neighborhood/home';
 import { NEIGHBORHOOD_SPAWN } from '../../src/game/world/neighborhood/layout';
 import { NEIGHBORHOOD_DOGS } from '../../src/game/world/neighborhood/neighborhoodDogs';
 import { NEIGHBORHOOD_FINDS } from '../../src/game/world/neighborhood/neighborhoodFinds';
@@ -77,7 +78,7 @@ function guiding() {
   const learn = (): void => {
     for (const lesson of LESSON_IDS.slice(0, 5)) progress.learn(lesson);
   };
-  return { guide, progress, play, hands, spot, learn };
+  return { guide, sources, progress, play, hands, spot, learn };
 }
 
 describe('where the mission leads', () => {
@@ -222,13 +223,42 @@ describe('what the compass is told', () => {
   it('is the same object until something of it changes by a step', () => {
     const { guide, learn } = guiding();
     const idle = guide.view(0, SPAWN);
-    expect(idle).toEqual({ heading: 0, target: null, friends: [] });
+    expect(idle).toEqual({ heading: 0, target: null, home: null, friends: [] });
     expect(guide.view(0.01, SPAWN)).toBe(idle);
     expect(guide.view(0.2, SPAWN)).not.toBe(idle);
     learn();
     const led = guide.view(0.2, SPAWN);
     expect(guide.view(0.2, { ...SPAWN, x: SPAWN.x + 0.05 })).toBe(led);
     expect(guide.view(0.2, { ...SPAWN, z: SPAWN.z - 2 })).not.toBe(led);
+  });
+});
+
+describe('the way home', () => {
+  const { yard, room, garden, puppy, nameBoards } = NEIGHBORHOOD_HOME;
+  const YARD = { ...yard, y: 0 };
+  const { sources } = guiding();
+  const guide = new GuideSystem({ ...sources, house: NEIGHBORHOOD_HOME });
+
+  it('is always there, wherever the mission leads, until one is at home', () => {
+    // From the spawn it is up the lane and to the left.
+    const { home, target } = guide.view(0, SPAWN);
+    expect(target).toBeNull();
+    expect(home?.bearing).toBeGreaterThan(0);
+    expect(home?.bearing).toBeLessThan(Math.PI / 2);
+    expect(home?.distance).toBe(Math.round(Math.hypot(yard.x - SPAWN.x, yard.z - SPAWN.z)));
+    expect(guide.view(0, { x: 600, y: 0, z: -40 }).home?.distance).toBeGreaterThan(600);
+    for (const lesson of LESSON_IDS.slice(0, 5)) sources.progress.learn(lesson);
+    const led = guide.view(0, SPAWN);
+    expect([led.target, led.home].includes(null)).toBe(false);
+  });
+
+  it('is shown no more in the yard, in the house, and right before the gate', () => {
+    const corners = [
+      ...[room.minX, room.maxX].flatMap((x) => [room.minZ, room.maxZ].map((z) => ({ x, z }))),
+      ...[...garden.beds, puppy.nest, yard, ...nameBoards],
+    ];
+    for (const { x, z } of corners) expect(guide.view(0, { x, y: 0, z }).home).toBeNull();
+    expect(guide.view(0, { ...YARD, z: YARD.z - 12 }).home).not.toBeNull();
   });
 });
 

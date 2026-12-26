@@ -1,4 +1,5 @@
 import { MathUtils } from 'three';
+import { patienceOf } from '../../../data/evening';
 import {
   FOLK_CONFIG as CONFIG,
   holdOf,
@@ -6,6 +7,8 @@ import {
   type FolkPlacement,
   type FolkTask,
 } from '../../../data/folk';
+import type { Footing } from '../../navigation/Footway';
+import type { HomeTrip } from '../../navigation/HomeRoads';
 import type { CylinderSolid } from '../../physics/Solid';
 import { wrapAngle, yawTowards, type Visitor } from '../Fauna/AnimalBody';
 import { restingArms, type Arms } from '../Figure/dealPoses';
@@ -26,8 +29,14 @@ const SELLING: readonly FolkTask[] = ['sell', 'sit'];
 const COUNTER = { step: 0.36, rate: 9 } as const;
 /** Without a word from the exchange for so long they are back at work. */
 const DEAL_TIME = 0.1;
-/** Nobody looks up from a prayer. */
-const DEVOUT: readonly FolkTask[] = ['pray', 'kneel', 'chant'];
+/** Slowly home, under a pole. */
+const LOADED: readonly FolkTask[] = ['carry'];
+/** They are on their feet already, and go home as they are. */
+const AFOOT: readonly FolkTask[] = ['stroll', 'carry'];
+/** Nobody looks up from a prayer, or in their sleep. */
+const DEVOUT: readonly FolkTask[] = ['pray', 'kneel', 'chant', 'sleep'];
+/** So far under the ground is the body of somebody who is not there. */
+const NOWHERE = -500;
 /** Whoever stands about like this has their hands and feet free to get out of the way. */
 const NIMBLE: readonly FolkTask[] = ['stroll', 'carry', 'play', 'chat', 'sweep', 'serve'];
 
@@ -36,7 +45,7 @@ const NIMBLE: readonly FolkTask[] = ['stroll', 'carry', 'play', 'chat', 'sweep',
  * instead of walking into them, look up when somebody comes near, and wave now and then. Greeted,
  * they leave their work, turn round to whoever it was and wave back. When a bicycle rings they
  * step aside, watch it go by, and go back to what they were doing. Whoever has something to sell or
- * to pay for does it by hand.
+ * to pay for does it by hand. In the evening they leave all that and walk home.
  */
 export class Folk {
   readonly placement: FolkPlacement;
@@ -65,6 +74,10 @@ export class Folk {
   dismay = 0;
   /** They have gone home for the night, and are nowhere to be seen. */
   home = false;
+  /** The way home while they are on it, and how much of it lies behind them. */
+  #trip: HomeTrip | null = null;
+  #walked = 0;
+  readonly #footing: Footing = { x: 0, z: 0, yaw: 0 };
   /** The monk has knocked on the wooden fish in this step. */
   knocked = false;
   /** What their arms do for somebody they trade with. */
@@ -81,7 +94,9 @@ export class Folk {
   #alert = 0;
   readonly #speed: number;
   readonly #random: () => number;
-  readonly #heightAt: (x: number, z: number) => number;
+  readonly #heightAt: (x: number, z: number, from?: number) => number;
+  /** How fast they walk home. */
+  readonly #homeward: number;
   readonly #route: readonly (readonly [number, number])[];
   #next = 0;
   #step = 1;
@@ -102,7 +117,8 @@ export class Folk {
   constructor(
     placement: FolkPlacement,
     random: () => number,
-    heightAt: (x: number, z: number) => number,
+    /** Height of what there is to stand on; `from` where they stand, if they come from there. */
+    heightAt: (x: number, z: number, from?: number) => number,
   ) {
     this.placement = placement;
     this.hold = holdOf(placement);
@@ -131,6 +147,13 @@ export class Folk {
               : placement.task === 'swim'
                 ? swim
                 : least + random() * spread;
+    const { homeward } = CONFIG;
+    const slow = placement.old === true || LOADED.includes(placement.task);
+    this.#homeward =
+      placement.child === true
+        ? homeward.child
+        : homeward.least * (slow ? homeward.slow : 1) +
+          patienceOf(placement.seed) * homeward.spread;
     const { radius, height } = CONFIG;
     this.solid = {
       kind: 'cylinder',
@@ -146,7 +169,76 @@ export class Folk {
 
   /** Whether they keep their seat whatever happens. */
   get seated(): boolean {
-    return SEATED.includes(this.placement.task);
+    return !this.#trip && SEATED.includes(this.placement.task);
+  }
+
+  /** Where they live, and the way there, while they are on it. */
+  get trip(): HomeTrip | null {
+    return this.#trip;
+  }
+
+  /** Whether they are at their work or play, and not at home or on the way there. */
+  get atWork(): boolean {
+    return !this.home && !this.#trip;
+  }
+
+  /** How far they still have to go home. */
+  get left(): number {
+    return this.#trip ? this.#trip.way.length - this.#walked : 0;
+  }
+
+  /** Off home, having come so far along the way already. */
+  setOff(trip: HomeTrip, walked = 0): void {
+    this.#trip = trip;
+    this.#walked = 0;
+    this.#blocked = 0;
+    if (walked > 0) this.hurry(walked / this.#homeward);
+  }
+
+  /** So many seconds of the way home, with nobody there to see it. */
+  hurry(seconds: number): void {
+    const trip = this.#trip;
+    if (!trip) return;
+    this.#walked = Math.min(this.#walked + this.#homeward * seconds, trip.way.length);
+    const footing = this.#footing;
+    trip.way.at(this.#walked, footing);
+    [this.x, this.z, this.yaw] = [footing.x, footing.z, footing.yaw];
+    this.y = this.#heightAt(this.x, this.z);
+    this.#settle();
+  }
+
+  /** They are not there: nobody bumps into them, until they come back or walk by. */
+  sink(): void {
+    const { solid } = this;
+    if (solid.minY < NOWHERE / 2) return;
+    solid.minY += NOWHERE;
+    solid.maxY += NOWHERE;
+  }
+
+  /** And there they are again. */
+  rise(): void {
+    const { solid } = this;
+    if (solid.minY > NOWHERE / 2) return;
+    solid.minY -= NOWHERE;
+    solid.maxY -= NOWHERE;
+  }
+
+  /** Back at work in the morning, where they always are. */
+  comeBack(): void {
+    this.#trip = null;
+    this.home = false;
+    [this.x, this.z, this.yaw] = [this.placement.x, this.placement.z, this.placement.yaw];
+    this.y = this.#heightAt(this.x, this.z);
+    this.#next = 0;
+    this.#step = 1;
+    this.astir = 0;
+    this.#settle();
+    this.rise();
+  }
+
+  #settle(): void {
+    [this.previousX, this.previousY, this.previousZ] = [this.x, this.y, this.z];
+    this.previousYaw = this.yaw;
   }
 
   /** Whether they have turned, or are turning, to somebody who greeted them. */
@@ -185,16 +277,18 @@ export class Folk {
     this.previousYaw = this.yaw;
     const beat = Math.floor(this.clock * CONFIG.knock);
     this.clock += dt;
+    if (this.placement.task === 'sleep') return;
     this.knocked =
       this.placement.task === 'chant' && Math.floor(this.clock * CONFIG.knock) !== beat;
     this.#slow = Math.max(this.#slow - dt, 0);
     if (this.aside.active) this.#makeRoom(dt, visitor);
     else if (this.attending) this.#attend(dt, visitor);
+    else if (this.#trip) this.#walkHome(dt, visitor, this.#trip);
     else if (this.walking) this.#walk(dt, visitor);
     else this.#work(dt);
     this.#trade(dt);
-    this.astir = MathUtils.damp(this.astir, this.aside.active ? 1 : 0, 12, dt);
-    this.y = this.#heightAt(this.x, this.z);
+    this.astir = MathUtils.damp(this.astir, this.#isAstir ? 1 : 0, 12, dt);
+    this.y = this.#heightAt(this.x, this.z, this.#trip ? this.y : undefined);
     const { solid } = this;
     [solid.x, solid.z] = [this.x, this.z];
     [solid.minY, solid.maxY] = [this.y - 0.3, this.y + CONFIG.height];
@@ -210,7 +304,7 @@ export class Folk {
       this.arms.reach = MathUtils.damp(this.arms.reach, 0, 14, dt);
       this.arms.busy = 0;
     }
-    if (this.placement.task !== 'sell' || this.walking || this.aside.active) return;
+    if (this.placement.task !== 'sell' || this.walking || this.aside.active || this.#trip) return;
     const before = this.#forward;
     this.#forward = MathUtils.damp(before, deals ? COUNTER.step : 0, COUNTER.rate, dt);
     const { x, z, yaw } = this.placement;
@@ -221,7 +315,7 @@ export class Folk {
 
   /** Somebody has greeted them: whoever is near enough turns round and waves back. */
   hail(x: number, z: number): void {
-    if (DEVOUT.includes(this.placement.task)) return;
+    if (this.#isDevout) return;
     if (Math.hypot(x - this.x, z - this.z) >= CONFIG.greet.hail) return;
     // Some are quicker than others.
     if (this.#attending <= 0) this.#slow = (CONFIG.greet.delay * (this.placement.seed % 5)) / 4;
@@ -230,7 +324,7 @@ export class Folk {
 
   /** Somebody has undone their work: they turn round to them and shake their head. */
   deplore(): void {
-    if (this.#dismayed > 0 || this.seated || DEVOUT.includes(this.placement.task)) return;
+    if (this.#dismayed > 0 || this.seated || this.#isDevout) return;
     this.#dismayed = CONFIG.greet.dismay;
     this.#attending = CONFIG.greet.dismay;
     this.#slow = CONFIG.greet.delay;
@@ -241,7 +335,18 @@ export class Folk {
   /** Whether they can get out of the way: nobody runs from their stall, their stool or a prayer. */
   get nimble(): boolean {
     const { task } = this.placement;
+    if (this.#trip) return true;
     return !AFLOAT.includes(task) && (this.walking || NIMBLE.includes(task));
+  }
+
+  get #isDevout(): boolean {
+    return !this.#trip && DEVOUT.includes(this.placement.task);
+  }
+
+  /** Whether they have let go of their work: whoever strolls or carries does that all the way home. */
+  get #isAstir(): boolean {
+    if (this.aside.active) return true;
+    return this.#trip !== null && !AFOOT.includes(this.placement.task);
   }
 
   /** Where they stand, or will in a moment if they are stepping aside. */
@@ -365,6 +470,27 @@ export class Folk {
     this.pace = MathUtils.damp(this.pace, speed / 1.2, 9, dt);
   }
 
+  /** Along the way home. Whoever stands in front of them is waited for, and then walked round. */
+  #walkHome(dt: number, visitor: Visitor, { way }: HomeTrip): void {
+    const footing = this.#footing;
+    way.at(this.#walked, footing);
+    const off = wrapAngle(footing.yaw - this.yaw);
+    const most = CONFIG.turnRate * dt;
+    this.yaw += MathUtils.clamp(off, -most, most);
+    const [x, z] = [visitor.x - this.x, visitor.z - this.z];
+    const ahead = -x * Math.sin(footing.yaw) - z * Math.cos(footing.yaw);
+    const near = Math.hypot(x, z) < CONFIG.polite.distance && ahead > 0;
+    this.#blocked = near ? this.#blocked + dt : 0;
+    const waits = near && this.#blocked < CONFIG.polite.patience;
+    const speed = waits || this.left <= 0 ? 0 : this.#homeward * Math.max(Math.cos(off), 0.1);
+    this.#walked = Math.min(this.#walked + speed * dt, way.length);
+    way.at(this.#walked, footing);
+    const step = Math.hypot(footing.x - this.x, footing.z - this.z);
+    [this.x, this.z] = [footing.x, footing.z];
+    this.stride += step * 4.6;
+    this.pace = MathUtils.damp(this.pace, speed / 1.2, 9, dt);
+  }
+
   #turnCorner(): void {
     const count = this.#route.length;
     if (this.placement.back === true) {
@@ -419,8 +545,8 @@ export class Folk {
     const put = this.#dismayed > 0 && attending && this.#waving <= 0 ? 1 : 0;
     this.dismay = MathUtils.damp(this.dismay, put, 7, dt);
     this.#sinceWave += dt;
-    if (seen && away < wave && this.#sinceWave > pause && !DEVOUT.includes(this.placement.task)) {
-      if (this.walking) this.#greet();
+    if (seen && away < wave && this.#sinceWave > pause && !this.#isDevout) {
+      if (this.walking || this.#trip) this.#greet();
       else this.#returnGreeting();
     }
     this.#waving = Math.max(this.#waving - dt, 0);

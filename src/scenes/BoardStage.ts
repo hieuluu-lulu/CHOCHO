@@ -1,8 +1,10 @@
 import { Group, Vector3, type Camera, type Object3D } from 'three';
 import type { Sitting } from '../../shared/boardGame';
 import { FOLK_CONFIG } from '../data/folk';
+import type { OutfitId } from '../data/outfits';
 import { BoardView } from '../game/entities/Board/BoardView';
 import { KeeperView } from '../game/entities/Board/KeeperView';
+import { LaidHat } from '../game/entities/Board/LaidHat';
 import { createToneRamp } from '../game/entities/celShading';
 import type { Sowing } from '../game/entities/Figure/boardPoses';
 import { stoolOf, type BoardPlace } from '../game/pastimes/mandarin/boardPlan';
@@ -24,6 +26,8 @@ export interface BoardSources {
   readonly player: { readonly position: Vector3 };
   readonly fellows: () => readonly Fellow[];
   readonly seat: () => number | null;
+  /** What the player wears: their hat lies beside the stool. */
+  readonly outfit: () => OutfitId;
   readonly emit: OnPastime;
 }
 
@@ -44,12 +48,11 @@ export class BoardStage {
   readonly #tones = createToneRamp();
   readonly #view: BoardView;
   readonly #keeper: KeeperView;
+  readonly #hat: LaidHat;
   readonly #mine = new SowingHand();
   readonly #theirs = new SowingHand();
   readonly #middle: Vector3;
   readonly #culler = new ViewCuller();
-  /** Whether the player is seen, or the board through their eyes. */
-  ownEyes = false;
   #sight: BoardSight | null = null;
   #time = 0;
 
@@ -68,6 +71,8 @@ export class BoardStage {
     const { table, keeper } = this.pastime;
     this.#view = new BoardView(table.board, this.#tones);
     this.#keeper = new KeeperView(keeper, place, this.#tones);
+    this.#hat = new LaidHat(this.#tones);
+    this.#view.object.add(this.#hat.object);
     this.#middle = new Vector3(place.x, place.floor, place.z);
     this.#view.object.position.copy(this.#middle);
     this.#object.name = 'board-stage';
@@ -86,6 +91,11 @@ export class BoardStage {
   /** What the player's hand does; null while they do not sit here. */
   get sowing(): Readonly<Sowing> | null {
     return this.pastime.active ? this.#mine.sowing : null;
+  }
+
+  /** Whether the player sits here, to play or to look on: bareheaded, their hat beside them. */
+  get seated(): boolean {
+    return this.pastime.active;
   }
 
   /** For the camera, while the player sits here; the same until they sit somewhere else. */
@@ -111,8 +121,8 @@ export class BoardStage {
     const seconds = Math.max(time - this.#time, 0);
     this.#time = time;
     const { table, side, chosen, keeper } = this.pastime;
-    this.#view.hideStool(this.ownEyes ? side : null);
     this.#view.update(table, side ?? 0, chosen, seconds, time);
+    this.#hat.update(this.seated ? stoolOf(side) : null, this.#sources.outfit());
     const { board, busy, moves } = table;
     const playing = keeper.side !== null && moves !== '' && !board.over;
     const thinks = playing && !busy && board.turn === keeper.side;
@@ -144,6 +154,7 @@ export class BoardStage {
   dispose(): void {
     this.#view.dispose();
     this.#keeper.dispose();
+    this.#hat.dispose();
     this.#tones.dispose();
   }
 }

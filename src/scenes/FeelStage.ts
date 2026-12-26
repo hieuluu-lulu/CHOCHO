@@ -1,5 +1,6 @@
 import { Group, MathUtils, type PerspectiveCamera } from 'three';
 import { FEAST_BEAT, FEAST_MUSIC } from '../data/feast';
+import { CAMERA_CONFIG } from '../data/cameraConfig';
 import type { DayTurn } from '../data/day';
 import type { PastimeId } from '../data/pastimes';
 import { PLAYER_CONFIG } from '../data/playerConfig';
@@ -7,7 +8,7 @@ import { SPEAKER_VOICES, type StoryEvent } from '../data/story';
 import type { ThirdPersonCamera } from '../game/camera/ThirdPersonCamera';
 import type { Dog } from '../game/entities/Dog/Dog';
 import type { DogState } from '../game/entities/Dog/DogState';
-import { CHANT, FEAST_TUNE } from '../game/audio/recordings';
+import { CALLS, CHANT, FEAST_TUNE } from '../game/audio/recordings';
 import type { SoundCue } from '../game/audio/soundCues';
 import { DustPuffs } from '../game/entities/Effects/DustPuffs';
 import type { AnimalBody, AnimalCall } from '../game/entities/Fauna/AnimalBody';
@@ -160,6 +161,9 @@ export class FeelStage {
   #devotion: number = FEEL.chant.passing;
   #rush = 0;
   #baseFov = 50;
+  readonly #near: number;
+  /** How far the view has widened for the rooms of a house, 0 to 1. */
+  #room = 0;
 
   constructor(sources: FeelSources, options: FeelOptions = {}) {
     this.#sources = sources;
@@ -168,6 +172,7 @@ export class FeelStage {
     this.#sounds = new SoundDirector((sound) => sink?.(sound), this.#random);
     this.#dust = new DustPuffs(this.#random);
     this.#lastY = sources.player.position.y;
+    this.#near = sources.lens.near;
     this.object.name = 'feel';
     this.object.add(this.#dust.object);
     const { surf, player, animator, now, splashing, ride, carried } = sources;
@@ -257,7 +262,15 @@ export class FeelStage {
 
   /** An animal makes itself heard. Several at once are a flock, not a wall of noise. */
   called(call: AnimalCall, { x, z, scale }: AnimalBody): void {
-    const rate = (call === 'quack' || call === 'moo' ? 1 / scale : 1) * this.#sounds.vary(0.16);
+    const vary = this.#sounds.vary(0.16);
+    if (call === 'meow' || call === 'low') {
+      const takes = CALLS[call];
+      // A calf has a higher voice than a cow, and a kitten than a cat.
+      const take = takes[Math.floor(vary * 1000) % takes.length] ?? takes[0];
+      this.#sounds.at(take, { x, z }, { key: call, every: 0.12, rate: vary / scale });
+      return;
+    }
+    const rate = (call === 'quack' || call === 'moo' ? 1 / scale : 1) * vary;
     this.#sounds.at(call, { x, z }, { key: call, every: 0.12, rate });
   }
 
@@ -552,9 +565,13 @@ export class FeelStage {
     this.#dust.update();
     this.#swim?.update();
     const { lens } = this.#sources;
-    const fov = this.#baseFov + this.#rush * FEEL.rushFov;
-    if (Math.abs(lens.fov - fov) < 0.02) return;
+    const { indoors } = CAMERA_CONFIG;
+    const wider = this.#calm ? 0 : this.#room * indoors.wider;
+    const fov = this.#baseFov + this.#rush * FEEL.rushFov + wider;
+    const near = MathUtils.lerp(this.#near, indoors.near, Math.min(this.#room * 4, 1));
+    if (Math.abs(lens.fov - fov) < 0.02 && Math.abs(lens.near - near) < 0.002) return;
     lens.fov = fov;
+    lens.near = near;
     lens.updateProjectionMatrix();
   }
 
@@ -568,6 +585,7 @@ export class FeelStage {
     this.#lastY = player.position.y;
     this.#sandalStates = sandals.sandals.map(({ state }) => state);
     this.#rush = 0;
+    this.#room = this.#sources.rig.indoors ? 1 : 0;
     animator.lookAt(0);
   }
 
@@ -767,6 +785,7 @@ export class FeelStage {
     const { walkSpeed, sprintSpeed } = PLAYER_CONFIG;
     const hurry = MathUtils.smoothstep(player.horizontalSpeed, walkSpeed + 0.5, sprintSpeed + 1.5);
     this.#rush = MathUtils.damp(this.#rush, this.#calm ? 0 : hurry, 4, dt);
+    this.#room = MathUtils.damp(this.#room, this.#sources.rig.indoors ? 1 : 0, 4, dt);
   }
 
   /** A wait with chance in it: `[shortest, spread]`. */

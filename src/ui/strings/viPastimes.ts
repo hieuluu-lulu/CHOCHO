@@ -65,7 +65,8 @@ export const viPastimes = {
         away: 'Đò đang ở bờ bên kia. Gọi một tiếng là ông Lái chèo qua.',
         called: 'Ông Lái nghe rồi, đò qua liền!',
         coming: 'Đò đang sang, chờ chút xíu nhé.',
-        asleep: 'Ông Lái ngủ rồi, đò nghỉ. Gọi một tiếng, ghe chợ đêm sẽ ghé chở.',
+        closed: 'Tối rồi, đò nghỉ, ông Lái về nhà rồi. Sáng mai mình qua sông nhé!',
+        asleep: 'Đò nghỉ bên kia rồi. Việc gấp thì cứ gọi thật to, ông Lái chèo sang!',
         board: 'Mọi người đang lên đò. Ngồi vững nhé!',
         leave: 'Đò rời bến. Ngồi yên ngắm sông nhé!',
         leak: 'Đò rỉ nước! Cầm gáo dừa tát nước ra nào.',
@@ -79,6 +80,7 @@ export const viPastimes = {
     lift: {
       title: 'Quá giang ghe hàng',
       lines: {
+        night: 'Tối rồi, ghe cột vào bến, ai về nhà nấy. Sáng mai lại có ghe nhé!',
         wait: 'Bến đang trống. Gọi một tiếng, chiếc gần nhất sẽ chèo tới đón!',
         called: 'Nghe rồi! Chiếc ghe gần nhất đang chèo tới đón.',
         near: 'Ghe tới rồi kìa, chuẩn bị xuống ghe nghen!',

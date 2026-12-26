@@ -1,38 +1,33 @@
 import { PALETTE } from '../../../data/palette';
 import { addBambooClump } from '../kit/bamboo';
 import { addBicycle } from '../kit/bicycle';
-import { addCommunalHouse } from '../kit/communalHouse';
-import { addCountryGate, COUNTRY_GATE_PILLAR } from '../kit/countryGate';
 import { addClayJar, addDryingTray, addHaystack } from '../kit/farmyard';
-import { addFestivalFlag, addIncenseUrn, addStele } from '../kit/festival';
+import { addMangoTree } from '../kit/mangoTree';
 import { addMarketStall, type StallGoods } from '../kit/marketStall';
 import { addArecaPalm } from '../kit/palms';
 import { addBananaPlant } from '../kit/banana';
 import { addShadeTree, addTree } from '../kit/plants';
-import { addBarrel, addCrate, addPottedPlant, addStoneBench } from '../kit/props';
+import { addBarrel, addCrate, addStoneBench } from '../kit/props';
 import { addMarketArch } from '../kit/signs';
 import { addBunting, addStoolTable, addStreetVendor } from '../kit/streetLife';
 import { addTeaStall } from '../kit/teaStall';
-import { addWall } from '../kit/walls';
 import type { WorldBuilder } from '../WorldBuilder';
 import { viewFence } from './barriers';
 import { addFence } from './compounds';
 import { MARKET_TABLES, STREET_VENDORS } from './marketFolk';
-import { FACING, FENCE, MARKET, PRECINCT, ROADSIDE_FENCE, run } from './layout';
+import { FACING, FENCE, MARKET, ORCHARD, ROADSIDE_FENCE, run } from './layout';
 
-/** The main aisle runs from the arch on the road to the gate of the communal house. */
+/** What the market is called: over its arch, and over its hall across the road. */
+export const MARKET_NAME = 'CHỢ XÓM QUẸO';
+/** The main aisle runs from the arch on the road to the orchard at the back. */
 export const MARKET_AISLE = 65;
 /** Width of the opening under the arch, and of the two side ways into the market. */
 const ARCH_WIDTH = 5;
 const ARCH_PILLAR = 0.5;
 /** The low wall along the front of the market stands on this line. */
 const FRONT = MARKET.south - FENCE / 2;
-/** The communal house stands at the back of its yard, facing the gate. */
-export const COMMUNAL_HOUSE = { x: MARKET_AISLE, z: -34.6 } as const;
-/** In the shade of the banyan in its yard children have drawn a board for ô ăn quan. */
-export const GAME_BOARD = { x: 70.8, z: -23.2, floor: 0 } as const;
-const PRECINCT_WALL = 2.6;
-const GATE_WIDTH = 3.2;
+/** Half the gap in the fence of the orchard, at the end of that aisle. */
+const ORCHARD_GAP = 2.4;
 
 type Stall = readonly [x: number, z: number, yaw: number, awning: string, goods: StallGoods];
 
@@ -53,15 +48,29 @@ const STALLS: readonly Stall[] = [
   [80.5, SOUTH_ROW, FACING.north, PALETTE.accentTurquoise, 'repairs'],
 ];
 
+/** They stand in rows, but none of them quite in line. */
+const MANGO_TREES: readonly (readonly [x: number, z: number, scale: number])[] = [
+  [52.6, -24.2, 1.6],
+  [58.2, -25.1, 1.7],
+  [52.1, -30.2, 1.75],
+  [57.9, -29.1, 1.55],
+  [52.8, -35.6, 1.6],
+  [71.6, -24.4, 1.7],
+  [77.2, -25, 1.6],
+  [72.4, -30.2, 1.6],
+  [77.8, -30.6, 1.75],
+  [77.1, -36, 1.65],
+];
+
 /**
- * Chợ quê and đình làng: the market square behind its arch on the dike road, two rows of stalls
- * under striped awnings, and at the back of it the walled yard of the communal house. Gardens
- * lie to either side of the yard, so that there is a way round it.
+ * Chợ Xóm Quẹo: the market square behind its arch on the dike road, two rows of stalls under
+ * striped awnings, and at the back of it an orchard, where whoever has sold everything sits in
+ * the shade.
  */
 export function buildMarket(world: WorldBuilder): void {
   addEnclosure(world);
   addSquare(world);
-  addPrecinct(world);
+  addOrchard(world);
   addGardens(world);
 }
 
@@ -92,7 +101,7 @@ function addEnclosure(world: WorldBuilder): void {
     z: FRONT,
     yaw: FACING.south,
     width: ARCH_WIDTH,
-    text: 'CHỢ',
+    text: MARKET_NAME,
   });
 }
 
@@ -133,45 +142,27 @@ function addSquare(world: WorldBuilder): void {
   addDryingTray(world, { x: 45.2, z: -4.2, yaw: 1.1, load: 'peanut' });
 }
 
-/** The walled yard: gate, flag, old tree, incense burner, stele, and the hall at its back. */
-function addPrecinct(world: WorldBuilder): void {
-  const { west, east, north, south } = PRECINCT;
-  const half = FENCE / 2;
-  const wall = (x1: number, z1: number, x2: number, z2: number): void => {
-    addWall(world, { ...run(x1, z1, x2, z2), height: PRECINCT_WALL });
-  };
-  const gate = GATE_WIDTH / 2 + COUNTRY_GATE_PILLAR;
-  wall(west, south - half, MARKET_AISLE - gate, south - half);
-  wall(MARKET_AISLE + gate, south - half, east, south - half);
-  wall(west + half, north, west + half, south - FENCE);
-  wall(east - half, north, east - half, south - FENCE);
-  wall(west, north + half, east, north + half);
-  addCountryGate(world, {
-    x: MARKET_AISLE,
-    z: south - half,
-    yaw: FACING.south,
-    width: GATE_WIDTH,
-    style: 'tile',
-  });
-
-  addCommunalHouse(world, { ...COMMUNAL_HOUSE, yaw: FACING.south });
-  addIncenseUrn(world, { x: MARKET_AISLE, z: -26.4 });
-  addFestivalFlag(world, { x: 55.6, z: -23.4 });
-  addShadeTree(world, { x: 74.6, z: -24.6, banyan: true });
-  addStele(world, { x: 53.4, z: -30.6, yaw: FACING.south });
-  addStoneBench(world, { x: 51.4, z: -26.6, yaw: FACING.east });
-  addStoneBench(world, { x: 78.6, z: -30.2, yaw: FACING.west });
-  for (const side of [-1, 1]) {
-    addPottedPlant(world, {
-      x: MARKET_AISLE + side * 7.2,
-      z: -29,
-      kind: side < 0 ? 'bush' : 'spiky',
-    });
-    addPottedPlant(world, { x: MARKET_AISLE + side * 2.3, z: -21.2, kind: 'bush' });
-  }
+/** Rows of mango trees behind a low fence, and benches under the oldest tree of them all. */
+function addOrchard(world: WorldBuilder): void {
+  const front = ORCHARD.maxZ;
+  addFence(world, 'bamboo', 50, front, MARKET_AISLE - ORCHARD_GAP, front);
+  addFence(world, 'bamboo', MARKET_AISLE + ORCHARD_GAP, front, 80, front);
+  for (const [x, z, scale] of MANGO_TREES) addMangoTree(world, { x, z, yaw: x + z, scale });
+  const tree = { x: MARKET_AISLE, z: -33.4 };
+  addShadeTree(world, tree);
+  addStoneBench(world, { x: tree.x - 4.2, z: tree.z + 1.6, yaw: FACING.east });
+  addStoneBench(world, { x: tree.x + 4.2, z: tree.z + 1.6, yaw: FACING.west });
+  // What has been picked this morning goes to the stalls in front.
+  addCrate(world, { x: 62.1, z: -22.2, size: 0.7, yaw: 0.2 });
+  addCrate(world, { x: 61.2, z: -22, size: 0.55, yaw: 0.7 });
+  addClayJar(world, { x: 69, z: -21.6 });
+  addDryingTray(world, { x: 73.6, z: -26.9, yaw: 0.5, load: 'peanut' });
+  addDryingTray(world, { x: 56.4, z: -32.4, yaw: 1.3, load: 'chili' });
+  addBananaPlant(world, { x: 57.4, z: -38.2, yaw: 1.7, scale: 1.6, solid: true });
+  addBananaPlant(world, { x: 73.6, z: -38, yaw: 3.6, scale: 1.7, solid: true });
 }
 
-/** Banana, areca and bamboo to either side of the yard, and a haystack in the far corner. */
+/** Banana, areca and bamboo to either side of it, and a haystack in the far corner. */
 function addGardens(world: WorldBuilder): void {
   addBananaPlant(world, { x: 44.6, z: -24.2, yaw: 0.4, scale: 1.6, solid: true });
   addBananaPlant(world, { x: 47.2, z: -29.6, yaw: 2.2, scale: 1.5, solid: true });

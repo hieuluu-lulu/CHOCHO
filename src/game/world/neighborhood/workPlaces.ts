@@ -126,7 +126,7 @@ const standing = (id: string, { x, z }: Spot): Waiting => ({
  */
 const WAITING: readonly Waiting[] = [
   standing('chu-bay', { x: 79.6, z: -2.9 }),
-  standing('co-hanh', { x: 67.2, z: -24.6 }),
+  standing('co-hanh', { x: -26.2, z: 18 }),
   standing('landing', GIFT_SPOTS[0] ?? { x: -69.4, z: 3 }),
   waiting('fisherman', { x: -74.8, z: -11.2 }, { x: -75.3, z: -12.6 }, 1601, { hat: 'leaf' }),
   waiting('hall', { x: 33.4, z: -7.3 }, { x: 33.4, z: -8.8 }, 1602, { hat: 'none' }),
@@ -162,7 +162,7 @@ const keeper = ({ x, z, yaw }: WorkStall, seed: number): FolkPlacement => ({
 });
 
 /** Those who hand out work, those who buy, and those who wait: each a group, far from the others. */
-export const WORK_FOLK: readonly FolkGroup[] = [
+const AT_WORK: readonly FolkGroup[] = [
   { id: 'depot', people: [keeper(DEPOT, 1611)] },
   { id: 'tea-stand', people: [{ ...keeper(TEA_STAND, 1612), hat: 'scarf' }] },
   { id: 'landing-fish', people: [sellerAt(LANDING_FISH, 1613)] },
@@ -171,3 +171,5 @@ export const WORK_FOLK: readonly FolkGroup[] = [
     person ? [{ id: `waiting-${customer.id}`, people: [person] }] : [],
   ),
 ];
+/** As long as there may be work in the evening, they are there for whoever does it. */
+export const WORK_FOLK: readonly FolkGroup[] = AT_WORK.map((group) => ({ ...group, late: true }));

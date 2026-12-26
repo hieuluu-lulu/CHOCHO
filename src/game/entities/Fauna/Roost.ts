@@ -1,6 +1,6 @@
 import { ANIMAL_CONFIG, type RoostPlacement } from '../../../data/animals';
 import type { CollisionWorld } from '../../physics/CollisionWorld';
-import { wait, type AnimalBody, type OnCall, type Visitor } from './AnimalBody';
+import { wait, type AnimalBody, type Dusk, type OnCall, type Visitor } from './AnimalBody';
 import { Egret, type Perch } from './Egret';
 
 const CONFIG = ANIMAL_CONFIG.roost;
@@ -10,7 +10,8 @@ const NONE = -1;
 /**
  * Vườn cò: egrets that live together in the tops of a few trees, each on a perch of its own. All
  * day long one or another flies off for a round, comes down at the shore to fish for a while, or
- * changes places. Whoever rushes in below sends a good many of them up into the air.
+ * changes places. Whoever rushes in below sends a good many of them up into the air. At night
+ * they sit on their perches, and nothing gets them off.
  */
 export class Roost {
   readonly bodies: readonly AnimalBody[];
@@ -58,7 +59,14 @@ export class Roost {
     this.#next = wait(CONFIG.leave, random);
   }
 
-  update(dt: number, visitor: Visitor): void {
+  update(dt: number, visitor: Visitor, dusk?: Dusk): void {
+    if (dusk?.home === true) {
+      this.#birds.forEach((bird, index) => {
+        if (this.#at[index] === NONE) this.#send(index, visitor, true);
+        bird.update(dt);
+      });
+      return;
+    }
     this.#next -= dt;
     this.#calm -= dt;
     if (this.#next <= 0) {

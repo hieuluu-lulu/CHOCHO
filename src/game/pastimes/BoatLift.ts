@@ -31,6 +31,8 @@ export interface Boats {
   lyingAt(landing: Landing): Boat | null;
   /** In how many seconds one could be there. */
   arrivalAt(landing: Landing): number;
+  /** Whether they are tied up for the night, and nobody rows any more; they never are if left out. */
+  readonly closed?: boolean;
 }
 
 /** Height of the water that the boats float on. */
@@ -142,6 +144,7 @@ export class BoatLift implements Pastime {
   /** Whoever waits on a wharf is told whether a boat comes, and so is whoever has called. */
   get attended(): boolean {
     if (this.#boat || this.#near || this.#wharf === null) return false;
+    if (this.#river.closed === true) return !isFerry(this.#wharf);
     const mine = this.#called === this.#wharf || this.#river.lyingAt(this.#wharf) !== null;
     return mine || !isFerry(this.#wharf);
   }
@@ -184,13 +187,14 @@ export class BoatLift implements Pastime {
     // A landing of the ferry has only one end: there one gets in from anywhere on it.
     let nearest: number = isFerry(berth.id) ? CONFIG.wharf : CONFIG.reach;
     for (const boat of this.#river.boats) {
-      if (!boat.moored || boat.stay < CONFIG.least) continue;
+      if (!boat.moored || boat.rests || boat.stay < CONFIG.least) continue;
       const beside = besideOf(boat, player);
       if (beside > nearest) continue;
       nearest = beside;
       this.#near = boat;
     }
     if (this.#near) return nearest;
+    if (this.#river.closed === true) return Infinity;
     // The ferryman hears whoever calls at his landing, and passes it on: see `hailFrom`.
     const waits = isFerry(berth.id) || this.#called === berth.id;
     if (waits || this.#river.lyingAt(berth.id)) return Infinity;
@@ -260,6 +264,7 @@ export class BoatLift implements Pastime {
   get #outlook(): string {
     const wharf = this.#wharf;
     if (wharf === null) return 'wait';
+    if (this.#river.closed === true) return 'night';
     if (this.#river.lyingAt(wharf)) return 'there';
     const left = this.#comingTo(wharf);
     if (this.#called === wharf) return left < CONFIG.comes ? 'near' : 'called';
@@ -279,10 +284,11 @@ export class BoatLift implements Pastime {
   #heed(player: Performer): void {
     const called = this.#called;
     if (called === null) return;
+    const { closed = false } = this.#river;
     const gone = this.#berths.every(
       ({ id, ashore }) => id !== called || away(player.position, ashore) > CALL.far,
     );
-    if (gone || this.#river.lyingAt(called)) this.#called = null;
+    if (closed || gone || this.#river.lyingAt(called)) this.#called = null;
   }
 
   #embark(player: Performer, boat: Boat): void {

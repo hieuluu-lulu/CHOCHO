@@ -39,7 +39,7 @@ export class Dealers {
   /** Whether whoever trades at a spot is somewhere else for the evening, or in bed. */
   readonly isOut = (spot: Spot): boolean => {
     const person = this.#whoseIs(spot);
-    return person instanceof Villager ? !person.isHome : person?.home === true;
+    return person instanceof Villager ? !person.isHome : person?.atWork === false;
   };
 
   /** Where their hands are, as they are drawn `alpha` of the way between the last two steps. */

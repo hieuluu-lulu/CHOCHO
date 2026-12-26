@@ -95,6 +95,35 @@ describe('ThirdPersonCamera', () => {
     expect(rig.distance).toBe(CAMERA_CONFIG.distance);
   });
 
+  it('climbs up along the wall of a small room, and never tips over the top', () => {
+    const { camera, rig, step } = setup([wallBehind(0.7)]);
+    const low = camera.position.y;
+    rig.indoors = true;
+    for (let i = 0; i < 90; i += 1) step();
+    expect(camera.position.y).toBeGreaterThan(low + 0.8);
+    expect(rig.hasRoomForTarget).toBe(true);
+    // Whoever pulls the view down as fast as they can still has it the right way up.
+    for (const pull of [0.9, 0.3, 0.3, -0.2, 0.9]) {
+      step(ORIGIN, 0, pull);
+      expect(-camera.rotation.x).toBeLessThanOrEqual(CAMERA_CONFIG.indoors.steepest + 1e-9);
+      expect(camera.position.z).toBeGreaterThan(0);
+    }
+  });
+
+  it('draws in its arm little by little on the way into a room, and lets it out again', () => {
+    const { rig, step } = setup();
+    for (const inside of [true, false]) {
+      rig.indoors = inside;
+      for (let i = 0; i < 120; i += 1) {
+        const before = rig.distance;
+        step();
+        expect(Math.abs(rig.distance - before)).toBeLessThan(0.2);
+      }
+      const { indoors, distance } = CAMERA_CONFIG;
+      expect(rig.distance).toBeCloseTo(inside ? indoors.distance : distance, 1);
+    }
+  });
+
   it('hides the target only when squeezed right up to it', () => {
     expect(setup([wallBehind(3)]).rig.hasRoomForTarget).toBe(true);
     expect(setup([wallBehind(0.6)]).rig.hasRoomForTarget).toBe(false);

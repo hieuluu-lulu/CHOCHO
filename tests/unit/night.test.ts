@@ -14,6 +14,8 @@ import { NO_STORY, StorySystem, type AreaStory } from '../../src/game/systems/St
 import { isInside } from '../../src/game/pastimes/HomePlaces';
 import { NEIGHBORHOOD_HOME } from '../../src/game/world/neighborhood/home';
 import { NEIGHBORHOOD_SPAWN } from '../../src/game/world/neighborhood/layout';
+import { neighbourRoom } from '../../src/game/world/neighborhood/neighbourHomes';
+import { NEIGHBOUR_IDS } from '../../src/game/world/neighborhood/neighbourPlan';
 import { NEIGHBORHOOD_DOGS } from '../../src/game/world/neighborhood/neighborhoodDogs';
 import { NEIGHBORHOOD_PASTIMES } from '../../src/game/world/neighborhood/neighborhoodPastimes';
 import { NEIGHBORHOOD_STORY } from '../../src/game/world/neighborhood/neighborhoodStory';
@@ -199,7 +201,13 @@ describe('everybody of the story at night', () => {
         const away = Math.hypot(dog.x - x, dog.z - z);
         expect(away, `${id} and ${dog.profile.id}`).toBeGreaterThan(dog.profile.triggerRadius);
       }
-      expect(isInside(NEIGHBORHOOD_HOME, { x, y, z }), id).toBe(lies !== undefined);
+      // Whoever has a bed has it in a house: their own, or the player's.
+      const own = NEIGHBOUR_IDS.find((neighbour) => neighbour === id);
+      const room = own && neighbourRoom(own);
+      const housed = room
+        ? x > room.minX && x < room.maxX && z > room.minZ && z < room.maxZ
+        : isInside(NEIGHBORHOOD_HOME, { x, y, z });
+      expect(housed, id).toBe(lies !== undefined);
     }
   });
 });

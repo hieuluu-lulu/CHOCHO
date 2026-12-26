@@ -7,9 +7,9 @@ import type { Point } from '../../world/kit/shapes';
 /**
  * How a part follows the animal: which way of moving in `FaunaView` it is given. A `shin` hangs
  * from the end of a leg and bends at the knee. A `fold` is a pair of folded wings, and is there
- * while the `wing`s are not.
+ * while the `wing`s are not. A `lid` goes with the head, and is there while the eyes are shut.
  */
-export type PartRole = 'body' | 'head' | 'tail' | 'leg' | 'shin' | 'wing' | 'fold';
+export type PartRole = 'body' | 'head' | 'lid' | 'tail' | 'leg' | 'shin' | 'wing' | 'fold';
 
 /** One rigid part, drawn once for every place an animal has it at. */
 export interface AnimalPart {
@@ -22,6 +22,8 @@ export interface AnimalPart {
   readonly knee?: Point;
   /** Only animals with a coat of this number have it, like a rooster his tail. */
   readonly only?: number;
+  /** Which leg its first one is, if the hind legs are shaped otherwise than the forelegs. */
+  readonly first?: number;
 }
 
 /**
@@ -45,6 +47,70 @@ export function hull(sections: readonly Section[], options: LoftOptions = {}): B
   return loft(
     sections.map(([z, y, wide, up, down]): Ring => ({ at: [0, y, z], wide, up, down })),
     options,
+  );
+}
+
+/**
+ * Rows of numbers joined by a curve, with `steps` rows from one to the next. From `sizes` on a row
+ * counts how thick the shape is there: a row without size at an end closes it round.
+ */
+function curved(
+  rows: readonly (readonly number[])[],
+  steps: number,
+  sizes: number,
+): readonly (readonly number[])[] {
+  /** What lies beyond an end is its neighbour mirrored, so that the curve comes in upright. */
+  const at = (row: number, column: number): number => {
+    const inside = row >= 0 && row < rows.length;
+    const value = rows[inside ? row : row < 0 ? 1 : rows.length - 2]?.[column] ?? 0;
+    return inside || column < sizes ? value : -value;
+  };
+  const dense: (readonly number[])[] = [];
+  for (let row = 0; row + 1 < rows.length; row += 1)
+    for (let step = 0; step < steps; step += 1) {
+      const t = step / steps;
+      dense.push(
+        (rows[row] ?? []).map((_, column) => {
+          const [a, b, c, d] = [-1, 0, 1, 2].map((next) => at(row + next, column));
+          const value = spline(a ?? 0, b ?? 0, c ?? 0, d ?? 0, t);
+          return column < sizes ? value : Math.max(value, 0);
+        }),
+      );
+    }
+  dense.push(rows.at(-1) ?? []);
+  return dense;
+}
+
+/** The curve of Catmull and Rom from `b` to `c`. */
+const spline = (a: number, b: number, c: number, d: number, t: number): number =>
+  0.5 *
+  (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * (b - c) + d - a) * t ** 3);
+
+/** A body like `hull`, but with no corner in its line. */
+export function smoothHull(
+  sections: readonly Section[],
+  steps: number,
+  options: LoftOptions = {},
+): BufferGeometry {
+  return loft(
+    curved(sections, steps, 2).map(([z = 0, y = 0, wide = 0, up = 0, down = 0]): Ring => {
+      return { at: [0, y, z], wide, up, down };
+    }),
+    options,
+  );
+}
+
+/** A limb like `limb`, but with no corner in its line. */
+export function smoothLimb(
+  stations: readonly (readonly [number, number, number, number, number])[],
+  steps: number,
+  sides = 8,
+): BufferGeometry {
+  return loft(
+    curved(stations, steps, 3).map(([x = 0, y = 0, z = 0, wide = 0, up = 0]): Ring => {
+      return { at: [x, y, z], wide, up };
+    }),
+    { sides, up: [0, 0, -1] },
   );
 }
 

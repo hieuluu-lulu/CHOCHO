@@ -5,27 +5,43 @@ import { addKiosk } from '../kit/kiosk';
 import { addTree } from '../kit/plants';
 import { addBarrel, addCrate } from '../kit/props';
 import type { WorldBuilder } from '../WorldBuilder';
-import { addCompound, addFence, type HouseBuilders } from './compounds';
-import { A_NORTH, BLOCK_SPLIT, D_NORTH, SHOP, SOUTH_COMPOUNDS } from './compoundPlan';
+import { addCompound, addFence, houseOf, type BuildersOf } from './compounds';
+import {
+  A_NORTH,
+  BLOCK_SPLIT,
+  COMPOUND_C,
+  D_NORTH,
+  HOME_COMPOUND,
+  SHOP,
+  SOUTH_COMPOUNDS,
+} from './compoundPlan';
 import { BAMBOO, CROSS, EDGE, FACING, FENCE, HEDGE, MAIN } from './layout';
 
 /** Where the bamboo hedge along the front of the hamlet begins. */
 const FRONT = EDGE.south - BAMBOO;
 /** The fences and the wall along the cross lane stand on this line. */
 const CROSS_LINE = CROSS.south + HEDGE / 2;
+/** The rear wall of the house in compound C. */
+const COMPOUND_C_REAR = houseOf(COMPOUND_C).maxZ;
 const BICYCLES = [PALETTE.accentTurquoise, PALETTE.plasticRed, PALETTE.plasticBlue] as const;
 
 /**
  * Everything south of the cross lane: five compounds, and on the corner of the crossroads the
- * village shop with its yard, where the bicycles are left. The player's house goes into `open`.
+ * village shop with its yard, where the bicycles are left. The houses that one can go into go into
+ * `open`.
  */
-export function buildSouthBlocks(world: WorldBuilder, open: HouseBuilders): void {
+export function buildSouthBlocks(world: WorldBuilder, open: BuildersOf): void {
   for (const compound of SOUTH_COMPOUNDS) addCompound(world, compound, open);
 
   // West of the main lane: between A and B, B's wall on the cross lane, and C's side.
   addFence(world, 'hedge', -BLOCK_SPLIT + FENCE / 2, A_NORTH, -MAIN - HEDGE, A_NORTH);
   addFence(world, 'brick', -BLOCK_SPLIT, CROSS_LINE, -MAIN - 0.4, CROSS_LINE);
-  addFence(world, 'bamboo', -BLOCK_SPLIT, CROSS_LINE + FENCE / 2, -BLOCK_SPLIT, FRONT);
+  addFence(world, 'bamboo', -BLOCK_SPLIT, CROSS_LINE + FENCE / 2, -BLOCK_SPLIT, A_NORTH);
+  // From there on the back of the player's house stands in C's garden, with a fence on either side.
+  const { minX, minZ, maxZ } = houseOf(HOME_COMPOUND);
+  const back = minX + FENCE / 2;
+  addFence(world, 'bamboo', back, COMPOUND_C_REAR, back, minZ);
+  addFence(world, 'bamboo', back, maxZ, back, FRONT);
   // East of it: D's side towards the shop, and E's side.
   addFence(world, 'hedge', MAIN + 0.4, D_NORTH, BLOCK_SPLIT - FENCE / 2, D_NORTH);
   addFence(world, 'bamboo', BLOCK_SPLIT, CROSS.south + HEDGE, BLOCK_SPLIT, FRONT);

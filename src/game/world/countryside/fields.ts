@@ -1,13 +1,15 @@
 import { createRandom } from '../../../utils/createRandom';
 import type { Bounds } from '../../physics/CollisionWorld';
 import type { PaddyField } from '../createPaddies';
-import { cutPlots, overlaps, putToWork, type PaddyWork } from '../paddy/paddyPlots';
+import { cutPlots, leaveOut, overlaps, putToWork, type PaddyWork } from '../paddy/paddyPlots';
 import { bankFor, joinChannels } from '../terrain/Channel';
 import { depthInside, Landscape, type Hollow } from '../terrain/Landscape';
 import { EAST_HOLLOWS, EAST_RISES, PLANK_BRIDGE } from './eastLayout';
 import { GROVE_BRIDGE, GROVE_HOLLOWS } from './groveLayout';
+import { HAMLET_SITES } from './hamletLayout';
 import { ISLET_HOLLOWS } from './isletLayout';
 import { COAST } from './seaLayout';
+import { YARD_GROUNDS } from './southLayout';
 import {
   BRIDGE,
   COUNTRY_CLEARINGS,
@@ -42,12 +44,15 @@ export const FIELD_WORKS: readonly PaddyWork[] = [
   // Along the way past the market and xóm Đồng, and by the bamboo bridge.
   { x: 107, z: -23, done: 'stubble', left: 'gold', share: 0.55 },
   { x: 50, z: -144, done: 'seedling', left: 'bare', share: 0.5 },
-  // Right across the ditch, where whoever sets out from the gate sees them.
+  // Right across the ditch, where whoever sets out from the gate sees them, and farther west.
   { x: 12, z: 18, done: 'seedling', left: 'bare', share: 0.5 },
-  { x: -20, z: 18, done: 'stubble', left: 'gold', share: 0.42 },
+  { x: -44, z: 18, done: 'stubble', left: 'gold', share: 0.42 },
   { x: 98, z: 18, done: 'seedling', left: 'bare', share: 0.55 },
   { x: 150, z: 18, done: 'stubble', left: 'gold', share: 0.5 },
 ];
+
+/** Ground south of the road that is built on. */
+const BUILT: readonly Bounds[] = [YARD_GROUNDS, ...HAMLET_SITES.map(({ grounds }) => grounds)];
 
 /**
  * The paddies one can walk among, plot by plot. The bunds between them are left as they are. All
@@ -58,9 +63,12 @@ export const COUNTRY_PADDIES: readonly PaddyField[] = (() => {
   return COUNTRY_FIELDS.map((field) => ({
     id: field.id,
     plots: putToWork(
-      cutPlots(field, random).filter(
-        (plot) =>
-          !COUNTRY_CLEARINGS.some((clearing) => overlaps(plot, clearing)) && !isOnHill(plot),
+      BUILT.reduce(
+        (plots, grounds) => plots.flatMap((plot) => leaveOut(plot, grounds)),
+        cutPlots(field, random).filter(
+          (plot) =>
+            !COUNTRY_CLEARINGS.some((clearing) => overlaps(plot, clearing)) && !isOnHill(plot),
+        ),
       ),
       FIELD_WORKS,
     ),

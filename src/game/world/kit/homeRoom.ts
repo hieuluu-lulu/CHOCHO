@@ -2,7 +2,7 @@ import { CylinderGeometry, PlaneGeometry, SphereGeometry, TorusGeometry } from '
 import { PALETTE } from '../../../data/palette';
 import type { Offset, WorldBuilder } from '../WorldBuilder';
 import { addAltarVase, addCandlestick, addFruitDish, addIncenseBowl, glowing } from './altarWare';
-import { UNCLIMBED } from './homeFurniture';
+import { blockUp } from './homeFurniture';
 import { faceted, tube, turned } from './shapes';
 
 /** The cabinet that the family altar stands on. */
@@ -16,12 +16,12 @@ const LAMP = { height: 2.35, cord: 0.75 } as const;
 
 /**
  * Bàn thờ gia tiên: the altar of the ancestors on a cabinet of dark wood, with incense, candles,
- * flowers and fruit before a red panel with gilt characters. Its front is towards -Z.
+ * flowers and fruit; `addAltarPanel` goes behind it. Its front is towards -Z.
  */
 export function addHomeAltar(world: WorldBuilder, origin: Offset): void {
   const { width, depth, height } = HOME_ALTAR;
   world.place(origin, (prop) => {
-    prop.solidBox(width, UNCLIMBED, depth);
+    blockUp(prop, width, height, depth);
     prop.box(LACQUER, width - 0.1, height - 0.06, depth - 0.08, {}, 'wood');
     prop.box(PALETTE.woodDark, width, 0.06, depth, { y: height - 0.06 }, 'wood');
     const front = -(depth - 0.08) / 2;
@@ -30,6 +30,18 @@ export function addHomeAltar(world: WorldBuilder, origin: Offset): void {
       prop.box(PALETTE.woodDark, 0.31, 0.62, 0.018, at, 'wood');
       prop.box(PALETTE.gold, 0.12, 0.12, 0.012, { ...at, y: 0.39, z: front - 0.018 });
     }
+    const y = height;
+    addIncenseBowl(prop, { x: 0, y, z: -0.02 }, 0.62);
+    for (const side of [-1, 1]) addCandlestick(prop, { x: side * 0.24, y, z: 0.04 }, 0.3);
+    addAltarVase(prop, { x: -0.48, y, z: 0.04 }, 0.6, 'lotus');
+    addFruitDish(prop, { x: 0.46, y, z: 0 }, 0.58, PALETTE.warningOrange);
+  });
+}
+
+/** The red panel with a gilt lotus on the wall behind the altar, which it is given the place of. */
+export function addAltarPanel(world: WorldBuilder, origin: Offset): void {
+  const { depth, height } = HOME_ALTAR;
+  world.place(origin, (prop) => {
     const wall = depth / 2 - 0.02;
     prop.box(PALETTE.gold, 0.78, 0.98, 0.02, { y: height + 0.22, z: wall });
     prop.box(PALETTE.paperRed, 0.7, 0.9, 0.02, { y: height + 0.26, z: wall - 0.01 });
@@ -45,12 +57,6 @@ export function addHomeAltar(world: WorldBuilder, origin: Offset): void {
       prop.shape(leaf.rotateZ((petal / PETALS) * Math.PI * 2), PALETTE.gold, heart);
     }
     prop.shape(new SphereGeometry(0.036, 10, 7).scale(1, 1, 0.5), PALETTE.gold, heart);
-
-    const y = height;
-    addIncenseBowl(prop, { x: 0, y, z: -0.02 }, 0.62);
-    for (const side of [-1, 1]) addCandlestick(prop, { x: side * 0.24, y, z: 0.04 }, 0.3);
-    addAltarVase(prop, { x: -0.48, y, z: 0.04 }, 0.6, 'lotus');
-    addFruitDish(prop, { x: 0.46, y, z: 0 }, 0.58, PALETTE.warningOrange);
   });
 }
 
@@ -108,8 +114,8 @@ export function addTeaTable(world: WorldBuilder, origin: Offset): void {
   });
 }
 
-/** Võng xếp: how long and wide it is, where it hangs, and how high one lies in the middle of it. */
-export const HAMMOCK = { length: 2, width: 0.66, high: 0.74, low: 0.3, seat: 0.4 } as const;
+/** Võng xếp: how long and wide it is, and where it hangs. */
+export const HAMMOCK = { length: 2, width: 0.66, high: 0.74, low: 0.3 } as const;
 
 /** A hammock of striped cloth between the two ends of a folding frame, along X. */
 export function addHammock(world: WorldBuilder, origin: Offset): void {

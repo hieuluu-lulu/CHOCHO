@@ -104,8 +104,8 @@ describe('water inland', () => {
         if (here.maxX - here.minX >= here.maxZ - here.minZ)
           x = on ? here.maxX + 0.3 : here.minX - 0.3;
         else z = on ? here.maxZ + 0.3 : here.minZ - 0.3;
-        // Under the market and under the road it goes on through pipes.
-        here = inside(x, z) ?? inside(x - 17, z) ?? inside(x, z - 8);
+        // Under the market, the way to the communal house and the road it goes on through pipes.
+        here = inside(x, z) ?? inside(x - 7, z) ?? inside(x - 17, z) ?? inside(x, z - 8);
       }
       expect(x, `${water.id} by ${passed.join(', ')}`).toBeLessThan(MEADOW.west + 1);
     }

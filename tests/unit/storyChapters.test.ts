@@ -6,6 +6,7 @@ import { LESSON_IDS, MISSIONS, type MissionDefinition } from '../../src/data/mis
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import {
   EVENING,
+  FESTIVAL,
   SPEAKER_IDS,
   STORY_CHAPTERS,
   STORY_CONFIG,
@@ -14,9 +15,13 @@ import {
 } from '../../src/data/story';
 import { STORY_FLAGS } from '../../src/data/storyFlags';
 import { SaveStore } from '../../src/game/save/SaveStore';
+import { DoorWatch } from '../../src/game/systems/DoorWatch';
 import { Hush } from '../../src/game/systems/Hush';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import { StorySystem } from '../../src/game/systems/StorySystem';
+import { YARD_GATE } from '../../src/game/world/neighborhood/buildCommunalYard';
+import { createHomeRoads } from '../../src/game/world/neighborhood/homeRoads';
+import { PRECINCT } from '../../src/game/world/neighborhood/layout';
 import { NEIGHBORHOOD_DOGS } from '../../src/game/world/neighborhood/neighborhoodDogs';
 import { NEIGHBORHOOD_FINDS } from '../../src/game/world/neighborhood/neighborhoodFinds';
 import { NEIGHBORHOOD_SAFE_ZONE } from '../../src/game/world/neighborhood/neighborhoodPlay';
@@ -26,6 +31,7 @@ import { DT, playHamlet } from './hamletPlay';
 import { createNeighborhoodNav, roam } from './neighborhoodMap';
 
 const { nav, world } = createNeighborhoodNav();
+const homeward = { world, roads: createHomeRoads(world, nav.graph), doors: new DoorWatch() };
 const { radius, height } = PLAYER_CONFIG;
 const DEFINITIONS: readonly MissionDefinition[] = MISSIONS;
 const STORY_ORDER = STORY_CHAPTERS.flatMap(({ missionIds }) => [...missionIds]);
@@ -42,6 +48,7 @@ function telling(progress = new ProgressSystem()) {
     NEIGHBORHOOD_STORY,
     { onEvent: (event) => events.push(event) },
     hush,
+    homeward,
   );
   const pass = (seconds: number): void => {
     for (let i = 0; i < Math.round(seconds / DT); i += 1) story.update(DT, AWAY);
@@ -64,6 +71,14 @@ function telling(progress = new ProgressSystem()) {
   };
   const openMission = (): string | undefined =>
     STORY_ORDER.find((id) => progress.isOpen(id) && !progress.isDone(id));
+  /** In the evening everybody is at home, and is called to the door. */
+  const call = (): void => {
+    // Nothing that has happened keeps the village up any more.
+    pass(FESTIVAL.lingers + DT);
+    progress.clock.restore({ day: progress.clock.day, time: DAY_BEGINS.night - 1 });
+    pass(DT);
+    chat();
+  };
   /** Everybody has gone to bed, and is asked how they do all the same. */
   const knock = (): void => {
     hush.asleep = true;
@@ -100,12 +115,12 @@ function telling(progress = new ProgressSystem()) {
       expect(progress.hasFlag(next), next).toBe(true);
     }
   };
-  return { progress, story, events, said, pass, hear, chat, knock, sleep, openMission, work };
+  return { progress, story, events, said, pass, hear, chat, call, knock, sleep, openMission, work };
 }
 
 describe('the whole story', () => {
   it('can be told from beginning to end by doing what the missions say, in their order', () => {
-    const { progress, events, said, hear, chat, knock, sleep, openMission, work } = telling();
+    const { progress, events, said, hear, chat, call, knock, sleep, openMission, work } = telling();
     const dark = (): void => {
       progress.clock.restore({ day: progress.clock.day, time: DAY_BEGINS.night - DT });
       progress.clock.step(DT * 2);
@@ -129,6 +144,7 @@ describe('the whole story', () => {
       // At home: what one's mother says by day, and what in the dark.
       if (!progress.hasFlag('met-mother')) {
         hear('mother');
+        hear('father');
         chat();
         dark();
         chat();
@@ -140,6 +156,8 @@ describe('the whole story', () => {
       else work(id);
       chat();
     }
+    sleep();
+    call();
     knock();
     sleep();
     chat();
@@ -276,12 +294,12 @@ describe('where the story plays', () => {
     }
   });
 
-  it('lets the ball be fetched without coming near Ú: round it, as cô Hạnh says', () => {
+  it('lets the ball be fetched without coming near Ú: along the road, as cô Hạnh says', () => {
     const ball = things.find(({ flag }) => flag === 'ball-found') ?? AWAY;
     const home = NEIGHBORHOOD_DOGS.find(({ profile }) => profile.id === 'u') ?? AWAY;
     const keep = DOG_PROFILES.u.detectionRadius;
     expect(Math.hypot(ball.x - home.x, ball.z - home.z)).toBeGreaterThan(keep + 2);
-    // From the road, where no dog goes, there is a way in to it on the far side of the stalls.
+    // Over the road, where no dog goes, there is a way to it.
     const far = walk.spots.filter(
       (spot) => spot.y === 0 && Math.hypot(spot.x - home.x, spot.z - home.z) > keep + 1,
     );
@@ -327,8 +345,17 @@ describe('Chapters 2 to 5 in the hamlet', () => {
     const onRoad = (z: number): boolean => z > 0;
     /** Out onto the road, along it and in again, if the way leads to another part of the world. */
     const travel = (x: number, z: number, reach = 0.5): void => {
+      // The yard across the road has a gate of its own.
+      const isInYard = (atZ: number): boolean => atZ > PRECINCT.north;
+      if (isInYard(read('z')) !== isInYard(z)) {
+        const [inside, outside] = [YARD_GATE.z + 1.6, 6];
+        if (isInYard(z)) travel(YARD_GATE.x, outside, 0.6);
+        for (const stop of isInYard(z) ? [inside] : [inside, outside])
+          goTo(YARD_GATE.x, stop, true, 0.6);
+      }
       const [from, to] = [partOf(read('x')), partOf(x)];
-      if (from !== to || onRoad(z) !== onRoad(read('z'))) {
+      if (isInYard(z)) goTo(x, z, true, reach, 60);
+      else if (from !== to || onRoad(z) !== onRoad(read('z'))) {
         if (!onRoad(read('z')) && from) {
           goTo(from.gate.x, from.gate.z, true, 0.6);
           goTo(from.gate.x, 4, true, 0.8);

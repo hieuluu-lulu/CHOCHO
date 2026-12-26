@@ -70,7 +70,8 @@ export const STORY_FLAGS = [
   // What was slept on: the morning after the last evening of each part.
   'morning-after-list',
   'morning-after-box',
-  // At home, where the player lives with their mother.
+  // At home, where the player lives with their parents.
   'met-mother',
+  'met-father',
 ] as const;
 export type StoryFlag = (typeof STORY_FLAGS)[number];

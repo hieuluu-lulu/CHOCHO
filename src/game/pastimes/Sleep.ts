@@ -1,7 +1,7 @@
 import { SLEEP_CONFIG as CONFIG } from '../../data/pastimes';
 import type { DayClock } from '../systems/DayClock';
 import type { Point3 } from '../physics/CollisionWorld';
-import { isInside, type HomePlaces, type LyingPlace } from './HomePlaces';
+import { isInside, shareRoom, type HomePlaces, type LyingPlace } from './HomePlaces';
 import { away, type OnPastime, type Pastime, type Performer, type Steering } from './Pastime';
 import { Seat } from './Seat';
 
@@ -86,6 +86,7 @@ export class Sleep implements Pastime {
   distanceFrom(player: Point3, riding: boolean): number {
     if (riding || this.#household.restless || !isInside(this.#home, player)) return Infinity;
     const place = this.#place;
+    if (!shareRoom(this.#home, player, place)) return Infinity;
     const distance = Math.min(away(player, place), away(player, place.out));
     return distance <= CONFIG.reach ? distance : Infinity;
   }

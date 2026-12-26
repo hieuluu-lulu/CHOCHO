@@ -10,9 +10,10 @@ import {
   OVERHANG,
   VERANDA_FLOOR,
   WALL,
+  WINDOW,
   type CountryHouseFrame,
 } from './countryHouseFrame';
-import { addCountryFront } from './countryHouseFront';
+import { addCountryFront, addWindow } from './countryHouseFront';
 import { addCountryRoof } from './countryHouseRoof';
 import { turned } from './shapes';
 
@@ -38,6 +39,8 @@ const COLUMN_SHAFT = [
   [1.2, 0.95],
   [1.35, 1],
 ] as const;
+/** What looks towards -Z looks out of the gable towards +X then, and its X runs along Z. */
+export const TOWARDS_GABLE = { yaw: -Math.PI / 2 } as const;
 /** Rafters show under the roof of the veranda about this often. */
 const RAFTER = { every: 0.62, width: 0.06, height: 0.07 } as const;
 const BEAM_HEIGHT = 0.14;
@@ -55,6 +58,10 @@ export interface CountryHouseOptions extends Offset {
   readonly roof?: string;
   /** Thatched kitchen wing against the gable wall on the house's left (-X) or right (+X). */
   readonly annex?: 'left' | 'right';
+  /** Where along the rear wall there is a window; none if left out. */
+  readonly rear?: readonly number[];
+  /** And where in the gable towards +X. */
+  readonly gable?: number;
   /**
    * Whether the door stands open and one can go in. This is only the outside of such a house: walls,
    * porch and roof. The floor and everything on it is `addCountryRoom`.
@@ -81,6 +88,8 @@ export function addCountryHouse(
     wall,
     roof = PALETTE.white,
     annex,
+    rear = [],
+    gable,
     open = false,
     solid = true,
     ...origin
@@ -88,42 +97,94 @@ export function addCountryHouse(
 ): void {
   world.place(origin, (prop) => {
     const frame = frameCountryHouse(width, depth);
-    if (open) addWalls(prop, frame, wall);
+    if (open) addWalls(prop, frame, wall, rear, gable);
     else {
       if (solid) prop.solidBox(width, frame.top, depth);
       prop.box(wall, width, frame.wallHeight, depth, {}, 'plaster');
       prop.box(PALETTE.concrete, width + 0.08, FOOTING, depth + 0.08, {}, 'plaster');
-      addVerandaFloor(prop, frame, solid);
     }
+    addVerandaFloor(prop, frame, solid);
     addPorch(prop, frame, solid);
     addCountryFront(prop, frame, open);
+    for (const x of rear) addWindow(prop, x, depth / 2, 1, open);
     addCountryRoof(prop, frame, wall, roof);
     if (annex) addCountryAnnex(prop, frame, annex === 'left' ? -1 : 1, solid);
   });
+  if (gable !== undefined)
+    world.within(origin, () => {
+      world.place(TOWARDS_GABLE, (prop) => {
+        addWindow(prop, gable, -width / 2, -1, open);
+      });
+    });
 }
 
-/** Four walls with a doorway in the front one, each standing on its footing, and what is over them. */
-function addWalls(prop: PropBuilder, frame: CountryHouseFrame, color: string): void {
-  const { width, depth, front, wallHeight, top } = frame;
-  const wall = (wide: number, deep: number, x: number, z: number, y = 0): void => {
-    const height = wallHeight - y;
-    prop.solidBox(wide, height, deep, { x, y, z });
-    prop.box(color, wide, height, deep, { x, y, z }, 'plaster');
-    if (y > 0) return;
-    prop.box(PALETTE.concrete, wide + 0.08, FOOTING, deep + 0.08, { x, z }, 'plaster');
+/** A piece of wall that is seen: so wide, from `y` up, its middle so far along the wall. */
+interface Piece {
+  readonly along: number;
+  readonly wide: number;
+  readonly y: number;
+  readonly high: number;
+}
+
+/** What is left of a wall round the openings of its windows. */
+function piecesOf(from: number, to: number, height: number, windows: readonly number[]): Piece[] {
+  const pieces: Piece[] = [];
+  const add = (start: number, end: number, y: number, top: number): void => {
+    pieces.push({ along: (start + end) / 2, wide: end - start, y, high: top - y });
   };
-  const beside = (width - DOOR.width) / 2;
-  wall(width, WALL, 0, depth / 2 - WALL / 2);
-  for (const side of [-1, 1]) {
-    wall(WALL, depth - WALL * 2, side * (width / 2 - WALL / 2), 0);
-    wall(beside, WALL, side * (width / 2 - beside / 2), front + WALL / 2);
+  const sill = VERANDA_FLOOR + WINDOW.lift;
+  let at = from;
+  for (const window of [...windows].sort((one, other) => one - other)) {
+    const [left, right] = [window - WINDOW.size / 2, window + WINDOW.size / 2];
+    add(at, left, 0, height);
+    add(left, right, 0, sill);
+    add(left, right, sill + WINDOW.size, height);
+    at = right;
   }
-  wall(DOOR.width, WALL, 0, front + WALL / 2, VERANDA_FLOOR + DOOR.height);
+  add(at, to, 0, height);
+  return pieces;
+}
+
+/**
+ * Four walls with a doorway in the front one and openings for the windows, each standing on its
+ * footing, and what is over them. Nobody climbs through a window.
+ */
+function addWalls(
+  prop: PropBuilder,
+  frame: CountryHouseFrame,
+  color: string,
+  rear: readonly number[],
+  gable: number | undefined,
+): void {
+  const { width, depth, front, wallHeight, top } = frame;
+  const alongX = (from: number, to: number, z: number, windows: readonly number[] = []): void => {
+    const [x, wide] = [(from + to) / 2, to - from];
+    prop.solidBox(wide, wallHeight, WALL, { x, z });
+    for (const { along, wide: part, y, high } of piecesOf(from, to, wallHeight, windows))
+      prop.box(color, part, high, WALL, { x: along, y, z }, 'plaster');
+    prop.box(PALETTE.concrete, wide + 0.08, FOOTING, WALL + 0.08, { x, z }, 'plaster');
+  };
+  const alongZ = (x: number, windows: readonly number[] = []): void => {
+    const deep = depth - WALL * 2;
+    prop.solidBox(WALL, wallHeight, deep, { x });
+    for (const { along, wide: part, y, high } of piecesOf(-deep / 2, deep / 2, wallHeight, windows))
+      prop.box(color, WALL, high, part, { x, y, z: along }, 'plaster');
+    prop.box(PALETTE.concrete, WALL + 0.08, FOOTING, deep + 0.08, { x }, 'plaster');
+  };
+  const [half, door] = [width / 2, DOOR.width / 2];
+  alongX(-half, half, depth / 2 - WALL / 2, rear);
+  alongZ(WALL / 2 - half);
+  alongZ(half - WALL / 2, gable === undefined ? [] : [gable]);
+  alongX(-half, -door, front + WALL / 2, [-width / 3]);
+  alongX(door, half, front + WALL / 2, [width / 3]);
+  const over = { y: VERANDA_FLOOR + DOOR.height, z: front + WALL / 2 };
+  prop.solidBox(DOOR.width, wallHeight - over.y, WALL, over);
+  prop.box(color, DOOR.width, wallHeight - over.y, WALL, over, 'plaster');
   prop.solidBox(width, top - wallHeight, depth, { y: wallHeight });
 }
 
 /** The raised floor in front of the house. */
-export function addVerandaFloor(
+function addVerandaFloor(
   prop: PropBuilder,
   { width, front, edge }: CountryHouseFrame,
   solid: boolean,

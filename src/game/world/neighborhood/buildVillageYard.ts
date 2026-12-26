@@ -1,7 +1,7 @@
 import { PALETTE } from '../../../data/palette';
 import { addBicycle } from '../kit/bicycle';
 import { addCountryGate, COUNTRY_GATE_PILLAR } from '../kit/countryGate';
-import { addCountryHouse, COUNTRY_HOUSE_VERANDA } from '../kit/countryHouse';
+import { COUNTRY_HOUSE_VERANDA } from '../kit/countryHouse';
 import { addClayJar, addHaystack } from '../kit/farmyard';
 import { addBananaPlant } from '../kit/banana';
 import { addShadeTree } from '../kit/plants';
@@ -11,9 +11,11 @@ import { addShrine } from '../kit/shrine';
 import { addLowWall } from '../kit/walls';
 import { addWell } from '../kit/well';
 import type { WorldBuilder } from '../WorldBuilder';
-import { addFence, HOUSE_DEPTH } from './compounds';
+import { addFence, addOpenHouse, HOUSE_DEPTH, type BuildersOf } from './compounds';
 import { WEATHERED } from './compoundPlan';
 import { BACK, CROSS, FACING, FENCE, HEDGE, LANE, MAIN, run } from './layout';
+import { HOUSE_PLANS } from './neighbourPlan';
+import { friendsHouse } from './neighbourRooms';
 
 /** The village yard: open to the main lane and the cross lane, houses F and H on its other sides. */
 export const VILLAGE_YARD = { minX: -12.3, maxX: -MAIN, minZ: -34.6, maxZ: CROSS.north } as const;
@@ -29,7 +31,7 @@ export const H_FRONT = BACK + 0.1 + HOUSE_DEPTH + COUNTRY_HOUSE_VERANDA;
 
 const BANANA = 1.6;
 /** House F stands between the west lane and the yard, its veranda on the yard. */
-const F = { x: -LANE + 0.1 + HOUSE_DEPTH / 2, z: -28.35, width: 8.5 } as const;
+const F = { x: -LANE + 0.1 + HOUSE_DEPTH / 2, z: -28.35, width: HOUSE_PLANS['chu-bay'].width };
 export const HOUSE_F = { x: F.x, z: F.z, yaw: FACING.east } as const;
 /** House H closes the yard in the north. */
 export const HOUSE_H = { x: -6.5, z: BACK + 0.1 + HOUSE_DEPTH / 2, yaw: FACING.south } as const;
@@ -37,19 +39,21 @@ export const HOUSE_H = { x: -6.5, z: BACK + 0.1 + HOUSE_DEPTH / 2, yaw: FACING.s
 const GARDEN_GATE = { z: -38.6, width: 1.8 } as const;
 
 /** The block north-west of the crossroads: the village yard and what stands around it. */
-export function buildVillageYard(world: WorldBuilder): void {
-  addCountryHouse(world, {
-    ...F,
-    yaw: FACING.east,
-    depth: HOUSE_DEPTH,
+export function buildVillageYard(world: WorldBuilder, open: BuildersOf): void {
+  const { open: his, ...bay } = friendsHouse('chu-bay');
+  const { open: hers, ...na } = friendsHouse('na');
+  addOpenHouse(open, {
+    ...HOUSE_F,
+    ...bay,
     wall: PALETTE.sunlitCream,
+    room: his,
   });
-  addCountryHouse(world, {
+  addOpenHouse(open, {
     ...HOUSE_H,
-    width: 7.6,
-    depth: HOUSE_DEPTH,
+    ...na,
     wall: PALETTE.wallBlue,
     roof: WEATHERED,
+    room: hers,
   });
 
   addShadeTree(world, { ...BANYAN, banyan: true });

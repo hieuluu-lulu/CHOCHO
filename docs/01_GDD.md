@@ -139,9 +139,14 @@ Gifts at the two stalls BÁNH TRÁI: flowers 30,000 đ, sweets 45,000 đ, fruit 
 The beach is for bathing, not for fishing, and nobody is chased there. One wades in, swims from where it is too deep to stand (run makes it a crawl), hangs in a swim ring that is lent for nothing, and jumps from the jetty. In a ring one drifts and rides the waves. Crabs run off before one's feet. A line of floats is as far as anybody goes. Vườn cò in the north is the other quiet place: whoever walks may watch the egrets, whoever runs sees them fly.
 
 ### Home, day and night (D-212 to D-222)
-The player has a name of their own and a home behind the village gate, where their mother is. A day takes 18 minutes: the sun goes down, lamps come on, fireflies and crickets come out, and the loudspeaker calls to dinner. One goes home, hangs up the hat, gets into bed, and it is morning; by day it is a nap until the evening. In the wardrobe hang the outfits that were earned, and what was found stands on the shelf.
+The player has a name of their own and a home behind the village gate, where their mother and their father live: a living room, a kitchen, a room of their own and one for the parents, all to walk about in under one roof (D-247, D-248). A day takes 18 minutes: the sun goes down, lamps come on, fireflies and crickets come out, and the loudspeaker calls to dinner. One goes home, hangs up the hat, gets into bed, and it is morning; by day it is a nap until the evening. In the wardrobe hang the outfits that were earned, and what was found stands on the shelf.
 
-At night the village sleeps. Stalls are shut, the ferry is tied up, dogs lie before their houses, and over the doors rise Zs. Nothing is forbidden: one may fish, fly a kite or ride about under the moon, call a boat of the night market, and knock at a door if there is something to tell. The story goes on at any hour. Friends in a room live through the same day, and it is morning when all of them have gone to bed.
+The evening comes gradually (D-250). First those in the fields set off, then the market, at last whoever still has guests, and all of them walk home along the lanes to a door that opens for them. Tí and Na, who go home for lunch as well, the traders and father do the same, and can be spoken to on the way.
+
+At night the village sleeps. Stalls are shut, the landings are closed and the boats tied up, birds sit in their trees, dogs lie before their houses, and over the beds rise Zs. Nothing is forbidden: one may fish, fly a kite or ride about under the moon, and go in and wake a friend if there is something to tell. The story goes on at any hour. Friends in a room live through the same day, and it is morning when all of them have gone to bed.
+
+### Where people live (D-257 to D-259)
+Everybody has a house. Tí, Na, bác Tư, cô Hạnh, chú Bảy and bà Sáu each live in one that can be gone into at any hour, with the things of their trade or their games, and with a family that cooks, eats together at noon and in the evening, and goes to bed. The people of the market and the fields live in xóm Đồng and in three hamlets south of the dike road.
 
 ### Village friends (D-224 to D-244)
 Five things to come back for, alone or with friends. None is needed for the story, none is a score, and nothing is ever lost by staying away.
@@ -152,7 +157,7 @@ Five things to come back for, alone or with friends. None is needed for the stor
 - **Ô ăn quan.** The old game with pebbles, on a chalk board under the banyan of the đình, against a friend or against Bin, who plays a little easier for whoever has lost.
 
 ## 12. NPCs and world life
-Ambient residents may walk short loops, sit, sweep, or chat. Keep them non-interactive initially and use simple low-cost animation. A resident may react with a comic gesture when a chase passes, but must not encourage harming animals.
+410 people without a name fill the market, the fields and the lanes, and walk home in the evening. Cats doze on verandas, cows and buffaloes graze, hens and ducks go about; none of them is ever a target (D-136, D-255). Ambient residents may walk short loops, sit, sweep, or chat. Keep them non-interactive initially and use simple low-cost animation. A resident may react with a comic gesture when a chase passes, but must not encourage harming animals.
 
 ## 13. UI and screens
 - Main menu: Play, Continue, Settings, Credits.

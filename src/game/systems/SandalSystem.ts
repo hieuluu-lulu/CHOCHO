@@ -14,7 +14,13 @@ export type SandalEvent = 'thrown' | 'lured' | 'provoked';
 
 /** Any other creature about, a hen or a buffalo. A sandal passes beside it, as beside a dog. */
 export interface Bystander {
-  readonly body: { readonly x: number; readonly y: number; readonly z: number };
+  readonly body: {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    /** Gone for the night, and in nobody's way. */
+    readonly away?: boolean;
+  };
   readonly radius: number;
   readonly height: number;
 }
@@ -59,10 +65,11 @@ function passBeside(
 /**
  * The player's sandals, thrown to get a dog's attention. A sandal is thrown to land beside a dog
  * and never at one: it comes down short of the dog or to its side, and while it is in the air it
- * is kept away from every dog and every other animal. Landing near a dog at peace sets it off as teasing does; a dog
- * that runs fetches it first and carries it along. Landing near a dog that is after the player
- * takes its mind off the chase, and so it does if the dog is after a friend. A sandal is picked up by walking over it, and comes back by
- * itself after a while, since it may lie where nobody gets to. Simulation only.
+ * is kept away from every dog and every other animal. Landing near a dog at peace sets it off as
+ * teasing does; a dog that runs fetches it first and carries it along. Landing near a dog that is
+ * after the player takes its mind off the chase, and so it does if the dog is after a friend. A
+ * sandal is picked up by walking over it, and comes back by itself after a while, since it may lie
+ * where nobody gets to. Simulation only.
  */
 export class SandalSystem {
   readonly sandals: readonly Sandal[];
@@ -277,7 +284,7 @@ export class SandalSystem {
       const toX = body.x - from.x;
       const toZ = body.z - from.z;
       const distance = Math.hypot(toX, toZ);
-      if (distance >= radius + clearance || distance < 1e-3) continue;
+      if (body.away === true || distance >= radius + clearance || distance < 1e-3) continue;
       if (toX * (target.x - from.x) + toZ * (target.z - from.z) <= 0) continue;
       target.x = from.x - (toX / distance) * freeRange;
       target.z = from.z - (toZ / distance) * freeRange;
@@ -310,7 +317,7 @@ export class SandalSystem {
     // Nor at any other animal. Let go beside one, it only ever gets farther away from it.
     for (let pass = 0; pass < PASSES; pass += 1) {
       for (const { body, radius, height } of this.#bystanders) {
-        if (position.y > body.y + height + config.clearance) continue;
+        if (body.away === true || position.y > body.y + height + config.clearance) continue;
         if (position.y < body.y - config.clearance) continue;
         const before = Math.hypot(x - body.x, z - body.z);
         const room = Math.min(radius + config.clearance, before + DRIFT * dt);

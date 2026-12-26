@@ -2,12 +2,12 @@ import type { SpeakerId } from '../../../data/story';
 import type { VillagerBed } from '../../entities/Villager/Villager';
 import type { Spot } from '../../navigation/Spot';
 import { COUNTRY_HOUSE_VERANDA, VERANDA_FLOOR } from '../kit/countryHouseFrame';
-import { HAMMOCK } from '../kit/homeRoom';
+import { WOODEN_BED } from '../kit/parentsRoom';
 import { FISHER_HUT } from './buildRiverside';
-import { HOUSE_F, HOUSE_H } from './buildVillageYard';
-import { COMPOUND_C, COMPOUND_D, COMPOUND_E, HOME_COMPOUND, POND_COMPOUND } from './compoundPlan';
+import { HOME_COMPOUND } from './compoundPlan';
 import { HOUSE_DEPTH, onMap, type CompoundOptions } from './compounds';
 import { HOME } from './homePlan';
+import { NEIGHBOUR_BEDS } from './neighbourHomes';
 
 /** One stands this close to a door to knock. */
 const STEP = 0.32;
@@ -37,7 +37,7 @@ function behind(id: SpeakerId, door: Front, y: number): VillagerBed {
 }
 
 /** The front door of the house in a compound. */
-function doorOf(compound: CompoundOptions): Front {
+export function doorOf(compound: CompoundOptions): Front {
   const { house } = compound;
   const [x, z] = [house.offset ?? 0, house.yard + COUNTRY_HOUSE_VERANDA];
   const { minX, minZ } = onMap(compound, x, z, x, z);
@@ -45,36 +45,42 @@ function doorOf(compound: CompoundOptions): Front {
 }
 
 /** The front door of a house that stands by itself. */
-const frontOf = (house: Front): Front => ({ ...ahead(house, HOUSE_DEPTH / 2), yaw: house.yaw });
+export const frontOf = (house: Front): Front => ({
+  ...ahead(house, HOUSE_DEPTH / 2),
+  yaw: house.yaw,
+});
 
-/** So far from the middle of the hammock towards its head, on the map. */
-function inHammock(along: number): Spot {
-  const { x, z } = HOME.hammock;
-  const { minX, minZ } = onMap(HOME_COMPOUND, x + along, z, x + along, z);
+/** In the bed of the player's parents: so far from its middle towards its head, on her side or his. */
+function inBed(along: number, side: 'hers' | 'his'): Spot {
+  const { bed } = HOME.parents;
+  const [x, z] = [bed.x + along, bed.z + (side === 'hers' ? -bed.apart : bed.apart)];
+  const { minX, minZ } = onMap(HOME_COMPOUND, x, z, x, z);
   return { x: minX, z: minZ };
 }
 
-/**
- * Where everybody sleeps. They all live in Xóm Quẹo, each behind the door of a house of their own,
- * where one can knock; only ông Lái has his bed in the hut by the river, close to his boat. None of
- * the doors is in Vàng's yard. The player's mother lies in the hammock in the front of the room.
- */
-export const NEIGHBORHOOD_BEDS: readonly VillagerBed[] = [
-  behind('ti', doorOf(COMPOUND_C), VERANDA_FLOOR),
-  behind('na', frontOf(HOUSE_H), VERANDA_FLOOR),
-  behind('bac-tu', doorOf(COMPOUND_E), VERANDA_FLOOR),
-  behind('co-hanh', doorOf(POND_COMPOUND), VERANDA_FLOOR),
-  behind('chu-bay', frontOf(HOUSE_F), VERANDA_FLOOR),
-  behind('ba-sau', doorOf(COMPOUND_D), VERANDA_FLOOR),
-  behind('ong-lai', FISHER_HUT, 0),
-  {
-    id: 'mother',
-    ...inHammock(0),
+/** One of the player's parents, asleep. */
+function parent(id: SpeakerId, side: 'hers' | 'his'): VillagerBed {
+  return {
+    id,
+    ...inBed(HOME.parents.bed.hips, side),
     y: VERANDA_FLOOR,
-    sign: { ...inHammock(0.62), y: VERANDA_FLOOR + 1.5 },
-    lies: HAMMOCK.seat,
-    // Her feet point to the door, so that she sees who comes in.
+    sign: { ...inBed(0.62, side), y: VERANDA_FLOOR + 1.5 },
+    lies: WOODEN_BED.height + 0.02,
+    // Their heads lie at the wall, on the pillows.
     facing: HOME_COMPOUND.yaw + Math.PI / 2,
     solid: false,
-  },
+  };
+}
+
+/**
+ * Where everybody sleeps. They all live in Xóm Quẹo, each in a house of their own that one can go
+ * into; only ông Lái has his bed in the hut by the river, close to his boat, and there one knocks.
+ * None of the doors is in Vàng's yard. The player's parents have a room of their own, behind the
+ * player's.
+ */
+export const NEIGHBORHOOD_BEDS: readonly VillagerBed[] = [
+  ...NEIGHBOUR_BEDS,
+  behind('ong-lai', FISHER_HUT, 0),
+  parent('mother', 'hers'),
+  parent('father', 'his'),
 ];

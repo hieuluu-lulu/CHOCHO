@@ -28,7 +28,10 @@ function street(people: FolkGroup['people']) {
   return { world, folk, run, first };
 }
 
-const everybody = NEIGHBORHOOD_FOLK.flatMap(({ people }) => people);
+// A family in its own house is at another place at every time of the day: it counts once.
+const everybody = NEIGHBORHOOD_FOLK.flatMap(({ people }) => people).filter(
+  ({ when }) => when === undefined,
+);
 
 describe('the crowd', () => {
   it('has no two people who look the same', () => {
@@ -55,8 +58,8 @@ describe('the crowd', () => {
     for (const { id, people, distant, level } of NEIGHBORHOOD_FOLK) {
       if (distant === true) continue;
       for (const { x, z, route = [], back, seed, task } of people) {
-        // Whoever sits is on a stool, behind their mat or in a deckchair.
-        if (task === 'sit' || task === 'lounge') continue;
+        // Whoever sits is on a stool, behind their mat or in a deckchair; whoever sleeps, in bed.
+        if (task === 'sit' || task === 'lounge' || task === 'sleep') continue;
         const corners = route.length === 0 ? [[x, z] as const] : route;
         corners.forEach(([ax, az], index) => {
           const last = index === corners.length - 1;

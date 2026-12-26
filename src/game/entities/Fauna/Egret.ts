@@ -87,8 +87,23 @@ export class Egret {
     return this.#mount !== null;
   }
 
-  /** Off to somewhere else, in a bow that swings `wide` meters to one side or, below 0, the other. */
-  flyTo(to: Perch, wide: number): void {
+  /** Back in the morning, as if it had never been away. */
+  comeBack(to: Perch, mount: AnimalBody | null): void {
+    const { body } = this;
+    this.#flight = null;
+    this.#goal = null;
+    this.#mount = mount;
+    this.#home = to;
+    [body.x, body.y, body.z] = [to.x, this.#footing(to), to.z];
+    body.wings = body.bank = body.pace = 0;
+    body.remember();
+  }
+
+  /**
+   * Off to somewhere else, in a bow that swings `wide` meters to one side or, below 0, the other,
+   * at so many meters over the ground, or a little less or more.
+   */
+  flyTo(to: Perch, wide: number, high: number = CONFIG.height): void {
     const { body } = this;
     const [dx, dz] = [to.x - body.x, to.z - body.z];
     const distance = Math.max(Math.hypot(dx, dz), 0.01);
@@ -102,7 +117,7 @@ export class Egret {
       inX: body.x + dx * 0.8 + asideX,
       inZ: body.z + dz * 0.8 + asideZ,
       to,
-      height: CONFIG.height * (0.75 + this.#random() * 0.5) + Math.abs(wide) * 0.12,
+      height: high * (0.75 + this.#random() * 0.5) + Math.abs(wide) * 0.12,
       time: 0,
     };
     const length = distance + Math.abs(wide) * 1.1;

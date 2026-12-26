@@ -556,6 +556,22 @@
   stroke-width: 1.5;
 }
 
+/* The way home: dark, since north, the goal and the friends' shirts have all the colours. */
+.compass__home {
+  fill: var(--ink);
+  stroke: #fff;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  paint-order: stroke;
+}
+
+.compass .compass__house {
+  width: 0.72rem;
+  height: 0.65rem;
+  margin-right: 0.2rem;
+  filter: none;
+}
+
 .compass__distance {
   /* Over the dial's lower rim: on an upright phone the mission's panel begins right below. */
   position: relative;

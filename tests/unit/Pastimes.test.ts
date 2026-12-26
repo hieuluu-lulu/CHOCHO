@@ -696,12 +696,12 @@ describe('what is said of it', () => {
     const { about, ways } = stringsOf(language).play.pastimes;
     const lines: Record<PastimeId, string[]> = {
       ferry: [
-        ...['away', 'called', 'coming', 'board', 'asleep'],
+        ...['away', 'called', 'coming', 'board', 'asleep', 'closed'],
         ...['leave', 'leak', 'flood', 'help', 'sail', 'arrive'],
       ],
       lift: [
         ...['wait', 'called', 'near', 'comes', 'there', 'board'],
-        ...['leave', 'sail', 'yield', 'swift', 'arrive'],
+        ...['leave', 'sail', 'yield', 'swift', 'arrive', 'night'],
       ],
       fishing: [
         ...['ready', 'flying', 'waiting', 'nibble', 'bite', 'early', 'late', 'released'],

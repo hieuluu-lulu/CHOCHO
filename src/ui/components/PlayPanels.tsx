@@ -260,7 +260,7 @@ export function promptLabel({ action, target, amount = 0 }: Prompt): string {
 }
 
 function nameOf(action: Prompt['action'], target: string): string {
-  if (action === 'talk' || action === 'wake')
+  if (action === 'talk' || action === 'wake' || action === 'knock')
     return lookUp(strings.story.speakers, target) ?? target;
   if (action === 'run') return lookUp(strings.progress.records, target) ?? target;
   if (action === 'ferry' || action === 'lift') return lookUp(text.pastimes.ways, target) ?? target;

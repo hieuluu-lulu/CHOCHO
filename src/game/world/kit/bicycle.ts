@@ -4,7 +4,7 @@ import type { Offset, WorldBuilder } from '../WorldBuilder';
 import { tube, type Point } from './shapes';
 
 /** Footprint and height of what blocks the way: low enough to be jumped onto. */
-const SOLID = { width: 0.5, height: 1.05, length: 1.75 };
+const SOLID = { width: 0.5, height: 1, length: 1.75 };
 const WHEEL_RADIUS = 0.33;
 const TYRE = 0.025;
 /** Hubs, front and rear. The bicycle is as long as the solid. */

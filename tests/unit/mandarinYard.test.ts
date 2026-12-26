@@ -4,7 +4,7 @@ import { MANDARIN_CONFIG as CONFIG } from '../../src/data/mandarin';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { spotOf, stoolOf } from '../../src/game/pastimes/mandarin/boardPlan';
 import { PILES, RING } from '../../src/game/pastimes/mandarin/rules';
-import { GAME_BOARD } from '../../src/game/world/neighborhood/buildMarket';
+import { GAME_BOARD } from '../../src/game/world/neighborhood/buildCommunalYard';
 import { NEIGHBORHOOD_PASTIMES } from '../../src/game/world/neighborhood/neighborhoodPastimes';
 import { NEIGHBORHOOD_FOLK } from '../../src/game/world/neighborhood/neighborhoodFolk';
 import { createNeighborhoodNav } from './neighborhoodMap';

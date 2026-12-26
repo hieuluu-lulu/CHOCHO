@@ -123,7 +123,7 @@ export class Ferry implements Pastime {
   company: FerryCompany | null = null;
   /** Whether somebody lies right in its way; whoever knows that sets it before every step. */
   held = false;
-  /** Whether the village sleeps: then so does the ferryman, and his boat lies at the landing. */
+  /** Whether it is night: then the ferryman goes home, and his boat lies at the landing. */
   hushed = false;
   /** How much of its way it still has: it neither stops dead nor sets off at once. */
   #way = 1;
@@ -242,7 +242,7 @@ export class Ferry implements Pastime {
 
   get line(): string {
     if (this.attended) {
-      if (this.resting) return 'asleep';
+      if (this.resting) return this.#near === this.side ? 'closed' : 'asleep';
       if (this.#crossing && this.side !== this.#near) return 'coming';
       return this.#called === null ? 'away' : 'called';
     }
@@ -296,7 +296,8 @@ export class Ferry implements Pastime {
     const { board } = this.#placement[side];
     const distance = away(player, board);
     this.#near = distance <= board.radius ? side : null;
-    if (this.#near === null) return Infinity;
+    // Nobody goes over at night; whoever is stuck on the other side can still call for him.
+    if (this.#near === null || (this.resting && side === this.side)) return Infinity;
     // There is nothing to do but wait for a boat that is on its way.
     const comes =
       this.#called === side || (this.#crossing && this.side !== side) || this.#isRelieved(side);
@@ -414,7 +415,7 @@ export class Ferry implements Pastime {
       crossing: this.#crossing,
       leaving: this.#leaving,
       heading: this.#heading,
-      resting: this.resting,
+      night: this.hushed,
     };
   }
 

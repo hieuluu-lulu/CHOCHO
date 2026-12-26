@@ -10,7 +10,7 @@ import type { PastimeAction } from '../../data/pastimes';
 import type { Point3 } from '../physics/CollisionWorld';
 import type { Furnishings } from '../systems/Furnishings';
 import type { Purse } from '../systems/Purse';
-import { isInside, type HomePlaces } from './HomePlaces';
+import { isInside, shareRoom, type HomePlaces } from './HomePlaces';
 import { away, type OnPastime, type Pastime, type Performer } from './Pastime';
 
 /** What there is to furnish with: the player's `Furnishings` are that. */
@@ -117,8 +117,10 @@ export class Furnish implements Pastime {
     if (this.active) return 0;
     let nearest = Infinity;
     for (const spot of FURNISHING_SPOTS) {
-      const distance = away(player, this.#home.furnishings[spot].stand);
+      const { stand } = this.#home.furnishings[spot];
+      const distance = away(player, stand);
       if (distance > CONFIG.reach || distance >= nearest) continue;
+      if (!shareRoom(this.#home, player, stand)) continue;
       nearest = distance;
       this.#near = spot;
     }

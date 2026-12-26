@@ -12,7 +12,9 @@ export interface SignArm {
 
 /** The boards hang above the head of whoever jumps past: only the post is in anybody's way. */
 const POST_HEIGHT = 3.4;
-const ARM = { length: 1.5, height: 0.36, top: 3.28, step: 0.46 };
+const ARM = { length: 1.5, height: 0.36, below: 0.12, step: 0.46 };
+/** So many arms the post carries; for every one more it is that much taller. */
+const ARMS = 3;
 
 /**
  * Cột chỉ đường: a wooden signpost with pointed boards, read from -Z. An arm that points left
@@ -22,15 +24,16 @@ export function addSignpost(
   world: WorldBuilder,
   { arms, ...origin }: Offset & { readonly arms: readonly SignArm[] },
 ): void {
+  const height = POST_HEIGHT + Math.max(arms.length - ARMS, 0) * ARM.step;
   world.place(origin, (prop) => {
-    prop.solidCylinder(0.1, POST_HEIGHT);
-    prop.shape(tube([0, 0, 0], [0, POST_HEIGHT, 0], 0.07, 6), PALETTE.woodDark);
+    prop.solidCylinder(0.1, height);
+    prop.shape(tube([0, 0, 0], [0, height, 0], 0.07, 6), PALETTE.woodDark);
     prop.cylinder(PALETTE.stone, 0.24, 0.18, { topRadius: 0.16, sides: 8 });
-    prop.cylinder(PALETTE.woodDark, 0.1, 0.06, { y: POST_HEIGHT, topRadius: 0.02, sides: 6 });
+    prop.cylinder(PALETTE.woodDark, 0.1, 0.06, { y: height, topRadius: 0.02, sides: 6 });
 
     arms.forEach(({ text, towards }, index) => {
       const side = towards === 'left' ? 1 : -1;
-      const y = ARM.top - (index + 1) * ARM.step;
+      const y = height - ARM.below - (index + 1) * ARM.step;
       const [near, far] = [-side * 0.25, side * (ARM.length - 0.25)];
       const middle = (near + far) / 2;
       const board = { x: middle - side * 0.11, y, z: -0.09 };

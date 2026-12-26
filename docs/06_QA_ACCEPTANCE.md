@@ -150,10 +150,10 @@ On a PC in Chromium (D-132).
 - [x] One walks home from the gate, into the room, and to bed; the hat hangs on the wall, the sandals stand by the bed, and the eyes are shut. (Play and end-to-end tests; pictures)
 - [x] Part One, home to bed, and Part Two begins in the morning. (Play test in the village)
 - [x] The day goes by itself through all its parts, is saved, and is shown on the screen, where nothing covers it. (Unit and end-to-end tests)
-- [x] At night all 392 people, the eight of the story and the dogs are asleep, and nobody was seen to vanish. In the morning everybody is back. (Unit and play tests; pictures)
-- [x] Everybody's door can be reached and knocked at, and whoever has news tells it at night too. (Unit and play tests)
+- [x] At night all 410 people, those of the friends' families, the eight of the story and the dogs are asleep, and nobody was seen to vanish. In the morning everybody is back. (Unit and play tests; pictures)
+- [x] Everybody's bed can be reached (ông Lái's door is knocked at), and whoever has news tells it at night too. (Unit and play tests)
 - [x] Nobody sleeps on the night by the river. (Play test; picture)
-- [x] The ferry goes home at bedtime, and a boat comes for whoever calls at night. (Unit tests)
+- [x] The ferry goes home at bedtime, and at night it only fetches whoever is stuck on the cồn (D-253; until then a boat came for every call). (Unit tests)
 - [x] Two friends sleep side by side, and it is morning for both once both lie down. (Play test with two windows)
 - [x] A save from before there was a clock begins on the first morning, with everything in it. (Unit test)
 - [ ] 18 minutes are the right length for a day. (For the owner to say)
@@ -165,6 +165,7 @@ On a PC in Chromium (D-132).
 - [x] A thing for the home is chosen, paid and still there after a reload; a guest sees the host's room and cannot change it. (Unit, play and end-to-end tests; pictures of all sixteen)
 - [x] From seed to harvest to market and back with money; a bed that was forgotten is as it was. (Unit, play and end-to-end tests; pictures)
 - [x] A puppy is chosen and named, follows over steps, bridges, into the house, in the basket and in the boat, eats, grows and learns; nothing bad ever happens to it. (Unit, play and end-to-end tests; pictures)
+- [x] The gate says whose home it is, by day and at night, also with a long name; the compass leads there from anywhere, and says no more once one is home. (Unit and end-to-end tests; pictures)
 - [x] A whole game of ô ăn quan against Bin, to the end and once more. (Unit and end-to-end tests; pictures)
 - [x] Two friends play, Bin makes room and comes back; both see the same board, also whoever comes in later. (Unit tests; play test in the village; two windows by a script, pictures)
 - [x] At night Bin is in bed, and there is no invitation to play. (Unit test; pictures)
@@ -172,6 +173,19 @@ On a PC in Chromium (D-132).
 - [ ] Bin is neither too easy nor too hard. (For the owner to say)
 - [ ] Prices and the pace of the garden and of the puppy feel right. (For the owner to say)
 - [ ] It works between two real computers. (Not tried)
+
+## The way home: acceptance (2026-12-26, D-245 to D-260)
+On a PC in Chromium (D-132).
+- [x] The home has a living room without a bed, a kitchen, a room for the player and one for the parents; each can be walked through, and the camera sees neither through a wall nor from above the roof. (Unit and end-to-end tests; pictures)
+- [x] Father works by day, walks home, sits with the family and sleeps beside mother. (Unit tests; pictures)
+- [x] In the evening people leave a few at a time and walk to a door, and nobody vanishes while the player looks. (Unit and play tests; pictures)
+- [x] Tí and Na go in for lunch and in the evening, can be spoken to at home, and no mission is out of reach because of it. (Unit and play tests)
+- [x] At night no boat sails and no egret stands in the fields. (Unit tests; pictures)
+- [x] Six friends' houses can be gone into, each with its things and its family; whoever sleeps is woken at the bed. (Unit tests; pictures)
+- [x] The people of this side of the river have houses and beds to go home to. (Unit tests; pictures)
+- [x] The board of ô ăn quan and the player are both in the picture. (Pictures)
+- [ ] The evening walk is neither too early nor too slow. (For the owner to say)
+- [ ] Cats and cows look and sound right. (For the owner to say)
 
 ## Device/browser matrix
 What to cover: desktop Chrome, Edge, Firefox and Safari (current stable), Android Chrome on a mid-range device, iOS Safari on a recent iPhone; mouse, trackpad, touch, keyboard and orientation change.

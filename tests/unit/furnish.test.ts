@@ -314,7 +314,7 @@ describe('the things for the house', () => {
 
   it('have a place each where one can stand, in the room, apart from one another', () => {
     const { world } = createNeighborhoodNav();
-    const land = roam(world, stepHeight, { minX: -16, maxX: 3, minZ: -20, maxZ: 6 });
+    const land = roam(world, stepHeight, { minX: -18, maxX: 3, minZ: -20, maxZ: 6 });
     const stands = FURNISHING_SPOTS.map((spot) => PLACES[spot].stand);
     for (const [index, { x, z }] of stands.entries()) {
       const name = FURNISHING_SPOTS[index] ?? '';
@@ -450,6 +450,11 @@ describe('a furnished home, in the hamlet', () => {
     [-7.4, -5.65],
     [-9.6, -5.65],
   ] as const;
+  const WAY_TO_BED = [
+    [-10.9, -4.95],
+    [-11.75, -4.5],
+    [-13.3, -4.35],
+  ] as const;
 
   function atHome(seat: number | null) {
     const game = together(seat);
@@ -535,8 +540,10 @@ describe('a furnished home, in the hamlet', () => {
     comeIn();
     // Told at the door whose taste it is; and nothing in the room is theirs to set about.
     expect(info()).toMatchObject({ pastime: 'furnish', 'pastime.line': 'guest' });
-    for (const spot of FURNISHING_SPOTS) {
+    for (const spot of [...FURNISHING_SPOTS.filter((id) => id !== 'bed'), 'bed'] as const) {
       const { stand } = PLACES[spot];
+      // Everything is in the parlour but the bed, which is through the door in the wall.
+      if (spot === 'bed') for (const [x, z] of WAY_TO_BED) walk(x, z);
       walk(stand.x, stand.z);
       run(0.1);
       expect(info().prompt, spot).not.toBe('furnish');

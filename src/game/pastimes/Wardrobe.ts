@@ -1,7 +1,7 @@
 import type { OutfitId } from '../../data/outfits';
 import { WARDROBE_CONFIG as CONFIG } from '../../data/pastimes';
 import type { Point3 } from '../physics/CollisionWorld';
-import { isInside, type HomePlaces } from './HomePlaces';
+import { isInside, shareRoom, type HomePlaces } from './HomePlaces';
 import { away, type OnPastime, type Pastime, type Performer } from './Pastime';
 
 /** What there is to wear: the player's `ProgressSystem` is one. */
@@ -50,8 +50,10 @@ export class Wardrobe implements Pastime {
   }
 
   distanceFrom(player: Point3, riding: boolean): number {
-    if (riding || !isInside(this.#home, player)) return Infinity;
-    const distance = away(player, this.#home.wardrobe);
+    const { wardrobe } = this.#home;
+    if (riding || !isInside(this.#home, player) || !shareRoom(this.#home, player, wardrobe))
+      return Infinity;
+    const distance = away(player, wardrobe);
     return distance <= CONFIG.reach ? distance : Infinity;
   }
 

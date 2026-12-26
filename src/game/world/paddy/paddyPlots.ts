@@ -61,6 +61,21 @@ export function contains({ minX, maxX, minZ, maxZ }: Bounds, x: number, z: numbe
   return x > minX && x < maxX && z > minZ && z < maxZ;
 }
 
+/** What is left of a plot narrower than this is not worth planting. */
+const SLIVER = 2.4;
+
+/** What is left of a plot where something else has been built on part of it. */
+export function leaveOut(plot: PaddyPlot, built: Bounds): PaddyPlot[] {
+  if (!overlaps(plot, built)) return [plot];
+  const [west, east] = [Math.max(plot.minX, built.minX), Math.min(plot.maxX, built.maxX)];
+  return [
+    { ...plot, maxX: west },
+    { ...plot, minX: east },
+    { ...plot, minX: west, maxX: east, maxZ: built.minZ },
+    { ...plot, minX: west, maxX: east, minZ: built.maxZ },
+  ].filter(({ minX, maxX, minZ, maxZ }) => maxX - minX > SLIVER && maxZ - minZ > SLIVER);
+}
+
 /** Divides the plots in which work is going on into what is done and what is left. */
 export function putToWork(plots: readonly PaddyPlot[], works: readonly PaddyWork[]): PaddyPlot[] {
   return plots.flatMap((plot) => {

@@ -2,16 +2,19 @@ import { MathUtils, Vector3, type PerspectiveCamera } from 'three';
 import { CAMERA_CONFIG, type CameraConfig } from '../../data/cameraConfig';
 import type { CollisionWorld } from '../physics/CollisionWorld';
 
-/**
- * Spring-arm camera behind a followed point. It eases after the target and shortens its arm whenever
- * solid geometry gets in between.
- */
 /** How far the camera is thrown by the hardest jolt, in meters, and how long a jolt lasts. */
 const JOLT_REACH = 0.07;
 const JOLT_TIME = 0.28;
 /** At so many places along its arm the camera makes sure that it is above the land. */
 const LAND_CHECKS = 8;
+/** In a small room it tries so many ways to look down more steeply. */
+const CLIMBS = 6;
 
+/**
+ * Spring-arm camera behind a followed point. It eases after the target and shortens its arm whenever
+ * solid geometry gets in between; in a room, where that is most of the time, it also climbs up along
+ * the wall, so that whoever it follows can be seen.
+ */
 export class ThirdPersonCamera {
   readonly #camera: PerspectiveCamera;
   readonly #world: CollisionWorld;
@@ -34,6 +37,13 @@ export class ThirdPersonCamera {
   closeUp = false;
   /** So much higher than usual it looks: over the water, for somebody who swims. */
   lift = 0;
+  /** Whether it is between the walls of a room, with its target. */
+  indoors = false;
+  /** How much more steeply it looks down than it was told to, for want of room behind the target. */
+  #climb = 0;
+  #previousClimb = 0;
+  /** How long its arm is where nothing is in the way: it eases between a room and the open. */
+  #length: number;
 
   constructor(
     camera: PerspectiveCamera,
@@ -47,6 +57,7 @@ export class ThirdPersonCamera {
     this.#previousPitch = config.initialPitch;
     this.#distance = config.distance;
     this.#previousDistance = config.distance;
+    this.#length = config.distance;
   }
 
   /** Heading the camera looks along; 0 is negative Z. */
@@ -65,12 +76,13 @@ export class ThirdPersonCamera {
 
   /** Whether there is enough room to show the followed character. */
   get hasRoomForTarget(): boolean {
-    return this.#distance >= this.#config.hidePlayerDistance;
+    const { indoors, hidePlayerDistance } = this.#config;
+    return this.#distance >= (this.indoors ? indoors : { hidePlayerDistance }).hidePlayerDistance;
   }
 
   /** How long its arm could be if it looked along another heading from where it is. */
   roomAlong(yaw: number): number {
-    return this.#freeDistance(yaw);
+    return this.#freeDistance(this.#pitch + this.#climb, yaw);
   }
 
   /** Jumps straight behind the target, without easing. */
@@ -79,7 +91,9 @@ export class ThirdPersonCamera {
     this.#pivot.y += this.#config.pivotHeight;
     this.#yaw = yaw;
     this.#pitch = this.#config.initialPitch;
-    this.#distance = this.#freeDistance();
+    this.#length = this.#wantedLength;
+    this.#climb = this.#wantedClimb();
+    this.#distance = this.#freeDistance(this.#pitch + this.#climb);
     this.#rememberState();
   }
 
@@ -88,7 +102,10 @@ export class ThirdPersonCamera {
     this.#rememberState();
     const { minPitch, maxPitch } = this.#config;
     this.#yaw -= deltaX;
-    this.#pitch = MathUtils.clamp(this.#pitch + deltaY, minPitch, maxPitch);
+    // From above a board one comes down without a jump.
+    const most = Math.max(maxPitch, this.#pitch);
+    this.#pitch = MathUtils.clamp(this.#pitch + deltaY, minPitch, most);
+    this.#keepUpright();
   }
 
   /**
@@ -102,8 +119,8 @@ export class ThirdPersonCamera {
 
   /** Raises or lowers the view towards a pitch, easing at `damping`. Call after `look`. */
   tiltTowards(pitch: number, damping: number, dt: number): void {
-    const { minPitch, maxPitch } = this.#config;
-    const wanted = MathUtils.clamp(pitch, minPitch, maxPitch);
+    const { minPitch, indoors } = this.#config;
+    const wanted = MathUtils.clamp(pitch, minPitch, indoors.steepest);
     this.#pitch = MathUtils.damp(this.#pitch, wanted, damping, dt);
   }
 
@@ -127,7 +144,11 @@ export class ThirdPersonCamera {
 
     const { closeUp, closeUpDamping } = this.#config;
     this.#out = MathUtils.damp(this.#out, this.closeUp ? closeUp : 1, closeUpDamping, dt);
-    const free = this.#freeDistance();
+    const { climbDamping, lengthDamping } = this.#config.indoors;
+    this.#length = MathUtils.damp(this.#length, this.#wantedLength, lengthDamping, dt);
+    this.#climb = MathUtils.damp(this.#climb, this.#wantedClimb(), climbDamping, dt);
+    this.#keepUpright();
+    const free = this.#freeDistance(this.#pitch + this.#climb);
     this.#distance =
       free < this.#distance ? free : MathUtils.damp(this.#distance, free, recoverDamping, dt);
   }
@@ -135,7 +156,9 @@ export class ThirdPersonCamera {
   /** Writes the camera transform for a moment between the last two steps. */
   apply(alpha: number): void {
     const yaw = MathUtils.lerp(this.#previousYaw, this.#yaw, alpha);
-    const pitch = MathUtils.lerp(this.#previousPitch, this.#pitch, alpha);
+    const pitch =
+      MathUtils.lerp(this.#previousPitch, this.#pitch, alpha) +
+      MathUtils.lerp(this.#previousClimb, this.#climb, alpha);
     // When the arm shortens, use the new length at once instead of showing the inside of a wall.
     const distance = Math.min(
       MathUtils.lerp(this.#previousDistance, this.#distance, alpha),
@@ -155,14 +178,38 @@ export class ThirdPersonCamera {
     this.#previousPivot.copy(this.#pivot);
     this.#previousYaw = this.#yaw;
     this.#previousPitch = this.#pitch;
+    this.#previousClimb = this.#climb;
     this.#previousDistance = this.#distance;
   }
 
-  #freeDistance(yaw = this.#yaw): number {
-    const { clearance } = this.#config;
-    const distance = this.#config.distance * this.#out;
+  get #wantedLength(): number {
+    return this.indoors ? this.#config.indoors.distance : this.#config.distance;
+  }
+
+  /** Whoever looks down themselves needs less of the climb; both together never go over the top. */
+  #keepUpright(): void {
+    const most = Math.max(this.#config.indoors.steepest - this.#pitch, 0);
+    this.#climb = Math.min(this.#climb, most);
+  }
+
+  /** How much more steeply it has to look down for the target to be seen in a small room. */
+  #wantedClimb(): number {
+    if (!this.indoors) return 0;
+    const { enough, steepest } = this.#config.indoors;
+    let [climb, most] = [0, this.#freeDistance(this.#pitch)];
+    const further = Math.max(steepest - this.#pitch, 0) / CLIMBS;
+    for (let step = 1; step <= CLIMBS && most < enough && further > 0; step += 1) {
+      const free = this.#freeDistance(this.#pitch + step * further);
+      if (free > most) [climb, most] = [step * further, free];
+    }
+    return climb;
+  }
+
+  #freeDistance(pitch: number, yaw = this.#yaw): number {
+    const { clearance } = this.indoors ? this.#config.indoors : this.#config;
+    const distance = this.#length * this.#out;
     const pivot = this.#pivot;
-    const arm = this.#arm(yaw, this.#pitch);
+    const arm = this.#arm(yaw, pitch);
     const free = this.#world.castSphere(pivot, arm, distance, clearance);
     // A dyke or a mound behind the target stops it as a wall does.
     const step = distance / LAND_CHECKS;

@@ -4,16 +4,20 @@ import type { AreaStory } from '../../systems/StorySystem';
 import { BIRD_HUT } from '../countryside/groveLayout';
 import { MOUND } from '../countryside/layout';
 import { RIVER_SURFACE } from '../river/createRiver';
+import { YARD_GATE } from './buildCommunalYard';
 import { FERRYMAN } from './buildRiverside';
 import { NEIGHBORHOOD_BEDS } from './bedrooms';
-import { MOTHER } from './home';
+import { FATHER, MOTHER } from './home';
 import { FACING, MEADOW } from './layout';
+import { NEIGHBOUR_HOMES } from './neighbourHomes';
 
 /** Height of the shop's floor: the shopkeeper stands on it, behind the counter. */
 const SHOP_FLOOR = 0.25;
 /** Cô Hạnh sweeps here, in the yard of the communal house: from her the wind takes the hats. */
-const HANH = { x: 68.6, z: -25.4 } as const;
+const HANH = { x: -27.6, z: 18.8 } as const;
 const HER_HANDS = { x: HANH.x, y: 1.2, z: HANH.z } as const;
+/** The player's father works here, across the ditch from the dike road. */
+const FIELD = { x: -39.4, z: 12.7 } as const;
 /** Tí waits here, his backpack on his back. */
 const TI = { x: 3.3, z: -18.9 } as const;
 /** Mực hides what it finds here, at the foot of a haystack. */
@@ -35,9 +39,10 @@ const guest = (id: SpeakerId, x: number, z: number): VillagerPlacement => ({
  * shop's corner, half turned to each other; bác Tư is behind his counter, between two strings of
  * sachets, looking out on the main lane. Cô Hạnh keeps the yard of the communal house, chú Bảy
  * stands by the bicycles he mends, bà Sáu behind her fruit, and ông Lái at the end of the
- * landing. The page that the wind takes comes down across the lane, in front of the gate of
- * Vàng's yard: whoever fetches it comes close enough for Vàng to bark, and far enough from it to
- * get away. The ball rolls out to the market, on the far side of it from Ú.
+ * landing. The player's mother is at home, their father out in the fields. The page that the wind
+ * takes comes down across the lane, in front of the gate of Vàng's yard: whoever fetches it comes
+ * close enough for Vàng to bark, and far enough from it to get away. The ball rolls out of the
+ * yard, over the ditch and along the verge of the dike road.
  *
  * Part Two goes out into the country: to the school's drum, the bamboo bridge, the pagoda, the
  * egret garden and the lighthouse, none of them where a dog lives, and to the banyan in the fields.
@@ -58,7 +63,7 @@ export const NEIGHBORHOOD_STORY: AreaStory = {
       sign: { x: 2.5, y: 2.12, z: -15.5 },
     },
     { id: 'mother', ...MOTHER, solid: true },
-    { id: 'co-hanh', ...HANH, facing: FACING.west + 0.5, solid: true },
+    { id: 'co-hanh', ...HANH, facing: FACING.east + 0.5, solid: true },
     { id: 'chu-bay', x: 78.9, z: -4.6, facing: FACING.south + 0.3, solid: true },
     {
       id: 'ba-sau',
@@ -78,6 +83,8 @@ export const NEIGHBORHOOD_STORY: AreaStory = {
       facing: FERRYMAN.yaw,
       solid: false,
     },
+    // He mends the bund between the yard of the communal house and the paddy of the reapers.
+    { id: 'father', ...FIELD, facing: FACING.west + 0.35, solid: true, work: 'hoe' },
   ],
   things: [
     { flag: 'page-found', x: -1.6, z: -13.8 },
@@ -85,10 +92,10 @@ export const NEIGHBORHOOD_STORY: AreaStory = {
     { flag: 'shortcut-yard', x: -11.4, z: -41.2, yaw: 0 },
     { flag: 'shortcut-house', x: 4.3, z: -40.4, yaw: 0 },
     { flag: 'den-found', ...DEN, yaw: 0.6 },
-    { flag: 'hat-steps', x: 60.2, z: -28.8, from: HER_HANDS },
-    { flag: 'hat-urn', x: 63, z: -23.6, from: HER_HANDS },
-    { flag: 'hat-tree', x: 76.6, z: -27.4, from: HER_HANDS },
-    { flag: 'ball-found', x: 74.6, z: -9.9, from: { x: 65, y: 0.2, z: -20.2 } },
+    { flag: 'hat-steps', x: -19.2, z: 22.2, from: HER_HANDS },
+    { flag: 'hat-urn', x: -22, z: 17, from: HER_HANDS },
+    { flag: 'hat-tree', x: -35.6, z: 20.8, from: HER_HANDS },
+    { flag: 'ball-found', x: -40.6, z: 9.1, from: { x: YARD_GATE.x, y: 0.2, z: 13.2 } },
     // At Tí's feet, where it falls out of his backpack.
     { flag: 'last-page-found', x: 2.1, z: -20.2, from: { x: TI.x, y: 1.3, z: TI.z } },
     // Part Two. In front of the wall where the list hangs, and the photograph behind it.
@@ -125,8 +132,18 @@ export const NEIGHBORHOOD_STORY: AreaStory = {
     guest('ti', -78, 3.6),
     guest('na', -77.4, 4.5),
     guest('mother', -74.6, 4.4),
+    guest('father', -73.6, 3.7),
   ],
   beds: NEIGHBORHOOD_BEDS,
+  homes: [
+    ...NEIGHBOUR_HOMES,
+    { id: 'ong-lai', door: 'hut' },
+    {
+      id: 'father',
+      door: 'home',
+      within: { way: FATHER.way, place: { id: 'father', ...FATHER.seat } },
+    },
+  ],
   festival: {
     box: { ...BOX, yaw: FACING.south },
     lines: [

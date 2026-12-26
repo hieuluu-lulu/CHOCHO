@@ -25,7 +25,7 @@ export function addCountryFront(
   else addDoor(prop, front);
   for (const side of [-1, 1]) {
     addCouplet(prop, side * (DOOR.width / 2 + DOOR.frame + 0.19), front);
-    addWindow(prop, (side * width) / 3, front);
+    addWindow(prop, (side * width) / 3, front, -1, open);
   }
   prop.glow({ y: EAVE_UNDERSIDE - 0.12, z: edge + 0.3 });
   prop.pool(3.1, { z: edge - 0.9 });
@@ -68,18 +68,39 @@ function addCouplet(prop: PropBuilder, x: number, front: number): void {
   }
 }
 
-/** Unglazed window with turned wooden bars; its louvred shutters lie open against the wall. */
-function addWindow(prop: PropBuilder, x: number, front: number): void {
+/**
+ * Unglazed window with turned wooden bars; its louvred shutters lie open against the wall, which
+ * looks towards -Z or +Z. It is dark behind it, unless the house is one that one can look into.
+ */
+export function addWindow(
+  prop: PropBuilder,
+  x: number,
+  wall: number,
+  out: -1 | 1,
+  open = false,
+): void {
+  const before = (meters: number): number => wall + out * meters;
   const y = VERANDA_FLOOR + WINDOW.lift;
   const { size } = WINDOW;
-  prop.box(PALETTE.woodDark, size + 0.16, size + 0.16, 0.06, { x, y: y - 0.08, z: front - 0.02 });
-  prop.box(PALETTE.soil, size, size, 0.02, { x, y, z: front - 0.045 });
-  prop.pane(size, size, { x, y, z: front - 0.06 });
+  if (open) {
+    // Round an opening, through which one sees into the room.
+    for (const side of [-1, 1]) {
+      const post = { x: x + side * (size / 2 + 0.04), y: y - 0.08, z: before(0.02) };
+      prop.box(PALETTE.woodDark, 0.08, size + 0.16, 0.06, post);
+    }
+    for (const edge of [-0.08, size])
+      prop.box(PALETTE.woodDark, size, 0.08, 0.06, { x, y: y + edge, z: before(0.02) });
+  } else {
+    const frame = { x, y: y - 0.08, z: before(0.02) };
+    prop.box(PALETTE.woodDark, size + 0.16, size + 0.16, 0.06, frame);
+    prop.box(PALETTE.soil, size, size, 0.02, { x, y, z: before(0.045) });
+  }
+  prop.pane(size, size, { x, y, z: before(0.06), yaw: out < 0 ? 0 : Math.PI });
   for (let bar = 1; bar <= WINDOW.bars; bar += 1) {
     const across = x - size / 2 + (bar / (WINDOW.bars + 1)) * size;
-    prop.box(PALETTE.wood, 0.05, size, 0.05, { x: across, y, z: front - 0.07 });
+    prop.box(PALETTE.wood, 0.05, size, 0.05, { x: across, y, z: before(0.07) });
   }
-  prop.box(PALETTE.stone, size + 0.34, 0.06, 0.1, { x, y: y - 0.14, z: front - 0.04 });
+  prop.box(PALETTE.stone, size + 0.34, 0.06, 0.1, { x, y: y - 0.14, z: before(0.04) });
 
   for (const side of [-1, 1]) {
     const across = x + side * (size / 2 + 0.08 + SHUTTER.width / 2);
@@ -87,10 +108,10 @@ function addWindow(prop: PropBuilder, x: number, front: number): void {
     prop.box(PALETTE.shutter, SHUTTER.width, SHUTTER.height, 0.04, {
       x: across,
       y: lift,
-      z: front - 0.02,
+      z: before(0.02),
     });
     for (const slat of [0.2, 0.5, 0.8]) {
-      const at = { x: across, y: lift + slat * SHUTTER.height, z: front - 0.045 };
+      const at = { x: across, y: lift + slat * SHUTTER.height, z: before(0.045) };
       prop.box(PALETTE.turquoiseDeep, SHUTTER.width - 0.1, 0.035, 0.02, at);
     }
   }

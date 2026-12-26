@@ -84,10 +84,15 @@ const colorsOf = (outfit: OutfitId): OutfitColors =>
 
 /** Nón: the hat of an outfit on its peg, which is at the origin: flat against the wall behind it. */
 export function createHungHat(outfit: OutfitId): BufferGeometry {
+  // Over onto its side: the point looks into the room, to -Z.
+  const geometry = createLaidHat(outfit).rotateX(-Math.PI / 2 + 0.12);
+  return geometry.translate(0, -HAT_HEIGHT * 0.3, -0.05);
+}
+
+/** The same hat off the head and upright, its brim on the ground. */
+export function createLaidHat(outfit: OutfitId): BufferGeometry {
   const geometry = mergeColoredParts([...hat(colorsOf(outfit))]);
-  // Off the head and upright, then over onto its side: the point looks into the room, to -Z.
-  geometry.translate(0, -HEAD.lift - HAT_LIFT, 0).rotateX(-HAT_TILT);
-  return geometry.rotateX(-Math.PI / 2 + 0.12).translate(0, -HAT_HEIGHT * 0.3, -0.05);
+  return geometry.translate(0, -HEAD.lift - HAT_LIFT, 0).rotateX(-HAT_TILT);
 }
 
 /** Dép tổ ong: a pair of sandals side by side on the floor, their toes to -Z. */

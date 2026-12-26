@@ -8,6 +8,7 @@ import { VillagersView, type Errand } from '../game/entities/Villager/VillagersV
 import type { PlayerActions } from '../game/input/PlayerActions';
 import type { Point3 } from '../game/physics/CollisionWorld';
 import type { Hush } from '../game/systems/Hush';
+import type { Homeward } from '../game/systems/VillagerRounds';
 import type { ProgressSystem } from '../game/systems/ProgressSystem';
 import { StorySystem, type AreaStory, type StoryListener } from '../game/systems/StorySystem';
 
@@ -18,6 +19,8 @@ interface StoryStageOptions {
   readonly onFound?: (thing: StoryThing) => void;
   /** Knows when everybody goes to bed. */
   readonly hush?: Hush;
+  /** How they get home; without it that is where nobody looks. */
+  readonly homeward?: Homeward | null;
 }
 
 /**
@@ -45,7 +48,8 @@ export class StoryStage {
         this.#villagers.greet(id);
       },
     };
-    this.system = new StorySystem(progress, story, listener, options.hush);
+    const { hush, homeward } = options;
+    this.system = new StorySystem(progress, story, listener, hush, homeward);
     this.#villagers = new VillagersView(this.system.villagers, this.#tones);
     this.#view = new StoryView(this.system, this.#tones, story.festival);
     this.object.name = 'story-stage';

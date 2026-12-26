@@ -6,6 +6,7 @@ import { AudioSystem } from '../../src/game/audio/AudioSystem';
 import {
   BARKS,
   BATCHES,
+  CALLS,
   CHANT,
   FEAST_TUNE,
   isRecorded,
@@ -16,7 +17,11 @@ import { SOUND_CUES } from '../../src/game/audio/soundCues';
 import { FakeAudioEngine } from './fakeAudio';
 
 const NAMES = Object.keys(RECORDINGS).filter(isRecorded);
-const DOGS = NAMES.filter((name) => name !== CHANT && name !== FEAST_TUNE);
+/** Cats and cattle, who take longer over what they have to say. */
+const ANIMALS = Object.values(CALLS).flat();
+const DOGS = NAMES.filter(
+  (name) => name !== CHANT && name !== FEAST_TUNE && !ANIMALS.some((animal) => animal === name),
+);
 
 /** A file as it is shipped. */
 function fileOf(name: string): ArrayBuffer {
@@ -40,11 +45,11 @@ describe('the recordings of the dogs, and of the player crying out', () => {
     for (const name of NAMES) expect(credits, name).toContain(`\`${name}\``);
   });
 
-  it.each(DOGS)('%s is short, even in loudness, and begins and ends in silence', (name) => {
+  it.each([...DOGS, ...ANIMALS])('%s is short, and begins and ends in silence', (name) => {
     const { rate, samples } = unpackAdpcm(fileOf(name));
     expect(rate).toBe(24000);
     expect(samples.length / rate).toBeGreaterThan(0.2);
-    expect(samples.length / rate).toBeLessThan(1.3);
+    expect(samples.length / rate).toBeLessThan(DOGS.includes(name) ? 1.3 : 1.7);
     const peak = samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
     expect(peak).toBeCloseTo(0.9, 1);
     // No click at either end.
@@ -55,6 +60,8 @@ describe('the recordings of the dogs, and of the player crying out', () => {
   it('are small enough to load beside the game', () => {
     const bytes = DOGS.reduce((sum, name) => sum + fileOf(name).byteLength, 0);
     expect(bytes).toBeLessThan(90_000);
+    const calls = ANIMALS.reduce((sum, name) => sum + fileOf(name).byteLength, 0);
+    expect(calls).toBeLessThan(70_000);
   });
 
   it('make a bark the loudest thing there is, without making it a bang', () => {
@@ -105,6 +112,7 @@ describe('the recording of the monk', () => {
 
   it('comes by itself, so that the dogs do not wait for it', () => {
     expect(fileOf(CHANT).byteLength).toBeLessThan(320_000);
+    expect(BATCHES).toContainEqual(ANIMALS);
     expect(BATCHES).toContainEqual([CHANT]);
     expect(BATCHES).toContainEqual([FEAST_TUNE]);
     expect(BATCHES.flat().sort()).toEqual([...NAMES].sort());

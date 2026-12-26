@@ -99,6 +99,10 @@ export const PALETTE = {
   paperRed: '#C5362B',
   buffalo: '#6B635E',
   buffaloShade: '#544D4A',
+  /** Bò vàng, and what is dark and what is pale of it. */
+  cow: '#C28A50',
+  cowShade: '#7A5232',
+  cowPale: '#E6C79B',
   sand: '#E3CB97',
   /** The beach: dry, and where the waves have just been. */
   sandPale: '#EFDDB2',

@@ -71,15 +71,17 @@ export const FACING = {
  *
  *    x = -80          -42      -22   22        42                  88
  *        ~  +----------+        +-----+         +---+----------+---+
- *        r  | football |        |     |         | g | communal | g |
- *        i  |  field   | paddy  | the | paddy   | a |  house   | a |
- *        v  |  & loop  |        | ham |         | r +---gate---+ r |
- *        e  |  path    |        | let |         | market square    |
- *        r  +--hedge---+        +gate-+         +---+--arch----+---+
+ *        r  | football |        |     |         |                  |
+ *        i  |  field   | paddy  | the | paddy   |     orchard      |
+ *        v  |  & loop  |        | ham |         +------    --------+
+ *        e  |  path    |        | let |         |  market square   |
+ *        r  +--hedge---+        +gate-+         +------arch--------+
  *    jetty ==================== dike road ============================ ... x = 250
- *        ~~~~~~~~~~~~~~~~~~~~~~~~~ ditch ~~~~~~~~~~~~~~+--------+~~~~~
- *           paddies, down to a canal at z = 40       | market |
- *                                                    |  hall  |
+ *        ~~~~~~~~~~~~~~~~+--------+~~~~~~~~~~~~~~~~~~~~+--------+~~~~~
+ *           paddies, down| yard of|  to a canal at     | market |
+ *                        | the com-|  z = 40            |  hall  |
+ *                        | munal  |
+ *                        |  house |
  *
  * The road is the safe place of every part: no dog follows onto it.
  */
@@ -91,12 +93,19 @@ export const FACING = {
  * `countryside/layout.ts`.
  */
 export const ROAD_END = { west: -80, east: 250 } as const;
-/** The market and the communal house behind it, east of the hamlet across the paddies. */
+/** The market, east of the hamlet across the paddies. */
 export const MARKET = { west: 42, east: 88, north: -40, south: -0.3 } as const;
 /** Its new quarter across the dike road, round the market hall. */
 export const MARKET_SOUTH: Bounds = { minX: 44, maxX: 86, minZ: DITCH.south, maxZ: 39.4 };
-/** The walled precinct of the communal house, at the back of the market. */
-export const PRECINCT = { west: 50, east: 80, north: -38.4, south: -20 } as const;
+/** Its back, where the fruit trees stand. */
+export const ORCHARD: Bounds = {
+  minX: MARKET.west,
+  maxX: MARKET.east,
+  minZ: MARKET.north,
+  maxZ: -20,
+};
+/** The walled yard of the communal house, across the dike road from the village gate. */
+export const PRECINCT = { west: -39, east: -9, north: 13.4, south: 31.8 } as const;
 /** The meadow by the river, west of the hamlet: the football field and the landing. */
 export const MEADOW = { west: -80, east: -42, north: -40, south: -0.3 } as const;
 /** Along the dike road outside the hamlet a fence stands on this line, north of the road. */

@@ -42,6 +42,7 @@ import { RideSystem } from '../game/systems/RideSystem';
 import { SandalSystem } from '../game/systems/SandalSystem';
 import type { SoundRequest } from '../game/systems/SoundDirector';
 import type { Area } from '../game/world/Area';
+import { OpenHouses } from '../game/world/OpenHouses';
 import { colorAt, daytimeColors } from '../game/world/daytime';
 import type { Company } from '../net/Company';
 import { disposeObject3D } from '../utils/disposeObject3D';
@@ -50,6 +51,7 @@ import { CompanyStage } from './CompanyStage';
 import { DayStage } from './DayStage';
 import { createPresence, type Presence } from './createPresence';
 import { Dealers } from './Dealers';
+import { EveningStage } from './EveningStage';
 import { FeelStage } from './FeelStage';
 import type { Family } from './HomeStage';
 import { LeafStage } from './LeafStage';
@@ -79,14 +81,13 @@ const TRADE_DAMPING = 3;
 const PUPPY_CAMERA = { pitch: 0.34, lift: -0.5 } as const;
 /** At the pagoda it looks past the player's shoulder at the altar. */
 const RITE_CAMERA = 0.32;
-/** Whoever sleeps is seen from above the door: roof and walls are gone while one is inside. */
+/** Whoever sleeps is seen from the foot of the bed, from under the ceiling. */
 const BED_CAMERA = { aside: 0.5, pitch: 0.62, damping: 3, lift: -0.6 } as const;
 /**
- * Whoever plays on a board looks down on it as they would with their own eyes, at the other one
- * across from them. They would only be in the way of that themselves, as long as the camera is no
- * more than `aside` round from behind them.
+ * Whoever plays on a board is looked at from right above, so that one sees all of it past their
+ * head, with the other one across from them.
  */
-const BOARD_CAMERA = { pitch: 0.62, damping: 3, rate: 2.8, lift: -0.82, aside: 0.9 } as const;
+const BOARD_CAMERA = { pitch: 1.33, damping: 3, rate: 2.8, lift: -0.82 } as const;
 /** From here on it is too dark to work in the fields. */
 const DARK = 1.5;
 /** The compass is told every so many steps: fifteen times a second is as fast as it is read. */
@@ -168,6 +169,10 @@ export class AreaScene implements GameScene {
   readonly #tradeView: TradeView;
   readonly #slumber: SlumberStage;
   readonly #folkView: FolkView;
+  readonly #houses: OpenHouses;
+  readonly #evening: EveningStage;
+  /** Whether the player would see it if somebody came or went there. */
+  readonly #sees: Hush['sees'];
   readonly #leaves: LeafStage | null;
   readonly #encounters: EncounterSystem;
   readonly #interactions: InteractionSystem;
@@ -264,11 +269,19 @@ export class AreaScene implements GameScene {
     });
     this.#faunaView = new FaunaView(this.#fauna);
     const hush = new Hush();
+    this.#sees = (x, z) => hush.sees(x, z);
     const onKnock = (spot: Spot): void => {
       this.#feel.knocked(spot);
     };
-    this.#folk = new FolkSystem(world, area.folk, onKnock, hush);
+    this.#evening = new EveningStage({
+      area,
+      clock: progress.clock,
+      wakeful: () => this.#day?.wakeful ?? false,
+    });
+    const roads = area.homeward?.roads ?? null;
+    this.#folk = new FolkSystem(world, area.folk, onKnock, hush, roads, this.#evening.doors);
     this.#folkView = new FolkView(this.#folk, area.surf);
+    this.#houses = new OpenHouses([...(area.house ? [area.house] : []), ...area.neighbours]);
     this.#tradeView = new TradeView(
       world,
       this.#folk.groups.flatMap(({ people }) => people),
@@ -306,6 +319,7 @@ export class AreaScene implements GameScene {
         if (note !== undefined) this.#interactions.hand(note, this.#player.position);
       },
       hush,
+      homeward: roads && { world, roads, doors: this.#evening.doors },
     });
     this.#slumber = new SlumberStage({
       hush,
@@ -324,7 +338,10 @@ export class AreaScene implements GameScene {
       dogs: this.#dogs.dogs.map(({ body }) => body.position),
       progress,
       hush,
+      hour: () => this.#evening.hour,
+      homeward: roads && { roads, doors: this.#evening.doors },
       dealers: new Dealers(this.#folk, this.#story),
+      isFriendNear: (x, z) => this.#company?.isNear(x, z) ?? false,
       talking: () => this.#story.system.active,
       household: this.#household,
       basket: () => this.#bicycleView?.basket ?? null,
@@ -413,7 +430,7 @@ export class AreaScene implements GameScene {
       encounters: this.#encounters,
       pastimes: this.#pastimes,
       home: area.home?.bed.out ?? null,
-      yard: area.home?.yard ?? null,
+      house: area.home ?? null,
       hush,
     });
     this.#onCompass = options.onCompass;
@@ -474,6 +491,7 @@ export class AreaScene implements GameScene {
       this.#dogViews.object,
       this.#faunaView.object,
       this.#folkView.object,
+      this.#evening.object,
       this.#markers.object,
       this.#posts.object,
       this.#keepsakes.object,
@@ -530,7 +548,7 @@ export class AreaScene implements GameScene {
     this.#bite.step(dt, this.#sinceLook);
     this.#pastimes.step(dt, input, this.#cameraRig.yaw);
     this.#story.system.setAway('ong-lai', this.#pastimes.ferrymanAway);
-    this.#pastimes.ferrymanAbed = this.#story.system.isAsleep('ong-lai');
+    this.#pastimes.ferrymanAbed = this.#story.system.hasLeft('ong-lai');
     this.#interactions.update(dt, this.#player.position);
     // Whoever gets off in this step does not get straight back on with the same breath.
     if (input.interactPressed && !gotOff) this.#interact();
@@ -552,15 +570,16 @@ export class AreaScene implements GameScene {
       const beside = watching ? PUPPY_CAMERA.lift : sight ? BOARD_CAMERA.lift : 0;
       const low = lies ? BED_CAMERA.lift : beside;
       this.#cameraRig.lift = this.#player.swimming ? SWIM_VIEW : low;
-      this.#pastimes.home?.enter(this.#player.position);
+      this.#cameraRig.indoors = this.#houses.holds(this.#player.position);
       // Whoever plays on a board looks at that, and not at their own back.
       this.#cameraRig.follow(dt, sight?.middle ?? this.#player.position);
     }
 
     // Dogs react to where the player has got to in this step.
     this.#dogs.update(dt, this.#presence, this.#company?.keeping);
-    this.#fauna.update(dt, this.#presence);
-    this.#folk.update(dt, this.#presence);
+    this.#fauna.update(dt, this.#presence, this.#evening.hour, this.#sees);
+    this.#folk.update(dt, this.#presence, this.#evening.hour);
+    this.#evening.step(dt);
     this.#leaves?.step(dt, this.#presence);
     this.#encounters.update(dt, this.#player.position);
     this.#sandals.update(dt, this.#player.position);
@@ -591,6 +610,7 @@ export class AreaScene implements GameScene {
     this.#area.pose(time, object.position);
     this.#shine(this.#progress.clock.dusk);
     this.#area.setSlumber(this.#slumber.dark);
+    this.#evening.update(this.#dusk, this.#slumber.dark);
     this.#bicycleView?.update(alpha, time, this.#ride.sinceBell);
     const { bicycle } = this.#ride;
     // In the saddle the rider leans into a turn with the bicycle, and climbs and falls with it.
@@ -604,14 +624,12 @@ export class AreaScene implements GameScene {
       object.position.copy(rack.position);
       object.rotation.copy(rack.rotation);
     }
-    const overBoard = this.#isOverBoard;
-    object.visible = title || (this.#cameraRig.hasRoomForTarget && !overBoard);
-    if (this.#pastimes.board) this.#pastimes.board.ownEyes = overBoard;
+    object.visible = title || this.#cameraRig.hasRoomForTarget;
     this.#character.wear(this.#progress.outfit, this.#company?.team);
-    // Off with hat and sandals, for whoever goes to bed.
-    const { home } = this.#pastimes;
+    // Off with hat and sandals, for whoever goes to bed; and with the hat to see a board.
+    const { home, board } = this.#pastimes;
     const abed = home !== null && home.facing !== null;
-    this.#character.setAsleep(abed);
+    this.#character.setAsleep(abed, board?.seated);
     this.#character.setSandals(abed ? 0 : this.#sandals.worn);
     this.#character.applyPose(this.#animator.pose);
     this.#sandalView.update(alpha, time, this.#progress.outfit);
@@ -629,11 +647,10 @@ export class AreaScene implements GameScene {
     this.#pastimes.update(alpha, time);
     this.#story.interpolate(alpha, time, facing);
     this.#story.send('ong-lai', this.#pastimes.ferryman(alpha));
-    if (home) {
-      this.#character.setLight(home.lightAt(object.position));
-      this.#story.shine(home.lightAt);
-      this.#company?.shine(home.lightAt);
-    }
+    const { lightAt } = this.#houses;
+    this.#character.setLight(lightAt(object.position));
+    this.#story.shine(lightAt);
+    this.#company?.shine(lightAt);
     this.#slumber.update(time, facing, object.position);
     this.#feel.update();
     this.#dogOverlay?.update(alpha);
@@ -642,7 +659,7 @@ export class AreaScene implements GameScene {
     this.#area.cull(this.camera);
     this.#dogViews.cull(this.camera);
     this.#faunaView.update(alpha, time, this.camera);
-    this.#folkView.update(alpha, time, this.camera);
+    this.#folkView.update(alpha, time, this.camera, lightAt);
     this.#leaves?.cull(this.camera);
     this.#leaves?.update(alpha);
     this.#keepsakes.cull(this.camera);
@@ -677,13 +694,6 @@ export class AreaScene implements GameScene {
         return company()?.present ?? [];
       },
     };
-  }
-
-  /** Whether the player plays on a board, and the camera looks at it from behind them. */
-  get #isOverBoard(): boolean {
-    const sight = this.#pastimes.board?.sight;
-    if (!sight) return false;
-    return Math.abs(wrapAngle(sight.yaw - this.#cameraRig.yaw)) < BOARD_CAMERA.aside;
   }
 
   /** On the night by the river the player carries a lantern, whenever that hand is free. */
@@ -779,6 +789,7 @@ export class AreaScene implements GameScene {
     this.#dogs.describe(info);
     this.#fauna.describe(info);
     this.#folk.describe(info);
+    this.#evening.describe(info);
     this.#leaves?.describe(info);
     this.#encounters.describe(info);
     this.#interactions.describe(info);
@@ -934,8 +945,9 @@ export class AreaScene implements GameScene {
     }
     this.#animator.step(dt, this.#presence);
     this.#dogs.update(dt, this.#presence);
-    this.#fauna.update(dt, this.#presence);
-    this.#folk.update(dt, this.#presence);
+    this.#fauna.update(dt, this.#presence, this.#evening.hour, this.#sees);
+    this.#folk.update(dt, this.#presence, this.#evening.hour);
+    this.#evening.step(dt);
     this.#leaves?.step(dt, this.#presence);
     this.#pastimes.idle(dt);
     this.#dogViews.step(dt);
@@ -1060,7 +1072,7 @@ export class AreaScene implements GameScene {
     if (done !== null && done === this.#pastimes.system.action) {
       this.#encounters.leaveDog();
       this.#pastimes.interact();
-    } else if (done === 'talk' || done === 'wake') {
+    } else if (done === 'talk' || done === 'wake' || done === 'knock') {
       // Whoever speaks to somebody turns to them, with a wave.
       const yaw = target === null ? null : this.#story.talkTo(target, this.#player.position);
       if (yaw === null) return;
@@ -1155,6 +1167,7 @@ export class AreaScene implements GameScene {
     this.#pillion.reset();
     this.#sandals.reset();
     this.#story.system.abort();
+    this.#cameraRig.indoors = this.#houses.holds(this.#player.position);
     this.#feel.reset();
     this.#bite.release();
     this.#stumble = 0;
@@ -1174,7 +1187,7 @@ export class AreaScene implements GameScene {
   }
 
   #snapCamera(): void {
-    this.#pastimes.home?.enter(this.#player.position);
+    this.#cameraRig.indoors = this.#houses.holds(this.#player.position);
     this.#cameraRig.snapTo(this.#player.position, this.#player.facing);
   }
 }

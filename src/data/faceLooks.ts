@@ -174,6 +174,20 @@ export const FACE_LOOKS = {
     blush: 1.25,
     marks: ['earrings', 'laugh-lines'],
   },
+  /** Ba: a long brown face from the fields, thick brows, the grin that the player has from him. */
+  father: {
+    head: { width: 0.96, height: 1.05 },
+    cheeks: 0.03,
+    jaw: 0.1,
+    ears: 1.2,
+    eyes: { kind: 'almond', size: 0.9, apart: 0.114 },
+    brows: { thick: 0.016, length: 0.066, tilt: -0.08, cocked: 0 },
+    nose: { kind: 'long', size: 1 },
+    mouth: 'grin',
+    beard: 'none',
+    blush: 0.4,
+    marks: ['stubble', 'laugh-lines'],
+  },
   /** Tèo: a wedge of a face, brows pulled down over the ball, a plaster and a smirk. */
   teo: {
     head: { width: 0.95, height: 1.02 },

@@ -57,8 +57,12 @@ export class DayStage {
    * miss.
    */
   get asleep(): boolean {
-    const { progress, story } = this.#sources;
-    return progress.clock.isNight && this.#hold === 0 && !story.festive;
+    return this.#sources.progress.clock.isNight && !this.wakeful;
+  }
+
+  /** Whether the story keeps everybody up, whatever the hour is. */
+  get wakeful(): boolean {
+    return this.#hold !== 0 || this.#sources.story.festive;
   }
 
   /** One step of play. */

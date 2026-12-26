@@ -109,7 +109,7 @@ test('the friends tell of the list, a talk can be skipped, and the story survive
   expect(await readTelemetry(page)).toMatchObject({
     'progress.story': 'met-friends',
     'story.things': 'page-found',
-    'story.news': 'bac-tu,mother,ba-sau',
+    'story.news': 'bac-tu,mother,ba-sau,father',
   });
   await button(page, 'Tạm dừng').click();
   await button(page, 'Sổ tay').click();
@@ -153,7 +153,7 @@ test('the page is handed back to the friends, which ends their part of Chapter 1
   expect(await readTelemetry(page)).toMatchObject({
     score: 150,
     'story.things': '',
-    'story.news': 'ti,na,bac-tu,mother,ba-sau',
+    'story.news': 'ti,na,bac-tu,mother,ba-sau,father',
   });
   // The mission is to bring the page back: the compass points up the lane, to the friends.
   const compass = page.locator('.compass');
@@ -179,7 +179,7 @@ test('the page is handed back to the friends, which ends their part of Chapter 1
   );
   expect(done.score).toBe(before + 100);
   expect(done['progress.story']).toBe('met-friends,page-found,page-returned');
-  expect(done['story.news']).toBe('bac-tu,mother,ba-sau');
+  expect(done['story.news']).toBe('bac-tu,mother,ba-sau,father');
   await expect(page.getByText('Xong nhiệm vụ: Đủ trang rồi nhé')).toBeVisible({ timeout: 10_000 });
   expect(await page.evaluate((key) => window.localStorage.getItem(key), SAVE_KEY)).toContain(
     'page-returned',

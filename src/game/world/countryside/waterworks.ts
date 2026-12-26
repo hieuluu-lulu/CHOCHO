@@ -6,8 +6,9 @@ import { SALT_WAY } from './coastFields';
 import { COUNTRY_LANDSCAPE } from './fields';
 import { BRIDGE, CANAL, COUNTRY, COUNTRY_WATER, CROSS_CANAL } from './layout';
 import { GROVE, GROVE_BRIDGE } from './groveLayout';
+import { HAMLET_SITES, LANE_CROSSINGS } from './hamletLayout';
 import { EAST_CANAL, PLANK_BRIDGE } from './eastLayout';
-import { BEHIND_BEACH, CULVERT, FIELD_PATH, HUMP, PATH, SOUTH } from './southLayout';
+import { BEHIND_BEACH, CULVERT, FIELD_PATH, HUMP, PATH, SOUTH, YARD_CROSSING } from './southLayout';
 
 /** A mouth of a culvert, and the name of what it leads under. */
 export interface Mouth extends CulvertMouth {
@@ -76,15 +77,29 @@ const ROADSIDE = ROAD.north - 0.6 - PROUD;
 const LAST = COUNTRY.east + CANAL / 2;
 const FROM_AFAR = { under: 'land', ...LARGE, span: CANAL, wings: [] } as const;
 
+/** Along both edges of a square in front of something, that lies over the ditch. */
+function underSquare(
+  under: string,
+  { west, east }: { readonly west: number; readonly east: number },
+): Mouth[] {
+  return [
+    { under, ...SMALL, x: west - PROUD, z: DITCH_MIDDLE, yaw: FACING.west },
+    { under, ...SMALL, x: east + PROUD, z: DITCH_MIDDLE, yaw: FACING.east },
+  ];
+}
+
 /** Wherever water goes under something, or comes out from under it. */
 export const MOUTHS: readonly Mouth[] = [
   ...underPath('path-round', FIELD_PATH.west, PATH.width),
   ...underPath('path-gate', FIELD_PATH.x, PATH.width),
   ...underPath('path-east', FIELD_PATH.east, PATH.width),
   ...underPath('path-salt', SALT_WAY.x, SALT_WAY.half * 2),
-  // Along the edges of the square in front of the new market.
-  { under: 'market', ...SMALL, x: CULVERT.west - PROUD, z: DITCH_MIDDLE, yaw: FACING.west },
-  { under: 'market', ...SMALL, x: CULVERT.east + PROUD, z: DITCH_MIDDLE, yaw: FACING.east },
+  // In front of the new market, of the yard of the communal house, and of every hamlet.
+  ...underSquare('market', CULVERT),
+  ...underSquare('yard', YARD_CROSSING),
+  ...LANE_CROSSINGS.flatMap((crossing, index) =>
+    underSquare(`lane-${HAMLET_SITES[index]?.id ?? ''}`, crossing),
+  ),
   // From the ditch under the road into the canal that begins north of it.
   {
     under: 'road',

@@ -2,6 +2,7 @@ import { MathUtils } from 'three';
 import { FEAST_BEAT } from '../../../data/feast';
 import { FOLK_CONFIG, type FolkHold, type FolkTask } from '../../../data/folk';
 import { holdOut } from '../Figure/dealPoses';
+import { lie } from '../Figure/sleepPoses';
 import { chantInPrayer, kneelInPrayer, standInPrayer } from '../Figure/prayerPoses';
 import { createPose, type PlayerPose } from '../Player/PlayerAnimator';
 import { reachFor, VOLLEY_POSTS } from '../../world/sea/volley';
@@ -101,12 +102,20 @@ const ARMS = [
   'rightArmSpread',
 ] as const satisfies readonly (keyof FolkPose)[];
 
+const LEFT_ARM = ['leftArm', 'leftElbow', 'leftArmSpread'] as const;
+/** A bowl is carried level, and what has a long handle over the shoulder. */
+const BOWL = { leftArm: 0.7, leftElbow: 1.2, leftArmSpread: 0.05 } as const;
+const SHOULDERED: readonly FolkHold[] = ['rake', 'broom', 'oar'];
+const ON_SHOULDER = { rightArm: 0.55, rightElbow: 2.05, rightArmSpread: 0.12 } as const;
+
 /** `share` of the way from what they are doing to walking, or standing upright. */
 function blend(pose: FolkPose, folk: Folk, share: number): void {
   Object.assign(WALK, REST);
   WALK.leftArmSpread = WALK.rightArmSpread = 0.2;
   stride(folk, WALK);
   if (HUGGED.includes(folk.hold)) for (const part of ARMS) WALK[part] = pose[part];
+  if (folk.hold === 'bowl') for (const part of LEFT_ARM) WALK[part] = BOWL[part];
+  if (SHOULDERED.includes(folk.hold)) Object.assign(WALK, ON_SHOULDER);
   for (const part of PARTS) pose[part] = lerp(pose[part], WALK[part], share);
 }
 
@@ -542,6 +551,9 @@ const POSES: Readonly<Record<FolkTask, Poser>> = {
   pray(_folk, pose, clock) {
     const at = clock % 12;
     standInPrayer(pose, at < 5.4 ? sin((at / 1.8) * PI) ** 2 : 0);
+  },
+  sleep(_folk, pose, clock) {
+    lie(pose, clock, 1);
   },
   /** On a cushion with folded hands; every so often all the way down. */
   kneel(_folk, pose, clock) {

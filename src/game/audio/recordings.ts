@@ -1,10 +1,10 @@
 /**
- * What dogs and people sound like is recorded, not synthesised (the band at the feast is, but
- * ahead of time): nothing drawn in tones passes for
- * a dog, let alone for a monk at his prayers or a child whose shorts are being torn (`ow`: "Đau!").
- * Each is a file `public/assets/audio/<name>.wav`, cut from a CC0 recording that `ASSET_CREDITS.md`
- * names, with its peak at 0.9 of full scale at most, and packed (see `adpcm.ts`). The number is how
- * loud it is played, before the volume of its bus: a bark is the loudest thing in the game.
+ * What dogs, cats, cattle and people sound like is recorded, not synthesised (the band at the feast
+ * is, but ahead of time): nothing drawn in tones passes for a dog, let alone for a monk at his
+ * prayers or a child whose shorts are being torn (`ow`: "Đau!"). Each is a file
+ * `public/assets/audio/<name>.wav`, cut from a CC0 recording that `ASSET_CREDITS.md` names, with
+ * its peak at 0.9 of full scale at most, and packed (see `adpcm.ts`). The number is how loud it is
+ * played, before the volume of its bus: a bark is the loudest thing in the game.
  */
 export const RECORDINGS = {
   'bark-big-1': 0.6,
@@ -21,6 +21,11 @@ export const RECORDINGS = {
   growl: 0.42,
   yip: 0.28,
   pant: 0.16,
+  'meow-1': 0.3,
+  'meow-2': 0.26,
+  'meow-3': 0.3,
+  'low-1': 0.4,
+  'low-2': 0.4,
   'ow-1': 0.42,
   'ow-2': 0.4,
   'ow-3': 0.38,
@@ -45,18 +50,27 @@ export const BARKS = {
 
 export type BarkKind = keyof typeof BARKS;
 
+/** And what cats and cattle have to say. */
+export const CALLS = {
+  meow: ['meow-1', 'meow-2', 'meow-3'],
+  low: ['low-1', 'low-2'],
+} as const satisfies Record<string, readonly RecordedCue[]>;
+
 export function isRecorded(cue: string): cue is RecordedCue {
   return Object.hasOwn(RECORDINGS, cue);
 }
 
 const ALL = Object.keys(RECORDINGS).filter(isRecorded);
 
+const ANIMALS: readonly RecordedCue[] = Object.values(CALLS).flat();
+
 /**
- * What is fetched together: the dogs do not wait for the monk nor for the band, either of which is
- * far larger than all of them and far from where the game begins.
+ * What is fetched together: the dogs do not wait for the cats and cattle, nor for the monk or the
+ * band, either of which is far larger than all of them and far from where the game begins.
  */
 export const BATCHES: readonly (readonly RecordedCue[])[] = [
-  ALL.filter((cue) => cue !== CHANT && cue !== FEAST_TUNE),
+  ALL.filter((cue) => cue !== CHANT && cue !== FEAST_TUNE && !ANIMALS.includes(cue)),
+  ANIMALS,
   [CHANT],
   [FEAST_TUNE],
 ];

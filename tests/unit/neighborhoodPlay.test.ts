@@ -665,6 +665,9 @@ describe('beyond the hamlet', () => {
   const route = (id: 'muc' | 'bong') =>
     NEIGHBORHOOD_ENCOUNTERS.pursuits[id] ?? { markers: [], timeLimit: 0 };
 
+  const placesOf = (published: ReturnType<typeof play>['published']): string[] =>
+    published.flatMap(({ news }) => (news?.kind === 'place' ? [news.id] : []));
+
   /** Gets on the bicycle and rides along the dike road to a spot on it. */
   function rideTo(game: ReturnType<typeof play>, x: number): void {
     const { hud, goTo, step } = game;
@@ -676,7 +679,7 @@ describe('beyond the hamlet', () => {
     expect(hud().riding).toBe(false);
   }
 
-  it('lets the dike road be ridden to the market, where the yard of the communal house is found', () => {
+  it('lets the dike road be ridden to the market, and the orchard behind it be found', () => {
     const game = play();
     const { scene, info, read, goTo, published } = game;
     rideTo(game, 65);
@@ -684,17 +687,25 @@ describe('beyond the hamlet', () => {
     expect(info()).toMatchObject({ encounter: 'none', 'encounter.result': '' });
     goTo(65, -6, false, 0.8);
     goTo(65, -18.6, false, 0.8);
+    // From the market's back into the orchard.
     goTo(65, -24, false, 0.8, 20);
     expect(read('z')).toBeLessThan(-22);
-    const found = new Set(
-      published.flatMap(({ news }) => (news?.kind === 'place' ? [news.id] : [])),
-    );
-    expect([...found]).toEqual(expect.arrayContaining(['market', 'communal-house']));
+    expect(placesOf(published)).toContain('market');
+    scene.dispose();
+  });
+
+  it('has the communal house right across the road from the village gate', () => {
+    const { scene, read, goTo, step, towards, published } = play();
+    goTo(-24, 6, false, 0.6);
+    goTo(-24, 11, false, 0.6);
+    goTo(-24, 18.4, false, 0.8);
+    expect(placesOf(published)).toContain('communal-house');
     // Round the incense burner, and up the steps onto the platform of the hall.
-    goTo(65, -28.3, false, 0.6);
-    for (let i = 0; i < 90; i += 1) game.step(game.towards(65, -31, false));
+    goTo(-22, 20.4, false, 0.5);
+    goTo(-24, 21.8, false, 0.5);
+    for (let i = 0; i < 90; i += 1) step(towards(-24, 24.4, false));
     expect(read('y')).toBeCloseTo(0.28);
-    expect(read('z')).toBeLessThan(-29.8);
+    expect(read('z')).toBeGreaterThan(23.2);
     scene.dispose();
   });
 

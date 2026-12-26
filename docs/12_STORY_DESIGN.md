@@ -48,7 +48,13 @@ Tốt bụng nhưng nghiêm túc về việc giữ trật tự, không tự ti�
 Thân thiện, giao nhiệm vụ phụ liên quan đến xe đạp và các tuyến đường trong xóm.
 
 ### Mẹ — Người ở nhà
-Hiền, hay đùa, luôn để phần cơm. Là lý do để về nhà, không phải người giám sát. Ngủ trên võng ở gian ngoài để chờ con về.
+Hiền, hay đùa, luôn để phần cơm. Là lý do để về nhà, không phải người giám sát. Buổi tối ngồi ở gian ngoài chờ con về, khuya thì ngủ cùng ba trong phòng của ba mẹ.
+
+### Ba — Người làm ruộng
+Ít nói, hiền, hay đùa tỉnh bơ. Ban ngày cuốc đất đắp bờ ruộng cạnh sân đình, chiều vác cuốc đi bộ về, tối ngồi ở ghế dài gian ngoài. Ba chỉ trò chuyện, không giữ mắt xích nào của cốt truyện, nên ai không gặp ba thì câu chuyện vẫn đi tiếp.
+
+### Gia đình của các nhân vật
+Tí, Na, bác Tư, cô Hạnh, chú Bảy và bà Sáu đều có nhà riêng, vào chơi được, và có người thân sống cùng. Người thân không có tên và không có lời thoại: họ nấu cơm, vá áo, ngồi ăn cùng nhau rồi đi ngủ.
 
 ### Những chú chó
 Chó là nhân vật có thói quen, ranh giới và cá tính riêng, không phải phản diện.
@@ -145,10 +151,11 @@ Trong hộp có con quay, bi ve và tờ danh sách ngày xưa, mực nhòe gầ
 
 ### Nhà của mình và ban đêm trong xóm
 - Người chơi **có tên**, tự đặt lúc bấm chơi lần đầu, và cả xóm gọi bằng tên đó.
-- Nhà ở ngay sau cổng làng, bên trái. **Mẹ** ở nhà: ban ngày dặn dò, buổi tối nhắc về ngủ, có lời riêng cho từng đoạn của câu chuyện. Mẹ không bao giờ la mắng vì về muộn.
+- Nhà ở ngay sau cổng làng, bên trái. Nhà có phòng khách, bếp, phòng của người chơi và phòng của ba mẹ. **Mẹ** ở nhà: ban ngày dặn dò, buổi tối nhắc về ngủ, có lời riêng cho từng đoạn của câu chuyện. Mẹ không bao giờ la mắng vì về muộn.
 - Đi ngủ thì vào trong nhà, treo nón lên vách, để dép cạnh giường, mắc mùng. Trong phòng có tủ áo để thay đồ và kệ bày những kỷ vật đã nhặt.
-- Đêm xuống **cả xóm đi ngủ**: đèn trong nhà tắt dần, chợ vắng, đò buộc lại ở bến, chó nằm ngủ trước nhà. Mỗi người ngủ sau cánh cửa nhà mình, có chữ Z bay lên và tiếng ngáy.
-- **Có việc thì gõ cửa.** Người bị gọi dậy nói một câu ngái ngủ (`abed-*`), có chuyện mới thì kể luôn, không thì chúc ngủ ngon. Câu chuyện không bao giờ bắt phải đợi trời sáng.
+- Chiều xuống **mọi người từ từ đi bộ về nhà**: người ngoài đồng về trước, rồi tới chợ, hàng quán về sau cùng. Tí và Na còn về ăn trưa. Gặp ai trên đường cũng nói chuyện được.
+- Đêm xuống **cả xóm đi ngủ**: đèn trong nhà tắt dần, chợ vắng, bến đò nghỉ, cò về cây, chó nằm ngủ trước nhà. Mỗi người ngủ trên giường nhà mình, có chữ Z bay lên và tiếng ngáy.
+- **Có việc thì vào tận nhà mà gọi** (riêng ông Lái thì gõ cửa chòi). Người bị gọi dậy nói một câu ngái ngủ (`abed-*`), có chuyện mới thì kể luôn, không thì chúc ngủ ngon. Câu chuyện không bao giờ bắt phải đợi trời sáng.
 - Riêng đêm hội bên sông thì không ai ngủ.
 - Chơi cùng phòng thì chung một bầu trời: khi mọi người đều đã nằm xuống thì trời mới sáng.
 

@@ -492,6 +492,39 @@ export const DIALOGUES = [
     dark: true,
     lines: [['mother', 'happy']],
   },
+  {
+    id: 'father-hello',
+    by: ['father'],
+    lines: [
+      ['father', 'happy'],
+      ['father', 'happy'],
+    ],
+    grants: ['met-father'],
+  },
+  { id: 'father-day', by: ['father'], after: ['met-father'], lines: [['father', 'curious']] },
+  { id: 'father-after', by: ['father'], after: ['box-opened'], lines: [['father', 'happy']] },
+  {
+    id: 'father-dark',
+    by: ['father'],
+    after: ['met-father'],
+    dark: true,
+    lines: [['father', 'happy']],
+  },
+  {
+    id: 'father-festival',
+    by: ['father'],
+    after: ['lantern-taken'],
+    dark: true,
+    lines: [['father', 'happy']],
+  },
+  // --- Called to the door at noon or in the evening: that comes first as well. ---
+  { id: 'home-ti', by: ['ti'], indoors: true, lines: [['ti', 'happy']] },
+  { id: 'home-na', by: ['na'], indoors: true, lines: [['na', 'happy']] },
+  { id: 'home-bac-tu', by: ['bac-tu'], indoors: true, lines: [['bac-tu', 'curious']] },
+  { id: 'home-co-hanh', by: ['co-hanh'], indoors: true, lines: [['co-hanh', 'happy']] },
+  { id: 'home-chu-bay', by: ['chu-bay'], indoors: true, lines: [['chu-bay', 'happy']] },
+  { id: 'home-ba-sau', by: ['ba-sau'], indoors: true, lines: [['ba-sau', 'surprised']] },
+  { id: 'home-ong-lai', by: ['ong-lai'], indoors: true, lines: [['ong-lai', 'happy']] },
   // --- Woken up at night: the first line before whatever they have to say, both with nothing new. ---
   {
     id: 'abed-ti',
@@ -563,6 +596,15 @@ export const DIALOGUES = [
     lines: [
       ['mother', 'curious'],
       ['mother', 'happy'],
+    ],
+  },
+  {
+    id: 'abed-father',
+    by: ['father'],
+    abed: true,
+    lines: [
+      ['father', 'surprised'],
+      ['father', 'happy'],
     ],
   },
 ] as const satisfies readonly StoryDialogue[];

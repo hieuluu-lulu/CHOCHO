@@ -160,6 +160,7 @@ export class RiverStage {
     const { boats } = this.#traffic;
     info['river.boats'] = boats.length;
     info['river.moored'] = boats.filter(({ moored }) => moored).length;
+    info['river.resting'] = boats.filter(({ rests, away }) => rests || away).length;
     info['river.waiting'] = boats.filter(({ yields }) => yields).length;
     info['river.called'] = boats.filter(({ errand }) => errand?.fetches).length;
     // Which one it is, counted from 1.

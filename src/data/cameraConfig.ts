@@ -23,6 +23,24 @@ export interface CameraConfig {
   readonly closeUpDamping: number;
   /** Closer than this the player model is hidden, so it never fills the screen. */
   readonly hidePlayerDistance: number;
+  /** Between the walls of a room, where there is less of everything. */
+  readonly indoors: {
+    readonly distance: number;
+    readonly clearance: number;
+    readonly hidePlayerDistance: number;
+    /**
+     * With less room than this behind the player the camera climbs up along the wall and looks down
+     * on them, at most so steeply, and gets there so fast.
+     */
+    readonly enough: number;
+    readonly steepest: number;
+    readonly climbDamping: number;
+    /** How fast the arm gets shorter when one goes in, and longer when one comes out. */
+    readonly lengthDamping: number;
+    /** The view is so much wider, in degrees, and things may come so close to the lens. */
+    readonly wider: number;
+    readonly near: number;
+  };
 }
 
 export const CAMERA_CONFIG: CameraConfig = {
@@ -39,4 +57,15 @@ export const CAMERA_CONFIG: CameraConfig = {
   closeUp: 0.64,
   closeUpDamping: 4,
   hidePlayerDistance: 0.9,
+  indoors: {
+    distance: 2.9,
+    clearance: 0.13,
+    hidePlayerDistance: 0.6,
+    enough: 1.75,
+    steepest: 1.34,
+    climbDamping: 5,
+    lengthDamping: 5,
+    wider: 12,
+    near: 0.05,
+  },
 };

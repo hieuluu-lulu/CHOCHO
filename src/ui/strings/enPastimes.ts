@@ -48,7 +48,8 @@ export const enPastimes: UiStrings['play']['pastimes'] = {
         away: 'The boat is on the other side. Give a shout and Grandpa Lái comes over.',
         called: 'Grandpa Lái has heard you. He is on his way!',
         coming: 'The boat is coming over, just a moment.',
-        asleep: 'Ông Lái is asleep and the ferry is tied up. Call, and a night boat will stop.',
+        closed: 'The ferry is tied up and Grandpa Lái has gone home. Back in the morning!',
+        asleep: 'The ferry rests over there. If you must get across, give a loud shout!',
         board: 'Everybody is getting in. Hold on tight!',
         leave: 'Off we go. Sit back and look at the river!',
         leak: 'The boat leaks! Take the coconut ladle and bail.',
@@ -62,6 +63,7 @@ export const enPastimes: UiStrings['play']['pastimes'] = {
     lift: {
       title: 'A lift on a market boat',
       lines: {
+        night: 'The boats are tied up, everybody has gone home. Come back in the morning!',
         wait: 'No boat lies here. Give a shout, and the nearest one comes to fetch you!',
         called: 'They have heard you! The nearest boat is on its way.',
         near: 'Here it comes. Get ready to get in!',

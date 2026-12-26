@@ -90,8 +90,9 @@ export interface DogWarning {
 /**
  * `tease`: set off a dog. `read`: read a notice; `close`: put it away again. `mount`: get onto the
  * bicycle. `ring`: set off a dog with the bicycle's bell. `talk`: talk to somebody; `wake`: the
- * same, to whoever is in bed. `run`: set off on a run. `bell`: ring the bell at a marker of the run
- * that is on. `hop`: get on behind a friend. The others belong to the pastimes.
+ * same, to whoever is in bed; `knock`: to whoever is at home behind their door. `run`: set off on a
+ * run. `bell`: ring the bell at a marker of the run that is on. `hop`: get on behind a friend. The
+ * others belong to the pastimes.
  */
 export type InteractionAction =
   | 'tease'
@@ -101,6 +102,7 @@ export type InteractionAction =
   | 'ring'
   | 'talk'
   | 'wake'
+  | 'knock'
   | 'run'
   | 'bell'
   | 'hop'

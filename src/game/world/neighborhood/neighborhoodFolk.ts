@@ -8,8 +8,10 @@ import { TEA_FOLK } from '../countryside/teaFolk';
 import { ISLET_FOLK } from '../islet/isletFolk';
 import { FIELD_FOLK } from './fieldFolk';
 import { GIFT_STALL_FOLK } from './giftStalls';
+import { HAMLET_FOLK } from './hamletFolk';
 import { MARKET_FOLK } from './marketFolk';
 import { MARKET_SOUTH_FOLK } from './marketSouthFolk';
+import { NEIGHBOUR_KIN } from './neighbourHomes';
 import { WORK_FOLK } from './workPlaces';
 
 /** Everybody who fills the streets and fields of xóm Quẹo without a part in the story. */
@@ -24,6 +26,8 @@ export const NEIGHBORHOOD_FOLK: readonly FolkGroup[] = [
   ...SEA_FOLK,
   ...GROVE_FOLK,
   ...ISLET_FOLK,
+  ...HAMLET_FOLK,
   GIFT_STALL_FOLK,
   ...WORK_FOLK,
+  ...NEIGHBOUR_KIN,
 ];

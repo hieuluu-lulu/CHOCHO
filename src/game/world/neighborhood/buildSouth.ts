@@ -25,19 +25,18 @@ export function buildSouthWest(world: WorldBuilder): void {
   const behind = BAY.south - south.z;
   seal(world, { x: east - 0.6, z: south.z + behind / 2, sizeX: 0.4, sizeZ: behind }, -1);
   const at = placer(world);
-  at(-9.5, 26.6, (spot) => {
+  at(-4.4, 26.6, (spot) => {
     addScarecrow(world, { ...spot, yaw: 0.25 });
   });
-  at(-38, 21, (spot) => {
+  at(-43.6, 31, (spot) => {
     addScarecrow(world, { ...spot, yaw: 1.4 });
   });
   at(FIELD_PATH.x + 3.6, 30.2, (spot) => {
     addFieldHut(world, { ...spot, yaw: FACING.west });
   });
-  for (const x of [-15.5, 17.8, -62.4, 34])
-    at(x, BUND, (spot) => {
-      addBananaPlant(world, { ...spot, yaw: x, scale: 1.6, solid: true });
-    });
+  at(-5.4, BUND, (spot) => {
+    addBananaPlant(world, { ...spot, yaw: -5.4, scale: 1.6, solid: true });
+  });
   at(-45, BUND + 0.2, (spot) => {
     addTree(world, { ...spot, scale: 1.4, solid: true });
   });
@@ -52,10 +51,10 @@ export function buildSouthEast(world: WorldBuilder): void {
   at(112, 25.4, (spot) => {
     addScarecrow(world, { ...spot, yaw: 2.2 });
   });
-  at(170, 24, (spot) => {
+  at(155, 31, (spot) => {
     addScarecrow(world, { ...spot, yaw: 0.8 });
   });
-  for (const x of [90.4, 118, 186])
+  for (const x of [90.4, 118, 157])
     at(x, BUND, (spot) => {
       addBananaPlant(world, { ...spot, yaw: x, scale: 1.6, solid: true });
     });

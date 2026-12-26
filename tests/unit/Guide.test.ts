@@ -237,7 +237,7 @@ describe('the way home', () => {
   const { yard, room, garden, puppy, nameBoards } = NEIGHBORHOOD_HOME;
   const YARD = { ...yard, y: 0 };
   const { sources } = guiding();
-  const guide = new GuideSystem({ ...sources, yard });
+  const guide = new GuideSystem({ ...sources, house: NEIGHBORHOOD_HOME });
 
   it('is always there, wherever the mission leads, until one is at home', () => {
     // From the spawn it is up the lane and to the left.

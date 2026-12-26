@@ -130,13 +130,6 @@ export class BoardView {
     this.object.add(this.#pebbles.object, this.#mandarins.object);
   }
 
-  /** Whoever looks with their own eyes does not see the stool that they sit on. */
-  hideStool(side: Side | null): void {
-    this.#stools.forEach((stool, index) => {
-      stool.visible = index !== side;
-    });
-  }
-
   /** `viewer` is the side from which it is looked at, `chosen` the square they are about to take. */
   update(
     table: MandarinTable,

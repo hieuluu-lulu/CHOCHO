@@ -2,10 +2,10 @@ import type { DialogueLine } from '../../data/dialogues';
 import type { ChapterId, SpeakerId } from '../../data/story';
 
 /**
- * Vietnamese copy of the story, "Mùa hè náo loạn" and "Chiếc hộp bốn mươi năm". Lines are found by the `textKey` of a
- * `DialogueLine`; keep each under 120 characters, so that it fits the box on a phone held
- * sideways. `{name}` is what the player is called; else
- * the friends say "cậu", which fits a girl as well as a boy.
+ * Vietnamese copy of the story, "Mùa hè náo loạn" and "Chiếc hộp bốn mươi năm". Lines are found by
+ * the `textKey` of a `DialogueLine`; keep each under 120 characters, so that it fits the box on a
+ * phone held sideways. `{name}` is what the player is called; else the friends say "cậu", which
+ * fits a girl as well as a boy.
  */
 
 const SPEAKERS = {
@@ -17,6 +17,7 @@ const SPEAKERS = {
   'ba-sau': 'Bà Sáu',
   'ong-lai': 'Ông Lái',
   mother: 'Mẹ',
+  father: 'Ba',
 } as const satisfies Record<SpeakerId, string>;
 
 const LINES: Readonly<Record<DialogueLine['textKey'], string | undefined>> = {
@@ -42,7 +43,7 @@ const LINES: Readonly<Record<DialogueLine['textKey'], string | undefined>> = {
   'na-chatter-1': 'Chó nào cũng có chỗ riêng của nó. Mình đứng xa xa mà ngắm cũng vui rồi.',
   'bac-tu-hello-1': 'Ô, {name} đấy à, nhanh nhẹn thế! Bác Tư đây. Tạp hóa của bác cái gì cũng có.',
   'bac-tu-hello-2':
-    'Chợ với sân đình ở phía đông, bờ sông ở phía tây. Cứ theo đường đê trước cổng làng mà đi.',
+    'Sân đình ngay bên kia đường đê. Chợ thì theo đường về phía đông, bờ sông về phía tây.',
   'bac-tu-hello-3':
     'Chó trong xóm chỉ sủa dọa thôi. Mình để chúng nó yên là chúng nó quý. Chơi vui nhé cháu!',
   'bac-tu-again-1':
@@ -67,23 +68,25 @@ const LINES: Readonly<Record<DialogueLine['textKey'], string | undefined>> = {
   'race-done-2': 'Chẳng ai đuổi ai cả. Hai bạn chạy cùng nhau thôi!',
   'race-done-3': 'Vậy để tớ kể là cậu chạy nhanh hơn cả xe đạp. À, bác Tư đang tìm người giúp đấy.',
   'ti-parcel-1': 'Bác Tư gọi cậu nãy giờ kìa. Chắc có việc gì hay lắm!',
-  'na-parcel-1': 'Chợ với sân đình ở phía đông. Ra đường đê rồi rẽ trái là thấy cổng chợ.',
+  'na-parcel-1':
+    'Sân đình ở ngay trước làng ấy. Ra khỏi cổng, nhìn chếch bên phải là thấy mái đình.',
   // The parcel, and the uproar at the communal house.
   'parcel-1': '{name} đây rồi! Giúp bác mang gói chè này sang sân đình cho cô Hạnh nhé.',
-  'parcel-2': 'Ra đường đê, rẽ trái, qua cổng chợ là thấy đình. Đi chậm thôi kẻo rơi.',
+  'parcel-2': 'Ra cổng làng, qua đường đê, chếch bên phải là cổng đình. Đi chậm thôi kẻo rơi.',
   'ti-yard-1': 'Sân đình lộng gió lắm đấy. Giúp cô Hạnh xong thì về kể tớ nghe với nhé!',
-  'bac-tu-parcel-1': 'Cô Hạnh ở sân đình, ngay sau chợ. Ra đường đê rồi rẽ trái nhé cháu.',
+  'bac-tu-parcel-1':
+    'Cô Hạnh ở sân đình. Ra cổng làng, qua đường đê, nhìn chếch bên phải nhé cháu.',
   'bac-tu-thanks-1': 'Cô Hạnh khen cháu mãi. Có gì vui cháu cứ kể bác nghe với nhé.',
   'hanh-hello-1':
     'Chào cháu. Sân đình là của chung, cháu chơi thoải mái nhưng nhớ giữ trật tự nhé.',
   'delivery-1': 'Gói chè bác Tư gửi đây à? Cảm ơn cháu, đặt xuống ghế giúp cô.',
-  'delivery-2': 'Ối! Gió to quá! Nón bay hết rồi, quả bóng của bọn trẻ cũng lăn ra chợ kìa!',
-  'delivery-3': 'Cháu nhặt giúp cô ba cái nón với. Bóng lăn gần chỗ Ú, cứ đi vòng, đừng chạy nhé.',
-  'hanh-tidy-1':
-    'Ba cái nón trong sân, quả bóng ngoài chợ. Ú mà sủa thì cháu cứ lùi lại là nó thôi.',
+  'delivery-2': 'Ối! Gió to quá! Nón bay hết rồi, quả bóng của bọn trẻ cũng lăn ra đường kìa!',
+  'delivery-3':
+    'Cháu nhặt giúp cô ba cái nón với. Còn quả bóng, ra cổng rẽ trái, tìm dọc mé đường đê.',
+  'hanh-tidy-1': 'Ba cái nón trong sân, quả bóng thì ra cổng rẽ trái, nằm đâu đó mé đường đê.',
   'calm-1': 'Nón đủ, bóng cũng về rồi. Sân đình lại gọn như chưa có gì xảy ra!',
   'calm-2': '{name} biết giúp một tay thế này, lần sau có lỡ ồn ào cô cũng bỏ qua.',
-  'hanh-calm-1': 'Ú sủa to thế thôi chứ nhát lắm. Đứng yên một lúc là nó quen hơi cháu.',
+  'hanh-calm-1': 'Ú ngoài chợ sủa to thế thôi chứ nhát lắm. Đứng yên một lúc là nó quen hơi cháu.',
   // The last page, and who saw Tí with it.
   'missing-1':
     '{name} ơi, nguy rồi! Trang cuối của danh sách biến đâu mất. Sắp tới giờ loa xóm rồi!',
@@ -93,7 +96,8 @@ const LINES: Readonly<Record<DialogueLine['textKey'], string | undefined>> = {
   'na-missing-1': 'Bác Tư ở quầy, chú Bảy cuối chợ, cô Hạnh ở sân đình. Ai cũng tinh mắt lắm.',
   'clue-shop-1': 'Trang giấy à? Bác thấy Tí cầm nó lúc mua kẹo, rồi chạy vù sang phía chợ.',
   'bac-tu-clue-1': 'Cháu hỏi thêm chú Bảy với cô Hạnh xem. Cả xóm ai cũng để ý Tí cả.',
-  'clue-repair-1': 'Tí có ghé đây bơm xe. Tay cầm kẹo, nách kẹp tờ giấy, chạy tiếp vào sân đình.',
+  'clue-repair-1':
+    'Tí có ghé đây bơm xe. Tay cầm kẹo, nách kẹp tờ giấy, rồi chạy về phía sân đình.',
   'clue-yard-1': 'Cô thấy Tí gấp tờ giấy lại cho khỏi bay, rồi nhét vào đâu đó trên lưng ấy.',
   'bac-tu-backpack-1':
     'Trên lưng Tí à? Thế thì cháu ra ngã tư hỏi thẳng nó xem. Nó đứng ngay kia kìa.',
@@ -196,24 +200,44 @@ const LINES: Readonly<Record<DialogueLine['textKey'], string | undefined>> = {
   'bay-night-1': 'Chú tra dầu cái khóa rồi. Bốn mươi năm mà vặn vẫn êm ru.',
   'lai-night-1': 'Bốn mươi năm ông chưa run tay chèo lần nào. Tối nay tự nhiên lại run.',
   // At home.
-  'mother-hello-1': '{name} dậy rồi đấy à? Nghỉ hè rồi, ra xóm mà chơi với Tí và Na đi con.',
-  'mother-hello-2': 'Tủ áo ở góc nhà ấy. Nhặt được món gì hay thì cứ bày lên cái kệ bên cạnh nhé.',
+  'mother-hello-1': '{name} dậy rồi đấy à? Ba con ra đồng từ sớm rồi. Con ra chơi với Tí và Na đi.',
+  'mother-hello-2':
+    'Tủ áo ở trong phòng con ấy. Nhặt được món gì hay thì bày lên cái kệ ngoài này, cạnh cửa phòng nhé.',
   'mother-hello-3':
     'Tối thì về giường mà ngủ. Ham chơi thêm chút cũng được, cửa nhà mình không khóa.',
   'mother-day-1': 'Nắng đấy, đội nón vào rồi hẵng đi. Trưa mệt thì về ngả lưng một lát nhé con.',
   'mother-photo-1':
     'Tấm ảnh ở bảng tin à? Hồi bé mẹ có nghe bà ngoại kể, mấy đứa trong ảnh chôn một cái hộp đấy.',
   'mother-after-1': 'Bốn mươi năm người lớn không làm nổi, thế mà các con làm được. Mẹ tự hào lắm.',
-  'mother-dark-1': 'Đèn mẹ thắp sẵn rồi. Buồn ngủ thì vào giường, mẹ buông màn cho.',
+  'mother-dark-1':
+    'Đèn thắp sẵn rồi, có ba có mẹ ở nhà cả. Buồn ngủ thì vào giường, mẹ buông màn cho.',
   'mother-list-1':
     'Cả xóm khen tờ danh sách của mấy đứa! Ngủ một giấc đi con, mai chắc lại có chuyện.',
   'mother-festival-1': 'Mẹ mang cơm nắm muối vừng ra đây. Cả xóm đông đủ thế này, vui quá con ạ.',
+  'father-hello-1':
+    'A, {name} ra thăm ba đấy à? Ba đang đắp lại cái bờ ruộng, kẻo nước tràn sang nhà người ta.',
+  'father-hello-2':
+    'Chiều tan việc ba về cùng các bác, tối cả nhà ăn cơm. Con cứ chơi đi, nhớ về trước khi tối!',
+  'father-day-1': 'Đứng nắng lâu là say nắng đấy con. Vào gốc đa sân đình mà ngồi cho mát.',
+  'father-after-1':
+    'Hồi các bác chôn cái hộp ấy ba còn nằm nôi. Thế mà con với các bạn mở được, giỏi quá!',
+  'father-dark-1':
+    'Ngồi xuống một lát là hết mỏi lưng ngay. Hôm nay con chơi những trò gì, kể ba nghe nào!',
+  'father-festival-1': 'Lên vai ba mà xem cho rõ! Đèn trôi xuống tận khúc quanh kia kìa.',
+  // Called to the door of their house, at noon or in the evening.
+  'home-ti-1': 'Ơ, {name}! Nhà tớ đang ăn cơm. Cậu vào ăn luôn không? Có canh cua đấy!',
+  'home-na-1': 'Mẹ tớ vừa gọi về ăn cơm. Ăn xong tớ còn rửa bát, rồi mình chơi tiếp nhé!',
+  'home-bac-tu-1': 'Bác đóng tiệm rồi, đang nghe đài. Có chuyện gì thế {name}?',
+  'home-co-hanh-1': 'Cô vừa quét sân xong mới về, đang vo gạo đây. Gì thế {name}?',
+  'home-chu-bay-1': 'Chú rửa tay ba lần xà phòng mà vẫn còn dầu xe. Vào chơi đã, {name}!',
+  'home-ba-sau-1': 'Bà đang đếm tiền hàng, cháu gọi một cái là quên sạch! Thôi, đếm lại vậy.',
+  'home-ong-lai-1': 'Ông buộc đò xong rồi, đang nhóm bếp đun ấm chè. Mai lại chở cháu sang sông.',
   // Woken up at night.
   'abed-ti-1': '(ngáp) Ơ… {name} à? Tớ đang mơ sút tung lưới Bờm…',
   'abed-ti-2': 'Khuya rồi, mai chơi tiếp nhé. Tớ ngủ đây… khò… khò…',
   'abed-na-1': 'Suỵt… nhỏ thôi {name}, cả nhà tớ ngủ hết rồi.',
   'abed-na-2': 'Mai tớ dậy sớm chờ cậu ở ngã tư. Ngủ ngon nhé!',
-  'abed-bac-tu-1': 'Ai gõ cửa đấy? À, {name}. Tiệm bác đóng cửa rồi.',
+  'abed-bac-tu-1': 'Ai đấy? À, {name}. Khuya rồi, tiệm bác đóng cửa rồi.',
   'abed-bac-tu-2': 'Kẹo bánh để sáng mai nhé. Về ngủ đi, kẻo mẹ mong.',
   'abed-co-hanh-1': 'Ơi, {name} đấy à? Cô vừa mới chợp mắt.',
   'abed-co-hanh-2': 'Đêm sương xuống lạnh lắm, về ngủ đi. Mai ra sân đình với cô.',
@@ -222,9 +246,11 @@ const LINES: Readonly<Record<DialogueLine['textKey'], string | undefined>> = {
   'abed-ba-sau-1': 'Giờ này còn ai mua trái cây… Ơ, {name} đấy à?',
   'abed-ba-sau-2': 'Chợ tan từ lâu rồi. Về ngủ đi, mai bà để phần cho quả ngon nhất.',
   'abed-ong-lai-1': 'Đò nghỉ rồi… Ơ, {name} đấy à? Ông vừa mới thiu thiu.',
-  'abed-ong-lai-2': 'Cần qua sông thì ra bến gọi một tiếng, ghe chợ đêm ghé chở cho.',
-  'abed-mother-1': 'Hửm… {name} về rồi à con? Mẹ nằm võng chờ con đấy.',
+  'abed-ong-lai-2': 'Đêm hôm đò với ghe nghỉ cả rồi cháu ạ. Sáng mai ra bến, ông chở chuyến đầu.',
+  'abed-mother-1': 'Hửm… {name} về rồi à con? Mẹ mới chợp mắt chờ con đấy.',
   'abed-mother-2': 'Khuya rồi, tháo nón rồi vào giường ngủ đi con. Mai lại chơi.',
+  'abed-father-1': 'Khò… hửm? {name} đấy à? Đói bụng hay mơ thấy gì sợ?',
+  'abed-father-2': 'Không sao, có ba ở đây rồi. Về giường ngủ đi con, mai trời lại đẹp.',
   'festival-1': 'Đèn sáng đủ bốn cột rồi. Này Tư… tôi xin lỗi nhé. Tận bốn mươi năm.',
   'festival-2': 'Tôi cũng xin lỗi. Mai ông sang uống chè. Giờ thì cùng mở: một, hai, ba!',
   'festival-3': 'Con quay, bi ve, cả tờ danh sách ngày xưa! Trời ơi, mực nhòe hết cả rồi.',

@@ -41,6 +41,11 @@ export class AnimalBody {
   /** Leans into a turn, in radians: positive to its left. */
   bank = 0;
   afloat = false;
+  /** Lying on its belly, or sitting on its haunches: 0 not at all, 1 altogether. */
+  lie = 0;
+  sit = 0;
+  /** Whether it is gone for the night, to its coop or its tree, and nowhere to be seen. */
+  away = false;
 
   constructor(x: number, y: number, z: number, yaw: number, scale = 1, coat = 0) {
     [this.x, this.y, this.z, this.yaw, this.scale, this.coat] = [x, y, z, yaw, scale, coat];
@@ -83,8 +88,16 @@ export interface Visitor {
   readonly riding: boolean;
 }
 
+/** What the animals know of the evening. */
+export interface Dusk {
+  /** Whether it is time to be home for the night. */
+  readonly home: boolean;
+  /** Whether the player would see it if one of them came or went there. */
+  readonly sees: (x: number, z: number) => boolean;
+}
+
 /** What an animal can be heard to do. */
-export type AnimalCall = 'moo' | 'cluck' | 'cackle' | 'crow' | 'quack' | 'flap';
+export type AnimalCall = 'moo' | 'low' | 'meow' | 'cluck' | 'cackle' | 'crow' | 'quack' | 'flap';
 export type OnCall = (call: AnimalCall, body: AnimalBody) => void;
 
 /** A wait with chance in it. */

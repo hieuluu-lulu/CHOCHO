@@ -9,6 +9,11 @@ Record every non-original asset before shipping.
 | Dog barks, small, and the yelp | Joseph SARDIN, BigSoundBank, "2 small dogs bark and growl" (no. 1060) | https://bigsoundbank.com/small-dogs-bark-growl-s1060.html | CC0 1.0 (public domain), stated on the sound's page | No | Five barks and one yelp, cut out |
 | Dog panting | Joseph SARDIN, BigSoundBank, "Dogs Breathing" (no. 1547) | https://bigsoundbank.com/dogs-breathing-s1547.html | CC0 1.0 (public domain), stated on the sound's page | No | One stretch, cut out |
 | Dog growl | bonebrah, OpenGameArt, "Dog Growl" | https://opengameart.org/content/dog-growl | CC0 | No | Muffled above 2.2 kHz, where the phone's hiss is |
+| Cat, a small meow, `meow-1` | Joseph SARDIN, BigSoundBank, "Little Meow of a Cat #1" (no. 0494) | https://bigsoundbank.com/little-meow-of-a-cat-s0494.html | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
+| Cat, `meow-2` | Joseph SARDIN, BigSoundBank, "Meow Cat #2" (no. 1890) | https://bigsoundbank.com/s1890.html | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
+| Cat, `meow-3` | Joseph SARDIN, BigSoundBank, "Meow cat #7" (no. 1895) | https://bigsoundbank.com/s1895.html | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
+| Cow, `low-1` | Joseph SARDIN, BigSoundBank, "Cow moos #2" (no. 2382) | https://bigsoundbank.com/cow-moos-2-s2382.html | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
+| Cow, `low-2` | Joseph SARDIN, BigSoundBank, "Cow moos #3" (no. 2383) | https://bigsoundbank.com/cow-moos-3-s2383.html | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
 | The player crying out, "Đau!" | SieuAmThanh, Freesound, "Đau" (no. 531423), recorded on 2020-07-14 | https://freesound.org/people/SieuAmThanh/sounds/531423/ | CC0 1.0 (public domain), stated on the sound's page | No | Four cries, cut out; played half as fast again, which more than undoes the 30 % by which their maker had lowered the voice |
 | Monk chanting, `chant` | mycompasstv, Freesound, "Buddhist Monk Chant / prayer, China" (no. 383167), recorded at the South Shaolin Temple in Fuzhou on 2016-03-23 | https://freesound.org/people/mycompasstv/sounds/383167/ | CC0 1.0 (public domain), stated on the sound's page | No | One stretch, cut out from breath to breath; five steady tones of insects taken out |
 
@@ -34,6 +39,17 @@ All were taken on 2026-12-23, mixed to one channel at 24 kHz, freed of rumble un
 | `pant` | 1547 | 4.45 – 5.61 |
 | `growl` | Dog Growl | whole |
 
+### How the cats and cattle were cut
+Taken on 2026-12-26 as WAV and treated like the dogs' voices.
+
+| File | Source | From – to, in seconds |
+|---|---|---|
+| `meow-1` | 0494 | 0 – 0.45 |
+| `meow-2` | 1890 | 0.74 – 1.95 |
+| `meow-3` | 1895 | 0.26 – 0.78 |
+| `low-1` | 2382 | 0.84 – 2.36 |
+| `low-2` | 2383 | 0.98 – 2.60 |
+
 ### How the player's cries were cut
 Taken on 2026-12-24 from Freesound's preview of the recording (MP3), sped up by half, which lifts the voice from about 165 to about 245 Hz, that of a child. Otherwise like the dogs' voices, but freed of rumble under 110 Hz and brought to a peak of 0.85 (the first two) and 0.9.
 
@@ -56,6 +72,6 @@ Taken on 2026-12-24 from Freesound's preview of the recording (MP3), 126.62 – 
 | `src/ui/art/neighborhood.svg`, `src/ui/art/paw.svg` | Drawn for this project |
 | UI icons, dog mascot, faces, keepsakes and the postcard's picture | Drawn in code: `src/ui/components/Icon.tsx`, `DogMascot.tsx`, `SpeakerPortrait.tsx`, `KeepsakeIcon.tsx`, `PostcardPicture.tsx` |
 | All 3D models (player, villagers, dogs, keepsakes, village gate, country houses, tea stall, shop, well, shrine, banyan, bamboo, palms, pond, haystacks, fences, bicycles and other props) | Built in code under `src/game/world/` and `src/game/entities/`; no model files are shipped |
-| Every other sound but the voices of the dogs, of the player and of the monk; the village's wind and birds; and the tune | Synthesised in code from tones and filtered noise: `src/game/audio/soundCues.ts`, played by `audioEngine.ts` |
+| Every other sound but the voices of the dogs, the cats, the cattle, the player and the monk; the village's wind and birds; and the tune | Synthesised in code from tones and filtered noise: `src/game/audio/soundCues.ts`, played by `audioEngine.ts` |
 | The band at the feast, `feast` (`audio/feast.wav`) | Composed for this project and synthesised by `scripts/generate-feast-music.mjs`, packed by `scripts/compress-recordings.mjs` |
 | Rice paddies, earth lanes and the rest of the ground | Generated in code: `src/game/world/createPaddies.ts`, `createGround.ts`, `src/game/world/ground/` |

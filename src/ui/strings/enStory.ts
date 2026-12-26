@@ -14,6 +14,7 @@ export const enStory: UiStrings['story'] = {
     'ba-sau': 'Grandma Sáu',
     'ong-lai': 'Grandpa Lái',
     mother: 'Mom',
+    father: 'Dad',
   },
   lines: {
     'intro-1':
@@ -40,7 +41,7 @@ export const enStory: UiStrings['story'] = {
     'bac-tu-hello-1':
       'Well, {name}, aren’t you quick on your feet! I’m Uncle Tư. My shop has everything.',
     'bac-tu-hello-2':
-      'The market and the communal house are to the east, the river to the west. Just follow the dike road.',
+      'The communal house is right across the dike road. The market is east along it, the river west.',
     'bac-tu-hello-3':
       'The dogs here only bark to scare. Leave them in peace and they will like you. Have fun!',
     'bac-tu-again-1':
@@ -72,29 +73,29 @@ export const enStory: UiStrings['story'] = {
     'race-done-3': 'Then I’ll say you outran a bicycle. Oh, and Uncle Tư is looking for a helper.',
     'ti-parcel-1': 'Uncle Tư has been calling for you. It must be something good!',
     'na-parcel-1':
-      'The market and the communal house are east. Turn left on the dike road and you will see the arch.',
+      'The communal house? Just outside the village. From the gate, look a little to the right.',
     'parcel-1':
       'There you are, {name}! Would you take this tea to Aunt Hạnh at the communal house?',
     'parcel-2':
-      'Left on the dike road, through the market arch, and there it is. Take it slowly, don’t drop it.',
+      'Out of the gate, across the dike road, a little to the right. Take it slowly, don’t drop it.',
     'ti-yard-1': 'It gets windy in that yard. Tell me all about it when you have helped Aunt Hạnh!',
     'bac-tu-parcel-1':
-      'Aunt Hạnh is in the yard of the communal house, just past the market. Left on the dike road.',
+      'Aunt Hạnh is at the communal house: out of the gate, across the road, a little to the right.',
     'bac-tu-thanks-1':
       'Aunt Hạnh can’t stop praising you. If anything fun happens, come and tell me too.',
     'hanh-hello-1':
       'Hello, dear. The yard belongs to everybody: play as you like, but keep it peaceful.',
     'delivery-1': 'The tea from Uncle Tư? Thank you, dear. Put it on the bench for me.',
     'delivery-2':
-      'Oh my! What a gust! The hats are gone, and the children’s ball is rolling off to the market!',
+      'Oh my! What a gust! The hats are gone, and the children’s ball is rolling off along the road!',
     'delivery-3':
-      'Would you pick up the three hats? The ball is near Ú: go round it, and don’t run.',
+      'Would you pick up the three hats? For the ball, turn left at the gate and look by the road.',
     'hanh-tidy-1':
-      'Three hats in the yard, the ball in the market. If Ú barks, just step back and it will stop.',
+      'Three hats in the yard; and the ball lies by the road, to the left of the gate.',
     'calm-1': 'All the hats, and the ball too. The yard looks as if nothing had ever happened!',
     'calm-2': 'You know how to lend a hand, {name}. If it gets loud next time, I will look away.',
     'hanh-calm-1':
-      'Ú barks loudly, but it is really shy. Stand still for a while and it gets used to you.',
+      'Ú at the market barks loudly, but it is really shy. Stand still, and it gets used to you.',
     'missing-1':
       'Oh no, {name}! The last page of the list is gone. And the loudspeaker will call any minute!',
     'missing-2': 'I… I know I put it somewhere. Maybe I left it with somebody?',
@@ -106,7 +107,7 @@ export const enStory: UiStrings['story'] = {
       'A page? Tí had it in one hand while buying sweets, then dashed off towards the market.',
     'bac-tu-clue-1': 'Ask Uncle Bảy and Aunt Hạnh as well. The whole hamlet keeps an eye on Tí.',
     'clue-repair-1':
-      'Tí came by to pump up a tyre. Sweets in hand, page under one arm, and on to the communal house.',
+      'Tí came by to pump up a tyre. Sweets in hand, page under one arm, and off to the communal house.',
     'clue-yard-1':
       'I saw Tí fold the page so it would not blow away, and stuff it somewhere behind, on the back.',
     'bac-tu-backpack-1': 'On Tí’s back? Then go and ask Tí, right there at the crossroads.',
@@ -248,9 +249,10 @@ export const enStory: UiStrings['story'] = {
     'bay-night-1': 'I oiled the lock. Forty years, and it turns as smoothly as anything.',
     'lai-night-1':
       'Forty years at the oar and my hands never shook. And tonight, all at once, they do.',
-    'mother-hello-1': 'Up already, {name}? School is out: go and play with Tí and Na.',
+    'mother-hello-1':
+      'Up already, {name}? Dad has been in the fields since dawn. Go and play with Tí and Na.',
     'mother-hello-2':
-      'Your clothes are in the wardrobe over there. Put whatever you find on the shelf beside it.',
+      'Your clothes are in the wardrobe in your room. Put whatever you find on the shelf out here, by your door.',
     'mother-hello-3':
       'When it gets dark, your bed is made. Stay out longer if you like: our door is never locked.',
     'mother-day-1': 'Take your hat, the sun is strong. And lie down for a while if you get tired.',
@@ -259,17 +261,39 @@ export const enStory: UiStrings['story'] = {
     'mother-after-1':
       'What the grown-ups could not do in forty years, you did. I am so proud of you.',
     'mother-dark-1':
-      'I left the lamp on for you. Off to bed when you are sleepy; I’ll see to the net.',
+      'The lamp is lit, and we are both at home. Off to bed when you are sleepy; I’ll see to the net.',
     'mother-list-1':
       'Everybody loves your list! Get some sleep now. Tomorrow will have a story of its own.',
     'mother-festival-1':
       'I brought rice balls with sesame. All of us together: how lovely this is!',
+    'father-hello-1':
+      'Come to see me at work, {name}? I’m mending the bund, or the water runs into the next field.',
+    'father-hello-2':
+      'In the evening I walk home with the others, and we all eat together. Be back before dark!',
+    'father-day-1':
+      'Don’t stand in the sun for too long. It is nice and cool under the banyan over there.',
+    'father-after-1':
+      'When they buried that box I lay in my cradle. And you and your friends opened it. Well done!',
+    'father-dark-1':
+      'Ah, nothing like sitting down after a day in the fields. Now tell me: what did you play?',
+    'father-festival-1':
+      'Up on my shoulders, so that you can see! They drift all the way to the bend.',
+    // Called to the door of their house, at noon or in the evening.
+    'home-ti-1': 'Oh, {name}! We are just eating. Do you want some? There is crab soup!',
+    'home-na-1': 'Mom has just called me in to eat. I’ll do the dishes, and then we play on!',
+    'home-bac-tu-1': 'The shop is closed, and I’m listening to the radio. What is it, {name}?',
+    'home-co-hanh-1':
+      'I have only just come home from the yard. The rice is on. What is it, {name}?',
+    'home-chu-bay-1': 'Three times with soap, and still oil on my hands. Do come in, {name}!',
+    'home-ba-sau-1': 'I was counting the money, and now I have lost count! Never mind: once more.',
+    'home-ong-lai-1':
+      'The ferry is tied up, and the tea is on. Tomorrow I’ll take you across again.',
     // Woken up at night.
     'abed-ti-1': '(yawns) Huh… {name}? I was just scoring against Bờm in my dream…',
     'abed-ti-2': 'It is so late. Let’s play tomorrow. Back to sleep… zzz…',
     'abed-na-1': 'Shh… not so loud, {name}. Everybody here is asleep.',
     'abed-na-2': 'I’ll be up early and wait at the crossroads. Good night!',
-    'abed-bac-tu-1': 'Who is knocking? Ah, {name}. The shop is closed.',
+    'abed-bac-tu-1': 'Who is there? Ah, {name}. It is late, the shop is closed.',
     'abed-bac-tu-2': 'Sweets are for tomorrow. Off home with you, before your mother worries.',
     'abed-co-hanh-1': 'Oh, is that you, {name}? I had only just closed my eyes.',
     'abed-co-hanh-2': 'The night air is chilly. Go to bed, and come to the yard tomorrow.',
@@ -278,9 +302,12 @@ export const enStory: UiStrings['story'] = {
     'abed-ba-sau-1': 'Who buys fruit at this hour… Oh, is that you, {name}?',
     'abed-ba-sau-2': 'The market closed long ago. Go to bed, and I’ll keep you the best one.',
     'abed-ong-lai-1': 'The ferry is closed… Oh, {name}? I was just dozing off.',
-    'abed-ong-lai-2': 'To get across, call from the landing: the night boats will take you.',
-    'abed-mother-1': 'Hm… are you back, {name}? I lay down here to wait for you.',
+    'abed-ong-lai-2':
+      'All the boats rest at night. Come to the landing in the morning: first trip!',
+    'abed-mother-1': 'Hm… are you back, {name}? I had just nodded off waiting for you.',
     'abed-mother-2': 'It is late. Off with your hat and into bed. Tomorrow is another day.',
+    'abed-father-1': 'Zzz… hm? Is that you, {name}? Hungry, or was it a bad dream?',
+    'abed-father-2': 'It’s all right, I’m here. Back to bed with you. Tomorrow will be a fine day.',
     'festival-1': 'All four lamps are lit. Listen, Tư… I’m sorry. For forty whole years.',
     'festival-2': 'So am I. Come over for tea tomorrow. And now together: one, two, three!',
     'festival-3':

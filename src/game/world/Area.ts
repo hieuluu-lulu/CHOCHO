@@ -4,10 +4,12 @@ import type { FishWater } from '../../data/fish';
 import type { FolkGroup } from '../../data/folk';
 import type { QualityPreset } from '../../data/settings';
 import type { TitleShot } from '../camera/TitleCamera';
+import type { DoorShapes } from '../entities/Doors/DoorsView';
 import type { BicyclePlacement } from '../entities/Bicycle/Bicycle';
 import type { DogPlacement } from '../entities/Dog/Dog';
 import type { LeafGround } from '../entities/Leaves/LeafFall';
 import type { SpawnPoint } from '../entities/Player/PlayerController';
+import type { HomeRoads } from '../navigation/HomeRoads';
 import type { Bounds, CollisionWorld, Point3 } from '../physics/CollisionWorld';
 import type { RiverBerth } from '../pastimes/BoatLift';
 import type { RiverPlacement } from '../river/RiverTraffic';
@@ -139,6 +141,8 @@ export interface Area {
   readonly animals: readonly AnimalPlacement[];
   /** The people who fill fields and streets. */
   readonly folk: readonly FolkGroup[];
+  /** How everybody walks home in the evening, and the doors they go in by; null if nobody does. */
+  readonly homeward: { readonly roads: HomeRoads; readonly door: DoorShapes } | null;
   /** Water in which fish can be seen. */
   readonly waters: readonly FishWater[];
   readonly pastimes: AreaPastimes;
@@ -162,6 +166,8 @@ export interface Area {
   readonly home: HomePlaces | null;
   /** And the house itself, which one can go into. */
   readonly house: OpenHouse | null;
+  /** The other houses that one can go into: those of the friends. */
+  readonly neighbours: readonly OpenHouse[];
   /** The ground at a spot over which fireflies fly at night; null on water and on what is paved. */
   readonly glowAt: (x: number, z: number) => number | null;
   /** How the area is shown behind the title: where the camera circles, and where a dog strolls. */

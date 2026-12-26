@@ -140,17 +140,13 @@ export const WEAVERS = [
 ] as const;
 /** Height of a stool. */
 export const STOOL = 0.26;
+/** The weavers' house behind them. */
+export const WEAVER_HOUSE = { x: 33.4, z: -208.6, yaw: FACING.west } as const;
 
 /** The basket weavers beside the way: house and shed, canes, strips, and what is ready. */
 export function buildWeavers(world: WorldBuilder): void {
   world.within({ y: 0.2 }, () => {
-    addCountryHouse(world, {
-      x: 33.4,
-      z: -208.6,
-      yaw: FACING.west,
-      width: 8,
-      wall: PALETTE.sunlitCream,
-    });
+    addCountryHouse(world, { ...WEAVER_HOUSE, width: 8, wall: PALETTE.sunlitCream });
     addShed(world, { x: 28.6, z: -214.8, yaw: FACING.south, width: 3.4 });
     addCanePile(world, { x: 28.4, z: -202.4 });
     addBasketStack(world, { x: 25.6, z: -204.8, count: 6 });

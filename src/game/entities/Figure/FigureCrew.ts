@@ -9,6 +9,7 @@ import {
   SkinnedMesh,
   Uint16BufferAttribute,
   type BufferGeometry,
+  type Color,
   type DataTexture,
   type Vector3,
 } from 'three';
@@ -114,6 +115,11 @@ export class FigureCrew {
   /** Whoever is not to be seen is drawn as nothing; `place` brings them back. */
   hide(index: number): void {
     this.#people[index]?.root.scale.setScalar(0);
+  }
+
+  /** What all their colours are multiplied by: the lamp that they sit under. */
+  setLight(light: Color): void {
+    (this.#body.material as MeshToonMaterial).color.copy(light);
   }
 
   /** From afar the outline is thinner than a pixel, and a shadow falls where none are drawn. */

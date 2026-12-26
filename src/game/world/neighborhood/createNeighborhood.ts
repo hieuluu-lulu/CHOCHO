@@ -84,6 +84,7 @@ import { RIVER_CONFIG } from '../../../data/river';
 import { ISLET } from '../countryside/isletLayout';
 import { RIVER_BERTHS, RIVER_PLACEMENT } from '../countryside/riverBerths';
 import { RIVER_TRAFFIC } from '../countryside/riverLayout';
+import { addDoorLeaf } from '../kit/doorLeaf';
 import { addBoat } from '../kit/riverside';
 import { createFleet } from '../kit/riverFleet';
 import { createRiver } from '../river/createRiver';
@@ -96,9 +97,10 @@ import { SeaCraft } from '../sea/SeaCraft';
 import { swellAt, wavesBroken } from '../sea/swell';
 import { createInlandWater } from '../water/createInlandWater';
 import { NightLights } from '../night/NightLights';
-import { OpenHouse } from '../OpenHouse';
 import { WorldBuilder, type LightSpot } from '../WorldBuilder';
 import { buildBackdrop, isRiceLand, NEIGHBORHOOD_PADDIES, RIVER } from './buildBackdrop';
+import { buildCommunalYard } from './buildCommunalYard';
+import { buildXomBen, buildXomChua, buildXomDuoi } from './buildHamlets';
 import { buildMarket } from './buildMarket';
 import { buildMarketSouth } from './buildMarketSouth';
 import { buildSouthEast, buildSouthWest } from './buildSouth';
@@ -111,9 +113,11 @@ import { buildVillageYard } from './buildVillageYard';
 import { isPaved, NEIGHBORHOOD_GROUND, NEIGHBORHOOD_LIT } from './ground';
 import { INLAND_WATERS } from './inlandWaters';
 import { area, EAST_LAND, NEIGHBORHOOD_BOUNDS, NEIGHBORHOOD_SPAWN } from './layout';
-import type { HouseBuilders } from './compounds';
+import type { BuildersOf, HouseBuilders } from './compounds';
+import { createOpenHouses, OWN_HOUSE } from './createOpenHouses';
 import { isDug, NEIGHBORHOOD_HOME } from './home';
 import { NEIGHBORHOOD_ANIMALS } from './neighborhoodAnimals';
+import { createHomeRoads } from './homeRoads';
 import { NEIGHBORHOOD_FOLK } from './neighborhoodFolk';
 import { createNeighborhoodNavigation, NEIGHBORHOOD_DOGS } from './neighborhoodDogs';
 import { NEIGHBORHOOD_FINDS } from './neighborhoodFinds';
@@ -136,8 +140,8 @@ const TUFT_RADIUS = 0.12;
 
 interface District {
   readonly name: string;
-  /** `open` is for the house that one can go into, which is baked apart from its district. */
-  readonly build: (world: WorldBuilder, open: HouseBuilders) => void;
+  /** `open` is for the houses that one can go into, which are baked apart from their district. */
+  readonly build: (world: WorldBuilder, open: BuildersOf) => void;
   /** Whether what stands here throws a shadow where somebody can see it. */
   readonly castShadow: boolean;
 }
@@ -169,6 +173,10 @@ const DISTRICTS: readonly District[] = [
   { name: 'market-south', build: buildMarketSouth, castShadow: true },
   { name: 'south-west', build: buildSouthWest, castShadow: true },
   { name: 'south-east', build: buildSouthEast, castShadow: true },
+  { name: 'communal-yard', build: buildCommunalYard, castShadow: true },
+  { name: 'xom-ben', build: buildXomBen, castShadow: true },
+  { name: 'xom-duoi', build: buildXomDuoi, castShadow: true },
+  { name: 'xom-chua', build: buildXomChua, castShadow: true },
   { name: 'riverside', build: buildRiverside, castShadow: true },
   {
     name: 'front',
@@ -267,8 +275,8 @@ export function buildNeighborhood(materials: SurfaceMaterials): {
   readonly bodies: VillagerBodies;
   /** What is lit once it is dark. */
   readonly lights: readonly LightSpot[];
-  /** The house that one can go into, whose solids are among the others. */
-  readonly open: HouseBuilders;
+  /** The houses that one can go into by whose they are; their solids are among the others. */
+  readonly open: ReadonlyMap<string, HouseBuilders>;
 } {
   const object = new Group();
   object.name = 'neighborhood';
@@ -276,18 +284,24 @@ export function buildNeighborhood(materials: SurfaceMaterials): {
   const bodies = new VillagerBodies(villagers, gathering);
   const solids: Solid[] = [...VILLAGE_GATE_SOLIDS, ...bodies.solids];
   const lights: LightSpot[] = [];
-  const open: HouseBuilders = {
-    shell: new WorldBuilder({ house: true }),
-    room: new WorldBuilder({ house: true }),
-  };
+  const open = new Map<string, HouseBuilders>();
   for (const { name, build, castShadow } of DISTRICTS) {
     const world = new WorldBuilder();
-    build(world, open);
+    build(world, (id) => {
+      // From outside the houses of the friends are a part of the block that they stand in.
+      const shell = id === OWN_HOUSE ? new WorldBuilder() : world;
+      const parts = open.get(id) ?? { shell, room: new WorldBuilder() };
+      open.set(id, parts);
+      return parts;
+    });
     object.add(world.build(name, materials, { castShadow }));
     solids.push(...world.solids);
     lights.push(...world.lights);
   }
-  solids.push(...open.shell.solids, ...open.room.solids);
+  for (const [id, { shell, room }] of open) {
+    if (id === OWN_HOUSE) solids.push(...shell.solids);
+    solids.push(...room.solids);
+  }
   return { object, solids, bodies, lights, open };
 }
 
@@ -298,6 +312,14 @@ function buildFerry(materials: SurfaceMaterials): Group {
   const world = new WorldBuilder();
   addBoat(world, FERRY_BOAT);
   return world.build('ferry-boat', materials);
+}
+
+function buildDoorLeaf(materials: SurfaceMaterials, side: 1 | -1): Group {
+  const world = new WorldBuilder();
+  world.place({}, (prop) => {
+    addDoorLeaf(prop, side);
+  });
+  return world.build('door-leaf', materials);
 }
 
 /** No blades on the football field, whose lines have to be seen, nor on sand. */
@@ -420,19 +442,15 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
       standIn: district.children.find(({ layers }) => !layers.isEnabled(0)),
     })),
   );
-  const lights = new NightLights([...built.lights, ...built.open.room.lights]);
-  const { shell, room } = built.open;
-  // Its own, since a lamp lights them at night.
-  const indoors = createSurfaceMaterials(assets, wind);
-  const eaves = new NightLights(shell.lights);
-  const { x: homeX, z: homeZ } = NEIGHBORHOOD_HOME.mat;
-  const house = new OpenHouse({
-    shell: [shell.build('home-shell', materials), eaves.object],
-    room: room.build('home-room', indoors, { castShadow: false }),
-    materials: indoors,
-    x: homeX,
-    z: homeZ,
+  const { house, neighbours, eaves, lamps } = createOpenHouses(built.open, {
+    materials,
+    // Their own, since lamps light them at night: that of the player's home burns on when the
+    // friends have put out theirs.
+    home: createSurfaceMaterials(assets, wind),
+    friends: createSurfaceMaterials(assets, wind),
   });
+  const houses = [house, ...neighbours];
+  const lights = new NightLights([...built.lights, ...lamps]);
   const surfaceOnPlan = surfaceOf(NEIGHBORHOOD_GROUND.plan);
 
   const object = new Group();
@@ -464,16 +482,22 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     gate.object,
     built.object,
     house.object,
+    ...neighbours.map(({ object: friends }) => friends),
     lights.object,
   );
+  const navigation = createNeighborhoodNavigation(world);
   return {
     object,
     world,
     spawn: NEIGHBORHOOD_SPAWN,
-    navigation: createNeighborhoodNavigation(world),
+    navigation,
     dogs: [...NEIGHBORHOOD_DOGS, ...createCountryDogs(world)],
     animals: NEIGHBORHOOD_ANIMALS,
     folk: NEIGHBORHOOD_FOLK,
+    homeward: {
+      roads: createHomeRoads(world, navigation.graph),
+      door: { left: buildDoorLeaf(materials, 1), right: buildDoorLeaf(materials, -1) },
+    },
     waters: NEIGHBORHOOD_WATERS,
     pastimes: {
       ...NEIGHBORHOOD_PASTIMES,
@@ -495,6 +519,7 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     secrets: NEIGHBORHOOD_SECRETS,
     home: NEIGHBORHOOD_HOME,
     house,
+    neighbours,
     glowAt: (x, z) => {
       if (isRiver(x, z) || isPaved(x, z) || isBareCoast(x, z) || isWorkedCoast(x, z)) return null;
       return Math.max(COUNTRY_LANDSCAPE.heightAt(x, z), 0);
@@ -531,17 +556,19 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
       lights.setDusk(dusk);
       eaves.setDusk(dusk);
       house.setDusk(dusk);
+      for (const each of neighbours) each.setDusk(dusk);
     },
     setSlumber(share) {
       // At home the lamp is left on for whoever is still out.
       lights.putOut(share);
+      for (const each of neighbours) each.setSlumber(share);
     },
     pose(time, around) {
       gate.pose(time, Math.hypot(around.x, around.z));
       sky.pose(time, around);
       daylight.follow(around.x, around.z);
       focus.set(around.x, around.y, around.z);
-      house.pose(around.x, around.z, viewDistance);
+      for (const each of houses) each.pose(around.x, around.z, viewDistance);
       for (const { district, bounds, standIn } of districts) {
         const away = bounds.distanceToPoint(focus);
         district.visible = away < viewDistance;

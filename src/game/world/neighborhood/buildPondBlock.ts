@@ -3,7 +3,7 @@ import { addTree } from '../kit/plants';
 import { addLotusPond, KERB_HEIGHT } from '../kit/pond';
 import { addFishingPlace } from '../kit/fishingPlace';
 import type { WorldBuilder } from '../WorldBuilder';
-import { addCompound, addFence } from './compounds';
+import { addCompound, addFence, type BuildersOf } from './compounds';
 import { POND_COMPOUND, POND_PATH } from './compoundPlan';
 import { BACK, FACING, HEDGE, LANE, MAIN } from './layout';
 
@@ -36,7 +36,7 @@ const PALMS: readonly (readonly [x: number, z: number, height: number])[] = [
 const KITCHEN_EAST = 16.8;
 
 /** The block north-east of the crossroads: the pond, the row of arecas and the big house. */
-export function buildPondBlock(world: WorldBuilder): void {
+export function buildPondBlock(world: WorldBuilder, open: BuildersOf): void {
   // Nothing grows where a float comes down.
   const clear = POND_FISHING.map(({ x, z, yaw, cast }) => ({
     x: x - Math.sin(yaw) * cast,
@@ -55,7 +55,7 @@ export function buildPondBlock(world: WorldBuilder): void {
     addArecaPalm(world, { x, z, yaw: index * 1.9, height });
   });
 
-  addCompound(world, POND_COMPOUND);
+  addCompound(world, POND_COMPOUND, open);
   const front = POND_PATH.minZ - HEDGE;
   addFence(world, 'hedge', MAIN + HEDGE / 2, BACK, MAIN + HEDGE / 2, front);
   addFence(world, 'hedge', LANE - HEDGE / 2, BACK, LANE - HEDGE / 2, front);

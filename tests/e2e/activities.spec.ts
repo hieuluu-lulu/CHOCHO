@@ -240,29 +240,14 @@ test('ô ăn quan is played under the banyan with whoever keeps the board', asyn
   const problems = watchProblems(page);
   await startWithTelemetry(page);
   const mover = await moverFor(page, browserName, isMobile);
-  // Along the market road, through the market, and in at the gate of the communal house.
+  // West along the dike road, over the ditch, and in at the gate of the communal house.
   const way: readonly Spot[] = [
-    ...[
-      { x: 0, z: 4 },
-      { x: 39.2, z: 4 },
-      { x: 43.2, z: 3.2 },
-      { x: 45.6, z: -0.8 },
-    ],
-    ...[
-      { x: 49.6, z: -1.6 },
-      { x: 52.8, z: -5.6 },
-      { x: 54.4, z: -8.8 },
-      { x: 58.4, z: -8.8 },
-    ],
-    ...[
-      { x: 62.4, z: -11.2 },
-      { x: 62.4, z: -15.2 },
-      { x: 64.4, z: -19.2 },
-    ],
-    ...[
-      { x: 66.4, z: -22.6 },
-      { x: 70.6, z: -21.7 },
-    ],
+    { x: 0, z: 4 },
+    { x: -24, z: 6.5 },
+    { x: -25.2, z: 10.8 },
+    { x: -25.2, z: 14.6 },
+    { x: -25.6, z: 15.6 },
+    { x: -30.2, z: 15.2 },
   ];
   await walkUpTo(page, mover, way, (t) => t.prompt === 'sitDown');
   await mover.interact('Chơi ô ăn quan');

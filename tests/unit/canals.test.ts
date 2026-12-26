@@ -7,6 +7,7 @@ import { MIRE_DEPTH } from '../../src/game/physics/Terrain';
 import { NEIGHBORHOOD_GROUND } from '../../src/game/world/neighborhood/ground';
 import { DITCH } from '../../src/game/world/neighborhood/layout';
 import { CANAL_LEVEL, depthInBounds, insideOf } from '../../src/game/world/terrain/Channel';
+import { LANE_CROSSINGS } from '../../src/game/world/countryside/hamletLayout';
 import { createBanks } from '../../src/game/world/terrain/createBanks';
 import type { Canal } from '../../src/game/world/water/waterSheet';
 import { createNeighborhoodNav, roam } from './neighborhoodMap';
@@ -20,7 +21,14 @@ describe('canals and ditches', () => {
   it('lie well below the land and every road beside them', () => {
     expect(CANAL_LEVEL).toBeLessThan(-0.3);
     for (const canal of COUNTRY_WATER) {
-      const [x, z] = [(canal.minX + canal.maxX) / 2, (canal.minZ + canal.maxZ) / 2];
+      const [middle, z] = [(canal.minX + canal.maxX) / 2, (canal.minZ + canal.maxZ) / 2];
+      // Not where a path is carried over it.
+      const x =
+        [middle, middle + 6, middle + 12].find(
+          (at) =>
+            land.distanceToWay(at, z) > 4 &&
+            !LANE_CROSSINGS.some(({ west, east }) => at > west - 1 && at < east + 1),
+        ) ?? middle;
       expect(land.heightAt(x, z)).toBeLessThan(CANAL_LEVEL - 0.2);
       expect(land.isMire(x, z)).toBe(true);
     }
@@ -31,7 +39,7 @@ describe('canals and ditches', () => {
   it('have dry banks that one gets down and up again', () => {
     // Across the ditch, away from any path, and across the canal by the bridge.
     for (const spot of [
-      (t: number): [number, number] => [-20, DITCH.north - 0.6 + t],
+      (t: number): [number, number] => [34, DITCH.north - 0.6 + t],
       (t: number): [number, number] => [55.2 + t, -100],
     ]) {
       const heights = Array.from({ length: 140 }, (_, step) => land.heightAt(...spot(step * 0.04)));
@@ -40,9 +48,9 @@ describe('canals and ditches', () => {
       expect(Math.max(...heights)).toBeGreaterThan(0.06);
       expect(Math.min(...heights)).toBeLessThan(CANAL_LEVEL - 0.2);
     }
-    const dry = land.heightAt(-20, DITCH.north + 0.15);
+    const dry = land.heightAt(34, DITCH.north + 0.15);
     expect(dry).toBeLessThan(MIRE_DEPTH);
-    expect(land.isMire(-20, DITCH.north + 0.15)).toBe(false);
+    expect(land.isMire(34, DITCH.north + 0.15)).toBe(false);
   });
 
   it('never cut a way in two: every one is carried over', () => {
@@ -82,7 +90,7 @@ describe('canals and ditches', () => {
 
   it('have walls of culverts that nobody trips over on the road', () => {
     for (const { under, top } of MOUTHS) {
-      if (under === 'market' || under === 'road') expect(top).toBeLessThanOrEqual(0);
+      if (['market', 'yard', 'road'].includes(under)) expect(top).toBeLessThanOrEqual(0);
       expect(top, under).toBeLessThan(0.4);
     }
   });
@@ -117,11 +125,11 @@ describe('canals and ditches', () => {
 
   it('can be crossed on foot anywhere: whoever climbs down gets out on the other side', () => {
     const { world } = createNeighborhoodNav();
-    const within = { minX: -26, maxX: -14, minZ: 8.6, maxZ: 14 };
-    const north = roam(world, 0.35, within, { x: -20, y: 0, z: 9.6 });
-    expect(north.reaches(-20, DITCH.south + 0.3)).toBe(true);
-    const south = roam(world, 0.35, within, { x: -20, y: 0, z: DITCH.south + 0.3 });
-    expect(south.reaches(-20, 9.6)).toBe(true);
+    const within = { minX: 20, maxX: 32, minZ: 8.6, maxZ: 14 };
+    const north = roam(world, 0.35, within, { x: 26, y: 0, z: 9.6 });
+    expect(north.reaches(26, DITCH.south + 0.3)).toBe(true);
+    const south = roam(world, 0.35, within, { x: 26, y: 0, z: DITCH.south + 0.3 });
+    expect(south.reaches(26, 9.6)).toBe(true);
     expect([...north.traps, ...south.traps]).toEqual([]);
   });
 });

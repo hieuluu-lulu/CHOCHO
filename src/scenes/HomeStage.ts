@@ -7,11 +7,11 @@ import { HomeView, type Sleeper } from '../game/entities/Home/HomeView';
 import { NameBoard } from '../game/entities/Home/NameBoard';
 import { Furnish } from '../game/pastimes/Furnish';
 import { Gardening } from '../game/pastimes/Gardening';
-import { isInside, type HomePlaces } from '../game/pastimes/HomePlaces';
+import type { HomePlaces } from '../game/pastimes/HomePlaces';
 import type { OnPastime, Pastime } from '../game/pastimes/Pastime';
 import { Sleep, type Household } from '../game/pastimes/Sleep';
 import { Wardrobe } from '../game/pastimes/Wardrobe';
-import type { CollisionWorld, Point3 } from '../game/physics/CollisionWorld';
+import type { CollisionWorld } from '../game/physics/CollisionWorld';
 import type { ProgressSystem } from '../game/systems/ProgressSystem';
 import type { Fellow } from '../game/pastimes/mandarin/Mandarin';
 import type { OpenHouse } from '../game/world/OpenHouse';
@@ -60,6 +60,7 @@ export class HomeStage {
   readonly #view: HomeView;
   readonly #garden: GardenView;
   readonly #boards: NameBoard;
+  readonly #neighbours: readonly NameBoard[];
   /** The player as one of those who sleep here. */
   readonly #self: { seat: number; sandals: number; outfit: OutfitId };
   readonly #sleepers: Sleeper[] = [];
@@ -95,8 +96,14 @@ export class HomeStage {
       beds.map(({ x, z }) => ({ x, y: world.terrainHeight(x, z), z, yaw })),
     );
     this.#boards = new NameBoard(places.nameBoards);
+    this.#neighbours = places.neighbours.map(({ name, boards }) => {
+      const board = new NameBoard(boards);
+      board.show(name);
+      return board;
+    });
     this.#object.name = 'home-stage';
     this.#object.add(this.#view.object, this.#garden.object, this.#boards.object);
+    this.#object.add(...this.#neighbours.map(({ object }) => object));
     this.#self = { seat: 0, sandals: 0, outfit: progress.outfit };
   }
 
@@ -149,20 +156,6 @@ export class HomeStage {
     return this.#beds;
   }
 
-  /** The player is here now: once inside, roof and walls are out of their way. */
-  enter(player: Point3): void {
-    const { places, house, world } = this.#sources;
-    const inside = isInside(places, player);
-    world.indoors = inside;
-    if (house) house.entered = inside;
-  }
-
-  /** What the colours of somebody who stands there are multiplied by: the lamp, or nothing. */
-  readonly lightAt = (spot: Point3): Color => {
-    const { places, house } = this.#sources;
-    return house && isInside(places, spot) ? house.lamp : NO_LAMP;
-  };
-
   /** Shows it as it is at a point in simulation time, in seconds. */
   update(time: number): void {
     const { progress, household, house } = this.#sources;
@@ -196,5 +189,6 @@ export class HomeStage {
     this.#view.dispose();
     this.#garden.dispose();
     this.#boards.dispose();
+    for (const board of this.#neighbours) board.dispose();
   }
 }

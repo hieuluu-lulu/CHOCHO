@@ -1,5 +1,6 @@
 import type { AnimalPlacement } from '../../../data/animals';
 import { FARMS, KILN_YARD, PASTURE } from '../countryside/layout';
+import { HAMLET_SITES } from '../countryside/hamletLayout';
 import { SCHOOL_PAVING } from '../countryside/civicLayout';
 import { acrossPond, GROVE_POND, ROOST_ISLET, ROOST_TREES } from '../countryside/groveLayout';
 import { perchesOf } from '../kit/roostTree';
@@ -28,11 +29,11 @@ const FLOCKS: readonly Flock[] = [
 
 /** And in those beyond the ditch along the dike road. */
 const SOUTHERN_FLOCKS: readonly Flock[] = [
-  [6, [30, 20], [-12, 28], [22, 29]],
-  [4, [-48, 19], [-26, 25], [-66, 23]],
-  [5, [92, 28], [116, 20], [38, 28]],
-  [4, [136, 18], [148, 30], [164, 24]],
-  [3, [190, 18], [214, 23], [166, 21]],
+  [6, [9, 30], [-4, 18], [12, 26]],
+  [4, [-44, 29], [-46, 26], [-51, 20]],
+  [5, [92, 28], [116, 20], [104, 28]],
+  [4, [136, 18], [148, 30], [156, 26]],
+  [3, [194, 18], [214, 23], [200, 30]],
 ];
 
 /** Spots all round the edge of the islet, and along the shore of the pond where nobody walks. */
@@ -53,7 +54,8 @@ const ROOST_SHORE: readonly (readonly [x: number, z: number])[] = [
 ].filter(([x, z]) => acrossPond(x, z) < 1);
 
 /**
- * Who goes about the village besides people and dogs. Buffaloes graze by the canal, hens scratch
+ * Who goes about the village besides people and dogs. Buffaloes graze by the canal, cattle at the
+ * foot of the dyke and beyond the canal, cats sleep on verandas and beside the fish, hens scratch
  * in the yards, ducks file across the way of xóm Đồng and swim on the pond and the lake, and
  * flocks of egrets wade in the paddies, move on together, and cross the sky in a V. Where the dyke
  * ends they have their trees.
@@ -70,7 +72,36 @@ export const NEIGHBORHOOD_ANIMALS: readonly AnimalPlacement[] = [
     ],
   },
 
-  // The hamlet: the village yard, and the gardens beside the communal house at the market.
+  // Cattle: on the grass between the dyke, the river and the football field, and in the east.
+  {
+    kind: 'cow',
+    range: area(-75, -61, -61, -45),
+    members: [
+      { x: -71, z: -49, scale: 1 },
+      { x: -65, z: -57, scale: 0.95 },
+      { x: -68, z: -53, scale: 0.6 },
+    ],
+  },
+  {
+    kind: 'cow',
+    range: area(119.5, -167, 130, -146),
+    members: [
+      { x: 122, z: -150, scale: 1.02 },
+      { x: 127, z: -160, scale: 0.94 },
+    ],
+  },
+
+  // Cats: at the player's home and at Tí's, by the fish at the market, in the village yard, before
+  // the communal house, and one with her kitten in xóm Đồng.
+  { kind: 'cat', home: [-7, -9.2], range: area(-7.6, -9.5, -3.2, -2.6), coat: 1 },
+  { kind: 'cat', home: [-20.8, -22.6], range: area(-21.4, -24.4, -16, -18.4), coat: 0 },
+  { kind: 'cat', home: [67.4, -11.6], range: area(64.4, -15.6, 70.8, -9), coat: 3 },
+  { kind: 'cat', home: [-13.2, -30.8], range: area(-13.6, -34, -4, -25), coat: 2 },
+  { kind: 'cat', home: [-25, 21.6], range: area(-33, 14.6, -15, 22), coat: 0 },
+  { kind: 'cat', home: [91, -83.2], range: area(90.6, -88, 97, -77.6), coat: 2 },
+  { kind: 'cat', home: [91, -82], range: area(90.6, -88, 97, -77.6), coat: 1, scale: 0.6 },
+
+  // The hamlet: the village yard, and the garden beside the market's orchard.
   {
     kind: 'chicken',
     range: area(VILLAGE_YARD.minX + 0.6, -33.6, -3.4, VILLAGE_YARD.maxZ - 1),
@@ -89,6 +120,12 @@ export const NEIGHBORHOOD_ANIMALS: readonly AnimalPlacement[] = [
     count: 5,
     rooster: true,
   },
+  // Up and down the lanes of the three hamlets in the south.
+  ...HAMLET_SITES.map(({ lane: { x } }): AnimalPlacement => ({
+    kind: 'chicken',
+    range: area(x - 1.2, 14, x + 1.2, 32),
+    count: 4,
+  })),
   // Two that got into the school again.
   {
     kind: 'chicken',

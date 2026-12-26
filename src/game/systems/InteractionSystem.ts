@@ -35,6 +35,8 @@ export interface People {
   isAway?(id: SpeakerId): boolean;
   /** Whether they are in bed, and have to be woken up first; nobody is if left out. */
   isAsleep?(id: string): boolean;
+  /** Whether they are at home behind their door; nobody is if left out. */
+  isIndoors?(id: string): boolean;
 }
 
 /** What there is to do besides; a `PastimeSystem` is one. */
@@ -125,6 +127,12 @@ export class InteractionSystem {
     this.#pillion = pillion;
   }
 
+  /** How one gets to speak to somebody. */
+  #addressing(id: string): 'talk' | 'wake' | 'knock' {
+    if (this.#people.isAsleep?.(id) === true) return 'wake';
+    return this.#people.isIndoors?.(id) === true ? 'knock' : 'talk';
+  }
+
   /** What interacting would do now; null with nothing in reach. */
   get action(): InteractionAction | null {
     // Whoever listens to somebody does nothing else.
@@ -134,8 +142,7 @@ export class InteractionSystem {
     if (this.#pastimes.active) return this.#pastimes.action;
     if (this.#ride.riding && this.#encounters.bellInReach) return 'bell';
     if (this.#teasable) return this.#ride.riding ? 'ring' : 'tease';
-    if (this.#talkable !== null)
-      return this.#people.isAsleep?.(this.#talkable) === true ? 'wake' : 'talk';
+    if (this.#talkable !== null) return this.#addressing(this.#talkable);
     if (this.canBegin) return this.#pastimes.action;
     if (this.run) return 'run';
     if (this.#friend !== null) return 'hop';

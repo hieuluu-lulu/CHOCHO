@@ -749,7 +749,9 @@ describe('progress', () => {
     play({ time: { part: 'night', day: 2 }, news: { kind: 'day', turn: 'night', day: 2 } });
     expect(badge?.textContent).toBe('ĐêmNgày 2');
     expect(badge?.className).toContain('time-badge--dark');
-    expect(document.querySelector('.toast--news')?.textContent).toMatch(/Khuya rồi.*gõ cửa/);
+    expect(document.querySelector('.toast--news')?.textContent).toMatch(
+      /Khuya rồi.*vào tận nhà mà gọi/,
+    );
     play({ news: { kind: 'day', turn: 'morning', day: 3 } });
     expect(document.querySelector('.toast--news')?.textContent).toMatch(/Sáng rồi.*Ngày thứ 3/);
   });

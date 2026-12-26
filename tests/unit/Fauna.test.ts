@@ -1,6 +1,7 @@
 import { InstancedMesh, PerspectiveCamera } from 'three';
 import { describe, expect, it } from 'vitest';
 import { ANIMAL_CONFIG, type AnimalPlacement } from '../../src/data/animals';
+import { BIRDS_HOME, BIRDS_LINGER } from '../../src/data/evening';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import type { AnimalCall, Visitor } from '../../src/game/entities/Fauna/AnimalBody';
 import { duckRoute } from '../../src/game/entities/Fauna/DuckLine';
@@ -348,15 +349,236 @@ describe('the animals of the hamlet', () => {
       (child): child is InstancedMesh => child instanceof InstancedMesh,
     );
     const drawn = meshes.filter(({ visible }) => visible);
-    // At most eight parts to a kind; a wing is drawn either folded or spread.
-    expect(meshes.length).toBeLessThanOrEqual(22);
-    expect(drawn.length).toBeLessThanOrEqual(18);
+    // At most eight parts to a kind, or to a coat of the cats; a wing is drawn folded or spread.
+    expect(meshes.length).toBeLessThanOrEqual(62);
+    expect(drawn.length).toBeLessThanOrEqual(42);
     expect(drawn.length).toBeGreaterThan(3);
     const triangles = drawn.reduce(
       (sum, { count, geometry }) => sum + (count * geometry.getAttribute('position').count) / 3,
       0,
     );
-    expect(triangles).toBeLessThan(60_000);
+    expect(triangles).toBeLessThan(75_000);
     view.dispose();
+  });
+});
+
+describe('cattle', () => {
+  it('graze like buffaloes, have a voice of their own, and nobody rides them', () => {
+    const { fauna, calls, run } = field([
+      {
+        kind: 'cow',
+        range: { minX: -14, maxX: 14, minZ: -11, maxZ: 11 },
+        members: [
+          { x: -8, z: 0, scale: 1 },
+          { x: 8, z: 4, scale: 0.6 },
+        ],
+      },
+    ]);
+    const before = fauna.of('cow').map(({ x, z }) => ({ x, z }));
+    run(90);
+    expect(
+      fauna.of('cow').some((cow, i) => cow.distanceTo(before[i]?.x ?? 0, before[i]?.z ?? 0) > 2),
+    ).toBe(true);
+    const [cow, calf] = fauna.of('cow');
+    expect(cow && calf && cow.distanceTo(calf.x, calf.z)).toBeGreaterThan(2);
+    expect(new Set(calls)).toEqual(new Set(['low']));
+    expect(fauna.buffaloes).toEqual([]);
+  });
+});
+
+describe('cats', () => {
+  const CAT: AnimalPlacement = {
+    kind: 'cat',
+    home: [0, 0],
+    range: { minX: -8, maxX: 8, minZ: -8, maxZ: 8 },
+    coat: 1,
+  };
+
+  it('sleep, wander about their yard, sit and wash', () => {
+    const { fauna, run } = field([CAT]);
+    const [cat] = fauna.of('cat');
+    if (!cat) throw new Error('No cat');
+    expect([cat.lie, cat.bow]).toEqual([1, 1]);
+    const seen = { lying: 0, sitting: 0, walking: 0, away: 0 };
+    run(400, () => {
+      if (cat.lie > 0.9) seen.lying += 1;
+      if (cat.sit > 0.9) seen.sitting += 1;
+      if (cat.pace > 0.6) seen.walking += 1;
+      seen.away = Math.max(seen.away, Math.abs(cat.x), Math.abs(cat.z));
+      return NOBODY;
+    });
+    for (const what of ['lying', 'sitting', 'walking'] as const)
+      expect(seen[what], what).toBeGreaterThan(60);
+    expect(seen.away).toBeGreaterThan(1);
+    expect(seen.away).toBeLessThanOrEqual(8);
+  });
+
+  it('come up to whoever stands still, sit down before them, and say so', () => {
+    const { fauna, calls, run } = field([CAT]);
+    const [cat] = fauna.of('cat');
+    if (!cat) throw new Error('No cat');
+    const friend: Visitor = { x: 3, z: 2, facing: 0, speed: 0, riding: false };
+    run(8, friend);
+    expect(cat.distanceTo(friend.x, friend.z)).toBeLessThan(1.1);
+    expect(cat.sit).toBeGreaterThan(0.9);
+    expect(calls).toContain('meow');
+    // And have enough of it after a while.
+    let farthest = 0;
+    run(30, () => {
+      farthest = Math.max(farthest, cat.distanceTo(friend.x, friend.z));
+      return friend;
+    });
+    expect(farthest).toBeGreaterThan(1.1);
+  });
+
+  it('make off from under the feet of whoever comes running, or riding', () => {
+    for (const [speed, riding] of [
+      [5.6, false],
+      [7, true],
+      [2, false],
+    ] as const) {
+      const { fauna, run } = field([CAT]);
+      const [cat] = fauna.of('cat');
+      if (!cat) throw new Error('No cat');
+      let least = Infinity;
+      run(16 / speed, (time) => {
+        const visitor = { x: -8 + time * speed, z: 0, facing: -Math.PI / 2, speed, riding };
+        least = Math.min(least, cat.distanceTo(visitor.x, 0));
+        return visitor;
+      });
+      expect(least).toBeGreaterThan(0.3);
+    }
+  });
+
+  it('live on dry ground or a floor in the village, with room to wander, and every coat is there', () => {
+    const { world } = createNeighborhoodNav();
+    const fauna = new FaunaSystem(world, NEIGHBORHOOD_ANIMALS, () => undefined);
+    const all = fauna.of('cat');
+    const before = all.map(({ x, z }) => ({ x, z }));
+    const roamed = all.map(() => 0);
+    for (let i = 0; i < 150 / DT; i += 1) {
+      // Each in turn has somebody far off to be moved for.
+      const near = all[Math.floor((i * DT) / 2) % all.length];
+      fauna.update(DT, { ...NOBODY, x: (near?.x ?? 0) + 60, z: near?.z ?? 0 });
+      all.forEach((cat, index) => {
+        const { x = 0, z = 0 } = before[index] ?? {};
+        roamed[index] = Math.max(roamed[index] ?? 0, cat.distanceTo(x, z));
+        expect(world.isMire(cat)).toBe(false);
+      });
+    }
+    for (const meters of roamed) expect(meters).toBeGreaterThan(1);
+    expect(new Set(all.map(({ coat }) => coat))).toEqual(new Set([0, 1, 2, 3]));
+  }, 30000);
+});
+
+describe('birds in the evening', () => {
+  const BIRDS: readonly AnimalPlacement[] = [
+    { kind: 'chicken', range: { minX: -6, maxX: 6, minZ: -6, maxZ: 6 }, count: 3, rooster: true },
+    {
+      kind: 'duck',
+      count: 3,
+      route: [
+        [8, 8],
+        [14, 8],
+        [14, 14],
+        [8, 14],
+      ],
+    },
+    {
+      kind: 'egret',
+      count: 3,
+      spots: [
+        [-10, 0],
+        [-10, 12],
+      ],
+    },
+    {
+      kind: 'roost',
+      count: 4,
+      perches: [0, 1, 2, 3, 4, 5].map((index) => [30 + index * 2, 6, -30] as const),
+      shore: [
+        [30, -20],
+        [38, -20],
+      ],
+    },
+    {
+      kind: 'skein',
+      count: 5,
+      height: 15,
+      route: [
+        [-20, -20],
+        [20, -20],
+        [20, 20],
+        [-20, 20],
+      ],
+    },
+  ];
+  const SOMEBODY: Visitor = { x: 0, z: 30, facing: 0, speed: 0, riding: false };
+  const NIGHT = { time: BIRDS_HOME[0] + BIRDS_LINGER + 1, wakeful: false };
+
+  it('sit in their trees at night, or are nowhere to be seen, and none is on the wing', () => {
+    const { fauna, calls } = field(BIRDS);
+    for (let i = 0; i < 40 / DT; i += 1) fauna.update(DT, SOMEBODY, NIGHT);
+    calls.length = 0;
+    for (let i = 0; i < 40 / DT; i += 1) {
+      fauna.update(DT, { ...SOMEBODY, x: 34, z: -30, speed: 6 }, NIGHT);
+      for (const body of fauna.of('egret')) expect(body.away || body.wings < 0.3).toBe(true);
+    }
+    expect(fauna.of('egret').filter(({ away }) => !away)).toHaveLength(4);
+    for (const kind of ['chicken', 'duck'] as const)
+      expect(fauna.of(kind).every(({ away }) => away)).toBe(true);
+    expect(calls).toEqual([]);
+  });
+
+  it('fly home before the eyes of whoever watches, and nothing vanishes there', () => {
+    const { fauna } = field(BIRDS);
+    const flock = fauna.of('egret').slice(0, 3);
+    let [flew, most] = [false, 0];
+    for (let i = 0; i < 30 / DT; i += 1) {
+      fauna.update(DT, SOMEBODY, NIGHT, () => true);
+      for (const body of flock) {
+        flew ||= body.y > 6;
+        const [dx, dz] = [body.x - body.previousX, body.z - body.previousZ];
+        most = Math.max(most, Math.hypot(dx, dz));
+      }
+    }
+    expect(flew).toBe(true);
+    expect(most).toBeLessThan(0.4);
+    for (const kind of ['chicken', 'duck', 'egret'] as const)
+      expect(fauna.of(kind).some(({ away }) => away)).toBe(false);
+    for (const body of flock) expect(Math.hypot(body.x - 35, body.z + 30)).toBeLessThan(6);
+  });
+
+  it('come back also if only some of them had gone, and none leaps before the eyes of anybody', () => {
+    const { fauna } = field(BIRDS);
+    const flock = fauna.of('egret').slice(0, 3);
+    const [watched] = flock;
+    if (!watched) throw new Error('No egret');
+    const seesOne = (x: number, z: number): boolean =>
+      Math.hypot(x - watched.x, z - watched.z) < 0.01;
+    for (let i = 0; i < 3 / DT; i += 1) fauna.update(DT, SOMEBODY, NIGHT, seesOne);
+    expect(flock.map(({ away }) => away)).toEqual([false, true, true]);
+    // All at once it is day, as for whoever joins friends.
+    const day = { time: 20, wakeful: false };
+    for (let i = 0; i < 3 / DT; i += 1) {
+      fauna.update(DT, SOMEBODY, day, seesOne);
+      const leap = Math.hypot(watched.x - watched.previousX, watched.z - watched.previousZ);
+      expect(leap).toBeLessThan(0.4);
+    }
+    for (let i = 0; i < 20 / DT; i += 1) fauna.update(DT, SOMEBODY, day);
+    expect(flock.map(({ away }) => away)).toEqual([false, false, false]);
+  });
+
+  it('are all back in the morning, where nobody looks', () => {
+    const { fauna, calls } = field(BIRDS);
+    for (let i = 0; i < 5 / DT; i += 1) fauna.update(DT, SOMEBODY, NIGHT);
+    for (let i = 0; i < 5 / DT; i += 1)
+      fauna.update(DT, SOMEBODY, { time: 20, wakeful: false }, () => true);
+    expect(fauna.of('chicken').every(({ away }) => away)).toBe(true);
+    for (let i = 0; i < 20 / DT; i += 1) fauna.update(DT, SOMEBODY, { time: 20, wakeful: false });
+    for (const kind of ['chicken', 'duck', 'egret'] as const)
+      expect(fauna.of(kind).some(({ away }) => away)).toBe(false);
+    for (const body of fauna.of('egret').slice(0, 3)) expect(body.x).toBeLessThan(0);
+    expect(calls.length).toBeGreaterThan(0);
   });
 });

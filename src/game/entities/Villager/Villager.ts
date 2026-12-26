@@ -2,6 +2,7 @@ import { MathUtils } from 'three';
 import type { SpeakerId } from '../../../data/story';
 import { STORY_CONFIG } from '../../../data/story';
 import { moveTowardsAngle } from '../../../utils/moveTowardsAngle';
+import type { Footing } from '../../navigation/Footway';
 import type { Point3 } from '../../physics/CollisionWorld';
 import { restingArms, type Arms } from '../Figure/dealPoses';
 
@@ -24,6 +25,10 @@ export interface VillagerPlacement {
    * left out. For somebody under a roof that the bubble would vanish into.
    */
   readonly sign?: Point3;
+  /** They sit there: so high over the floor, and so far behind the spot where they got up to it. */
+  readonly seat?: { readonly height: number; readonly behind: number };
+  /** What they do there while nobody comes near; they only stand there if left out. */
+  readonly work?: 'hoe';
 }
 
 /** Where somebody of the village sleeps: where one stands to wake them. */
@@ -37,8 +42,9 @@ export interface VillagerBed extends VillagerPlacement {
 
 /** How far a head turns to either side before the body has to follow. */
 const HEAD_TURN = 1;
-/** How fast a body turns to face somebody, in radians per second. */
+/** How fast a body turns to face somebody, in radians per second; and round a corner. */
 const TURN_RATE = 2.6;
+const CORNER_RATE = 5;
 /** How far the body turns towards somebody: not all the way, the head does the rest. */
 const BODY_SHARE = 0.75;
 /** Without a word from whoever trades with them for so long, they put their hands down. */
@@ -46,9 +52,12 @@ const DEAL_TIME = 0.1;
 /** They wave once the head can do what is left of the turn, with something to spare. */
 const FACING = 0.9;
 
+type Mutable<T> = { -readonly [Key in keyof T]: T[Key] };
+
 /**
- * Somebody of the village: they stand where they stand and turn to look at whoever comes near.
- * Where that is only changes while nobody looks. Simulation only; `VillagersView` shows them.
+ * Somebody of the village: they stand where they stand, or walk where they are led, and turn to
+ * look at whoever comes near. Simulation only; `VillagersView` shows them, and `VillagerRounds`
+ * decides where they are.
  */
 export class Villager {
   readonly #home: VillagerPlacement;
@@ -57,7 +66,14 @@ export class Villager {
   readonly arms = restingArms();
   /** One goes up to them, not to a counter. */
   readonly sells = false;
-  #post: { readonly x: number; readonly z: number; readonly yaw: number };
+  /** Where one finds them to trade with them. */
+  readonly post: { readonly x: number; readonly z: number; readonly yaw: number };
+  /** Where they are while they walk somewhere, and how fast they go right now. */
+  readonly #way: Mutable<VillagerPlacement>;
+  #speed = 0;
+  /** Where they were a step ago. */
+  readonly #previous: { x: number; y: number; z: number };
+  #indoors = false;
   #dealing = 0;
   #facing: number;
   #previousFacing: number;
@@ -73,7 +89,10 @@ export class Villager {
   constructor(placement: VillagerPlacement) {
     this.#home = placement;
     this.#placement = placement;
-    this.#post = { x: placement.x, z: placement.z, yaw: placement.facing };
+    this.post = { x: placement.x, z: placement.z, yaw: placement.facing };
+    const { id, x, y = 0, z, facing } = placement;
+    this.#way = { id, x, y, z, facing, solid: false };
+    this.#previous = { x, y, z };
     this.#facing = placement.facing;
     this.#previousFacing = placement.facing;
   }
@@ -95,8 +114,31 @@ export class Villager {
     return this.#placement;
   }
 
-  get post(): { readonly x: number; readonly z: number; readonly yaw: number } {
-    return this.#post;
+  /** Whether they are at home behind their door, up but not to be seen. */
+  get indoors(): boolean {
+    return this.#indoors;
+  }
+
+  /** They sit at home, where one can walk in; see `VillagerRounds`. */
+  atHome = false;
+
+  /** Whether they are on their way somewhere, and how fast they walk right now. */
+  get walking(): boolean {
+    return this.#placement === this.#way;
+  }
+
+  get speed(): number {
+    return this.#speed;
+  }
+
+  /** Whether they have somebody to attend to: whoever trades with them, or greeted them. */
+  get busy(): boolean {
+    return this.#dealing > 0 || this.#hailed > 0;
+  }
+
+  /** Whether they get on with their work: with nobody near, where that is. */
+  get working(): boolean {
+    return this.#placement.work !== undefined && !this.#greeted && !this.busy;
   }
 
   /** Good night: until they move somewhere else they lie there. */
@@ -105,17 +147,58 @@ export class Villager {
     this.#bed = bed;
   }
 
+  /** In by their door, which `bed` lies behind, for the evening. */
+  goInside(bed: VillagerBed): void {
+    this.moveTo(bed);
+    this.#indoors = true;
+  }
+
   /** From now on they stand somewhere else. */
   moveTo(placement: VillagerPlacement): void {
-    this.#bed = null;
-    this.#placement = placement;
-    this.#post = { x: placement.x, z: placement.z, yaw: placement.facing };
+    this.arriveAt(placement);
     this.#facing = placement.facing;
     this.#previousFacing = placement.facing;
     this.#headYaw = 0;
     this.#greeted = false;
     this.#hailed = 0;
     this.#owesWave = false;
+  }
+
+  /** They have walked there, and turn to where they look by and by. */
+  arriveAt(placement: VillagerPlacement): void {
+    this.#bed = null;
+    this.#indoors = false;
+    this.atHome = false;
+    this.#speed = 0;
+    this.#placement = placement;
+    const { x, y = 0, z } = placement;
+    Object.assign(this.#previous, { x, y, z });
+  }
+
+  /** Off somewhere: from here on `walkTo` says where they are. */
+  setOut({ x, z, yaw }: Readonly<Footing>, y: number): void {
+    const turned = this.#indoors || this.#bed !== null;
+    if (turned) this.moveTo(this.#way);
+    else this.arriveAt(this.#way);
+    Object.assign(this.#way, { x, y, z, facing: yaw });
+    Object.assign(this.#previous, { x, y, z });
+    if (turned) [this.#facing, this.#previousFacing] = [yaw, yaw];
+  }
+
+  /** One step on the way: they are here now, and it goes on that way. */
+  walkTo({ x, z, yaw }: Readonly<Footing>, y: number, speed: number): void {
+    const way = this.#way;
+    Object.assign(this.#previous, { x: way.x, y: way.y, z: way.z });
+    [way.x, way.y, way.z, way.facing] = [x, y, z, yaw];
+    this.#speed = speed;
+  }
+
+  /** Where they are `alpha` of the way between the last two steps. */
+  positionAt(alpha: number, out: { x: number; y: number; z: number }): void {
+    const { lerp } = MathUtils;
+    const { x, y = 0, z } = this.#placement;
+    const { x: fromX, y: fromY, z: fromZ } = this.#previous;
+    [out.x, out.y, out.z] = [lerp(fromX, x, alpha), lerp(fromY, y, alpha), lerp(fromZ, z, alpha)];
   }
 
   /** For this step: they turn to the player, and their arms do this. */
@@ -166,9 +249,11 @@ export class Villager {
     const towards = Math.atan2(-dx, -dz);
     // How far round they would have to look, from the way they stand when alone.
     const off = MathUtils.euclideanModulo(towards - home + Math.PI, Math.PI * 2) - Math.PI;
-    // Whoever is greeted turns all the way.
-    const body = near ? home + off * (hailed ? 1 : BODY_SHARE) : home;
-    this.#facing = moveTowardsAngle(this.#facing, body, TURN_RATE * (hailed ? 2 : 1) * dt);
+    // Whoever is greeted turns all the way; whoever walks looks where they are going.
+    const strides = this.#speed > 0;
+    const body = near && !strides ? home + off * (hailed ? 1 : BODY_SHARE) : home;
+    const rate = strides ? CORNER_RATE : TURN_RATE * (hailed ? 2 : 1);
+    this.#facing = moveTowardsAngle(this.#facing, body, rate * dt);
     const rest = near
       ? MathUtils.euclideanModulo(towards - this.#facing + Math.PI, Math.PI * 2) - Math.PI
       : 0;

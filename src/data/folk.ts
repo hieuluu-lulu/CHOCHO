@@ -41,7 +41,9 @@ export type FolkTask =
   /** At the pagoda: with incense on one's feet, on a cushion, and at the wooden fish. */
   | 'pray'
   | 'kneel'
-  | 'chant';
+  | 'chant'
+  /** In bed, at night. */
+  | 'sleep';
 
 export type FolkHair = 'short' | 'bun' | 'long' | 'bob' | 'pigtails' | 'balding' | 'bald' | 'curly';
 export type FolkHat = 'leaf' | 'cap' | 'scarf' | 'none';
@@ -127,8 +129,13 @@ export interface FolkPlacement {
   /** Corners of the way they go: round and round, or, with `back`, there and back again. */
   readonly route?: readonly (readonly [x: number, z: number])[];
   readonly back?: boolean;
-  /** Height of a seat. */
+  /** Height of a seat, or of the bed that they lie in. */
   readonly seat?: number;
+  /**
+   * In a household: when they are here, if not by day. Whoever has several places has one of them
+   * for each part of the day, with the same `seed`.
+   */
+  readonly when?: 'meal' | 'night';
 }
 
 /** People who are seen together, and drawn together. */
@@ -139,6 +146,10 @@ export interface FolkGroup {
   readonly level?: number;
   /** Nobody gets near them: they need not be solid. */
   readonly distant?: boolean;
+  /** They have guests, or wait for somebody, and are the last to go home. */
+  readonly late?: boolean;
+  /** A family in its own house, under its lamp: they are at home already. See `Residents`. */
+  readonly household?: boolean;
 }
 
 /** Lengths in meters, times in seconds, speeds in meters per second. */
@@ -146,10 +157,16 @@ export const FOLK_CONFIG = {
   /** Farther from the player than this a group stands still, and is not drawn beyond `draw`. */
   reach: 90,
   draw: 78,
+  /** Whoever is in a house is seen through its door from no farther than this. */
+  indoors: 24,
   shadow: 30,
   radius: 0.24,
   height: 1.55,
   walk: { least: 0.85, spread: 0.45, child: 2.1, carry: 1.05, sweep: 0.42, water: 0.4, swim: 0.75 },
+  /** On the way home; with something heavy, or in years, one is slower. */
+  homeward: { least: 1.05, spread: 0.42, child: 1.5, slow: 0.86 },
+  /** And they step up onto something, or down from it, that is no higher than this. */
+  step: 0.45,
   turnRate: 5,
   /** How close to the corner of a route counts as there, and how often somebody stops at one. */
   corner: 0.25,
@@ -292,6 +309,8 @@ export function createFolkLook({
     },
   };
   const dressed = robe ? { ...look, ...inRobe(look, robe, hat) } : look;
+  if (task === 'sleep')
+    return { ...dressed, face: { ...dressed.face, eyes: 'smiling', mouth: 'small' } };
   if (task !== 'pray' && task !== 'kneel' && task !== 'chant') return dressed;
   // Whoever prays has their eyes closed and nothing on their mind; a robe is folded under the knees.
   const { face, top } = dressed;
@@ -358,6 +377,7 @@ const HOLDS: Readonly<Record<FolkTask, FolkHold>> = {
   pray: 'incense',
   kneel: 'none',
   chant: 'mallet',
+  sleep: 'none',
 };
 
 /** A box round everybody of a group, wherever their way takes them. */

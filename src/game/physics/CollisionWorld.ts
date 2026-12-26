@@ -48,12 +48,10 @@ function extentOf(solid: Solid): readonly [x: number, z: number] {
 
 /**
  * Collision geometry, static but for a few movers, on the lie of the land, which is a plane at
- * y = 0 unless a terrain is given; queried by upright round characters and by the camera. Queries
- * do not allocate.
+ * y = 0 unless a terrain is given; queried by upright round characters and by the camera. Hardly
+ * any query allocates.
  */
 export class CollisionWorld {
-  /** Whether the player is in the house that one can go into, so that it is not in the way. */
-  indoors = false;
   readonly #solids: Solid[];
   /** What blocks the view: every solid that is not an invisible barrier. */
   readonly #opaque: Solid[];
@@ -61,6 +59,8 @@ export class CollisionWorld {
   readonly #terrain: Terrain;
   /** The solids that reach into each square or stand close to it, in their original order. */
   readonly #cells = new Map<number, Solid[]>();
+  /** The squares in which each mover is filed. */
+  readonly #moving = new Map<Solid, readonly Solid[][]>();
   // Results of the last #measure call.
   #distance = 0;
   #normalX = 0;
@@ -83,12 +83,27 @@ export class CollisionWorld {
    * Adds something solid whose owner moves it about, like a grazing buffalo or a boat. It has to
    * stay within the given part of the ground, where it is looked for from now on.
    */
-  addMover(solid: Solid, { minX, maxX, minZ, maxZ }: Bounds): void {
+  addMover(solid: Solid, room: Bounds): void {
     this.#solids.push(solid);
     if (solid.unseen !== true) this.#opaque.push(solid);
+    this.#moving.set(solid, this.#fileMover(solid, room));
+  }
+
+  /** From now on a mover keeps to another part of the ground. */
+  moveMover(solid: Solid, room: Bounds): void {
+    const cells = this.#moving.get(solid);
+    if (!cells) return;
+    for (const cell of cells) {
+      const at = cell.indexOf(solid);
+      if (at >= 0) cell.splice(at, 1);
+    }
+    this.#moving.set(solid, this.#fileMover(solid, room));
+  }
+
+  #fileMover(solid: Solid, { minX, maxX, minZ, maxZ }: Bounds): readonly Solid[][] {
     const [reachX, reachZ] = extentOf(solid);
     const reach = Math.max(reachX, reachZ) + CELL_MARGIN;
-    this.#fileWithin(solid, minX - reach, maxX + reach, minZ - reach, maxZ + reach);
+    return this.#fileWithin(solid, minX - reach, maxX + reach, minZ - reach, maxZ + reach);
   }
 
   /** Height of the bare land at a spot, whatever stands on it. */
@@ -182,7 +197,6 @@ export class CollisionWorld {
   castSphere(origin: Vector3, direction: Vector3, maxDistance: number, clearance: number): number {
     let nearest = maxDistance;
     for (const solid of this.#opaque) {
-      if (this.indoors && solid.house === true) continue;
       let hit = this.#rayEntry(solid, origin, direction, clearance);
       if (hit < 0) {
         // The sphere already touches this solid. Fall back to its actual surface, so that a camera
@@ -223,38 +237,53 @@ export class CollisionWorld {
     const directionX = (toX - fromX) / length;
     const directionZ = (toZ - fromZ) / length;
 
-    for (const solid of this.#near(fromX, fromZ, length + radius)) {
-      if (solid.maxY <= minY || solid.minY >= maxY) continue;
-      this.#measure(solid, fromX, fromZ);
-      if (this.#distance < radius) {
-        // Already touching: only heading further in is blocked. Footprints are convex, so a
-        // circle that moves along or away from one does not meet it again.
-        const inward = directionX * this.#normalX + directionZ * this.#normalZ;
-        if (inward < -INWARD_TOLERANCE) return false;
-        continue;
-      }
-      const x = fromX - solid.x;
-      const z = fromZ - solid.z;
-      if (solid.kind === 'cylinder') {
-        if (this.#crossesCircle(x, z, directionX, directionZ, solid.radius + radius, length))
-          return false;
-        continue;
-      }
-      const cos = Math.cos(solid.yaw);
-      const sin = Math.sin(solid.yaw);
-      const blocked = this.#crossesRoundedBox(
-        x * cos - z * sin,
-        x * sin + z * cos,
-        directionX * cos - directionZ * sin,
-        directionX * sin + directionZ * cos,
-        solid.halfX,
-        solid.halfZ,
-        radius,
-        length,
-      );
-      if (blocked) return false;
-    }
+    const stops = (solid: Solid): boolean =>
+      solid.maxY > minY &&
+      solid.minY < maxY &&
+      this.#stops(solid, fromX, fromZ, directionX, directionZ, length, radius);
+    if (radius > CELL_MARGIN) return !this.#solids.some(stops);
+    // Whatever stands along the way is filed in one of the squares round it.
+    const [west, east] = [Math.min(fromX, toX), Math.max(fromX, toX)];
+    const [north, south] = [Math.min(fromZ, toZ), Math.max(fromZ, toZ)];
+    for (let i = Math.floor(west / CELL); i <= Math.floor(east / CELL); i += 1)
+      for (let j = Math.floor(north / CELL); j <= Math.floor(south / CELL); j += 1)
+        if (this.#cells.get(i * CELL_STRIDE + j)?.some(stops) === true) return false;
     return true;
+  }
+
+  /** Whether a circle that slides from a spot, so far that way, runs into the side of a solid. */
+  #stops(
+    solid: Solid,
+    fromX: number,
+    fromZ: number,
+    directionX: number,
+    directionZ: number,
+    length: number,
+    radius: number,
+  ): boolean {
+    this.#measure(solid, fromX, fromZ);
+    if (this.#distance < radius) {
+      // Already touching: only heading further in is blocked. Footprints are convex, so a
+      // circle that moves along or away from one does not meet it again.
+      const inward = directionX * this.#normalX + directionZ * this.#normalZ;
+      return inward < -INWARD_TOLERANCE;
+    }
+    const x = fromX - solid.x;
+    const z = fromZ - solid.z;
+    if (solid.kind === 'cylinder')
+      return this.#crossesCircle(x, z, directionX, directionZ, solid.radius + radius, length);
+    const cos = Math.cos(solid.yaw);
+    const sin = Math.sin(solid.yaw);
+    return this.#crossesRoundedBox(
+      x * cos - z * sin,
+      x * sin + z * cos,
+      directionX * cos - directionZ * sin,
+      directionX * sin + directionZ * cos,
+      solid.halfX,
+      solid.halfZ,
+      radius,
+      length,
+    );
   }
 
   /** Whether nothing that can be seen lies on the straight line between two points. */
@@ -287,16 +316,25 @@ export class CollisionWorld {
     );
   }
 
-  /** Files a solid in every square of a part of the ground. */
-  #fileWithin(solid: Solid, minX: number, maxX: number, minZ: number, maxZ: number): void {
+  /** Files a solid in every square of a part of the ground. Returns those. */
+  #fileWithin(
+    solid: Solid,
+    minX: number,
+    maxX: number,
+    minZ: number,
+    maxZ: number,
+  ): readonly Solid[][] {
+    const cells: Solid[][] = [];
     for (let i = Math.floor(minX / CELL); i <= Math.floor(maxX / CELL); i += 1) {
       for (let j = Math.floor(minZ / CELL); j <= Math.floor(maxZ / CELL); j += 1) {
         const key = i * CELL_STRIDE + j;
-        const cell = this.#cells.get(key);
-        if (cell) cell.push(solid);
-        else this.#cells.set(key, [solid]);
+        let cell = this.#cells.get(key);
+        if (!cell) this.#cells.set(key, (cell = []));
+        cell.push(solid);
+        cells.push(cell);
       }
     }
+    return cells;
   }
 
   /** Signed distance and outward normal from a solid's footprint to a point. */

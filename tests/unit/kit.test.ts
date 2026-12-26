@@ -290,10 +290,11 @@ describe('bicycle', () => {
 
   it('blocks as a box that can be jumped onto, and fits into it', () => {
     expect(bicycle.solids).toEqual([
-      { kind: 'box', x: 0, z: 0, halfX: 0.25, halfZ: 0.875, yaw: 0, minY: 0, maxY: 1.05 },
+      { kind: 'box', x: 0, z: 0, halfX: 0.25, halfZ: 0.875, yaw: 0, minY: 0, maxY: 1 },
     ]);
     const { min, max } = bicycle.bounds;
-    expect(max.y).toBeLessThanOrEqual(1.05);
+    // But for the rubber of its grips, which reaches 2 mm higher.
+    expect(max.y).toBeLessThanOrEqual(1.005);
     expect(max.y).toBeGreaterThan(0.95);
     expect(min.y).toBeGreaterThan(-0.03);
     expect(max.z - min.z).toBeGreaterThan(1.74);

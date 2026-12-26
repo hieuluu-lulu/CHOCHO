@@ -26,6 +26,11 @@ export class Hush {
     if (this.#looks) [this.#dirX, this.#dirZ] = [dirX / length, dirZ / length];
   }
 
+  /** Whether a spot is so far from the player that nobody could be made out there. */
+  isFar(x: number, z: number): boolean {
+    return this.#looks && Math.hypot(x - this.#x, z - this.#z) > SIGHT.far;
+  }
+
   /** Whether somebody at a spot is in the picture, or would be if nothing stood in between. */
   sees(x: number, z: number): boolean {
     if (this.blind) return false;

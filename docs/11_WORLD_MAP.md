@@ -15,7 +15,7 @@ What the world is made of and how it is meant to be moved through. One section p
   (banyan street)=ferry=+ meadow HAMLET hall market+ |l school lake melons  : c  a
   (  houses    )~  r ~ ================= dike road =======================path= h
    ( orchard  ) ~    ~ ~~~~~~~~~~ ditch ~~~~~~~~|new |~~~~~~~~~~~~~~~~~~|   :jetty
-    '-~~~~~~-'  ~    ~  paddies | gate | paddies|market| paddies | salt |   :
+    '-~~~~~~-'  ~    ~ xóm Bến |đình| xóm Dưới |market|paddies|xóm Chùa| salt |   :
                                                                          rocks
 ```
 - 330 m of dike road from the river to the last canal and a path from there through the dune to the sea; 250 m of land to the north of it in the west and 180 m elsewhere; 290 m of beach; and the cồn on the other side of the river.
@@ -23,8 +23,8 @@ What the world is made of and how it is meant to be moved through. One section p
 - **The way round** leaves the road at x = −33 and comes back at x = 101: about 640 m with the road, 75 s on the bicycle flat out, two minutes at an easy pace. A bicycle needs a loop; a road with two ends is ridden once (D-134).
 - A footpath goes from the gap in the hamlet's back fence to the way round, past the banyan. It is the short cut and the second loop.
 - Paddies fill everything between, in every state from bare water to stubble (D-144). They can be waded into and are a bad way to get anywhere; the bunds between them are dry (D-133).
-- **South of the road** lies a strip of them 30 m deep, open from the village gate, with a path on the bunds from the gate to the new market.
-- **People** are everywhere somebody would be: 392 of them in 59 groups, at the market, in the fields and the garden, before the hall, at the pagoda, in the salt, on the beach and on the cồn (D-145, D-164).
+- **South of the road** lies a strip 30 m deep: from the west xóm Bến, the yard of the communal house, xóm Dưới, the second quarter of the market, paddies, and xóm Chùa. A path on the bunds goes from the village gate to the market.
+- **People** are everywhere somebody would be: 410 of them in 62 groups, at the market, in the fields and the garden, before the hall, at the pagoda, in the salt, on the beach and on the cồn (D-145, D-164).
 - **The river** in the west is a place of its own, 94 m wide, with ten boats and five landings.
 - Water is the edge: the river, the canals in the north and the south, and the sea, where heads of rock end the beach and a line of floats the swimming. No way ends at a barrier (D-201).
 - **Canals and ditches** are dug into the land, with the water well below the roads. They run west, down to the river; whatever crosses one goes over a culvert or a bridge (D-203, D-204).
@@ -40,19 +40,33 @@ See the map in `layout.ts`. Vàng guards the yard at the crossroads, Mực leads
 - **Pastime:** fishing in the pond, from the washing jetty and from stools on the bank. Its 22 fish can be seen.
 - **Work (D-181):** the stall GỬI HÀNG beside the village gate, where every parcel sets out; behind the hamlet the plot of rice that is planted for wages, with the farmer at the edge of the path.
 
-## The market and the communal house (east)
+## The market (east)
 - **Estimated play time:** 5–8 minutes on a first visit.
 - **Two quarters (D-146):** the old one below, north of the road, and across a culvert the new one: a roofed hall of counters, stalls to either side, more people than anywhere on this side of the river. The old one is unchanged but for its crowd, since Ú's chase and the bell ride are measured on it; nobody of the crowd stands in the way of either.
-- **Layout:** an arch on the road, a paved aisle straight north to the gate of the communal house, a cross aisle with five stalls on each side, a tea stall and Chú Bảy's bicycle repair stall in the south-east corner, a big tree in the south-west. Behind the square the walled yard of the communal house: gate, incense burner, hall on a platform, festival flag, banyan, stele. Gardens to either side of the yard and a strip behind it make a way round.
-- **Critical path:** arch → aisle → gate → yard → steps of the hall. Three places are discovered on it or beside it (market, communal house, bicycle repair).
-- **Optional paths:** behind the stalls; round the yard through the gardens (a loop of about 110 m that a dog has to take the long way); over the low front wall instead of through the arch.
-- **Encounter:** Ú, small and loud, dozes behind the stalls by the gate of the yard. It warns for 1.6 s, the longest of any dog, and chases slowly but for 11 s. The escape is the 17 m down the aisle to the road, or a hop onto a stall table.
-- **Pacing:** calm (road) → busy and colourful (stalls) → the warning → a short straight run → calm again on the road, or quiet in the yard, where Ú does not come unless it is led there.
-- **People:** bà Sáu behind her stall by the arch, chú Bảy beside his bicycles, cô Hạnh in the yard before the hall.
-- **Narrative beats:** Chapter 4 brings a parcel from bác Tư's shop to cô Hạnh; three hats lie on the steps of the hall, by the urn and under the banyan, and the ball has rolled among the stalls, well away from Ú. Chapter 5 asks chú Bảy and cô Hạnh for clues.
+- **Layout:** an arch on the road, a paved aisle straight north to the orchard behind the market, a cross aisle with five stalls on each side, a tea stall and Chú Bảy's bicycle repair stall in the south-east corner, a big tree in the south-west. Behind the square an orchard, and gardens to either side of it that make a way round.
+- **Critical path:** arch → aisle → orchard. Two places are discovered on it or beside it (market, bicycle repair).
+- **Optional paths:** behind the stalls; round the orchard through the gardens (a loop of about 110 m that a dog has to take the long way); over the low front wall instead of through the arch.
+- **Encounter:** Ú, small and loud, dozes behind the stalls at the north end of the aisle. It warns for 1.6 s, the longest of any dog, and chases slowly but for 11 s. The escape is the 17 m down the aisle to the road, or a hop onto a stall table.
+- **Pacing:** calm (road) → busy and colourful (stalls) → the warning → a short straight run → calm again on the road, or quiet in the orchard.
+- **People:** bà Sáu behind her stall by the arch, chú Bảy beside his bicycles.
+- **Narrative beats:** Chapter 5 asks chú Bảy for a clue.
 - **The bell ride:** its post and the bicycle for it stand on the road in front of the arch. It goes the whole length of the dike road to the river, ten bells in 45 s.
-- **Keepsakes:** a paper mask west of the yard, a tin boat by the wall behind the stalls, a bamboo flute at the haystack in the east garden.
+- **Keepsakes:** a tin boat by the wall behind the stalls, a bamboo flute at the haystack in the east garden.
 - **Work:** two of the tables among the stalls buy fish; two of those who wait for parcels are here.
+
+## Sân đình, the yard of the communal house (south of the road)
+- **Estimated play time:** 2–3 minutes, longer at the board.
+- **Layout:** right across the dike road from the village, a little to the right as one comes out of the gate (D-254). A gate in a wall that one can look over, an incense burner, the hall on its platform at the back; to the west the banyan and under it the chalk board of ô ăn quan, to the east the festival flag and the stele. 30 by 26 m, paved.
+- **Critical path:** village gate → road → gate of the yard → steps of the hall.
+- **People:** cô Hạnh inside the gate; Bin at the board by day.
+- **Encounters:** none. No dog lives here.
+- **Narrative beats:** Chapter 4 brings a parcel from bác Tư's shop to cô Hạnh; three hats lie on the steps of the hall, by the urn and under the banyan, and the ball has rolled out of the gate, over the ditch and along the verge of the road. Chapter 5 asks cô Hạnh for a clue, and Part Two for a lantern.
+
+## Xóm Bến, xóm Dưới and xóm Chùa, where the people live (south of the road)
+- **Why:** the market and the fields were full of people, and there was hardly a house for them (D-257).
+- **Layout:** three hamlets of six houses, each with a lane of its own that leaves the dike road over a pipe in the ditch: **xóm Bến** by the landing (lane at x = −68.5), **xóm Dưới** across from the village gate (x = 25.5), its second row looking out on the path through the fields, and **xóm Chùa** on the way to the pagoda (x = 175.6). No two houses have the same colours, fence and things in the yard: palms, bananas, hay, jars, rice and chilies drying, a hammock, a bicycle. `hamletLayout.ts` says where, `hamlets.ts` who has what.
+- **By day** old people sit before their doors, children play and hens peck in the lanes (`hamletFolk.ts`). **In the evening** the market and the fields come home here, door by door; at night the lanes are empty.
+- **Encounters:** none.
 
 ## The meadow by the river (west)
 - **Estimated play time:** 3–5 minutes on a first visit.
@@ -73,7 +87,7 @@ See the map in `layout.ts`. Vàng guards the yard at the crossroads, Mực leads
 - **Why this order:** height first, for the view; then narrow and winding; then the bridge, which is the one spot where the bicycle has to be aimed; then open grass; then houses and people's things again.
 - **Encounters:** Lu at the kiln and Đốm in xóm Đồng lie in wait for bicycles (D-139). Each is a straight stretch of way where riding on is enough to get away. Between them lie 200 m without a dog.
 - **The run:** "village-loop" starts at the post west of the village gate and lends a bicycle (D-140).
-- **Animals:** four buffaloes with egrets on their backs in the pasture, ducks that file across the way of xóm Đồng, hens in the yards.
+- **Animals:** four buffaloes with egrets on their backs in the pasture, ducks that file across the way of xóm Đồng, hens in the yards. Cows with their calf graze below the dyke, and two more by the way in the north-east.
 - **Pastimes:** sitting on a buffalo and flying a kite in the pasture; a corner of a paddy beside the footpath, just behind the hamlet, that is still to be planted.
 
 - **The garden (D-196):** west of the footpath behind the hamlet, beds of vegetables to either side of a way with furrows to walk in between, an arbour of gourds and a hut. Nobody is chased there and nobody pays there; it is to look at and to walk through.
@@ -136,10 +150,10 @@ See the map in `layout.ts`. Vàng guards the yard at the crossroads, Mực leads
 - **Trade:** on the square a stall BÁNH TRÁI and a fish seller side by side, so that whoever comes over with a full creel and no money still gets a basket.
 
 ## Faces and creatures
-Nobody shares a face (D-135), and what lives in the village besides people and dogs goes about its day by itself (D-136): `neighborhoodAnimals.ts` says who and where.
+Nobody shares a face (D-135), and what lives in the village besides people and dogs goes about its day by itself (D-136): `neighborhoodAnimals.ts` says who and where. Seven cats, one of them a kitten, live where there is a veranda or a fish to be had: at the player's home, at Tí's, at the market, in the village yard, at the communal house and in xóm Đồng (D-255).
 
-## Who sleeps where (D-213, D-219)
-The player and their mother live in the first compound west of the main lane, right behind the gate: the way in is by the gate of the yard at (−4.6, −4.05), the door at (−7.4, −5.65), and the bed stands at the far end of the room. At night the others are behind their front doors: bà Sáu across the lane from there, Tí, Na, bác Tư, cô Hạnh and chú Bảy each in a house of their own, and ông Lái in the fishermen's hut by the landing. The doors are in `bedrooms.ts`; each can be walked up to, and none is close to a dog that gives chase. Bông sleeps beside ông Lái's hut.
+## Who sleeps where (D-219, D-247, D-250, D-258)
+The player, their mother and their father live in the first compound west of the main lane, right behind the gate. One comes in from the yard into the living room; behind it lie the kitchen and the player's room, and at the west end the parents' (`homePlan.ts`). Bà Sáu lives across the lane from there, Tí, Na, bác Tư, cô Hạnh and chú Bảy each in a house of their own with their family, and ông Lái in the fishermen's hut by the landing. One can go into all of them but the hut (`neighbourPlan.ts`). The beds are in `bedrooms.ts`; each can be walked up to, and none is close to a dog that gives chase. Bông sleeps beside ông Lái's hut. The crowd goes home through 45 front doors: here, in xóm Đồng, in the three hamlets, at the weavers' and on the cồn; whoever finds no bed left walks out along one of the roads to the hamlets beyond (`homeRoads.ts`).
 
 ## Where Part Two of the story plays
 The photograph hangs beside the counter of the shop. Its corners lie under the drum of the school and at the foot of the bamboo bridge; the carved stones stand beside the bodhi tree of the pagoda, in the hut of the egrets' garden and at the foot of the lighthouse; the box lies behind the banyan in the fields, and the key in Mực's hiding place. On the last night four lamp posts stand along the dike road between the gate and the landing (x −14 to −64), where everybody gathers round the box (−76.4, 2.9) under two lines of lanterns, and lanterns drift on the river in front of it (`neighborhoodStory.ts`). Where the hidden missions are done is in `neighborhoodSecrets.ts`.
@@ -153,6 +167,7 @@ The land goes on for 100 m beyond wherever a player can stand (`LAND` in `layout
 - Whoever trades stands where no dog is at home, and is given a spot in front of them that can be stood on (`workPlaces.ts`, D-189).
 - Where a way crosses a canal, put a culvert (`MOUTHS` in `waterworks.ts`) or a bridge there, and keep its wall lower than the way: `tests/unit/canals.test.ts` looks for both.
 - Leave every way 3 m wide and free of props: `tests/unit/countryside.test.ts` rides them.
+- A house that people live in gets a line in `HOUSE_DOORS` (`homeRoads.ts`), with as many beds as sleep there, and a door that opens.
 - Give it a district of its own in `createNeighborhood.ts`, so that it is not drawn from far away.
 - Open ground gets its waypoints from the grid in `neighborhoodDogs.ts`; add the part's bounds there and hand-place only what the grid cannot find.
 - Add its places to `tests/unit/neighborhood.test.ts`. The tests walk the whole world from the spawn and fail on a gap in a fence, a pocket with no way out, or a spot where a dog loses its way.

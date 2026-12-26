@@ -89,7 +89,10 @@ export class Harbour {
     return (
       this.#boats.find(
         (boat) =>
-          boat.moored && boat.stay >= CONFIG.lift.least && this.stopAt(boat)?.landing === landing,
+          boat.moored &&
+          !boat.rests &&
+          boat.stay >= CONFIG.lift.least &&
+          this.stopAt(boat)?.landing === landing,
       ) ?? null
     );
   }
@@ -114,7 +117,8 @@ export class Harbour {
   ): { readonly boat: Boat; readonly voyage: Voyage } | null {
     let nearest: { readonly boat: Boat; readonly voyage: Voyage } | null = null;
     for (const boat of this.#boats) {
-      if (boat.plan.craft !== 'market' || boat.laden || boat.backs) continue;
+      // One that is still tied up from the night has nobody to row it.
+      if (boat.plan.craft !== 'market' || boat.laden || boat.backs || boat.rests) continue;
       if (boat.waited > CONFIG.call.stuck) continue;
       if ((boat.crosses && !boat.moored) || boat.errand?.fetches) continue;
       const voyage = this.voyageTo(boat, landing, { caller });

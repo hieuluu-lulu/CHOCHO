@@ -63,6 +63,8 @@ const SOUTH_HOMES: readonly Home[] = [
   { x: -235.4, z: 44, yaw: north, width: 8.6, wall: '#F7E7C4' },
 ];
 
+export const ISLET_HOMES: readonly Home[] = [...NORTH_HOMES, ...SOUTH_HOMES];
+
 /** The lanes in the north with their gardens, and the open grass where kites are flown. */
 export function buildNorthHomes(world: WorldBuilder): void {
   world.within({ y: ISLET.height }, () => {

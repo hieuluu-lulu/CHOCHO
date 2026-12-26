@@ -1,7 +1,16 @@
 import { PALETTE } from '../../../data/palette';
-import { loft, shaded } from '../../world/kit/loft';
+import { shaded } from '../../world/kit/loft';
 import type { Point } from '../../world/kit/shapes';
-import { ball, COVER, eye, hull, limb, pelts, type AnimalPart, type Pelt } from './animalShapes';
+import {
+  ball,
+  COVER,
+  pelts,
+  smoothHull,
+  smoothLimb,
+  type AnimalPart,
+  type Pelt,
+} from './animalShapes';
+import { grazerEye } from './grazerEye';
 
 const { buffalo: HIDE, buffaloShade: SHADE } = PALETTE;
 const HORN = '#4A4540';
@@ -24,7 +33,7 @@ const HORN_LINE = [
 
 /** Con trâu: a water buffalo, heavy in the belly and wide in the horns, its head towards -Z. */
 export function buffalo(): readonly AnimalPart[] {
-  const trunk = hull(
+  const trunk = smoothHull(
     [
       [1.13, 1.16, 0, 0, 0],
       [1.08, 1.16, 0.15, 0.13, 0.2],
@@ -38,8 +47,9 @@ export function buffalo(): readonly AnimalPart[] {
       [-1.02, 1.1, 0.16, 0.2, 0.28],
       [-1.06, 1.08, 0, 0, 0],
     ],
+    2,
     {
-      sides: 14,
+      sides: 20,
       // Bony hips on top of the haunches, and a ridge along the spine.
       swell: (angle, along) => {
         const top = Math.max(Math.sin(angle), 0);
@@ -63,7 +73,7 @@ export function buffalo(): readonly AnimalPart[] {
   ]);
 
   // A short thick neck, and a long face that hangs forward from the brow.
-  const skull = hull(
+  const skull = smoothHull(
     [
       [0.24, -0.08, 0.26, 0.27, 0.38],
       [-0.04, -0.02, 0.24, 0.25, 0.36],
@@ -76,7 +86,8 @@ export function buffalo(): readonly AnimalPart[] {
       [-1.09, -0.23, 0.118, 0.09, 0.1],
       [-1.135, -0.26, 0, 0, 0],
     ],
-    { sides: 12 },
+    2,
+    { sides: 18 },
   );
   const head: Pelt[] = [
     {
@@ -92,44 +103,43 @@ export function buffalo(): readonly AnimalPart[] {
     },
   ];
   for (const side of [-1, 1]) {
-    head.push(...eye(side, [0.172, 0.055, -0.68], 0.034, '#1D1613'));
-    // The lid and the brow above it.
+    head.push(
+      ...grazerEye({
+        side,
+        at: [0.166, 0.062, -0.7],
+        gaze: 0.86,
+        size: 1,
+        rim: SHADE,
+        iris: '#4E3626',
+      }),
+    );
     head.push({
-      geometry: ball(0.03, 0.022, 0.055, 7, 4),
-      color: SHADE,
-      x: side * 0.17,
-      y: 0.09,
-      z: -0.675,
-    });
-    head.push({
-      geometry: ball(0.018, 0.022, 0.014, 5, 4),
+      geometry: ball(0.022, 0.019, 0.014, 9, 6),
       color: '#0F0C0B',
       x: side * 0.055,
       y: -0.195,
       z: -1.105,
     });
-    const ear = loft(
+    const ear = smoothLimb(
       [
-        { at: [side * 0.15, 0.1, -0.49], wide: 0.03, up: 0.03 },
-        { at: [side * 0.24, 0.11, -0.46], wide: 0.085, up: 0.035 },
-        { at: [side * 0.36, 0.08, -0.42], wide: 0.095, up: 0.03 },
-        { at: [side * 0.47, 0.03, -0.39], wide: 0.05, up: 0.015 },
-        { at: [side * 0.52, 0, -0.38], wide: 0, up: 0 },
+        [side * 0.15, 0.1, -0.49, 0, 0],
+        [side * 0.24, 0.11, -0.46, 0.085, 0.035],
+        [side * 0.36, 0.08, -0.42, 0.095, 0.03],
+        [side * 0.47, 0.03, -0.39, 0.05, 0.015],
+        [side * 0.52, 0, -0.38, 0, 0],
       ],
-      { sides: 7 },
+      2,
+      10,
     );
     head.push({
       geometry: shaded(ear, (_, { z }) => (z < 0 ? 1.25 : 0.85)),
       color: SHADE,
       ...HAIR,
     });
-    const horn = loft(
-      HORN_LINE.map(([x, y, z, girth]) => ({
-        at: [side * x, y, z] as Point,
-        wide: girth,
-        up: girth * 0.72,
-      })),
-      { sides: 7 },
+    const horn = smoothLimb(
+      HORN_LINE.map(([x, y, z, girth]) => [side * x, y, z, girth * 0.72, girth] as const),
+      3,
+      10,
     );
     head.push({
       // Ridged near the skull, smooth and paler towards the tips.
@@ -139,7 +149,7 @@ export function buffalo(): readonly AnimalPart[] {
     });
   }
 
-  const upper = limb(
+  const upper = smoothLimb(
     [
       [0, 0.2, 0, 0.06, 0.12],
       [0, 0.06, 0, 0.135, 0.21],
@@ -148,9 +158,10 @@ export function buffalo(): readonly AnimalPart[] {
       [0, -KNEE, 0, 0.076, 0.085],
       [0, -KNEE - 0.05, 0, 0.05, 0.055],
     ],
-    9,
+    2,
+    14,
   );
-  const lower = limb(
+  const lower = smoothLimb(
     [
       [0, 0.06, 0, 0.05, 0.055],
       [0, 0, -0.005, 0.078, 0.088],
@@ -159,11 +170,11 @@ export function buffalo(): readonly AnimalPart[] {
       [0, -0.37, -0.005, 0.068, 0.076],
       [0, -0.425, -0.012, 0.074, 0.09],
       [0, -HIP + KNEE, -0.025, 0.084, 0.108],
-      [0, -HIP + KNEE, -0.025, 0, 0],
     ],
-    9,
+    2,
+    14,
   );
-  const tail = limb(
+  const tail = smoothLimb(
     [
       [0, 0.03, -0.03, 0.05, 0.05],
       [0, -0.1, 0.05, 0.036, 0.036],
@@ -173,7 +184,8 @@ export function buffalo(): readonly AnimalPart[] {
       [0, -0.76, 0.085, 0.042, 0.042],
       [0, -0.86, 0.085, 0, 0],
     ],
-    6,
+    2,
+    8,
   );
   const joints: readonly Point[] = [
     [-0.27, HIP, -0.62],

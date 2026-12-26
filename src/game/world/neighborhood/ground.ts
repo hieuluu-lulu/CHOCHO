@@ -9,6 +9,7 @@ import { HALL_PAVING, HALL_YARD, SCHOOL, SCHOOL_PAVING } from '../countryside/ci
 import { PAGODA } from '../countryside/eastLayout';
 import { GARDEN_EARTH } from '../countryside/gardenLayout';
 import { GROVE } from '../countryside/groveLayout';
+import { HAMLET_EARTH, HAMLET_SITES, HAMLET_SLABS } from '../countryside/hamletLayout';
 import { ISLET } from '../countryside/isletLayout';
 import { PAGODA_PAVING } from '../countryside/pagodaLayout';
 import { ISLET_EARTH, ISLET_PAVING } from '../islet/ground';
@@ -16,13 +17,15 @@ import { COUNTRY_WATER, FARMS, KILN_YARD, PASTURE } from '../countryside/layout'
 import { bankFor } from '../terrain/Channel';
 import { SALT_YARD } from '../countryside/coastFields';
 import { COAST } from '../countryside/seaLayout';
-import { CULVERT } from '../countryside/southLayout';
+import { CULVERT, YARD_CROSSING } from '../countryside/southLayout';
+import { YARD_GATE } from './buildCommunalYard';
 import { MARKET_AISLE } from './buildMarket';
 import { VILLAGE_WHARF } from '../countryside/riverLayout';
 import { FIELD, FISHING_JETTY } from './buildRiverside';
 import { H_FRONT, PASSAGE, VILLAGE_YARD } from './buildVillageYard';
 import { brickYard, gateApron } from './compounds';
 import { ALL_COMPOUNDS, BLOCK_SPLIT, D_NORTH, POND_PATH } from './compoundPlan';
+import { HAMLET_COMPOUNDS } from './hamlets';
 import {
   area,
   BACK,
@@ -37,6 +40,7 @@ import {
   MARKET,
   MARKET_SOUTH,
   MEADOW,
+  ORCHARD,
   PRECINCT,
   ROAD,
   ROAD_END,
@@ -85,19 +89,34 @@ const MEADOW_PATHS: readonly Bounds[] = [
   area(MEADOW.west + 0.3, VILLAGE_WHARF.z - 1, LOOP.west - TRACK, VILLAGE_WHARF.z + 1),
 ];
 const AISLE = 2;
-/** The market square is laid with old brick; the yard of the communal house too. */
+/** The market square is laid with old brick. */
 const MARKET_PAVING: readonly PavedStrip[] = [
-  { ...area(MARKET_AISLE - AISLE, PRECINCT.south, MARKET_AISLE + AISLE, ROAD.north), tint: SLABS },
+  { ...area(MARKET_AISLE - AISLE, ORCHARD.maxZ, MARKET_AISLE + AISLE, ROAD.north), tint: SLABS },
   {
-    ...area(MARKET.west + FENCE, PRECINCT.south, MARKET_AISLE - AISLE, MARKET.south - FENCE),
+    ...area(MARKET.west + FENCE, ORCHARD.maxZ, MARKET_AISLE - AISLE, MARKET.south - FENCE),
     tint: BRICK,
   },
   {
-    ...area(MARKET_AISLE + AISLE, PRECINCT.south, MARKET.east - FENCE, MARKET.south - FENCE),
+    ...area(MARKET_AISLE + AISLE, ORCHARD.maxZ, MARKET.east - FENCE, MARKET.south - FENCE),
     tint: BRICK,
   },
+];
+
+/** The yard of the communal house, up to the steps of the hall, and the way in over the ditch. */
+const YARD_FRONT = 22.7;
+const YARD_PAVING: readonly PavedStrip[] = [
+  { ...area(YARD_CROSSING.west, ROAD.south, YARD_CROSSING.east, PRECINCT.north), tint: SLABS },
   {
-    ...area(PRECINCT.west + FENCE, -29.3, PRECINCT.east - FENCE, PRECINCT.south - FENCE),
+    ...area(
+      YARD_GATE.x - YARD_GATE.width / 2,
+      PRECINCT.north,
+      YARD_GATE.x + YARD_GATE.width / 2,
+      PRECINCT.north + FENCE,
+    ),
+    tint: SLABS,
+  },
+  {
+    ...area(PRECINCT.west + FENCE, PRECINCT.north + FENCE, PRECINCT.east - FENCE, YARD_FRONT),
     tint: BRICK,
   },
 ];
@@ -127,8 +146,11 @@ const EARTH: readonly Strip[] = [
   area(PASSAGE.minX + 0.2, BACK_LANE, PASSAGE.maxX, VILLAGE_YARD.minZ),
   area(-SIDE, VILLAGE_YARD.minZ + 0.3, VILLAGE_YARD.minX, -32.9),
   ...MEADOW_PATHS,
+  // Trodden by whoever goes to sit under the big tree in the orchard.
+  area(MARKET_AISLE - 1.1, -30.6, MARKET_AISLE + 1.1, ORCHARD.maxZ),
   ...GARDEN_EARTH,
   SALT_YARD,
+  ...HAMLET_EARTH,
   ...ISLET_EARTH,
 ];
 
@@ -139,12 +161,14 @@ const PAVED: readonly PavedStrip[] = [
   { ...area(PASSAGE.maxX, H_FRONT, -HALF, VILLAGE_YARD.minZ), tint: BRICK },
   // In front of the shop and in the yard beside it.
   { ...area(HALF, CROSS_LANE.maxZ, BLOCK_SPLIT - FENCE / 2, D_NORTH - HEDGE / 2), tint: BRICK },
-  ...ALL_COMPOUNDS.flatMap((compound) => [
+  ...HAMLET_SLABS.map((slabs) => ({ ...slabs, tint: SLABS })),
+  ...[...ALL_COMPOUNDS, ...HAMLET_COMPOUNDS].flatMap((compound) => [
     { ...brickYard(compound), tint: BRICK },
     { ...gateApron(compound), tint: BRICK },
   ]),
   ...MARKET_PAVING,
   ...SOUTH_PAVING,
+  ...YARD_PAVING,
   // The yards of the village hall and of the school.
   { ...HALL_PAVING, tint: SLABS },
   { ...SCHOOL_PAVING, tint: BRICK },
@@ -170,7 +194,7 @@ const plan: GroundPlan = {
   curbs: [],
   dirt: [
     // Under the haystacks and at the feet of the palms, where nothing grows.
-    [-19.7, -5.1, 2.3, 2],
+    [-20.4, -5.5, 2.2, 1.9],
     [4.9, -3.4, 2, 2.2],
     [16.7, -35.7, 2.2, 2],
     [-15.6, -40.4, 2.1, 1.9],
@@ -242,11 +266,11 @@ const beds: readonly PlantingBed[] = [
   meadow(area(EDGE.east, ROAD.south, ROAD_END.east, DITCH.north), 0.8),
   meadow(area(MEADOW.west, MEADOW.south, MEADOW.east, ROAD.north), 0.8),
   meadow(area(MARKET.west, MARKET.south, MARKET.east, ROAD.north), 0.8),
-  // The meadow by the river, the gardens beside the communal house and round the hall itself.
+  // The meadow by the river, the orchard, and the grass round the communal house.
   meadow(area(MEADOW.west, MEADOW.north, MEADOW.east, MEADOW.south), 0.3),
-  meadow(area(MARKET.west, MARKET.north, PRECINCT.west, PRECINCT.south), 0.6),
-  meadow(area(PRECINCT.east, MARKET.north, MARKET.east, PRECINCT.south), 0.6),
-  meadow(area(PRECINCT.west, PRECINCT.north, PRECINCT.east, -29.3), 0.25),
+  meadow(ORCHARD, 0.55),
+  meadow(area(PRECINCT.west, YARD_FRONT, PRECINCT.east, PRECINCT.south), 0.3),
+  meadow(area(PRECINCT.west - 1, DITCH.south, PRECINCT.east + 1, PRECINCT.north), 1),
   // Beyond the fences, between them and the first paddies.
   meadow(area(EDGE.east + FENCE, EDGE.north, EDGE.east + 0.9, ROAD.north), 2),
   meadow(area(-9, EDGE.north - 0.9, 9, EDGE.north - FENCE), 2),
@@ -262,6 +286,7 @@ const beds: readonly PlantingBed[] = [
   ...[FARMS, KILN_YARD, PASTURE, PAGODA, HALL_YARD, SCHOOL, ISLET_GROUND].map((bounds) =>
     meadow(bounds, 0.25),
   ),
+  ...HAMLET_SITES.map(({ grounds }) => meadow(grounds)),
   meadow(GROVE, 0.1),
   ...COUNTRY_WATER.flatMap(banksOf),
 ];

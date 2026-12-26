@@ -1,0 +1,60 @@
+import { createRandom } from '../utils/createRandom';
+import type { FolkTask } from './folk';
+
+/** From when to when they set off, in seconds since sunrise: see `day.ts`. */
+type Hours = readonly [from: number, to: number];
+
+/**
+ * When people go home in the evening, each of them at a time of their own between these two: first
+ * whoever works or plays out in the open, then the market and the street, and at last whoever still
+ * has guests.
+ */
+export const GOING_HOME: Readonly<Record<'outdoors' | 'street' | 'late', Hours>> = {
+  outdoors: [556, 668],
+  street: [606, 738],
+  late: [712, 756],
+};
+
+/**
+ * Between these the landings are closed: whoever is still out on the river puts in, and nobody
+ * is taken over any more. The birds of the fields leave for their trees, and the hens for theirs.
+ */
+export const LANDING_CLOSED: Hours = [676, 1020];
+export const BIRDS_HOME: Hours = [612, 1030];
+
+/** Families are at the table at noon, and from the evening on until they go to bed. */
+export const MEAL_TIMES: readonly Hours[] = [
+  [214, 336],
+  [602, 1020],
+];
+
+/** Flocks do not all leave at once, but within so many seconds. */
+export const BIRDS_LINGER = 70;
+
+/** Whether the time of day lies between two hours; never where the day stands still. */
+export function isWithin([from, to]: Hours, hour: VillageHour | null): boolean {
+  return hour !== null && hour.time >= from && hour.time < to;
+}
+
+/** On an evening on which the village has stayed up they set off within so many seconds after it. */
+export const LINGERING = 80;
+
+/** Work and play that nobody is at in the dark, also on a night on which the village stays up. */
+export const BY_DAY: readonly FolkTask[] = [
+  ...(['plant', 'reap', 'bundle', 'pick', 'water', 'rake'] as const),
+  ...(['splash', 'swim', 'float', 'volley', 'lounge', 'play'] as const),
+];
+
+/** What time it is, and whether something keeps the village up tonight. */
+export interface VillageHour {
+  readonly time: number;
+  readonly wakeful: boolean;
+}
+
+/** Their own share, from 0 to 1, of the time in which people like them set off. */
+export const patienceOf = (seed: number): number => createRandom(seed * 131 + 7)();
+
+export function leavesAt(task: FolkTask, seed: number, late = false): number {
+  const [from, to] = GOING_HOME[late ? 'late' : BY_DAY.includes(task) ? 'outdoors' : 'street'];
+  return from + (to - from) * patienceOf(seed);
+}

@@ -4,10 +4,12 @@ import {
   Group,
   InstancedMesh,
   MathUtils,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshToonMaterial,
   Object3D,
+  Vector3,
   type Camera,
   type DataTexture,
 } from 'three';
@@ -21,6 +23,8 @@ import { StoryThings } from './StoryThings';
 
 /** How high a speech bubble floats over what somebody stands on. */
 const SIGN_HEIGHT = 1.78;
+/** Right before the camera it would fill the picture: it shrinks from here on, and is gone here. */
+const SIGN_NEAR = { from: 2.4, gone: 1.5 } as const;
 /** How many sheets the wind takes, and for how long they are seen. */
 const SHEETS = 6;
 const GUST = 2.6;
@@ -44,6 +48,8 @@ export class StoryView {
   readonly #sheets: InstancedMesh;
   readonly #festival: FestivalView | null;
   readonly #pose = new Object3D();
+  /** Reused for every speech bubble. */
+  readonly #sign = { spot: new Vector3(), matrix: new Matrix4() };
   /** Simulation time at which the wind got up; a long time ago if it never did. */
   #gustAt = -Infinity;
   #time = 0;
@@ -138,6 +144,14 @@ export class StoryView {
   /** Leaves out what is too far off to be made out. Call after `update`. */
   cull(camera: Camera): void {
     this.#things.cull(camera);
+    const { spot, matrix } = this.#sign;
+    for (let index = 0; index < this.#story.villagers.length; index += 1) {
+      this.#signs.getMatrixAt(index, matrix);
+      const away = spot.setFromMatrixPosition(matrix).distanceTo(camera.position);
+      if (away >= SIGN_NEAR.from) continue;
+      const size = MathUtils.smoothstep(away, SIGN_NEAR.gone, SIGN_NEAR.from);
+      this.#signs.setMatrixAt(index, matrix.scale(spot.setScalar(size)));
+    }
   }
 
   /** Releases what `disposeObject3D` cannot reach. */

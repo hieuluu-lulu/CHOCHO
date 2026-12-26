@@ -11,7 +11,7 @@ const KITES = [
 ] as const;
 
 /** A flat diamond with its point down, seen from both sides: `half` wide, from `low` to `high`. */
-function diamond(half: number, low: number, high: number): BufferGeometry {
+export function paperDiamond(half: number, low: number, high: number): BufferGeometry {
   const waist = low + (high - low) * 0.62;
   const corners = [
     [0, high, 0],
@@ -49,11 +49,11 @@ export function addKiteStand(world: WorldBuilder, origin: Offset): void {
     }
     prop.shape(tube([-1.5, 1.66, 0], [1.5, 1.66, 0], 0.035, 5), PALETTE.bamboo);
     for (const [x, paper, trim] of KITES) {
-      prop.shape(diamond(0.36, 0.66, 1.62), paper, { x, z: -0.08 });
-      prop.shape(diamond(0.15, 0.94, 1.36), trim, { x, z: -0.1 });
+      prop.shape(paperDiamond(0.36, 0.66, 1.62), paper, { x, z: -0.08 });
+      prop.shape(paperDiamond(0.15, 0.94, 1.36), trim, { x, z: -0.1 });
       prop.shape(tube([x, 0.66, -0.08], [x + 0.08, 0.16, -0.06], 0.022, 3), trim);
       for (const y of [0.5, 0.3])
-        prop.shape(diamond(0.08, y - 0.05, y + 0.05), paper, { x: x + 0.05, z: -0.1 });
+        prop.shape(paperDiamond(0.08, y - 0.05, y + 0.05), paper, { x: x + 0.05, z: -0.1 });
     }
   });
 }

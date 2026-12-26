@@ -1,11 +1,13 @@
 import type { Bounds } from '../game/physics/CollisionWorld';
 
 /** The animals of the village that go about on their own. Nobody can hurt or catch one. */
-export type AnimalKind = 'buffalo' | 'chicken' | 'duck' | 'egret';
+export type AnimalKind = 'buffalo' | 'cow' | 'chicken' | 'duck' | 'egret' | 'cat';
+/** What grazes, plods about and stands in one's way. */
+export type GrazerKind = 'buffalo' | 'cow';
 
-/** Buffaloes that graze within a pasture and block the way like anything that heavy. */
+/** Buffaloes, or cattle, that graze within a pasture and block the way like anything that heavy. */
 export interface HerdPlacement {
-  readonly kind: 'buffalo';
+  readonly kind: GrazerKind;
   readonly range: Bounds;
   /** Where each of them starts, and its size; a calf is small. */
   readonly members: readonly { readonly x: number; readonly z: number; readonly scale: number }[];
@@ -60,13 +62,24 @@ export interface SkeinPlacement {
   readonly height: number;
 }
 
+/** A cat, the spot where it sleeps, and the yard about which it wanders. */
+export interface CatPlacement {
+  readonly kind: 'cat';
+  readonly home: readonly [x: number, z: number];
+  readonly range: Bounds;
+  /** 0 striped grey, 1 ginger, 2 with patches of three colours, 3 black and white. */
+  readonly coat: number;
+  readonly scale?: number;
+}
+
 export type AnimalPlacement =
   | HerdPlacement
   | FlockPlacement
   | DuckLinePlacement
   | EgretPlacement
   | RoostPlacement
-  | SkeinPlacement;
+  | SkeinPlacement
+  | CatPlacement;
 
 /** Lengths in meters, times in seconds, speeds in meters per second, rates per second. */
 export const ANIMAL_CONFIG = {
@@ -78,6 +91,8 @@ export const ANIMAL_CONFIG = {
     chicken: { radius: 0.2, height: 0.5 },
     duck: { radius: 0.2, height: 0.45 },
     egret: { radius: 0.25, height: 0.9 },
+    cow: { radius: 1.2, height: 1.7 },
+    cat: { radius: 0.16, height: 0.42 },
   },
   buffalo: {
     walkSpeed: 0.6,
@@ -93,6 +108,41 @@ export const ANIMAL_CONFIG = {
     halfLength: 1.2,
     height: 2.45,
     moo: { least: 18, spread: 30 },
+  },
+  /** Lighter on its feet than a buffalo, and a little more shy; for all else as it. */
+  cow: {
+    walkSpeed: 0.7,
+    turnRate: 1.1,
+    halfWidth: 0.42,
+    halfLength: 1.1,
+    height: 2.3,
+    moo: { least: 22, spread: 34 },
+  },
+  cat: {
+    walkSpeed: 0.75,
+    runSpeed: 5.4,
+    turnRate: 5,
+    stride: 0.36,
+    /** How far it goes at a time, and how it spends its day in between. */
+    stroll: 5,
+    nap: { least: 22, spread: 34 },
+    wash: { least: 6, spread: 9 },
+    /** Every so many times that it gets up it goes home to sleep. */
+    sleepy: 0.4,
+    /** Makes off from whoever comes running, or riding, as near as this; and so far. */
+    startle: { run: 3.2, ride: 5 },
+    dash: { least: 3, spread: 2.5 },
+    /** Looks at whoever is this near. */
+    notice: 3,
+    /**
+     * Whoever stands still for so long is gone to and sat before, and not again for a while.
+     */
+    visit: { distance: 5, still: 2.2, beside: 0.8, time: 9, pause: 26 },
+    clearance: 0.42,
+    /** Gets onto what is so high, at so many meters per second. */
+    climb: 0.62,
+    leap: 2.4,
+    meow: { least: 16, spread: 26 },
   },
   chicken: {
     strutSpeed: 0.6,
@@ -146,6 +196,8 @@ export const ANIMAL_CONFIG = {
     /** One of a flock stands so far from the next, and leaves so much later than the first. */
     apart: 1.7,
     delay: { least: 0.12, spread: 1.1 },
+    /** In the evening they fly home as high as this over trees and roofs. */
+    homeward: 13,
   },
   roost: {
     /** One of them takes off this often, unless so many are in the air already. */

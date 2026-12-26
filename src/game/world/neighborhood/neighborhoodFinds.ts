@@ -10,9 +10,10 @@ import { JETTY_HEIGHT } from '../kit/riverside';
 
 /**
  * What there is to find in Xóm Quẹo and around it. Ten keepsakes lie in the yards, gardens and
- * corners of the hamlet, one of them in Vàng's yard, three at the market and three in the meadow
- * by the river; every one can be walked to, without a jump. The places cover all of that and the
- * country around it, so that whoever has seen them all has been everywhere.
+ * corners of the hamlet, one of them in Vàng's yard, one across the road from it, two at the
+ * market and three in the meadow by the river; every one can be walked to, without a jump. The
+ * places cover all of that and the country around it, so that whoever has seen them all has been
+ * everywhere.
  */
 export const NEIGHBORHOOD_FINDS: AreaFinds = {
   keepsakes: [
@@ -27,8 +28,9 @@ export const NEIGHBORHOOD_FINDS: AreaFinds = {
     { id: 'dough-rooster', x: -20.4, z: -39 },
     { id: 'paper-drum', x: 19.6, z: -4.6 },
     { id: 'bamboo-dragonfly', x: 17.3, z: -25.6 },
-    // The market: behind the stele, behind the toy stall, and in the garden beyond the wall.
-    { id: 'paper-mask', x: 52.2, z: -35.4 },
+    // Behind the stele in the yard of the communal house.
+    { id: 'paper-mask', x: -11.2, z: 28.8 },
+    // The market: behind the toy stall, and at the far end of the orchard.
     { id: 'tin-boat', x: 77.6, z: -17.2 },
     { id: 'bamboo-flute', x: 85.9, z: -32.2 },
     // The meadow: under the old tree, at the end of the fisherman's jetty, behind the haystack.
@@ -45,9 +47,9 @@ export const NEIGHBORHOOD_FINDS: AreaFinds = {
     { id: 'big-house', x: 7, z: -35.4, radius: 1.8 },
     { id: 'kitchen-garden', x: -13.9, z: -38.6, radius: 1.8 },
     { id: 'areca-grove', x: 17.4, z: -28, radius: 2.6 },
-    // East along the dike road: the market, and the yard of the communal house behind it.
+    // Across the dike road the yard of the communal house, and east along it the market.
+    { id: 'communal-house', x: -24, z: 18.4, radius: 3.6 },
     { id: 'market', x: 65, z: -10, radius: 3.4 },
-    { id: 'communal-house', x: 65, z: -25, radius: 3.6 },
     { id: 'bike-repair', x: 81.6, z: -3.4, radius: 2.6 },
     // West along it: the football field by the river, and the landing at the end of the road.
     { id: 'football-field', x: -61, z: -21, radius: 5 },

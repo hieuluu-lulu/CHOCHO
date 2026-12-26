@@ -61,6 +61,13 @@ export class Boat implements Spot {
   waitsFor: Boat | null = null;
   /** Whether it goes astern, to let somebody past who would wait forever. */
   backs = false;
+  /**
+   * Whether it is tied up for the night, or far out in the haze and not to be seen; and whether
+   * there is anybody in it.
+   */
+  rests = false;
+  away = false;
+  manned = true;
   /** Whether it is on its way over that of the ferry, and had better get on. */
   crosses = false;
   /** Where the oars are in their stroke. */
@@ -203,6 +210,14 @@ export class Boat implements Spot {
     this.pace = 0;
     this.haste = 0;
     this.ready = false;
+  }
+
+  /** Home for the night, to where its round is lost in the haze. */
+  leaveFor(along: number): void {
+    this.away = true;
+    this.stay = this.pace = this.haste = this.waited = 0;
+    this.turnInto(this.round, along);
+    this.remember();
   }
 
   /**

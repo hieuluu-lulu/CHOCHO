@@ -7,18 +7,6 @@ const BACK = 0.12;
 /** They breathe so slowly, in radians per second. */
 const BREATH = 1.5;
 
-/** In a hammock their back and their legs hang higher than their hips. */
-const CURVE = { back: 0.34, legs: 0.3, nod: 0.12 } as const;
-
-/** As in bed, but bent as the cloth of a hammock is. */
-export function lounge(pose: PlayerPose, time: number): void {
-  lie(pose, time, 1);
-  pose.lean += CURVE.back;
-  pose.nod += CURVE.nod;
-  pose.leftLeg += CURVE.legs;
-  pose.rightLeg += CURVE.legs;
-}
-
 /** On their back with both hands on the belly, which goes up and down. `share` of it, 0 to 1. */
 export function lie(pose: PlayerPose, time: number, share: number): void {
   const { lerp } = MathUtils;

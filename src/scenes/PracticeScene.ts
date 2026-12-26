@@ -80,6 +80,7 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
     leaves: null,
     home: null,
     house: null,
+    neighbours: [],
     glowAt: () => null,
     river: null,
     // A dog that chases can be got away from here too; there is no safe zone, route or notice,
@@ -104,6 +105,7 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
     },
     surfaceAt: surfaceOf(PRACTICE_YARD_GROUND.plan),
     surf: null,
+    homeward: null,
     setQuality({ shadowMapSize, grass }) {
       daylight.setShadowMapSize(shadowMapSize);
       vegetation.setDensity(grass);

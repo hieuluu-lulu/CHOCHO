@@ -5,11 +5,12 @@ import { addArecaPalm } from '../kit/palms';
 import { addBananaPlant } from '../kit/banana';
 import { addShed } from '../kit/sheds';
 import { VERANDA_FLOOR } from '../kit/countryHouseFrame';
-import { addKeepsakeShelf, addSideboard, addWardrobe } from '../kit/homeFurniture';
-import { addCeilingLamp, addHammock, addHatPegs, addHomeAltar, addTeaTable } from '../kit/homeRoom';
+import { addHammock } from '../kit/homeRoom';
 import type { CompoundOptions } from './compounds';
 import { HOME } from './homePlan';
+import { furnishHome } from './homeRooms';
 import { CROSS, EDGE, FACING, LANE, MAIN } from './layout';
+import { friendsHouse } from './neighbourRooms';
 
 /** The village shop on the corner of the crossroads, its front on the main lane. */
 export const SHOP = { front: 2.7, back: 6.3, north: -17.9, south: -12.7 } as const;
@@ -29,7 +30,8 @@ const FADED = PALETTE.wallPink;
 /**
  * A: first on the left behind the village gate, where the player lives. Areca palms in the corner of
  * its yard, and the water jar between them, by the vegetable beds; the door is open, and everything
- * of the player's is inside.
+ * of the player's is inside. Its house is the deepest in the hamlet, with a living room, a kitchen
+ * and two bedrooms: with its back it stands in the garden of compound C.
  */
 export const HOME_COMPOUND: CompoundOptions = {
   x: -MAIN,
@@ -40,27 +42,12 @@ export const HOME_COMPOUND: CompoundOptions = {
   gate: { offset: 1.6, width: 2, style: 'tile' },
   house: {
     width: HOME.house.width,
+    depth: HOME.house.depth,
+    rear: [HOME.windows.kitchen, HOME.windows.parents],
+    gable: HOME.windows.bedroom,
     wall: PALETTE.limewash,
     yard: 4,
-    furnish(room) {
-      const y = VERANDA_FLOOR;
-      addBambooBed(room, { x: HOME.bed.x, y, z: HOME.bed.z, made: true });
-      addHomeAltar(room, { ...HOME.altar, y });
-      addWardrobe(room, { ...HOME.wardrobe, y });
-      addKeepsakeShelf(room, { ...HOME.shelf, y });
-      addSideboard(room, { ...HOME.sideboard, y, yaw: -Math.PI / 2 });
-      addTeaTable(room, { ...HOME.table, y });
-      addHammock(room, { ...HOME.hammock, y });
-      addCeilingLamp(room, { ...HOME.lamp, y });
-      // The board looks into the room: along it one goes back towards the bed.
-      const { x, y: high, z } = HOME.hats;
-      const pegs = z.map((each) => each - z[0]);
-      addHatPegs(
-        room,
-        { x, y: y + high, z: z[0], yaw: Math.PI / 2 },
-        pegs.map((peg) => -peg),
-      );
-    },
+    open: { id: 'home', furnish: furnishHome },
   },
   brick: [-0.7, 3.5],
   furnish(world) {
@@ -69,6 +56,7 @@ export const HOME_COMPOUND: CompoundOptions = {
     addClayJar(world, HOME.jar);
     addDryingTray(world, { x: 3.1, z: 1.1, yaw: 0.4, load: 'rice' });
     addDryingTray(world, { x: 3.1, z: 2.2, yaw: 1.9, load: 'chili' });
+    addHammock(world, { ...HOME.hammock, y: VERANDA_FLOOR });
   },
 };
 
@@ -89,8 +77,8 @@ export const VANG_COMPOUND: CompoundOptions = {
 };
 
 /**
- * C: in the south-west corner, behind woven bamboo. A path beside the house leads to the garden
- * with its haystack and kitchen hut.
+ * C: in the south-west corner, behind woven bamboo, where Tí lives. A path along the edge of the
+ * hamlet leads to the garden behind the house, with its haystack and kitchen hut.
  */
 export const COMPOUND_C: CompoundOptions = {
   x: (EDGE.west - BLOCK_SPLIT) / 2,
@@ -98,14 +86,14 @@ export const COMPOUND_C: CompoundOptions = {
   yaw: FACING.north,
   width: -BLOCK_SPLIT - EDGE.west,
   fence: 'bamboo',
-  gate: { offset: 1.6, width: 2, style: 'bamboo' },
-  house: { offset: -0.6, width: 6.6, wall: PALETTE.sunlitCream, yard: 4.4 },
+  gate: { offset: 1.6, width: 2, style: 'tile' },
+  house: { ...friendsHouse('ti'), offset: 0.55, wall: PALETTE.sunlitCream, yard: 2.7 },
   furnish(world) {
-    addArecaPalm(world, { x: -3.3, z: 1.3, yaw: 1.3, height: 7.2 });
-    addClayJar(world, { x: -3.2, z: 3.8 });
-    addDryingTray(world, { x: -1.3, z: 2.4, yaw: 0.7, load: 'peanut' });
-    addHaystack(world, { x: -1.7, z: 12.9 });
-    addShed(world, { x: 1.9, z: 14.3 });
+    addArecaPalm(world, { x: 3.55, z: 1, yaw: 1.3, height: 7.2 });
+    addClayJar(world, { x: 3.45, z: 2.1 });
+    addDryingTray(world, { x: -3.35, z: 0.95, yaw: 0.7, load: 'peanut' });
+    addHaystack(world, { x: -2.6, z: 12.4 });
+    addShed(world, { x: -1.22, z: 14.8, width: 2, depth: 2.4 });
     addBananaPlant(world, { x: -3.2, z: 15.2, yaw: 0.6, scale: BANANA, solid: true });
   },
 };
@@ -118,7 +106,13 @@ export const COMPOUND_D: CompoundOptions = {
   width: EDGE.south - 1.4 - D_NORTH,
   fence: 'bamboo',
   gate: { offset: 3, width: 2, style: 'bamboo' },
-  house: { offset: -0.6, width: 8.6, wall: PALETTE.limewash, roof: FADED, yard: 4.4 },
+  house: {
+    ...friendsHouse('ba-sau'),
+    offset: -0.6,
+    wall: PALETTE.limewash,
+    roof: FADED,
+    yard: 4.4,
+  },
   brick: [-1.9, 4.75],
   furnish(world) {
     addHaystack(world, { x: -3.6, z: 2.4 });
@@ -140,7 +134,7 @@ export const COMPOUND_E: CompoundOptions = {
   width: EDGE.east - BLOCK_SPLIT,
   fence: 'hedge',
   gate: { offset: -1.6, width: 2, style: 'tile' },
-  house: { offset: 0.6, width: 6.6, wall: PALETTE.wallMint, yard: 4.4 },
+  house: { ...friendsHouse('bac-tu'), offset: 0.6, wall: PALETTE.wallMint, yard: 4.4 },
   furnish(world) {
     addClayJar(world, { x: 3.2, z: 3.8 });
     addDryingTray(world, { x: 1.2, z: 2.5, yaw: 0.3, load: 'chili' });
@@ -160,7 +154,7 @@ const COMPOUND_K: CompoundOptions = {
   width: LANE - MAIN,
   fence: 'hedge',
   gate: { offset: 3.5, width: 2.2, style: 'tile' },
-  house: { offset: 1, width: 9, wall: PALETTE.limewash, annex: 'left', yard: 3 },
+  house: { ...friendsHouse('co-hanh'), offset: 1, wall: PALETTE.limewash, annex: 'left', yard: 3 },
   brick: [-4.6, 5.6],
   furnish(world) {
     addHaystack(world, { x: -6.2, z: 2.3 });

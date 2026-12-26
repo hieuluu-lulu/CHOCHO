@@ -17,7 +17,7 @@ export const NEIGHBORHOOD_SECRETS: SecretPlaces = {
   beach: { ...at(BEACH), radius: 16 },
   'bamboo-bridge': { ...at(BRIDGE), radius: BRIDGE.length / 2 + 0.6 },
   // In front of the communal house.
-  'communal-yard': { x: 65, z: -25, radius: 7 },
+  'communal-yard': { x: -24, z: 18.4, radius: 7 },
   // From some 25 m off the shore on, in front of the chairs.
   'open-sea': { x: 378, z: -2, radius: 52 },
   'plank-bridge': { ...at(PLANK_BRIDGE), radius: PLANK_BRIDGE.length / 2 },

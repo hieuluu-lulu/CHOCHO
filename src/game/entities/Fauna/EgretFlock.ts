@@ -1,14 +1,15 @@
 import { ANIMAL_CONFIG, type EgretPlacement } from '../../../data/animals';
 import type { Spot } from '../../navigation/Spot';
 import type { CollisionWorld } from '../../physics/CollisionWorld';
-import { wait, type AnimalBody, type OnCall, type Visitor } from './AnimalBody';
-import { Egret } from './Egret';
+import { wait, type AnimalBody, type Dusk, type OnCall, type Visitor } from './AnimalBody';
+import { Egret, type Perch } from './Egret';
 
 const CONFIG = ANIMAL_CONFIG.egret;
 
 /**
  * Đàn cò: a few egrets that keep together. They wade about the same place; when somebody comes too
- * close, or when they have had enough of it, one flies up and the others follow after it.
+ * close, or when they have had enough of it, one flies up and the others follow after it. In the
+ * evening all of them fly home to their trees.
  */
 export class EgretFlock {
   readonly bodies: readonly AnimalBody[];
@@ -22,6 +23,10 @@ export class EgretFlock {
   #at = 0;
   readonly #delays: number[];
   #rest: number;
+  readonly #mount: AnimalBody | null;
+  /** Boughs of the trees where they sleep; none if nobody knows. */
+  readonly #trees: readonly Perch[];
+  #homeward = false;
 
   constructor(
     { spots, count = 1, level }: EgretPlacement,
@@ -29,7 +34,10 @@ export class EgretFlock {
     world: CollisionWorld,
     random: () => number,
     call: OnCall,
+    trees: readonly Perch[] = [],
   ) {
+    this.#mount = mount;
+    this.#trees = trees;
     this.#places = spots.map(([x, z]) => ({ x, z }));
     this.#world = world;
     this.#random = random;
@@ -46,7 +54,48 @@ export class EgretFlock {
     this.#rest = wait(CONFIG.stay, random);
   }
 
-  update(dt: number, visitor: Visitor): void {
+  update(dt: number, visitor: Visitor, dusk?: Dusk): void {
+    if (dusk?.home === true) this.#goHome(dt);
+    else if (this.#homeward) this.#comeBack();
+    else this.#wade(dt, visitor);
+  }
+
+  /** One after the other they fly off, each as soon as it has come down from another flight. */
+  #goHome(dt: number): void {
+    if (!this.#homeward) {
+      this.#homeward = true;
+      this.#egrets.forEach((_, index) => {
+        this.#delays[index] = index * CONFIG.delay.least + this.#random() * CONFIG.delay.spread;
+      });
+    }
+    this.#egrets.forEach((egret, index) => {
+      const delay = (this.#delays[index] ?? Infinity) - dt;
+      this.#delays[index] = delay;
+      if (delay <= 0 && !egret.flying) {
+        this.#delays[index] = Infinity;
+        const bough = this.#trees[Math.floor(this.#random() * this.#trees.length)];
+        if (bough) {
+          egret.flyTo(bough, 4 + index * CONFIG.apart, CONFIG.homeward);
+          this.#call('flap', egret.body);
+        }
+      }
+      if (!egret.body.away) egret.update(dt);
+    });
+  }
+
+  /** All of them are gone by now: in the morning they are where the first day found them. */
+  #comeBack(): void {
+    this.#homeward = false;
+    this.#at = 0;
+    this.#rest = wait(CONFIG.stay, this.#random);
+    const first = this.#places[0] ?? { x: 0, z: 0 };
+    this.#egrets.forEach((egret, index) => {
+      this.#delays[index] = Infinity;
+      egret.comeBack(this.#beside(first, index), index === 0 ? this.#mount : null);
+    });
+  }
+
+  #wade(dt: number, visitor: Visitor): void {
     const egrets = this.#egrets;
     const settled = egrets.every(
       (egret, index) => !egret.flying && this.#delays[index] === Infinity,

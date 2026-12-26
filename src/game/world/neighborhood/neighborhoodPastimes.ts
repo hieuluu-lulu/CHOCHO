@@ -11,7 +11,7 @@ import { SCHOOL_DRUM_HEIGHT } from '../kit/schoolhouse';
 import type { AreaPastimes } from '../Area';
 import { POND_FISHING } from './buildPondBlock';
 import { FERRYMAN, FIELD, FISHING_JETTY, LANDING } from './buildRiverside';
-import { GAME_BOARD } from './buildMarket';
+import { GAME_BOARD } from './buildCommunalYard';
 import { GIFT_SPOTS } from './giftStalls';
 import { FACING, MEADOW } from './layout';
 import { DELIVERY_PLACES, FISH_BUYERS, PRODUCE_BUYERS, WAGES_SPOT } from './workPlaces';

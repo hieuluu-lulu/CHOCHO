@@ -1,5 +1,5 @@
 import { MathUtils } from 'three';
-import { ANIMAL_CONFIG } from '../../../data/animals';
+import { ANIMAL_CONFIG, type GrazerKind } from '../../../data/animals';
 import { BUFFALO_RIDE_CONFIG } from '../../../data/pastimes';
 import type { CollisionWorld } from '../../physics/CollisionWorld';
 import type { BoxSolid } from '../../physics/Solid';
@@ -7,6 +7,11 @@ import { AnimalBody, wait, wrapAngle, yawTowards, type OnCall, type Visitor } fr
 import type { RoamMap } from './RoamMap';
 
 const CONFIG = ANIMAL_CONFIG.buffalo;
+/** What each of them is like, and how it makes itself heard. */
+const KINDS = {
+  buffalo: { ...CONFIG, call: 'moo' },
+  cow: { ...CONFIG, ...ANIMAL_CONFIG.cow, call: 'low' },
+} as const;
 /** Where its solid is put while somebody rides it: out of everybody's way. */
 const GONE = -50;
 /** The room a ridden one needs, to all sides. */
@@ -14,8 +19,8 @@ const ROOM = 0.95;
 type MovingBox = { -readonly [Key in keyof BoxSolid]: BoxSolid[Key] };
 
 /**
- * Con trâu: grazes, plods on to the next spot, and looks up at whoever comes by. It is solid, and
- * it stands still while somebody is close, so that it never pushes or treads on anybody.
+ * Con trâu, or con bò: grazes, plods on to the next spot, and looks up at whoever comes by. It is
+ * solid, and it stands still while somebody is close, so that it never pushes or treads on anybody.
  */
 export class Buffalo {
   readonly body: AnimalBody;
@@ -25,6 +30,7 @@ export class Buffalo {
   readonly #map: RoamMap;
   readonly #random: () => number;
   readonly #call: OnCall;
+  readonly #kind: (typeof KINDS)[GrazerKind];
   #at: number;
   #target: number | null = null;
   #rest: number;
@@ -43,7 +49,11 @@ export class Buffalo {
     map: RoamMap,
     random: () => number,
     call: OnCall,
+    kind: GrazerKind = 'buffalo',
+    coat = 0,
   ) {
+    this.#kind = KINDS[kind];
+    const { halfWidth, halfLength, height, moo } = this.#kind;
     this.#world = world;
     this.#map = map;
     this.#random = random;
@@ -52,19 +62,19 @@ export class Buffalo {
     const spot = map.spots[at];
     if (!spot) throw new Error('No room for a buffalo');
     const y = world.terrainHeight(spot.x, spot.z);
-    this.body = new AnimalBody(spot.x, y, spot.z, random() * Math.PI * 2, scale);
+    this.body = new AnimalBody(spot.x, y, spot.z, random() * Math.PI * 2, scale, coat);
     this.body.bow = 1;
     this.#rest = wait(CONFIG.graze, random);
-    this.#untilMoo = wait(CONFIG.moo, random);
+    this.#untilMoo = wait(moo, random);
     this.solid = {
       kind: 'box',
       x: spot.x,
       z: spot.z,
       yaw: this.body.yaw,
-      halfX: CONFIG.halfWidth * scale,
-      halfZ: CONFIG.halfLength * scale,
+      halfX: halfWidth * scale,
+      halfZ: halfLength * scale,
       minY: y,
-      maxY: y + CONFIG.height,
+      maxY: y + height,
       // The camera looks past it.
       unseen: true,
     };
@@ -90,19 +100,20 @@ export class Buffalo {
 
   update(dt: number, visitor: Visitor, herd: readonly Buffalo[]): void {
     const { body } = this;
+    const { moo, call, halfLength, height, turnRate, walkSpeed } = this.#kind;
     const away = body.distanceTo(visitor.x, visitor.z);
     this.#watch(dt, visitor, away);
     this.#untilMoo -= dt;
     if (this.#untilMoo <= 0) {
-      this.#untilMoo = wait(CONFIG.moo, this.#random);
-      this.#call('moo', body);
+      this.#untilMoo = wait(moo, this.#random);
+      this.#call(call, body);
     }
 
     let moved = 0;
     const target = this.#target === null ? undefined : this.#map.spots[this.#target];
     if (this.#ridden) {
       moved = this.#follow(dt);
-    } else if (away < CONFIG.stand + (CONFIG.halfLength * body.scale) / 2) {
+    } else if (away < CONFIG.stand + (halfLength * body.scale) / 2) {
       // Somebody is close: not a hoof is lifted.
     } else if (!target) {
       this.#rest -= dt;
@@ -116,9 +127,9 @@ export class Buffalo {
         this.#rest = wait(CONFIG.graze, this.#random);
       } else {
         const yaw = yawTowards(dx, dz);
-        body.turn(yaw, CONFIG.turnRate * dt);
+        body.turn(yaw, turnRate * dt);
         const straight = Math.max(Math.cos(wrapAngle(yaw - body.yaw)), 0);
-        moved = Math.min(CONFIG.walkSpeed * straight ** 3 * dt, distance);
+        moved = Math.min(walkSpeed * straight ** 3 * dt, distance);
         body.x -= Math.sin(body.yaw) * moved;
         body.z -= Math.cos(body.yaw) * moved;
         body.y = this.#world.terrainHeight(body.x, body.z);
@@ -131,7 +142,7 @@ export class Buffalo {
     [solid.x, solid.z, solid.yaw] = [body.x, body.z, body.yaw];
     // Nobody runs into it who sits on it, and it does not run into itself.
     solid.minY = this.#ridden ? GONE : body.y;
-    solid.maxY = solid.minY + CONFIG.height;
+    solid.maxY = solid.minY + height;
   }
 
   /** Goes where it is led, within its pasture and not into anything. Returns how far it got. */

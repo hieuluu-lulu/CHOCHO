@@ -38,7 +38,7 @@ export const enProgress: UiStrings['progress'] = {
     'tin-boat': { name: 'Tin steamboat', hint: 'At the market, behind the toy stall.' },
     'bamboo-flute': {
       name: 'Bamboo flute',
-      hint: 'The garden east of the market, outside the wall of the communal house.',
+      hint: 'The eastern corner of the orchard behind the market.',
     },
     shuttlecock: {
       name: 'Foot shuttlecock',
@@ -62,7 +62,7 @@ export const enProgress: UiStrings['progress'] = {
     'big-house': 'Big tiled house',
     'kitchen-garden': 'Kitchen garden',
     'areca-grove': 'Areca grove',
-    market: 'Country market',
+    market: 'Xóm Quẹo market',
     'communal-house': 'Communal house yard',
     'football-field': 'Football field by the river',
     'river-landing': 'Ferry landing',
@@ -124,12 +124,12 @@ export const enProgress: UiStrings['progress'] = {
     'story-parcel': { title: 'A favour for Uncle Tư', hint: 'Look in at the shop counter.' },
     'story-deliver': {
       title: 'Tea for Aunt Hạnh',
-      hint: 'East along the dike road, through the market, to the communal house.',
+      hint: 'Out of the village gate, across the dike road, a little to the right.',
     },
     'story-hats': { title: 'Three flying hats', hint: 'Pick up the three hats in the yard.' },
     'story-ball': {
       title: 'The ball that rolled away',
-      hint: 'Fetch it from between the stalls. Go round Ú, and do not startle it.',
+      hint: 'Out of the gate of the yard, turn left, and look along the dike road.',
     },
     'story-yard-calm': { title: 'Peace and quiet again', hint: 'Hats and ball to Aunt Hạnh.' },
     'story-missing': { title: 'One page short!', hint: 'Na is looking for you at the crossroads.' },
@@ -561,7 +561,7 @@ export const enProgress: UiStrings['progress'] = {
       },
       night: {
         title: 'The village goes to bed',
-        detail: 'If it cannot wait, knock at their doors',
+        detail: 'If it cannot wait, go in and wake them',
       },
     },
   },

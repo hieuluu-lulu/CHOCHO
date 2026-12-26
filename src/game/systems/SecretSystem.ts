@@ -108,6 +108,7 @@ export interface SecretSources {
     readonly placement: Spot & { readonly id: string };
     /** Whoever sleeps greets nobody. */
     readonly asleep?: boolean;
+    readonly indoors?: boolean;
   }[];
 }
 
@@ -216,8 +217,12 @@ export class SecretSystem {
   }
 
   #greet({ x, z }: Readonly<Doings>): void {
-    for (const { placement, asleep } of this.#sources.people)
-      if (asleep !== true && Math.hypot(placement.x - x, placement.z - z) <= CONFIG.greeting)
+    for (const { placement, asleep, indoors } of this.#sources.people)
+      if (
+        asleep !== true &&
+        indoors !== true &&
+        Math.hypot(placement.x - x, placement.z - z) <= CONFIG.greeting
+      )
         this.#greeted.add(placement.id);
   }
 

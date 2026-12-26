@@ -9,7 +9,7 @@ import {
   type FriendSpot,
 } from '../CompassView';
 import type { Spot } from '../navigation/Spot';
-import type { Point3 } from '../physics/CollisionWorld';
+import type { Bounds, Point3 } from '../physics/CollisionWorld';
 import type { ProgressSystem } from './ProgressSystem';
 
 /** What of an area and of the play the guide looks at; systems and placements are all of these. */
@@ -17,8 +17,8 @@ export interface GuideSources {
   readonly progress: ProgressSystem;
   /** Where the player goes to sleep; null or left out where they do not live. */
   readonly home?: Spot | null;
-  /** Before their house: the way home leads there. */
-  readonly yard?: Spot | null;
+  /** Their house, from wall to wall, and the yard before it: the way home leads there. */
+  readonly house?: { readonly yard: Spot; readonly room: Bounds } | null;
   /** Whether everybody is asleep; nobody ever is if left out. */
   readonly hush?: { readonly asleep: boolean };
   /** Knows where a thing of the story can be made to happen now. */
@@ -48,7 +48,7 @@ export interface GuideSources {
 const ANGLE_STEP = Math.PI / 60;
 /** What is this close is found without a compass. */
 const ARRIVED = 2.5;
-/** Whoever is this close to the front of their house is at home, or before their gate. */
+/** Whoever is in their house, or this close to the front of it, is at home, or before their gate. */
 const AT_HOME = 8;
 
 const DEFINITIONS: readonly MissionDefinition[] = MISSIONS;
@@ -122,9 +122,12 @@ export class GuideSystem {
 
   /** Wherever the mission leads, the way home is always there to be seen. */
   #wayHome(player: Point3): CompassTarget | null {
-    const { yard } = this.#sources;
-    if (!yard) return null;
-    const way = wayTo(yard, player);
+    const { house } = this.#sources;
+    if (!house) return null;
+    const { minX, maxX, minZ, maxZ } = house.room;
+    const { x, z } = player;
+    if (x >= minX && x <= maxX && z >= minZ && z <= maxZ) return null;
+    const way = wayTo(house.yard, player);
     return way.distance < AT_HOME ? null : way;
   }
 

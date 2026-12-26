@@ -374,6 +374,8 @@ describe('telling the story', () => {
       'story.hold': 0,
       'story.festive': false,
       'story.asleep': '',
+      'story.home': '',
+      'story.walking': '',
       'story.things': '',
       'story.news': 'ti,na,bac-tu',
     });
@@ -734,7 +736,7 @@ describe('the story in the hamlet', () => {
     expect(info()).toMatchObject({
       dialogue: '',
       'story.things': '',
-      'story.news': 'ti,na,bac-tu,mother,ba-sau',
+      'story.news': 'ti,na,bac-tu,mother,ba-sau,father',
     });
 
     goTo(0, -3);
@@ -816,7 +818,10 @@ describe('the story in the hamlet', () => {
     // The next visit: everything is as it was left, and Tí just chats.
     const again = new ProgressSystem({ store: new SaveStore(storage) });
     const next = playHamlet(nav, again);
-    expect(next.info()).toMatchObject({ 'story.things': '', 'story.news': 'na,mother,ba-sau' });
+    expect(next.info()).toMatchObject({
+      'story.things': '',
+      'story.news': 'na,mother,ba-sau,father',
+    });
     expect(again.getSnapshot().story).toEqual(progress.getSnapshot().story);
     next.goTo(0, -3);
     next.goTo(BY_FRIENDS.x, BY_FRIENDS.z, true, 0.4);

@@ -1,12 +1,25 @@
-import { Group, type Camera, type Color, type DataTexture, type Vector3 } from 'three';
+import {
+  Group,
+  MathUtils,
+  Mesh,
+  MeshToonMaterial,
+  type Camera,
+  type Color,
+  type DataTexture,
+  type Vector3,
+} from 'three';
 import { FIGURE_LOOKS } from '../../../data/figureLooks';
 import { QUALITY_PRESETS } from '../../../data/settings';
 import { SPEAKER_LOOKS, type SpeakerId } from '../../../data/story';
+import { mergeColoredParts } from '../../../utils/mergeColoredParts';
 import { ViewCuller } from '../../rendering/ViewCuller';
 import { Figure } from '../Figure/Figure';
 import { holdOut } from '../Figure/dealPoses';
-import { lounge } from '../Figure/sleepPoses';
+import { sitAtEase, type SeatShape } from '../Figure/seatPoses';
+import { lie } from '../Figure/sleepPoses';
 import { createPose, PlayerAnimator, type PlayerPose } from '../Player/PlayerAnimator';
+import { HAND_DROP } from '../Player/playerRig';
+import { createHoe, hoe } from './hoeing';
 import type { Villager } from './Villager';
 
 interface VillagerView {
@@ -15,8 +28,14 @@ interface VillagerView {
   readonly animator: PlayerAnimator;
   /** What the animator goes by: they stand, unless they are on their way somewhere. */
   readonly motion: { horizontalSpeed: number; readonly grounded: true };
-  /** Whether they are behind the door of their house, in bed. */
+  /** Whether they are behind the door of their house, in bed or not. */
   hidden: boolean;
+  /** What they work with, in their right hand. */
+  readonly tool: Mesh | null;
+  /** How much of them is at work, and how much on the seat that they sat down on last. */
+  works: number;
+  sits: number;
+  seat: SeatShape | null;
 }
 
 /** Where somebody is while they are away from their place, e.g. at the stern of a boat. */
@@ -37,6 +56,8 @@ const CULL_RADIUS = 4;
 const DRAW_DISTANCE = 60;
 /** And a shadow is only cast where the light around the player reaches. */
 const SHADOW_DISTANCE = 40;
+/** How fast somebody sits down, or gets to work. */
+const SETTLING = 5;
 
 /**
  * Shows the people of an area: one figure each, breathing, turning to whoever comes near and
@@ -47,12 +68,15 @@ export class VillagersView {
   readonly #views: readonly VillagerView[];
   readonly #pose = createPose();
   readonly #culler = new ViewCuller();
+  /** What the tools are painted with. */
+  readonly #paint: MeshToonMaterial;
   #time = 0;
   #outlineDistance: number = QUALITY_PRESETS.high.outlineDistance;
 
   /** `tones` is the shading ramp of whoever shows the people; it stays theirs. */
   constructor(villagers: readonly Villager[], tones: DataTexture) {
     this.object.name = 'villagers';
+    this.#paint = new MeshToonMaterial({ vertexColors: true, gradientMap: tones });
     this.#views = villagers.map((villager) => {
       const { id } = villager.placement;
       const figure = new Figure(`villager-${id}`, FIGURE_LOOKS[SPEAKER_LOOKS[id]], tones);
@@ -64,8 +88,19 @@ export class VillagersView {
         animator: new PlayerAnimator(),
         motion: { ...motion },
         hidden: false,
+        tool: villager.placement.work === undefined ? null : this.#handTool(figure),
+        ...{ works: 0, sits: 0, seat: null },
       };
     });
+  }
+
+  #handTool(figure: Figure): Mesh {
+    const tool = new Mesh(mergeColoredParts(createHoe()), this.#paint);
+    tool.name = 'hoe';
+    tool.castShadow = true;
+    tool.position.y = -HAND_DROP;
+    figure.attach('right-forearm', tool);
+    return tool;
   }
 
   /** People are drawn with their outline up to this far from the camera. */
@@ -87,24 +122,42 @@ export class VillagersView {
   /** Advances the animations by one simulation step. */
   step(dt: number): void {
     this.#time += dt;
-    for (const { animator, motion } of this.#views) animator.step(dt, motion);
+    for (const view of this.#views) {
+      const { villager, animator, motion } = view;
+      animator.step(dt, motion);
+      const { seat } = villager.placement;
+      const { scale } = FIGURE_LOOKS[SPEAKER_LOOKS[villager.placement.id]];
+      if (seat && view.seat === null)
+        view.seat = { height: seat.height / scale, behind: seat.behind / scale };
+      view.sits = MathUtils.damp(view.sits, seat ? 1 : 0, SETTLING, dt);
+      view.works = MathUtils.damp(view.works, villager.working ? 1 : 0, SETTLING, dt);
+    }
   }
 
   /** Writes the villagers, between the last two steps, into the scene graph. */
   interpolate(alpha: number): void {
     for (const view of this.#views) {
       const { villager, figure, animator } = view;
-      const { bed } = villager;
-      const { x, y = 0, z } = villager.placement;
+      const { bed, placement } = villager;
       const lies = bed?.lies;
-      view.hidden = bed !== null && lies === undefined;
+      view.hidden = villager.indoors || (bed !== null && lies === undefined);
+      view.motion.horizontalSpeed = villager.speed;
       if (view.hidden) continue;
-      figure.setAsleep(lies !== undefined);
+      // Nobody wears a hat on the settee, or in bed.
+      figure.setAsleep(lies !== undefined, placement.seat !== undefined);
       figure.setSandals(lies === undefined ? 2 : 0);
-      figure.object.position.set(x, y + (lies ?? 0), z);
-      figure.object.rotation.y = villager.facingAt(alpha);
+      const { position, rotation } = figure.object;
+      villager.positionAt(alpha, position);
+      position.y += lies ?? 0;
+      rotation.y = villager.facingAt(alpha);
       const pose = this.#poseOf(villager, animator);
-      if (lies !== undefined) lounge(pose, this.#time);
+      if (view.tool) {
+        const isOut = placement.work !== undefined || villager.walking;
+        view.tool.visible = isOut;
+        if (isOut) hoe(pose, this.#time, view.works);
+      }
+      if (view.seat && view.sits > 0.01) sitAtEase(pose, view.seat, this.#time, view.sits);
+      if (lies !== undefined) lie(pose, this.#time, 1);
       figure.applyPose(pose);
     }
   }
@@ -127,8 +180,8 @@ export class VillagersView {
     const view = this.#views.find(({ villager }) => villager.placement.id === id);
     if (!view) return;
     const { object } = view.figure;
-    view.motion.horizontalSpeed = errand?.speed ?? 0;
     if (!errand) return;
+    view.motion.horizontalSpeed = errand.speed ?? 0;
     view.hidden = false;
     object.position.copy(errand.position);
     object.rotation.y = errand.yaw;
@@ -152,8 +205,9 @@ export class VillagersView {
     }
   }
 
-  /** Releases what `disposeObject3D` cannot reach: the skeletons. */
+  /** Releases what `disposeObject3D` cannot reach: the skeletons, and a tool put away. */
   dispose(): void {
+    this.#paint.dispose();
     for (const { figure } of this.#views) figure.dispose();
   }
 }

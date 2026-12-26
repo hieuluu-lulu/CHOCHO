@@ -1,4 +1,6 @@
 import { Group, Vector3, type Camera, type Object3D } from 'three';
+import { DAY_BEGINS } from '../data/day';
+import { GOING_HOME, isWithin, LANDING_CLOSED, type VillageHour } from '../data/evening';
 import { GIFTS, type Gift } from '../data/feast';
 import type { LessonId } from '../data/missions';
 import type { PastimeId } from '../data/pastimes';
@@ -37,6 +39,7 @@ import { Football } from '../game/pastimes/football/Football';
 import { GiftGiving } from '../game/pastimes/GiftGiving';
 import { GiftShop } from '../game/pastimes/GiftShop';
 import { KiteFlying } from '../game/pastimes/KiteFlying';
+import type { CrewRoads } from '../game/pastimes/FerryCrew';
 import type { Pastime, PastimeEvent, Steering } from '../game/pastimes/Pastime';
 import { RicePlanting } from '../game/pastimes/RicePlanting';
 import { SchoolDrum } from '../game/pastimes/SchoolDrum';
@@ -101,6 +104,14 @@ export const PASTIME_LESSONS = {
   worship: 'visit-pagoda',
 } as const satisfies Record<Exclude<PastimeId, Idle>, LessonId>;
 
+/** What needs somebody at the other end, who goes home in the evening. */
+const DEALS: readonly LessonId[] = [
+  ...(['sell-fish', 'pick-tea', 'deliver-parcel'] as const),
+  ...(['plant-rice', 'bring-offering', 'float'] as const),
+];
+/** The guests of the feast have gone by then, and the hosts clear the tables. */
+const FEAST_OVER = [GOING_HOME.late[0], DAY_BEGINS.dawn] as const;
+
 const landingOf = (side: FerrySide): Landing =>
   side === 'village' ? 'ferry-village' : 'ferry-islet';
 
@@ -115,8 +126,14 @@ export interface PastimeSources {
   readonly progress: ProgressSystem;
   /** Knows when everybody goes to bed. */
   readonly hush: Hush;
+  /** What time it is; null where the day stands still. */
+  readonly hour: () => VillageHour | null;
+  /** The ways by which those who cross with the ferry go home; null where none are known. */
+  readonly homeward: CrewRoads | null;
   /** Who buys and sells in the village. */
   readonly dealers: Dealers;
+  /** Whether a friend could make out what happens at a spot. */
+  readonly isFriendNear: (x: number, z: number) => boolean;
   /** Whether somebody of the village is talking to the player. */
   readonly talking: () => boolean;
   /** Who else lives through the same day, for whoever goes to bed. */
@@ -202,8 +219,8 @@ export class PastimeStage {
       if (this.#gift.given || progress.hasLesson(PASTIME_LESSONS.gift)) return 'welcome';
       return this.#gift.carried ? 'laden' : 'empty-handed';
     };
-    // At night the hosts are in bed, and nothing comes to the tables.
-    const meal = new Feast(feast, this.#onEvent, greeting, () => sources.hush.asleep);
+    // In the evening the hosts go home, and nothing comes to the tables.
+    const meal = new Feast(feast, this.#onEvent, greeting, () => this.#isFeastOver);
     this.#worship = new Worship(worship, this.#onEvent);
     const all: Pastime[] = [this.#fishing, this.#kite, meal, this.#worship];
     this.#ferry = ferry
@@ -223,12 +240,19 @@ export class PastimeStage {
       : null;
     if (match) for (const solid of match.solids) area.world.addMover(solid, match.range);
     const crew = this.#ferry?.crew;
-    if (crew) crew.isSeen = (x, z) => sources.hush.sees(x, z);
+    if (crew) {
+      crew.isSeen = (x, z) => sources.hush.sees(x, z);
+      crew.homeward = sources.homeward;
+    }
     if (crew) for (const { solid } of crew.people) area.world.addMover(solid, crew.range);
     for (const pastime of [this.#ferry, beaten, paddy, match]) if (pastime) all.push(pastime);
     this.#river = area.river
       ? new RiverStage({ river: area.river, ferry: this.#ferry, onStroke: sources.onOar })
       : null;
+    // A friend at the landing would see it too, and nobody but this window decides about boats.
+    if (this.#river)
+      this.#river.traffic.night.isSeen = (x, z) =>
+        sources.hush.sees(x, z) || sources.isFriendNear(x, z);
     this.#lift =
       this.#river && area.river
         ? new BoatLift(this.#river.traffic, area.river.berths, ride, this.#onEvent)
@@ -272,6 +296,7 @@ export class PastimeStage {
           player: sources.player,
           fellows: () => sources.household.others,
           seat: () => sources.household.seat,
+          outfit: () => progress.outfit,
           emit: this.#onEvent,
         })
       : null;
@@ -467,9 +492,17 @@ export class PastimeStage {
   /** Where one goes to learn something that a pastime teaches; nowhere while whoever does sleeps. */
   spotsFor(lesson: LessonId): readonly Spot[] {
     const spots = this.#spotsFor(lesson);
-    if (!this.#sources.hush.asleep) return spots;
-    if (lesson === 'join-feast' || lesson === 'play-football') return [];
+    const { asleep } = this.#sources.hush;
+    if (lesson === 'join-feast' && this.#isFeastOver) return [];
+    if (lesson === 'play-football' && asleep) return [];
+    if (!asleep && !DEALS.includes(lesson)) return spots;
     return spots.filter((spot) => !this.#exchange.isDeserted(spot));
+  }
+
+  get #isFeastOver(): boolean {
+    const { hush, hour } = this.#sources;
+    const now = hour();
+    return hush.asleep || (now?.wakeful === false && isWithin(FEAST_OVER, now));
   }
 
   #spotsFor(lesson: LessonId): readonly Spot[] {
@@ -536,7 +569,7 @@ export class PastimeStage {
   step(dt: number, { moveX, moveY }: PlayerActions, cameraYaw: number): void {
     const steering = this.#steering;
     [steering.moveX, steering.moveY, steering.cameraYaw] = [moveX, moveY, cameraYaw];
-    if (this.#ferry) this.#ferry.hushed = this.#sources.hush.asleep;
+    this.#closeLandings();
     // First the boats: whoever sits in one is where it has got to.
     this.#river?.step(dt, this.#sources.player.position, this.#lift?.called);
     this.system.update(dt, this.#sources.player, steering satisfies Steering);
@@ -548,9 +581,19 @@ export class PastimeStage {
 
   /** What goes on by itself behind the title: the fish, the boats on the river, and a puppy. */
   idle(dt: number): void {
+    this.#closeLandings();
     this.#river?.step(dt, this.#sources.player.position);
     this.#puppy?.step(dt);
     this.#play(dt);
+  }
+
+  /** In the evening the boats put in, and are tied up until the morning. */
+  #closeLandings(): void {
+    const { hush, hour } = this.#sources;
+    const now = hour();
+    const closed = hush.asleep || (now?.wakeful === false && isWithin(LANDING_CLOSED, now));
+    if (this.#ferry) this.#ferry.hushed = closed;
+    if (this.#river) this.#river.traffic.night.closed = closed;
   }
 
   #play(dt: number): void {

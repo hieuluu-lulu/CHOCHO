@@ -152,7 +152,10 @@ test('whoever has earned some money furnishes the house, and finds it so the nex
   await page.keyboard.press('Enter');
   await expectPhase(page, 'running');
   await expect(page.locator('#debug-panel')).toContainText('cameraDistance');
-  expect((await readTelemetry(page))['home.code']).toBe(0);
+  const outside = await readTelemetry(page);
+  expect([outside['home.code'], outside['home.name']]).toEqual([0, NAME]);
+  // The compass has the way home on it, until one is there.
+  await expect(page.locator('.compass')).toHaveAttribute('aria-label', /Nhà mình ở phía trước/);
 
   // In at the door, and over to the low cupboard by the wall.
   const mover = keyboardMover(page);
@@ -167,6 +170,7 @@ test('whoever has earned some money furnishes the house, and finds it so the nex
     t.prompt === 'furnish' && t['prompt.target'] === 'sideboard';
   await walkUpTo(page, mover, wayIn, isAtCupboard);
   await expect(page.getByText('Trang trí nóc tủ thấp')).toBeVisible();
+  await expect(page.locator('.compass')).not.toHaveAttribute('aria-label', /Nhà mình/);
   await mover.interact('Trang trí');
   await waitForTelemetry(page, 'a fan held up', (t) => t['pastime.line'] === 'fan');
   await expect(page.getByText('Quạt con cóc, nhỏ mà mát cả góc nhà.')).toBeVisible();

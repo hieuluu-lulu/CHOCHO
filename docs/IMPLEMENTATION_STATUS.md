@@ -22,6 +22,7 @@ Not a roadmap phase. The owner knows the old phone game Avatar and chose five th
 - [x] The home furnished by whoever lives there, and seen by friends who come: sixteen things for five spots, bought with money at the spot (E the next, F buy), kept by save version 6; a guest sees the host's (D-226 to D-228)
 - [x] A garden in the front yard: six beds, three crops, sown, watered once a day, picked, and sold at the market; friends see the host's (D-229 to D-232)
 - [x] A puppy of one's own: one of a litter of four in the yard, named by whoever takes it in; it comes along on foot, in the basket of the bicycle and in the boat, is fed once a day, grows over four stages, learns six tricks, sleeps beside the bed; friends see and pet it (D-233 to D-238)
+- [x] The way home: boards with the player's name at the gate, and a house on the compass (D-245, D-246). Asked for after the rest had been merged
 - [x] Ô ăn quan under the banyan of the đình, on a chalk board: against Bin, who keeps it by day and adapts to whoever plays, or against a friend, while Bin looks on (D-239 to D-244)
 
 | Check | Result |
@@ -903,7 +904,7 @@ The integrated GPU is what limits 2560×1440, with and without dogs. The debug o
 Four seeded runs of random play, five simulated minutes each, never put the player or the camera inside a solid and never got stuck. They ran again on the redecorated yard, and again with the dogs in it. This table was verified on macOS before Phase 04; the browsers it names beyond the three emulated profiles were not run again.
 
 ## Known limitations
-- The compass points to one spot at a time and knows nothing of walls: the way there is the player's to find. It does not point at keepsakes, on purpose (D-101), and there is no minimap.
+- The compass points to one goal at a time, and to the home, and knows nothing of walls: the way there is the player's to find. It does not point at keepsakes, on purpose (D-101), and there is no minimap.
 - The English was written by the developer and read by nobody else. Signs in the world (TẠP HÓA, CHỢ, SÔNG) stay Vietnamese, as do all names.
 - Changing the language reloads the page (D-102). A game with a dog that is running at that moment is lost; everything else is saved.
 - The sounds were made and mixed by measurement, not by ear. The owner has judged a synthesised bark (D-116); nobody has said anything yet about the recordings, the steps, the bell, the wind, the birds or the tune.

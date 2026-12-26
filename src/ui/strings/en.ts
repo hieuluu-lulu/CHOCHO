@@ -122,6 +122,7 @@ export const en: UiStrings = {
       meters: '{distance} m',
       target: 'Compass: the goal is {way}, {distance} meters away',
       none: 'Compass',
+      home: '. Home is {way}, {distance} meters away',
       ways: {
         ahead: 'ahead',
         aheadLeft: 'ahead on the left',

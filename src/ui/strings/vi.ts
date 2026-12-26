@@ -253,6 +253,7 @@ export const vi = {
       /** Read out, since the dial itself says nothing to a screen reader. */
       target: 'La bàn: mục tiêu ở {way}, cách {distance} mét',
       none: 'La bàn',
+      home: '. Nhà mình ở {way}, cách {distance} mét',
       ways: {
         ahead: 'phía trước',
         aheadLeft: 'phía trước bên trái',

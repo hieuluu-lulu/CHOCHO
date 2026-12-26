@@ -14,6 +14,10 @@ export interface LyingPlace extends Spot {
 
 /** Where the player lives: what of it they use, and where. */
 export interface HomePlaces {
+  /** In the yard, before the house: the way home leads there. */
+  readonly yard: Spot;
+  /** Where boards hang at the gate that say who lives there: their lower edges. */
+  readonly nameBoards: readonly NameBoardPlace[];
   /** The room, from wall to wall and out to the threshold, and how high its floor is. */
   readonly room: Bounds;
   readonly floor: number;
@@ -38,6 +42,11 @@ export interface HomePlaces {
 export interface Fixture extends Spot {
   readonly y: number;
   readonly yaw: number;
+}
+
+/** A board that hangs from a beam overhead, or from an arm that is so long to its left. */
+export interface NameBoardPlace extends Fixture {
+  readonly arm?: number;
 }
 
 /** Where something that is bought for the house goes, and where one stands to set about it. */

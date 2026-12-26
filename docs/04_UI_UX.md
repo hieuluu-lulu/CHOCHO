@@ -27,6 +27,7 @@
 - Bottom-right (mobile): jump, sprint and interact buttons.
 - Context prompt appears near target and also in a consistent HUD location.
 - In a room: who is there, in the colour of their shirt, and a pointer to each of them on the compass.
+- The compass has a small house on its rim towards the player's home, with the distance below while the mission leads nowhere (D-246).
 - Whatever is in the player's hand and meant for somewhere, like the basket for the feast, has the compass point there (D-176).
 - Money under the score, and beside it the fish in the creel once there are any; what a job has paid is said like other news. A prompt that costs or earns something says how much (D-181).
 - While a basket is held up at a stall: its name and price, interact to buy it, throw (F, Ném) for the next one.

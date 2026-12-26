@@ -121,6 +121,7 @@ export function bootstrap(): void {
         },
         progress,
         company: room,
+        playerName: playerName.getSnapshot,
       }),
     onStatus: store.setStatus,
     onFrame: (seconds) => {

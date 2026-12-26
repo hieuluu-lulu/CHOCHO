@@ -10,6 +10,8 @@ export interface CompassView {
   readonly heading: number;
   /** Where the current mission leads; null when it leads nowhere in particular. */
   readonly target: CompassTarget | null;
+  /** The way home; null once the player is there, and where they have none. */
+  readonly home: CompassTarget | null;
   /** Where each friend is who plays along; empty for whoever plays alone. */
   readonly friends: readonly CompassFriend[];
 }
@@ -33,4 +35,4 @@ export interface FriendSpot {
   readonly z: number;
 }
 
-export const NO_COMPASS: CompassView = { heading: 0, target: null, friends: [] };
+export const NO_COMPASS: CompassView = { heading: 0, target: null, home: null, friends: [] };

@@ -4,6 +4,7 @@ import { gardenCode, gardenFrom, type GardenLook } from '../data/garden';
 import type { OutfitId } from '../data/outfits';
 import { GardenView } from '../game/entities/Garden/GardenView';
 import { HomeView, type Sleeper } from '../game/entities/Home/HomeView';
+import { NameBoard } from '../game/entities/Home/NameBoard';
 import { Furnish } from '../game/pastimes/Furnish';
 import { Gardening } from '../game/pastimes/Gardening';
 import { isInside, type HomePlaces } from '../game/pastimes/HomePlaces';
@@ -27,6 +28,8 @@ interface Guest extends Sleeper, PuppyFriend, Fellow {
 
 /** Everybody who lives through the same day, with what they put down beside the bed. */
 export interface Family extends Household {
+  /** What the player is called; empty while nobody has asked. */
+  readonly name: string;
   /** How many sandals the player has on. */
   readonly sandals: number;
   readonly others: readonly Guest[];
@@ -56,6 +59,7 @@ export class HomeStage {
   readonly #object = new Group();
   readonly #view: HomeView;
   readonly #garden: GardenView;
+  readonly #boards: NameBoard;
   /** The player as one of those who sleep here. */
   readonly #self: { seat: number; sandals: number; outfit: OutfitId };
   readonly #sleepers: Sleeper[] = [];
@@ -90,8 +94,9 @@ export class HomeStage {
     this.#garden = new GardenView(
       beds.map(({ x, z }) => ({ x, y: world.terrainHeight(x, z), z, yaw })),
     );
+    this.#boards = new NameBoard(places.nameBoards);
     this.#object.name = 'home-stage';
-    this.#object.add(this.#view.object, this.#garden.object);
+    this.#object.add(this.#view.object, this.#garden.object, this.#boards.object);
     this.#self = { seat: 0, sandals: 0, outfit: progress.outfit };
   }
 
@@ -176,17 +181,20 @@ export class HomeStage {
     this.#view.furnish(this.#furnished, this.#furnish.forSale ? this.#furnish.spot : null, time);
     this.#view.setLight(house?.lamp ?? NO_LAMP);
     this.#garden.show(this.#grown, this.#gardening.bed, this.#gardening.seed, time);
+    this.#boards.show(this.#host?.name ?? household.name);
   }
 
   /** Values for the debug panel. */
   describe(info: Record<string, number | string | boolean>): void {
     info['home.shown'] = furnishedCode(this.#furnished);
     info['home.visiting'] = this.#host !== null;
+    info['home.name'] = this.#boards.name ?? '';
     info['garden.shown'] = gardenCode(this.#grown);
   }
 
   dispose(): void {
     this.#view.dispose();
     this.#garden.dispose();
+    this.#boards.dispose();
   }
 }

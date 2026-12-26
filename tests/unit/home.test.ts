@@ -20,6 +20,8 @@ import { createNeighborhoodNav, roam } from './neighborhoodMap';
 import { Child, DT, STILL } from './trading';
 
 const HOME: HomePlaces = {
+  yard: { x: 0, z: 0 },
+  nameBoards: [],
   room: { minX: -6, maxX: 6, minZ: -1, maxZ: 3 },
   floor: 0,
   bed: { x: 0, z: 1.4, yaw: Math.PI / 2, floor: 0.3, height: 0.5, out: { x: 0, z: 0, yaw: 0 } },

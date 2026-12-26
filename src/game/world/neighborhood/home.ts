@@ -1,11 +1,13 @@
 import { BED_SIZE } from '../../../data/garden';
 import type { HomePlaces } from '../../pastimes/HomePlaces';
 import { BAMBOO_BED, BED_HEIGHT } from '../kit/bambooBed';
+import { COUNTRY_GATE_PILLAR } from '../kit/countryGate';
 import { VERANDA_FLOOR } from '../kit/countryHouseFrame';
 import { MAT_HEIGHT, SIDEBOARD } from '../kit/homeFurniture';
 import { HOME_COMPOUND } from './compoundPlan';
 import { onMap } from './compounds';
 import { HOME } from './homePlan';
+import { HEDGE } from './layout';
 
 const { yaw } = HOME_COMPOUND;
 
@@ -28,8 +30,21 @@ const { bed, mat, beside, reach, shelf, room, hats, sideboard, furnish, beds, pu
 /** Whatever stands against the wall on the left of the door looks into the room. */
 const LEFT_WALL = yaw - Math.PI / 2;
 
+/**
+ * Two boards with their name: one hangs under the lintel of the gate and looks at the lane, one
+ * hangs from the pillar towards the village gate, out over the verge, for whoever comes along.
+ */
+const { gate } = HOME_COMPOUND;
+const PILLAR = gate.offset + (gate.width + COUNTRY_GATE_PILLAR) / 2;
+const BOARDS = { y: 1.93, under: HEDGE / 2 - 0.1, out: -0.6 } as const;
+
 /** The player's home in Xóm Quẹo: the first compound on the left behind the village gate. */
 export const NEIGHBORHOOD_HOME: HomePlaces = {
+  yard: at(0, 3.6),
+  nameBoards: [
+    { ...at(gate.offset, BOARDS.under), y: BOARDS.y, yaw: yaw + Math.PI },
+    { ...at(PILLAR, BOARDS.out), y: BOARDS.y, yaw: yaw + Math.PI / 2, arm: HEDGE / 2 - BOARDS.out },
+  ],
   room: onMap(HOME_COMPOUND, room.minX, room.minZ, room.maxX, room.maxZ),
   floor: VERANDA_FLOOR,
   bed: {

@@ -162,7 +162,7 @@ test('the page is handed back to the friends, which ends their part of Chapter 1
   const { mover, press } = await playerFor(page, browserName, isMobile);
   await meetTheFriends(page, mover);
   // Arrived: there is nothing left to point at.
-  await expect(compass).toHaveAttribute('aria-label', 'La bàn');
+  await expect(compass).toHaveAttribute('aria-label', /^La bàn\. Nhà mình ở /);
   await mover.interact('Nói');
   const box = page.locator('.dialogue');
   await expect(box.locator('.dialogue__name')).toContainText('Na');

@@ -165,6 +165,7 @@ On a PC in Chromium (D-132).
 - [x] A thing for the home is chosen, paid and still there after a reload; a guest sees the host's room and cannot change it. (Unit, play and end-to-end tests; pictures of all sixteen)
 - [x] From seed to harvest to market and back with money; a bed that was forgotten is as it was. (Unit, play and end-to-end tests; pictures)
 - [x] A puppy is chosen and named, follows over steps, bridges, into the house, in the basket and in the boat, eats, grows and learns; nothing bad ever happens to it. (Unit, play and end-to-end tests; pictures)
+- [x] The gate says whose home it is, by day and at night, also with a long name; the compass leads there from anywhere, and says no more once one is home. (Unit and end-to-end tests; pictures)
 - [x] A whole game of ô ăn quan against Bin, to the end and once more. (Unit and end-to-end tests; pictures)
 - [x] Two friends play, Bin makes room and comes back; both see the same board, also whoever comes in later. (Unit tests; play test in the village; two windows by a script, pictures)
 - [x] At night Bin is in bed, and there is no invitation to play. (Unit test; pictures)

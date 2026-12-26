@@ -41,7 +41,7 @@ export const HOME = {
     ceiling: { x: 1.7, y: 2.95, z: 7.6, stand: { x: 1.7, z: 7.6 } },
   },
   /**
-   * The vegetable beds, on the grass to the left of the way in: two rows of three, with room to
+   * The vegetable beds, on the grass to the right of the way in: two rows of three, with room to
    * walk between them, and for what lies there to be found.
    */
   beds: { x: [-3.1, -2.25, -1.4], z: [2, 3.4] },

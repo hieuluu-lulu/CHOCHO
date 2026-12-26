@@ -131,6 +131,8 @@ export interface AreaSceneOptions {
   readonly progress?: ProgressSystem;
   /** The room, for whoever plays with friends. */
   readonly company?: Company;
+  /** What the player is called just now; empty while nobody has asked them. */
+  readonly playerName?: () => string;
 }
 
 /**
@@ -194,6 +196,7 @@ export class AreaScene implements GameScene {
   /** In the player's hand on the night by the river. */
   readonly #lantern = new HandLantern();
   readonly #onCompass: ((compass: CompassView) => void) | undefined;
+  readonly #playerName: () => string;
   /** What is far off fades into the colour of the sky above the horizon. */
   readonly #haze = new Fog(PALETTE.skyHorizon);
   #dusk = 0;
@@ -220,6 +223,7 @@ export class AreaScene implements GameScene {
     this.#gaze = new SkyGaze(this.#cameraRig);
     const progress = options.progress ?? new ProgressSystem();
     this.#progress = progress;
+    this.#playerName = options.playerName ?? (() => '');
     this.#exploration = new ExplorationSystem(area.finds, progress);
     this.#lessons = new LessonSystem(progress);
     this.#news = new NewsFeed(progress);
@@ -409,6 +413,7 @@ export class AreaScene implements GameScene {
       encounters: this.#encounters,
       pastimes: this.#pastimes,
       home: area.home?.bed.out ?? null,
+      yard: area.home?.yard ?? null,
       hush,
     });
     this.#onCompass = options.onCompass;
@@ -651,8 +656,11 @@ export class AreaScene implements GameScene {
   /** What whoever goes to bed has to know of the others, and of the story. */
   get #household(): Family {
     const [company, story] = [(): CompanyStage | null => this.#company, this.#story.system];
-    const sandals = this.#sandals;
+    const [sandals, nameOf] = [this.#sandals, this.#playerName];
     return {
+      get name() {
+        return nameOf();
+      },
       get sandals() {
         return sandals.worn;
       },

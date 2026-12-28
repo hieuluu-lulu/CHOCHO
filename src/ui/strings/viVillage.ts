@@ -21,7 +21,11 @@ const PHRASES: Readonly<Record<PhraseId, string>> = {
 export const viVillage = {
   /** The button on the main menu, and the title of what it opens. */
   open: 'Xóm chung',
-  intro: 'Bạn vào chung xóm với mọi người đang chơi, tối đa {count} người. Không cần mã phòng.',
+  intro:
+    'Bạn vào chung xóm với mọi người đang chơi, bao nhiêu người cũng được. Không cần mã phòng.',
+  /** As in a room of friends, only that here it is strangers who may learn it. */
+  direct:
+    'Máy của mọi người nối thẳng với máy của một người đang giữ xóm, nên hai bên có thể biết địa chỉ IP của nhau.',
   manners: 'Trong xóm chung chỉ nói bằng câu có sẵn. Muốn tự gõ thì rủ bạn vào phòng riêng.',
   entering: 'Đang vào xóm…',
   again: 'Vào xóm',

@@ -4,6 +4,8 @@ import {
   EMOTE_STILL,
   EMOTE_TIME,
   EMOTES,
+  GESTURE_SHEETS,
+  GESTURES,
   SPOKEN_EMOTES,
   type EmoteId,
 } from '../../src/data/emotes';
@@ -13,12 +15,18 @@ import {
   type PlayerMotion,
   type PlayerPose,
 } from '../../src/game/entities/Player/PlayerAnimator';
+import { wrapAngle } from '../../shared/table';
 import { reportWith } from './fakeRoom';
 import { DT, together } from './roomPlay';
 
 const STILL: PlayerMotion = { horizontalSpeed: 0, grounded: true };
-const ALL: readonly EmoteId[] = [...EMOTES, ...SPOKEN_EMOTES];
+const ALL: readonly EmoteId[] = [...EMOTES, ...SPOKEN_EMOTES, ...GESTURES];
 const SHOWN = ALL.filter((id) => id !== 'wave');
+/** What is over by itself, and what lasts until they walk off. */
+const LASTING = SHOWN.filter((id) => !Number.isFinite(EMOTE_TIME[id]));
+const PASSING = SHOWN.filter((id) => Number.isFinite(EMOTE_TIME[id]));
+/** For so long somebody is watched who does something for as long as they like. */
+const watched = (id: (typeof SHOWN)[number]): number => Math.min(EMOTE_TIME[id], 25);
 const JOINTS = Object.keys(createPose()) as (keyof PlayerPose)[];
 
 function animate() {
@@ -34,7 +42,7 @@ function animate() {
 }
 
 describe('what the player shows off', () => {
-  it.each(SHOWN)('%s is seen, and over when its time is up', (id) => {
+  it.each(PASSING)('%s is seen, and over when its time is up', (id) => {
     const { animator, run, apart, rest } = animate();
     animator.startEmote(id);
     expect(animator.emoting).toBe(true);
@@ -51,11 +59,46 @@ describe('what the player shows off', () => {
     expect(apart(rest)).toBeLessThan(0.1);
   });
 
+  it.each(LASTING)('%s goes on until they walk off, and then they are up at once', (id) => {
+    const { animator, run, apart, rest } = animate();
+    animator.startEmote(id);
+    run(40);
+    expect(animator.emoting).toBe(true);
+    expect(apart(rest)).toBeGreaterThan(1.5);
+    run(1, { horizontalSpeed: 3, grounded: true });
+    expect(animator.emoting).toBe(false);
+    run(1.5);
+    expect(apart(rest)).toBeLessThan(0.1);
+  });
+
+  it('puts no more on a sheet than there are numbers to press, and nothing twice', () => {
+    expect(GESTURE_SHEETS.length).toBeLessThanOrEqual(9);
+    for (const { gestures } of GESTURE_SHEETS) expect(gestures.length).toBeLessThanOrEqual(9);
+    expect(new Set(ALL).size).toBe(ALL.length);
+  });
+
+  it('turns head over heels once and lands on both feet, whichever way that is counted', () => {
+    const { animator, run } = animate();
+    animator.startEmote('flip');
+    let [before, turned, highest] = [0, 0, 0];
+    for (let time = 0; time < EMOTE_TIME.flip + 0.5; time += DT) {
+      run(DT);
+      const { tilt, bob } = animator.pose;
+      expect(Math.abs(tilt)).toBeLessThanOrEqual(Math.PI + 1e-6);
+      turned += wrapAngle(tilt - before);
+      before = tilt;
+      highest = Math.max(highest, bob);
+    }
+    expect(turned).toBeCloseTo(-Math.PI * 2, 1);
+    expect(highest).toBeGreaterThan(0.45);
+    expect(before).toBeCloseTo(0, 2);
+  });
+
   it('never bends a joint further than a report can tell', () => {
     for (const id of SHOWN) {
       const { animator, run } = animate();
       animator.startEmote(id);
-      for (let time = 0; time < EMOTE_TIME[id]; time += DT) {
+      for (let time = 0; time < watched(id); time += DT) {
         run(DT);
         for (const joint of JOINTS) expect(Math.abs(animator.pose[joint])).toBeLessThan(8);
       }

@@ -53,6 +53,8 @@ export class Game {
   /** False while the title is shown: the world idles and nobody plays. */
   #playing = false;
   #paused = false;
+  /** Paused for no more than another name for the puppy. */
+  #naming = false;
   #contextLost = false;
   #quality: QualityPreset = QUALITY_PRESETS.high;
   #tet: TetSeason | null = null;
@@ -132,8 +134,10 @@ export class Game {
   }
 
   /** Pauses the game. Behind the title there is nothing to pause. */
-  pause(): void {
+  pause({ naming = false }: { readonly naming?: boolean } = {}): void {
     if (!this.#playing) return;
+    // Whoever thinks of a name while the tab is hidden still does so when they are back.
+    this.#naming = naming || (this.#paused && this.#naming);
     this.#paused = true;
     this.#syncRunState();
   }
@@ -245,7 +249,8 @@ export class Game {
       this.#deps.onStatus({ phase: 'title' });
     } else if (this.#paused) {
       this.#halt();
-      if (this.#drawSafely()) this.#deps.onStatus({ phase: 'paused' });
+      if (this.#drawSafely())
+        this.#deps.onStatus(this.#naming ? { phase: 'paused', naming: true } : { phase: 'paused' });
     } else {
       this.#deps.input.enable();
       this.#loop.start();

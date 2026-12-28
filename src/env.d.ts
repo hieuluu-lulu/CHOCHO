@@ -1,6 +1,7 @@
 interface ImportMetaEnv {
-  /** Where the rooms are, for a build that a host without any hands out: `https://…`. */
-  readonly VITE_ROOMS_URL?: string;
-  /** For how many seconds to go on asking rooms that do not answer. */
-  readonly VITE_ROOMS_PATIENCE?: string;
+  /**
+   * Where windows ask for each other when people play together: `http://localhost:4170/signals`.
+   * Without it that is the public exchange of PeerJS. The browser tests have one of their own.
+   */
+  readonly VITE_EXCHANGE?: string;
 }

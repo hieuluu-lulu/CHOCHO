@@ -30,6 +30,7 @@ import { GIFTS, type Gift } from '../data/feast';
 import { LANDINGS } from '../data/river';
 import type { Dog } from '../game/entities/Dog/Dog';
 import type { Load } from '../game/entities/Player/BackLoad';
+import { TOOLS, type Tool } from '../game/entities/Player/HandTools';
 import { wheelAngle } from '../game/entities/Friend/reported';
 import type { PlayerPose, Posture } from '../game/entities/Player/PlayerAnimator';
 import type { PlayerController } from '../game/entities/Player/PlayerController';
@@ -72,6 +73,10 @@ export interface ReportSources {
     /** How they have furnished their home, and how the beds in its yard look, as one number each. */
     readonly home: number;
     readonly garden: number;
+    /** And their patches in the fields. */
+    readonly farm: number;
+    /** What they work with, or wave. */
+    readonly tool: Tool | null;
     /** Their puppy, and what it is up to. */
     readonly puppy: Readonly<ToldPuppy> | null;
     /** The game of ô ăn quan that they sit at. */
@@ -176,6 +181,8 @@ export class ReportWriter {
     motion.asleep = looks.asleep ? 1 : 0;
     motion.home = looks.home;
     motion.garden = looks.garden;
+    motion.farm = looks.farm;
+    motion.tool = looks.tool ? TOOLS.indexOf(looks.tool) + 1 : 0;
     const { puppy } = looks;
     motion.puppy = puppy?.code ?? 0;
     motion.puppyX = puppy?.x ?? 0;

@@ -1,8 +1,10 @@
 import { Fog, MathUtils, PerspectiveCamera, Scene } from 'three';
 import { BICYCLE_CONFIG } from '../data/bicycle';
+import type { ChanceId } from '../data/chances';
 import type { EmoteId } from '../data/emotes';
 import { ENCOUNTER_CONFIG } from '../data/encounters';
 import { PALETTE } from '../data/palette';
+import { TRAMPLE_CONFIG } from '../data/scolding';
 import { QUALITY_PRESETS, type QualityPreset } from '../data/settings';
 import type { TetSeason } from '../data/tet';
 import { fitVerticalFov } from '../game/camera/fitVerticalFov';
@@ -14,6 +16,7 @@ import { Scraps } from '../game/entities/Cloth/Scraps';
 import { DogPackView } from '../game/entities/Dog/DogPackView';
 import { wrapAngle } from '../game/entities/Fauna/AnimalBody';
 import { FaunaView } from '../game/entities/Fauna/FaunaView';
+import { liesOnBack } from '../game/entities/Figure/sleepPoses';
 import { FolkView } from '../game/entities/Folk/FolkView';
 import { KeepsakeView } from '../game/entities/Keepsakes/KeepsakeView';
 import { EncounterMarkers } from '../game/entities/Markers/EncounterMarkers';
@@ -57,6 +60,7 @@ import { EveningStage } from './EveningStage';
 import { FeelStage } from './FeelStage';
 import type { Family } from './HomeStage';
 import { LeafStage } from './LeafStage';
+import type { LifeHooks } from './life/LifeStage';
 import { PastimeStage } from './PastimeStage';
 import type { DebugInfo, GameScene, SceneView } from './GameScene';
 import { SecretStage } from './SecretStage';
@@ -267,6 +271,10 @@ export class AreaScene implements GameScene {
     // Its own solids join the world here: the dogs' ways were laid out without them.
     this.#fauna = new FaunaSystem(world, area.animals, (call, body) => {
       this.#feel.called(call, body);
+      // Whoever runs or rides at them, their owner has something to say about it; not to whoever
+      // only stands there when they come by.
+      const chased = call === 'cackle' && player.horizontalSpeed > TRAMPLE_CONFIG.running;
+      if (chased) this.#pastimes.life.report('hens', body);
     });
     this.#faunaView = new FaunaView(this.#fauna);
     const hush = new Hush();
@@ -363,7 +371,11 @@ export class AreaScene implements GameScene {
       onAlarm: (spot) => {
         this.#feel.alarmed(spot);
       },
+      life: this.#lifeHooks(hush),
     });
+    const { hands } = this.#pastimes.life;
+    this.#character.attach('right-forearm', hands.right);
+    this.#character.attach('left-forearm', hands.left);
     const { back, creel } = this.#pastimes.work;
     this.#character.attach('torso', back.object);
     this.#character.attach('torso', creel.object);
@@ -404,6 +416,7 @@ export class AreaScene implements GameScene {
               },
             },
             clock: area.home ? progress.clock : null,
+            life: this.#pastimes.life,
           },
           options.onHud,
         )
@@ -570,12 +583,13 @@ export class AreaScene implements GameScene {
       this.#gaze.step(dt, position, this.#pastimes.flying, this.#tet?.spectacle ?? null, busy);
     }
     this.#player.ringed = this.#pastimes.work.load === 'ring';
-    this.#player.stroll = this.#pastimes.games.stroll;
-    this.#player.haste = this.#pastimes.games.haste;
+    this.#player.stroll = this.#pastimes.stroll;
+    this.#player.haste = this.#pastimes.haste;
     const gotOff = this.#pastimes.carrying ? this.#goAlong(dt) : this.#move(dt, input);
     this.#bite.step(dt, this.#sinceLook);
     this.#pastimes.step(dt, input, this.#cameraRig.yaw);
     this.#story.system.setAway('ong-lai', this.#pastimes.ferrymanAway);
+    this.#story.system.setAway('mother', this.#pastimes.life.motherAway);
     this.#pastimes.ferrymanAbed = this.#story.system.hasLeft('ong-lai');
     this.#interactions.update(dt, this.#player.position);
     // Whoever gets off in this step does not get straight back on with the same breath.
@@ -654,10 +668,11 @@ export class AreaScene implements GameScene {
     }
     object.visible = title || (this.#cameraRig.hasRoomForTarget && !this.#pastimes.disguised);
     this.#character.wear(this.#progress.outfit, this.#company?.team);
-    // Off with hat and sandals, for whoever goes to bed; and with the hat to see a board.
+    // Off with hat and sandals, for whoever goes to bed; and with the hat to see a board, or to
+    // lie down in the grass.
     const { home, board } = this.#pastimes;
     const abed = home !== null && home.facing !== null;
-    this.#character.setAsleep(abed, board?.seated);
+    this.#character.setAsleep(abed, board?.seated === true || liesOnBack(this.#animator.pose));
     this.#character.setSandals(abed ? 0 : this.#sandals.worn);
     this.#character.applyPose(this.#animator.pose);
     this.#sandalView.update(alpha, time, this.#progress.outfit);
@@ -675,6 +690,7 @@ export class AreaScene implements GameScene {
     this.#pastimes.update(alpha, time);
     this.#story.interpolate(alpha, time, facing);
     this.#story.send('ong-lai', this.#pastimes.ferryman(alpha));
+    this.#story.send('mother', this.#pastimes.life.mother);
     const { lightAt } = this.#houses;
     this.#character.setLight(lightAt(object.position));
     this.#story.shine(lightAt);
@@ -725,6 +741,36 @@ export class AreaScene implements GameScene {
       },
       get others() {
         return company()?.open === true ? [] : (company()?.present ?? []);
+      },
+    };
+  }
+
+  /** What everyday life in the village has to know of the scene, and does to the player. */
+  #lifeHooks(hush: Hush): LifeHooks {
+    const story = this.#story.system;
+    const mother = story.villagers.find(({ placement }) => placement.id === 'mother') ?? null;
+    return {
+      // Whoever is out and about: not those far off over the fields, nor families under their lamps.
+      elders: this.#folk.groups
+        .filter(({ group }) => group.distant !== true && group.household !== true)
+        .flatMap(({ people }) => people)
+        .filter(({ placement }) => placement.child !== true),
+      mother,
+      motherIsFree: () => mother?.isHome === true && !hush.asleep && !story.active,
+      leaves: this.#leaves,
+      sweepers: this.#folk.doing('sweep'),
+      hunted: () => this.#encounters.kind !== 'none' || this.#bite.holding,
+      riding: () => this.#ride.riding,
+      carried: () => this.#pillion.riding || this.#pastimes.carrying,
+      indoors: () => this.#houses.holds(this.#player.position),
+      onHeard: (cue, spot, gain) => {
+        this.#feel.heard(cue, spot, gain);
+      },
+      onRustle: (spot) => {
+        this.#feel.rustled('leaves', spot);
+      },
+      onStartle: (seconds) => {
+        this.#startle(seconds);
       },
     };
   }
@@ -795,6 +841,7 @@ export class AreaScene implements GameScene {
   restart(): void {
     // First of all: a deal that is half done would be settled with what has just been erased.
     this.#pastimes.work.restart();
+    this.#pastimes.life.restart();
     this.respawnPlayer();
     this.#encounters.restart();
     this.#lessons.reset();
@@ -804,6 +851,14 @@ export class AreaScene implements GameScene {
     this.#day?.restart();
     this.#news.clear();
     this.#hud?.report();
+  }
+
+  /**
+   * Makes something happen near the player that would come by chance, for whoever wants to see it
+   * now. Returns whether there was a place for it.
+   */
+  bring(chance: ChanceId): boolean {
+    return this.#pastimes.life.force(chance);
   }
 
   debugInfo(): DebugInfo {
@@ -941,6 +996,12 @@ export class AreaScene implements GameScene {
         get garden() {
           return progress.garden.code;
         },
+        get farm() {
+          return progress.farm.code;
+        },
+        get tool() {
+          return pastimes.life.tool;
+        },
         get puppy() {
           return pastimes.puppy;
         },
@@ -1038,6 +1099,7 @@ export class AreaScene implements GameScene {
     if (ride.update(dt, input, yaw)) {
       this.#startle(BICYCLE_CONFIG.crashStumble);
       this.#feel.crashed();
+      this.#pastimes.life.report('crash', this.#player.position);
     }
     this.#lessons.ride(ride.distance);
     if (ride.bicycle) this.#trail(dt, ride.bicycle);
@@ -1146,6 +1208,7 @@ export class AreaScene implements GameScene {
         this.#secrets.rang();
         this.#encounters.rang(this.#player.position);
         this.#folk.ring();
+        this.#pastimes.life.report('bell', this.#player.position);
       }
       if (done === 'ring') this.#lessons.did('ring');
     } else if (done === null || done === 'tease') {
@@ -1162,7 +1225,10 @@ export class AreaScene implements GameScene {
       }
       // Teasing a dog is done by waving at it; with nobody to tease, people wave back.
       this.#wave();
-      if (done !== null) return;
+      if (done !== null) {
+        this.#pastimes.life.report('dog', this.#player.position);
+        return;
+      }
       this.#folk.hail(x, z);
       this.#story.system.hail(x, z);
       this.#pastimes.hail(x, z);
@@ -1210,6 +1276,7 @@ export class AreaScene implements GameScene {
     if (!this.#seated) this.#player.face(yaw);
     this.#animator.startThrow();
     this.#lessons.did('throw');
+    this.#pastimes.life.report('sandal', this.#player.position);
   }
 
   /** The player is shaken for a moment: they flail, and nothing they press counts. */
@@ -1230,6 +1297,7 @@ export class AreaScene implements GameScene {
     this.#interactions.reset();
     this.#dogs.releasePlayer();
     this.#pastimes.system.reset();
+    this.#pastimes.life.reset();
     this.#ride.reset(this.#company?.parking);
     this.#pillion.reset();
     this.#sandals.reset();

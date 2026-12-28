@@ -5,8 +5,10 @@ import { CompanyPanel } from '../components/CompanyPanel';
 import { Compass } from '../components/Compass';
 import { DialogueBox } from '../components/DialogueBox';
 import { EyesShut, GamePanel } from '../components/GamePanel';
+import { GestureBoard } from '../components/GestureBoard';
 import { Icon } from '../components/Icon';
 import { Keys } from '../components/Keys';
+import { HungerBadge, WordBubble } from '../components/LifePanels';
 import { NoticeCard } from '../components/NoticeCard';
 import { PhraseBox } from '../components/PhraseBox';
 import { RopeGauge } from '../components/RopeGauge';
@@ -81,6 +83,7 @@ export function Hud({
       <ScoreBadge score={hud.score} keepsakes={hud.keepsakes} />
       <PurseBadge amount={hud.money} fish={hud.fish} produce={hud.produce} />
       {hud.time && <TimeBadge time={hud.time} />}
+      {hud.hunger !== null && <HungerBadge fullness={hud.hunger} />}
       <button
         type="button"
         className="pause-button"
@@ -97,7 +100,9 @@ export function Hud({
       {quiet && objective && <ObjectivePanel objective={objective} touch={touch} />}
       <NoticeCard notice={hud.notice} touch={touch} />
       <InteractionPrompt prompt={hud.prompt} touch={touch} />
+      <WordBubble word={dialogue ? null : hud.word} />
       {dialogue && <DialogueBox dialogue={dialogue} touch={touch} controls={controls} />}
+      {!dialogue && <GestureBoard controls={controls} touch={touch} />}
       {isVillage
         ? !dialogue && (
             <PhraseBox

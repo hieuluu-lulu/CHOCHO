@@ -4,6 +4,7 @@ import { createRandom } from '../../../utils/createRandom';
 import type { PaddyField, PaddyPlan } from '../createPaddies';
 import { addBambooClump } from '../kit/bamboo';
 import { addCountryHouse } from '../kit/countryHouse';
+import type { HouseModelId } from '../kit/house/models';
 import { addArecaPalm } from '../kit/palms';
 import { seedAt } from '../kit/variation';
 import type { SurfaceMaterials } from '../surfaces';
@@ -11,7 +12,12 @@ import { cutPlots, type PaddyRegion } from '../paddy/paddyPlots';
 import { WorldBuilder } from '../WorldBuilder';
 import { COUNTRY_LANDSCAPE, COUNTRY_PADDIES } from '../countryside/fields';
 import { NO_RICE, SALT_HAMLET } from '../countryside/coastFields';
-import { COUNTRY_EDGE, GROVE_EDGE, PLANTING_CLEARING } from '../countryside/layout';
+import {
+  COUNTRY_EDGE,
+  GROVE_EDGE,
+  OWN_PADDY_CLEARING,
+  PLANTING_CLEARING,
+} from '../countryside/layout';
 import { area, EAST_LAND, FACING, LAND, MEADOW } from './layout';
 
 /** The river, from the bank to where the haze has swallowed it. */
@@ -21,12 +27,11 @@ const RICE_LEVEL = -0.02;
 /** Beyond the country there are no ways to keep clear of. */
 const isBeyond = (x: number, z: number): boolean =>
   z > COUNTRY_EDGE.maxZ || z < COUNTRY_EDGE.minZ || x > COUNTRY_EDGE.maxX;
-/** And not where the player is to plant it. */
+/** And not where the player is to plant it, for wages or for themselves. */
 const isToBePlanted = (x: number, z: number): boolean =>
-  x > PLANTING_CLEARING.minX &&
-  x < PLANTING_CLEARING.maxX &&
-  z > PLANTING_CLEARING.minZ &&
-  z < PLANTING_CLEARING.maxZ;
+  [PLANTING_CLEARING, OWN_PADDY_CLEARING].some(
+    ({ minX, maxX, minZ, maxZ }) => x > minX && x < maxX && z > minZ && z < maxZ,
+  );
 
 export function isRiceLand(x: number, z: number): boolean {
   if (isBeyond(x, z)) return true;
@@ -81,16 +86,22 @@ export const NEIGHBORHOOD_PADDIES: PaddyPlan = {
 type Spot = readonly [x: number, z: number];
 
 /** Other hamlets across the fields: a house facing the paddies, in its bamboo and palms. */
-const HAMLETS: readonly (readonly [x: number, z: number, yaw: number, wall: string])[] = [
-  [-41, 56, FACING.north, PALETTE.limewash],
-  [35, 60, FACING.north, PALETTE.wallWhite],
-  [122, -210, FACING.south, PALETTE.wallMint],
-  [204, -208, FACING.south, PALETTE.sunlitCream],
-  [150, 55, FACING.north, PALETTE.limewash],
-  [...SALT_HAMLET, FACING.north, PALETTE.wallWhite],
-  [-30, -282, FACING.south, PALETTE.limewash],
-  [72, -222, FACING.south, PALETTE.wallBlue],
-  [80, 55, FACING.north, PALETTE.wallMint],
+const HAMLETS: readonly (readonly [
+  x: number,
+  z: number,
+  yaw: number,
+  model: HouseModelId,
+  wall: string,
+])[] = [
+  [-41, 56, FACING.north, 'ruong', PALETTE.limewash],
+  [35, 60, FACING.north, 'lau', PALETTE.wallWhite],
+  [122, -210, FACING.south, 'bang', PALETTE.wallMint],
+  [204, -208, FACING.south, 'chu-l', PALETTE.sunlitCream],
+  [150, 55, FACING.north, 'la', PALETTE.earthWall],
+  [...SALT_HAMLET, FACING.north, 'gian', PALETTE.wallWhite],
+  [-30, -282, FACING.south, 'la', PALETTE.earthWall],
+  [72, -222, FACING.south, 'gian', PALETTE.wallBlue],
+  [80, 55, FACING.north, 'chu-l', PALETTE.wallMint],
 ];
 /** Bamboo around each of them, relative to the house and before it is turned. */
 const HAMLET_BAMBOO: readonly Spot[] = [
@@ -107,9 +118,9 @@ const HAMLET_BAMBOO: readonly Spot[] = [
  */
 export function buildBackdrop(materials: SurfaceMaterials): Group {
   const world = new WorldBuilder();
-  for (const [x, z, yaw, wall] of HAMLETS) {
+  for (const [x, z, yaw, model, wall] of HAMLETS) {
     world.within({ x, z, yaw }, () => {
-      addCountryHouse(world, { width: 8.5, wall, solid: false });
+      addCountryHouse(world, { model, width: 8.5, wall, solid: false });
       HAMLET_BAMBOO.forEach(([dx, dz], index) => {
         // Seeded by where the hamlet lies: the clumps stand at the same spots in each of them.
         const seed = seedAt(x, z, index);

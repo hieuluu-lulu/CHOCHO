@@ -430,7 +430,44 @@ export class FeelStage {
         this.#sounds.near('pluck', { gain: 0.6, rate: rate * 0.8 });
         break;
       case 'water':
+      case 'pour':
         this.#sounds.near('splash', { gain: 0.4, rate: rate * 1.3 });
+        break;
+      case 'dig':
+        this.#sounds.near('step-grass', { rate: rate * 0.7 });
+        break;
+      case 'weed':
+        this.#sounds.near('step-water', { gain: 0.6, rate });
+        break;
+      case 'reap':
+        this.#sounds.near('rustle', { rate: rate * 1.2 });
+        break;
+      case 'forgiven':
+        this.#sounds.near('chime', { gain: 0.6 });
+        break;
+      case 'taunt':
+        this.#sounds.near('flutter', { rate });
+        break;
+      case 'charge':
+        play('moo', { rate: rate * 1.15 });
+        break;
+      case 'toss':
+        this.#sounds.near('slap', { rate: rate * 0.7 });
+        this.#sounds.near('whoosh', { rate });
+        if (!this.#calm) this.#sources.rig.jolt(1);
+        break;
+      case 'broom':
+        this.#sounds.near('broom', { rate });
+        break;
+      case 'pick':
+      case 'give':
+        this.#sounds.near('pickup', { gain: 0.7, rate });
+        break;
+      case 'purr':
+        this.#sounds.near('meow-2', { gain: 0.6, rate: rate * 1.1 });
+        break;
+      case 'strew':
+        this.#sounds.near('rustle', { gain: 0.7, rate: rate * 1.4 });
         break;
       case 'harvest':
         this.#sounds.near('pluck', { rate });
@@ -613,6 +650,11 @@ export class FeelStage {
     const rate = this.#sounds.vary(0.2);
     if (what === 'leaves') this.#sounds.near('leaves', { key: what, every: 0.13, rate });
     else this.#sounds.at('broom', spot, { key: what, every: 0.6, rate });
+  }
+
+  /** Something of everyday life, over there: a ladle on a pot, the wind, somebody who is cross. */
+  heard(cue: SoundCue, spot: Spot, gain = 1): void {
+    this.#sounds.at(cue, spot, { gain, rate: this.#sounds.vary(0.08) });
   }
 
   /** The bicycle met something solid. */

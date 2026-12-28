@@ -11,7 +11,7 @@ import {
   VERANDA_FLOOR,
   type CountryHouseFrame,
 } from './countryHouseFrame';
-import { addCountryRoof } from './countryHouseRoof';
+import { addCountryRoof } from './house/tiledRoof';
 import { addLettering } from './lettering';
 import { tube } from './shapes';
 

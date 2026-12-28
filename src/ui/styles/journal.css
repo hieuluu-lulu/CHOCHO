@@ -364,6 +364,26 @@
   outline-offset: 2px;
 }
 
+.panel .puppy-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.puppy-card > .icon {
+  color: var(--terracotta);
+}
+
+.puppy-card .button {
+  flex: none;
+  min-height: 44px;
+  margin-left: auto;
+  font-size: 1rem;
+}
+
 .panel .journal__saving {
   margin-bottom: 0.7rem;
   color: var(--ink-soft);

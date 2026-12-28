@@ -30,6 +30,7 @@ interface TitleScreenProps extends TogetherActions {
   /** Erases the progress and enters the game. */
   readonly onNewGame: () => void;
   readonly onWear: (id: OutfitId) => void;
+  readonly onRenamePuppy: (name: string) => void;
   readonly onSettings: (change: Partial<GameSettings>) => void;
   readonly onErase: () => void;
 }
@@ -70,6 +71,7 @@ export function TitleScreen({
   onLeaveRoom,
   onNewGame,
   onWear,
+  onRenamePuppy,
   onSettings,
   onErase,
 }: TitleScreenProps) {
@@ -113,7 +115,14 @@ export function TitleScreen({
         />
       );
     case 'collection':
-      return <Journal progress={progress} onWear={onWear} onClose={toMenu} />;
+      return (
+        <Journal
+          progress={progress}
+          onWear={onWear}
+          onRenamePuppy={onRenamePuppy}
+          onClose={toMenu}
+        />
+      );
     case 'settings':
       return (
         <SettingsScreen

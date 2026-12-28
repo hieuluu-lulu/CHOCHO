@@ -16,6 +16,8 @@ export interface Friend {
   readonly seat: number;
   readonly name: string;
   readonly away: boolean;
+  /** What they call their puppy, if that is none of the names on the list; else empty. */
+  readonly puppy: string;
   readonly track: RemoteTrack;
   /** What they said last; null as long as they have said nothing. */
   readonly said: Saying | null;
@@ -38,11 +40,11 @@ export interface Company {
   readonly keepers: readonly number[] | null;
   /** What the player said last in this room; null as long as that is nothing. */
   readonly said: Saying | null;
-  /** The games that are played in this room, each null for none; the server keeps them. */
+  /** The games that are played in this room, each null for none; the room keeps them. */
   readonly hide: HideState | null;
   readonly raid: RaidState | null;
   readonly tug: TugState | null;
-  /** Asks the server for something in one of them. */
+  /** Asks the room for something in one of them. */
   askHide(request: HideRequest): void;
   askRaid(request: RaidRequest): void;
   askTug(request: TugRequest): void;

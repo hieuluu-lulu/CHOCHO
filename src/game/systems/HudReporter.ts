@@ -1,5 +1,6 @@
 import type { RunId } from '../../data/collectibles';
 import type { DayPart } from '../../data/day';
+import type { Word } from '../../data/words';
 import type {
   ActiveEncounter,
   DialogueView,
@@ -33,6 +34,8 @@ export interface HudSources {
   readonly friends: { readonly plight: FriendPlight | null };
   /** Null where nobody lives, and the day stands still. */
   readonly clock: { readonly part: DayPart; readonly day: number } | null;
+  /** What somebody calls out, the same object until that changes; and how full the player is. */
+  readonly life: { readonly word: Word | null; readonly hunger: number | null };
 }
 
 /**
@@ -67,6 +70,8 @@ export class HudReporter {
   #plight: FriendPlight | null = null;
   #part: DayPart | null = null;
   #day = 0;
+  #word: Word | null = null;
+  #hunger: number | null = null;
 
   constructor(sources: HudSources, publish: (hud: GameplayHud) => void) {
     this.#sources = sources;
@@ -97,6 +102,7 @@ export class HudReporter {
     const { plight } = this.#sources.friends;
     const part = this.#sources.clock?.part ?? null;
     const day = this.#sources.clock?.day ?? 0;
+    const { word, hunger } = this.#sources.life;
 
     const same =
       this.#started &&
@@ -122,7 +128,9 @@ export class HudReporter {
       pillion === this.#pillion &&
       plight === this.#plight &&
       part === this.#part &&
-      day === this.#day;
+      day === this.#day &&
+      word === this.#word &&
+      hunger === this.#hunger;
     if (same) return;
 
     this.#started = true;
@@ -149,6 +157,8 @@ export class HudReporter {
     this.#plight = plight;
     this.#part = part;
     this.#day = day;
+    this.#word = word;
+    this.#hunger = hunger;
 
     let encounter: ActiveEncounter | null = null;
     if (kind === 'escape' && dog !== null) {
@@ -186,6 +196,8 @@ export class HudReporter {
       pillion,
       plight,
       time: part === null ? null : { part, day },
+      word,
+      hunger,
     });
   }
 }

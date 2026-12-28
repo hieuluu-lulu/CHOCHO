@@ -1,10 +1,9 @@
-import { VILLAGE_CAPACITY } from '../../../shared/protocol';
 import type { CompanySource } from '../../app/gameStore';
 import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { Knocking } from '../components/Knocking';
 import { useCompany } from '../hooks/useGameStatus';
-import { fill, strings } from '../strings';
+import { strings } from '../strings';
 
 const text = strings.village;
 
@@ -26,8 +25,9 @@ export function VillageScreen({ company, onStroll, onLeaveRoom, onClose }: Villa
   };
   return (
     <Dialog role="dialog" tone="pause" title={text.open} onEscape={goBack}>
-      <p>{fill(text.intro, { count: VILLAGE_CAPACITY })}</p>
+      <p>{text.intro}</p>
       <p>{text.manners}</p>
+      <p className="fine-print">{text.direct}</p>
       <div className="entrance">
         {busy ? (
           <Knocking label={text.entering} />

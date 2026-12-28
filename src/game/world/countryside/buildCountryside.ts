@@ -141,7 +141,7 @@ export const DONG_FARMS: readonly CompoundOptions[] = [
   farm(-70.4, {
     fence: 'hedge',
     gate: { offset: 1.5, width: 2.6, style: 'bamboo' },
-    house: { width: 8.4, wall: PALETTE.sunlitCream, yard: 6 },
+    house: { model: 'ruong', width: 8.4, wall: PALETTE.sunlitCream, yard: 6 },
     furnish(world) {
       addHaystack(world, { x: -3.8, z: 2.6, scale: 0.85 });
       addDryingTray(world, { x: 3.6, z: 4, load: 'rice' });
@@ -151,7 +151,7 @@ export const DONG_FARMS: readonly CompoundOptions[] = [
   farm(-82.4, {
     fence: 'bamboo',
     gate: { offset: 0, width: 3.4, style: 'bamboo' },
-    house: { width: 7.6, wall: PALETTE.limewash, yard: 7 },
+    house: { model: 'la', side: -1, width: 7.6, wall: PALETTE.earthWall, yard: 7 },
     furnish(world) {
       addClayJar(world, { x: -4.6, z: 5.8 });
       addClayJar(world, { x: -4.7, z: 4.7, lid: false });
@@ -162,7 +162,7 @@ export const DONG_FARMS: readonly CompoundOptions[] = [
   farm(-94.4, {
     fence: 'hedge',
     gate: { offset: -1.5, width: 2.6, style: 'bamboo' },
-    house: { width: 8, wall: PALETTE.wallBlue, yard: 5.6 },
+    house: { model: 'chu-l', width: 8, wall: PALETTE.wallBlue, paint: 'brown', yard: 5.6 },
     furnish(world) {
       addBananaPlant(world, { x: 4.6, z: 2, yaw: 0.6, scale: 1.7, solid: true });
       addBananaPlant(world, { x: 4.4, z: 4.2, yaw: 2.6, scale: 1.5, solid: true });

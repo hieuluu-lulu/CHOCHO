@@ -8,7 +8,7 @@ import {
 import { addCountryRoom } from '../kit/countryRoom';
 import { addBambooFence, addHedge } from '../kit/hedges';
 import { addLowWall } from '../kit/walls';
-import type { WorldBuilder } from '../WorldBuilder';
+import type { Offset, WorldBuilder } from '../WorldBuilder';
 import { FENCE_HEIGHT, HEDGE, run, VERGE } from './layout';
 
 /** What a compound is fenced with: a flowering hedge, woven bamboo, or a low brick wall. */
@@ -16,6 +16,9 @@ export type FenceKind = 'hedge' | 'bamboo' | 'brick';
 
 /** Depth of a house's body, behind its veranda, where nothing else is said. */
 export const HOUSE_DEPTH = 4.6;
+
+/** Everything about a house but where it stands. */
+export type HouseLooks = Omit<CountryHouseOptions, keyof Offset | 'open' | 'solid'>;
 
 export interface CompoundOptions {
   /** Middle of the frontage, and the yaw that turns the compound's front (-Z) to its lane. */
@@ -32,16 +35,10 @@ export interface CompoundOptions {
     readonly width: number;
     readonly style: 'tile' | 'bamboo';
   };
-  readonly house: {
+  /** What kind of house it is and how it looks; its gable has a window so far from the lane. */
+  readonly house: HouseLooks & {
+    /** Its middle along the frontage. */
     readonly offset?: number;
-    readonly width: number;
-    readonly depth?: number;
-    readonly wall: string;
-    readonly roof?: string;
-    readonly annex?: 'left' | 'right';
-    /** Where along its rear wall there is a window, and where in the gable on its left (+X). */
-    readonly rear?: readonly number[];
-    readonly gable?: number;
     /** Its door is open, and one can go in; for a compound that is given `BuildersOf`. */
     readonly open?: OpenRoom;
     /** From the lane to the edge of the veranda. */
@@ -81,12 +78,13 @@ export function addOpenHouse(
   { room, ...house }: Omit<CountryHouseOptions, 'open'> & { readonly room: OpenRoom },
 ): void {
   const parts = open(room.id);
-  const { x = 0, y = 0, z = 0, yaw = 0, width, depth = HOUSE_DEPTH, rear, gable } = house;
+  const { x = 0, y = 0, z = 0, yaw = 0, width, depth = HOUSE_DEPTH, model, rear, gable } = house;
   addCountryHouse(parts.shell, { ...house, open: true });
   parts.room.within({ x, y, z, yaw }, () => {
     addCountryRoom(parts.room, {
       width,
       depth,
+      ...(model && { model }),
       ...(rear && { rear }),
       ...(gable !== undefined && { gable }),
       ...(room.against && { against: room.against }),
@@ -127,31 +125,21 @@ export function addCompound(
   const line = HEDGE / 2;
 
   const frame = { x: compound.x, z: compound.z, yaw: compound.yaw };
-  const { depth = HOUSE_DEPTH } = house;
-  const lot = {
-    x: house.offset ?? 0,
-    z: house.yard + COUNTRY_HOUSE_VERANDA + depth / 2,
-    width: house.width,
-    depth,
-  };
-  const looks = {
-    wall: house.wall,
-    ...(house.roof === undefined ? {} : { roof: house.roof }),
-    ...(house.annex === undefined ? {} : { annex: house.annex }),
-    ...(house.rear === undefined ? {} : { rear: house.rear }),
-    ...(house.gable === undefined ? {} : { gable: house.gable - lot.z }),
-  };
-  const room = open && house.open;
+  const { offset = 0, yard, open: inside, gable, ...looks } = house;
+  const { depth = HOUSE_DEPTH } = looks;
+  const z = yard + COUNTRY_HOUSE_VERANDA + depth / 2;
+  const lot = { ...looks, x: offset, z, depth, ...(gable !== undefined && { gable: gable - z }) };
+  const room = open && inside;
   if (room) {
-    const { minX: x, minZ: z } = onMap(compound, lot.x, lot.z, lot.x, lot.z);
-    addOpenHouse(open, { ...lot, ...looks, x, z, yaw: compound.yaw, room });
+    const spot = onMap(compound, offset, z, offset, z);
+    addOpenHouse(open, { ...lot, x: spot.minX, z: spot.minZ, yaw: compound.yaw, room });
   }
 
   world.within(frame, () => {
     addFence(world, fence, -half, line, gate.offset - gateHalf, line);
     addFence(world, fence, gate.offset + gateHalf, line, half, line);
     addCountryGate(world, { x: gate.offset, z: line, width: gate.width, style: gate.style });
-    if (!room) addCountryHouse(world, { ...lot, ...looks });
+    if (!room) addCountryHouse(world, lot);
     compound.furnish?.(world);
   });
 }

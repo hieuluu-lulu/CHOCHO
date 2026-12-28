@@ -50,24 +50,34 @@ export function skipRope(pose: PlayerPose, lift: number, clock: number): void {
 }
 
 /** On one leg, the other one drawn up behind, arms out for balance; or down on `both`. */
-export function hopAlong(pose: PlayerPose, lift: number, both: boolean, clock: number): void {
+export function hopAlong(
+  pose: PlayerPose,
+  lift: number,
+  both: boolean,
+  clock: number,
+  share = 1,
+): void {
   const wobble = sin(clock * 9) * 0.12;
-  bend(pose, {
-    leftLeg: 0.08 + lift * 0.2,
-    leftKnee: 0.26 + lift * 0.3,
-    rightLeg: both ? 0.08 + lift * 0.2 : 0.34,
-    rightKnee: both ? 0.26 + lift * 0.3 : 1.62,
-    leftArm: 0.24,
-    rightArm: 0.24,
-    leftElbow: 0.3,
-    rightElbow: 0.3,
-    leftArmSpread: 1.05 + wobble + lift * 0.3,
-    rightArmSpread: 1.05 - wobble + lift * 0.3,
-    lean: 0.14,
-    twist: wobble * 0.4,
-    nod: -0.14,
-    bob: -0.03 + lift * 0.2,
-  });
+  bend(
+    pose,
+    {
+      leftLeg: 0.08 + lift * 0.2,
+      leftKnee: 0.26 + lift * 0.3,
+      rightLeg: both ? 0.08 + lift * 0.2 : 0.34,
+      rightKnee: both ? 0.26 + lift * 0.3 : 1.62,
+      leftArm: 0.24,
+      rightArm: 0.24,
+      leftElbow: 0.3,
+      rightElbow: 0.3,
+      leftArmSpread: 1.05 + wobble + lift * 0.3,
+      rightArmSpread: 1.05 - wobble + lift * 0.3,
+      lean: 0.14,
+      twist: wobble * 0.4,
+      nod: -0.14,
+      bob: -0.03 + lift * 0.2,
+    },
+    share,
+  );
 }
 
 /** Whoever waits for their turn claps and leans aside to see how it goes. */
@@ -191,7 +201,7 @@ export function readTogether(pose: PlayerPose, holds: boolean, clock: number): v
 }
 
 /** Thể dục giữa giờ: four exercises of eight counts each, everybody on the same beat. */
-export function exercise(pose: PlayerPose, clock: number): void {
+export function exercise(pose: PlayerPose, clock: number, share = 1): void {
   const count = clock * 1.35;
   const which = Math.floor(count / 8) % 4;
   const beat = sin((count % 2) * PI) ** 2;
@@ -200,38 +210,58 @@ export function exercise(pose: PlayerPose, clock: number): void {
   switch (which) {
     case 0:
       // Vươn thở: both arms up, and on the toes.
-      bend(pose, {
-        ...rest,
-        ...{ leftArm: 0.1 + beat * 2.7, rightArm: 0.1 + beat * 2.7 },
-        ...{ leftArmSpread: 0.16, rightArmSpread: 0.16, lean: -0.05 * beat, bob: beat * 0.03 },
-      });
+      bend(
+        pose,
+        {
+          ...rest,
+          ...{ leftArm: 0.1 + beat * 2.7, rightArm: 0.1 + beat * 2.7 },
+          ...{ leftArmSpread: 0.16, rightArmSpread: 0.16, lean: -0.05 * beat, bob: beat * 0.03 },
+        },
+        share,
+      );
       break;
     case 1:
       // Tay và chân: arms out to the sides, and down in the knees.
-      bend(pose, {
-        ...rest,
-        ...{ leftArmSpread: 0.15 + beat * 1.4, rightArmSpread: 0.15 + beat * 1.4 },
-        ...{ leftLeg: beat * 0.6, rightLeg: beat * 0.6, leftKnee: beat * 1.1 },
-        ...{ rightKnee: beat * 1.1, bob: -0.07 * beat, lean: 0.06 },
-      });
+      bend(
+        pose,
+        {
+          ...rest,
+          ...{ leftArmSpread: 0.15 + beat * 1.4, rightArmSpread: 0.15 + beat * 1.4 },
+          ...{ leftLeg: beat * 0.6, rightLeg: beat * 0.6, leftKnee: beat * 1.1 },
+          ...{ rightKnee: beat * 1.1, bob: -0.07 * beat, lean: 0.06 },
+        },
+        share,
+      );
       break;
     case 2:
       // Vặn mình: hands on the hips, and round to one side and the other.
-      bend(pose, {
-        ...{ leftArm: -0.3, rightArm: -0.3, leftElbow: 1.5, rightElbow: 1.5, nod: 0 },
-        ...{ leftArmSpread: 0.8, rightArmSpread: 0.8, twist: side * beat * 0.75 },
-        headYaw: side * beat * -0.2,
-      });
+      bend(
+        pose,
+        {
+          ...{ leftArm: -0.3, rightArm: -0.3, leftElbow: 1.5, rightElbow: 1.5, nod: 0 },
+          ...{ leftArmSpread: 0.8, rightArmSpread: 0.8, twist: side * beat * 0.75 },
+          headYaw: side * beat * -0.2,
+        },
+        share,
+      );
       break;
     default: {
       // Bật nhảy: a jump, and the hands clap over the head.
       const jump = max(sin((count % 1) * PI), 0);
-      bend(pose, {
-        ...rest,
-        ...{ leftArmSpread: 0.2 + beat * 2.5, rightArmSpread: 0.2 + beat * 2.5 },
-        ...{ leftArm: 0.1, rightArm: 0.1, leftKnee: (1 - jump) * 0.3, bob: jump * 0.1 },
-        ...{ rightKnee: (1 - jump) * 0.3, leftLeg: (1 - jump) * 0.15, rightLeg: (1 - jump) * 0.15 },
-      });
+      bend(
+        pose,
+        {
+          ...rest,
+          ...{ leftArmSpread: 0.2 + beat * 2.5, rightArmSpread: 0.2 + beat * 2.5 },
+          ...{ leftArm: 0.1, rightArm: 0.1, leftKnee: (1 - jump) * 0.3, bob: jump * 0.1 },
+          ...{
+            rightKnee: (1 - jump) * 0.3,
+            leftLeg: (1 - jump) * 0.15,
+            rightLeg: (1 - jump) * 0.15,
+          },
+        },
+        share,
+      );
     }
   }
 }

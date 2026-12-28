@@ -66,6 +66,8 @@ interface Course extends Leaf {
   lasts: number;
   phase: number;
   since: number;
+  /** Whether it was the player's broom that sent it off last. */
+  helped: boolean;
 }
 
 /** Whoever goes through the leaves; the player does. */
@@ -80,6 +82,10 @@ export interface Walker extends Spot {
 export interface Broom extends Spot {
   readonly velocityX: number;
   readonly velocityZ: number;
+  /** How far from its tips it takes leaves along, if not as far as any other. */
+  readonly radius?: number;
+  /** Whether it is the player's. */
+  readonly own?: boolean;
 }
 
 /** What a step has come to: leaves stirred up by the walker, and how many of them off the heap. */
@@ -106,6 +112,7 @@ export class LeafFall {
   /** The next leaf to be looked at when one is to fall. */
   #turn = 0;
   #heaped = 0;
+  #brought = 0;
 
   constructor(ground: LeafGround, floorAt: (x: number, z: number) => number) {
     this.#ground = ground;
@@ -136,6 +143,11 @@ export class LeafFall {
   /** How many lie on the heap. */
   get heaped(): number {
     return this.#heaped;
+  }
+
+  /** How many of them the player's broom has ever brought there. */
+  get brought(): number {
+    return this.#brought;
   }
 
   /** One step, after the walker and the brooms have moved. */
@@ -173,6 +185,7 @@ export class LeafFall {
       ...{ fromX: 0, fromY: 0, fromZ: 0, toX: 0, toY: 0, toZ: 0 },
       ...{ velocityX: 0, velocityY: 0, velocityZ: 0 },
       ...{ along: 0, lasts: 1, phase: this.#random() * TAU, since: -this.#random() * 60 },
+      helped: false,
     };
     if (index < CONFIG.heap.start) {
       this.#join(leaf);
@@ -258,6 +271,8 @@ export class LeafFall {
   #join(leaf: Course): void {
     const { heap } = this.#ground;
     this.#heaped += 1;
+    if (leaf.helped) this.#brought += 1;
+    leaf.helped = false;
     leaf.state = 'heaped';
     leaf.since = this.#time;
     leaf.size = 1;
@@ -329,8 +344,9 @@ export class LeafFall {
   }
 
   /** A stroke of the broom: along with it, and always a little towards the heap. */
-  #sweep({ x, z, velocityX, velocityZ }: Broom): void {
-    const { radius, pace, push, up } = CONFIG.broom;
+  #sweep({ x, z, velocityX, velocityZ, own = false, ...broom }: Broom): void {
+    const { pace, push, up } = CONFIG.broom;
+    const radius = broom.radius ?? CONFIG.broom.radius;
     const speed = Math.hypot(velocityX, velocityZ);
     if (speed < pace) return;
     const { heap } = this.#ground;
@@ -347,6 +363,7 @@ export class LeafFall {
       leaf.velocityZ = ((velocityZ / speed) * along + (toZ / left) * home) * spread;
       leaf.velocityY = up * spread;
       leaf.state = 'stirred';
+      leaf.helped = own;
     }
   }
 
@@ -374,6 +391,7 @@ export class LeafFall {
       leaf.velocityZ = aheadZ * on + dz * out;
       leaf.velocityY = up[0] + this.#random() * up[1];
       leaf.state = 'stirred';
+      leaf.helped = false;
     }
     return stirred === 0 ? NOTHING : { stirred, undone };
   }

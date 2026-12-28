@@ -41,6 +41,8 @@ interface AppActions extends TogetherActions {
   /** Leaves the game for the title. */
   readonly onTitle: () => void;
   readonly onWear: (id: OutfitId) => void;
+  /** The player calls their puppy something else. */
+  readonly onRenamePuppy: (name: string) => void;
   readonly onSettings: (change: Partial<GameSettings>) => void;
   /** The player wants to be called something else. */
   readonly onRename: (name: string) => void;
@@ -135,6 +137,7 @@ function renderScreen(
           onLeaveRoom={props.onLeaveRoom}
           onNewGame={props.onNewGame}
           onWear={props.onWear}
+          onRenamePuppy={props.onRenamePuppy}
           onSettings={props.onSettings}
           onErase={props.onErase}
         />
@@ -158,6 +161,7 @@ function renderScreen(
     case 'paused':
       return (
         <PauseOverlay
+          naming={status.naming === true}
           touch={touch}
           progress={props.progress}
           hud={props.hud}
@@ -168,6 +172,7 @@ function renderScreen(
           onRespawn={props.onRespawn}
           onTitle={props.onTitle}
           onWear={props.onWear}
+          onRenamePuppy={props.onRenamePuppy}
           onSettings={props.onSettings}
           onErase={props.onErase}
         />

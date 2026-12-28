@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { BICYCLE_LEFT, BICYCLE_RIDDEN, type Motion } from '../../shared/motion';
-import { ROOM_CAPACITY } from '../../shared/protocol';
 import { seatOf } from '../../src/data/company';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { NEIGHBORHOOD_SPAWN } from '../../src/game/world/neighborhood/layout';
@@ -55,7 +54,7 @@ describe('what the others are told of a player', () => {
 
   it('gives everybody a spot of their own at the spawn, with room to stand', () => {
     const { scene, run, room } = together();
-    const spots = Array.from({ length: ROOM_CAPACITY }, (_, seat) => {
+    const spots = Array.from({ length: 4 }, (_, seat) => {
       room.seat = seat;
       scene.respawnPlayer();
       const before = scene.debugInfo();

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { FIND_COUNT, SEAT_COUNT } from '../../shared/village';
+import { FIND_COUNT } from '../../shared/village';
 import { seatOf } from '../../src/data/company';
 import { KEEPSAKE_IDS } from '../../src/data/collectibles';
 import { LESSON_IDS } from '../../src/data/missions';
@@ -109,7 +109,7 @@ describe('playing among strangers in xóm chung', () => {
   it('gives each of sixteen a spot at the gate, with room to stand, and their bicycle one', () => {
     const { scene, run, room, told } = together();
     room.open = true;
-    const spots = Array.from({ length: SEAT_COUNT }, (_, seat) => {
+    const spots = Array.from({ length: 16 }, (_, seat) => {
       room.seat = seat;
       scene.respawnPlayer();
       const before = scene.debugInfo();

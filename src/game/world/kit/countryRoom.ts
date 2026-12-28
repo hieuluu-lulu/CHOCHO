@@ -2,15 +2,9 @@ import { Path, PlaneGeometry, Shape, ShapeGeometry, type BufferGeometry } from '
 import { PALETTE } from '../../../data/palette';
 import { applyBoxUv } from '../surfaces';
 import type { Offset, PropBuilder, WorldBuilder } from '../WorldBuilder';
-import { TOWARDS_GABLE } from './countryHouse';
-import {
-  DOOR,
-  frameCountryHouse,
-  VERANDA_FLOOR,
-  WALL,
-  WINDOW,
-  type CountryHouseFrame,
-} from './countryHouseFrame';
+import { frameHouse, HOUSE_MODELS_BY_ID, type HouseModelId } from './house/models';
+import { TOWARDS_GABLE } from './house/walls';
+import { DOOR, VERANDA_FLOOR, WALL, WINDOW, type CountryHouseFrame } from './countryHouseFrame';
 import { DADO, LIMEWASH } from './roomPaint';
 
 /** Gạch tàu: square floor tiles of baked clay, in two shades. */
@@ -32,6 +26,8 @@ interface Side {
 export interface CountryRoomOptions extends Offset {
   readonly width: number;
   readonly depth: number;
+  /** What kind of house it is in: the ceiling is lower in some. */
+  readonly model?: HouseModelId;
   /** Where along the rear wall there is a window. */
   readonly rear?: readonly number[];
   /** And where in the gable towards +X. */
@@ -47,22 +43,24 @@ export interface CountryRoomOptions extends Offset {
  */
 export function addCountryRoom(
   world: WorldBuilder,
-  { width, depth, rear = [], gable, against, ...origin }: CountryRoomOptions,
+  { width, depth, model = 'gian', rear = [], gable, against, ...origin }: CountryRoomOptions,
 ): void {
+  const { barsInside = false } = HOUSE_MODELS_BY_ID[model];
   world.place(origin, (prop) => {
-    const frame = frameCountryHouse(width, depth);
+    const frame = frameHouse(model, width, depth);
     addFloor(prop, frame);
     addInnerWalls(prop, frame, gable);
     addRearWall(prop, frame, rear);
     addOpenLeaves(prop, frame, against);
     addCeiling(prop, frame);
-    for (const side of [-1, 1]) addWindowFrame(prop, (side * width) / 3, frame.front + WALL);
-    for (const x of rear) addWindowFrame(prop, x, depth / 2 - WALL);
+    for (const side of [-1, 1])
+      addWindowFrame(prop, (side * width) / 3, frame.front + WALL, barsInside);
+    for (const x of rear) addWindowFrame(prop, x, depth / 2 - WALL, barsInside);
   });
   if (gable !== undefined)
     world.within(origin, () => {
       world.place(TOWARDS_GABLE, (prop) => {
-        addWindowFrame(prop, gable, WALL - width / 2);
+        addWindowFrame(prop, gable, WALL - width / 2, barsInside);
       });
     });
 }
@@ -218,8 +216,8 @@ function addOpenLeaves(
   }
 }
 
-/** Bars and a frame in the opening of a window: one looks out between them. */
-function addWindowFrame(prop: PropBuilder, x: number, z: number): void {
+/** A frame in the opening of a window, and `barred` if one is to look out between bars of wood. */
+function addWindowFrame(prop: PropBuilder, x: number, z: number, barred: boolean): void {
   const { size, bars, lift } = WINDOW;
   const y = VERANDA_FLOOR + lift;
   for (const side of [-1, 1])
@@ -230,6 +228,7 @@ function addWindowFrame(prop: PropBuilder, x: number, z: number): void {
     });
   for (const edge of [-0.08, size])
     prop.box(PALETTE.woodDark, size, 0.08, 0.06, { x, y: y + edge, z });
+  if (!barred) return;
   for (let bar = 1; bar <= bars; bar += 1)
     prop.box(PALETTE.wood, 0.05, size, 0.04, { x: x - size / 2 + (bar / (bars + 1)) * size, y, z });
 }

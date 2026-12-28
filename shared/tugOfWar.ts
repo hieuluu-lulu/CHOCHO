@@ -4,8 +4,8 @@ import { isFields, isWhole, oneOf, readAll, type Fields } from './reading.ts';
  * Kéo co: the rules, and whoever sees to it that they are kept. Two sides pull on a rope to one
  * beat, hò dô ta. Whoever pulls right on the beat pulls hard, and what a side is worth is what its
  * people pull on average, so that three can win against five. The rope goes a jerk to one side
- * with every beat: that is all that has to be told. For a room the server keeps the game, for
- * somebody alone their own window does.
+ * with every beat: that is all that has to be told. The window that keeps a room has its game, and
+ * the window of somebody alone has their own.
  */
 
 /** From here on a number is a child of the village: there are enough to fill up both sides. */
@@ -270,7 +270,7 @@ export class TugGame {
   }
 }
 
-/** What a window asks of a game that the server keeps. */
+/** What a window asks of a game that the room keeps. */
 export const TUG_ACTS = ['call', 'quit', 'change', 'pull'] as const;
 export type TugAct = (typeof TUG_ACTS)[number];
 export interface TugRequest {
@@ -306,7 +306,7 @@ function readPlayer(sent: unknown): TugPlayer | null {
   return { who, role, side, points };
 }
 
-/** Reads what the server has sent; null for anything else. */
+/** Reads what the room has sent; null for anything else. */
 export function readTugState(sent: unknown): TugState | null {
   if (!isFields(sent)) return null;
   const { left, round, beat, rope, before, won } = sent;

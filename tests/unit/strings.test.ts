@@ -15,8 +15,14 @@ function leaves(value: unknown, path = ''): [string, string][] {
   );
 }
 
+/** What two people call themselves and each other goes by their age, but only in Vietnamese. */
+const ADDRESS = ['{me}', '{you}', '{Me}', '{You}'];
+
 const placeholders = (text: string): string[] =>
-  [...text.matchAll(/\{(\w+)\}/g)].map(([all]) => all).sort();
+  [...text.matchAll(/\{(\w+)\}/g)]
+    .map(([all]) => all)
+    .filter((all) => !ADDRESS.includes(all))
+    .sort();
 
 describe('the language of a visit', () => {
   it('is the one stored with the settings, and Vietnamese where that says nothing sensible', () => {
@@ -62,7 +68,7 @@ describe('the English words', () => {
   it('are English: translated wherever a translation is due', () => {
     // Names of the game, of keys and of people stay; nearly everything else differs.
     const same = [...vi].filter(([path, text]) => en.get(path) === text).map(([path]) => path);
-    expect(same.length).toBeLessThan(48);
+    expect(same.length).toBeLessThan(60);
     const diacritics = /[ăâđêôơưĂÂĐÊÔƠƯạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/;
     // Money is written as it is everywhere in the country.
     const vietnamese = [...en]

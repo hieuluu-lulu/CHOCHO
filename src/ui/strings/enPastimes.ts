@@ -1,3 +1,4 @@
+import { enLifePastimes } from './enLife';
 import type { UiStrings } from './vi';
 
 /** English copy about what there is to do in the village besides teasing dogs. */
@@ -27,7 +28,11 @@ export const enPastimes: UiStrings['play']['pastimes'] = {
     spinach: 'water spinach',
     tomato: 'tomatoes',
     pumpkin: 'pumpkins',
+    greens: 'the greens',
+    rice: 'the rice',
+    tea: 'the tea',
   },
+  cattle: { buffalo: 'the buffalo', cow: 'the cow' },
   customers: {
     'chu-bay': 'Uncle Bảy',
     'co-hanh': 'Auntie Hạnh',
@@ -381,6 +386,8 @@ export const enPastimes: UiStrings['play']['pastimes'] = {
         bow: '“Take a bow!”',
         stay: 'Tell {name} to wait at home.',
         come: 'Ask {name} to come along.',
+        rename: 'What about another name for {name}?',
+        renamed: '“{name}!” Up go the ears, and the tail wags: the new name it is!',
         petted: '{name} shuts its eyes. Life is good.',
         puzzled: '{name} tilts its head: not a word understood. Once more!',
         learned: '{name} has got it! From now on it knows that trick.',
@@ -502,6 +509,40 @@ export const enPastimes: UiStrings['play']['pastimes'] = {
         broke: 'Your pockets are empty. Wish the old people a good year first: they give lì xì.',
       },
     },
+    sorry: {
+      title: 'Saying sorry',
+      lines: {
+        sorry: '“I am sorry, I will not do it again!”',
+      },
+    },
+    farm: {
+      title: 'Your own field',
+      lines: {
+        wild: 'Weeds everywhere. Nothing can be planted before they are dug in.',
+        'greens-wild': 'This row is yours. Loosen the earth with the hoe first.',
+        'greens-dug': 'Nice and loose. Scatter the seed!',
+        'greens-thirsty': 'The greens are thirsty. Water them, or they will not grow tonight.',
+        'greens-ripe': 'Green and leafy: pull them up and take them to the market!',
+        'greens-in': 'A basket of fresh greens! They buy them at the vegetable stalls.',
+        'rice-wild': 'This corner of the paddy is yours. Work the mud with the hoe first.',
+        'rice-dug': 'The mud is smooth. Set the seedlings, clump by clump.',
+        'rice-thirsty': 'The weeds are eating what the rice should have. Out with them!',
+        'rice-ripe': 'The ears are golden and heavy. Out with the sickle!',
+        'rice-in': 'A sheaf of plump rice! Take it to the market.',
+        'tea-wild': 'This patch at the foot of the hill is yours. Dig it over first.',
+        'tea-dug': 'Nice and loose. Put in a young bush and firm the earth round it.',
+        'tea-thirsty': 'The earth under the tea has dried out. Give it a can of water.',
+        'tea-ripe': 'New shoots! Pick two leaves and a bud, no more.',
+        'tea-in': 'A handful of fragrant shoots! The bush will grow new ones.',
+        tomorrow: 'All done for today. One more night and it is ripe!',
+        later: 'All done for today. Come back tomorrow and look after it.',
+        full: 'The basket is full. Sell it at the vegetable stalls of the market first.',
+        guest: 'This field belongs to your host. Look, but do not pick.',
+      },
+      count: 'In the basket: {count}',
+      gauge: 'At work',
+    },
+    ...enLifePastimes,
     mandarin: {
       title: 'Mandarin squares',
       lines: {

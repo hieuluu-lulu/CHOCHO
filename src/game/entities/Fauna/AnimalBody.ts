@@ -44,6 +44,10 @@ export class AnimalBody {
   /** Lying on its belly, or sitting on its haunches: 0 not at all, 1 altogether. */
   lie = 0;
   sit = 0;
+  /** At a gallop the body rocks, up in front for more than 0; and a foreleg that scrapes the
+   * ground swings forward for more than 0. Both in radians. */
+  pitch = 0;
+  paw = 0;
   /** Whether it is gone for the night, to its coop or its tree, and nowhere to be seen. */
   away = false;
 

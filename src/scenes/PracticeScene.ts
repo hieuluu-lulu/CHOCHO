@@ -6,6 +6,7 @@ import { NO_ENCOUNTER_RULES } from '../game/systems/EncounterSystem';
 import { NO_FINDS } from '../game/systems/ExplorationSystem';
 import { NO_STORY } from '../game/systems/StorySystem';
 import { NO_PASTIMES, type Area } from '../game/world/Area';
+import { NO_LIFE } from '../game/world/AreaLife';
 import {
   buildPracticeYard,
   PRACTICE_YARD_BOUNDS,
@@ -77,6 +78,7 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
     folk: [],
     waters: [],
     pastimes: NO_PASTIMES,
+    life: NO_LIFE,
     leaves: null,
     home: null,
     house: null,

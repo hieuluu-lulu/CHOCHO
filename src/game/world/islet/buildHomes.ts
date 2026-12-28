@@ -10,7 +10,7 @@ import {
   SOUTH_LANE,
 } from '../countryside/isletLayout';
 import { addBambooClump } from '../kit/bamboo';
-import { addCountryHouse } from '../kit/countryHouse';
+import { addCountryHouse, type CountryHouseOptions } from '../kit/countryHouse';
 import { addClayJar, addDryingTray, addHaystack } from '../kit/farmyard';
 import { addFieldHut } from '../kit/fieldHut';
 import { addKiteStand } from '../kit/kiteStand';
@@ -29,38 +29,50 @@ const ORCHARD_SEED = 88;
 const ORCHARD_PITCH = 5.8;
 const ON_TOP = ISLET.run + 0.6;
 
-interface Home {
-  readonly x: number;
-  readonly z: number;
-  readonly yaw: number;
-  readonly width: number;
-  readonly wall: string;
-  readonly roof?: string;
-  readonly annex?: 'left' | 'right';
-}
+type Home = Omit<CountryHouseOptions, 'depth' | 'open' | 'solid'> &
+  Required<Pick<CountryHouseOptions, 'x' | 'z' | 'yaw' | 'model'>>;
 
 const { north, south, east } = FACING;
 const WEATHERED = '#C99A8A';
+const [MINT, YELLOW, PINK, BLUE, CREAM] = ['#BFD8C2', '#F1CE77', '#E7B8A5', '#B7D3DE', '#F7E7C4'];
 /** The houses in the north of the island: two rows along the lane, and two west of the feast. */
 const NORTH_HOMES: readonly Home[] = [
-  { x: -262, z: -45, yaw: south, width: 8.6, wall: '#BFD8C2', annex: 'right' },
-  { x: -249, z: -45.4, yaw: south, width: 9, wall: '#F1CE77', roof: WEATHERED },
-  { x: -235.6, z: -45, yaw: south, width: 8.4, wall: '#E7B8A5', annex: 'left' },
-  { x: -222.4, z: -45.4, yaw: south, width: 9, wall: '#B7D3DE' },
-  { x: -209.4, z: -45, yaw: south, width: 8, wall: '#F7E7C4', roof: WEATHERED },
-  { x: -249.6, z: -60.4, yaw: south, width: 8.6, wall: '#F7E7C4', annex: 'left' },
-  { x: -234.4, z: -61, yaw: south, width: 9, wall: '#BFD8C2', roof: WEATHERED },
-  { x: -219.4, z: -60.2, yaw: south, width: 8.4, wall: '#F1CE77' },
-  { x: -256, z: -27.6, yaw: north, width: 9, wall: '#E7B8A5', annex: 'right' },
-  { x: -256, z: -14, yaw: east, width: 8.4, wall: '#B7D3DE', roof: WEATHERED },
+  { x: -262, z: -45, yaw: south, width: 8.6, model: 'gian', wall: MINT, annex: 'right' },
+  { x: -249, z: -45.4, yaw: south, width: 9, model: 'lau', wall: YELLOW, roof: WEATHERED },
+  {
+    ...{ x: -235.6, z: -45, yaw: south, width: 8.4 },
+    ...{ model: 'bang', wall: PINK, paint: 'turquoise', annex: 'left' },
+  },
+  { x: -222.4, z: -45.4, yaw: south, width: 9, model: 'chu-l', wall: BLUE, paint: 'brown' },
+  { x: -209.4, z: -45, yaw: south, width: 8, model: 'la', wall: CREAM },
+  { x: -249.6, z: -60.4, yaw: south, width: 8.6, model: 'ruong', wall: CREAM, annex: 'left' },
+  {
+    ...{ x: -234.4, z: -61, yaw: south, width: 9 },
+    ...{ model: 'gian', wall: MINT, roof: WEATHERED, paint: 'brown' },
+  },
+  {
+    ...{ x: -219.4, z: -60.2, yaw: south, width: 8.4 },
+    ...{ model: 'bang', side: -1, wall: YELLOW, paint: 'green' },
+  },
+  {
+    ...{ x: -256, z: -27.6, yaw: north, width: 9 },
+    ...{ model: 'chu-l', side: -1, wall: PINK, annex: 'right' },
+  },
+  {
+    ...{ x: -256, z: -14, yaw: east, width: 8.4 },
+    ...{ model: 'gian', wall: BLUE, roof: WEATHERED, paint: 'blue' },
+  },
 ];
 /** And those along the lane in the south. */
 const SOUTH_HOMES: readonly Home[] = [
-  { x: -260, z: 30.6, yaw: north, width: 8.4, wall: '#F1CE77', annex: 'left' },
-  { x: -247, z: 30.2, yaw: north, width: 8.8, wall: '#BFD8C2', roof: WEATHERED },
-  { x: -233.6, z: 30.6, yaw: north, width: 8.4, wall: '#E7B8A5' },
-  { x: -249.4, z: 43, yaw: north, width: 8.4, wall: '#B7D3DE', annex: 'right' },
-  { x: -235.4, z: 44, yaw: north, width: 8.6, wall: '#F7E7C4' },
+  { x: -260, z: 30.6, yaw: north, width: 8.4, model: 'ruong', wall: YELLOW, annex: 'left' },
+  {
+    ...{ x: -247, z: 30.2, yaw: north, width: 8.8 },
+    ...{ model: 'chu-l', wall: MINT, roof: WEATHERED, paint: 'red' },
+  },
+  { x: -233.6, z: 30.6, yaw: north, width: 8.4, model: 'lau', side: -1, wall: PINK },
+  { x: -249.4, z: 43, yaw: north, width: 8.4, model: 'bang', wall: BLUE, annex: 'right' },
+  { x: -235.4, z: 44, yaw: north, width: 8.6, model: 'gian', wall: CREAM, paint: 'red' },
 ];
 
 export const ISLET_HOMES: readonly Home[] = [...NORTH_HOMES, ...SOUTH_HOMES];

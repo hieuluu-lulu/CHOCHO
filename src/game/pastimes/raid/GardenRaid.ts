@@ -46,7 +46,7 @@ export interface RaidSources {
 const HOMES = 7901;
 /** Whoever watches runs to the bed first, and then sits there with their eyes shut. */
 const TO_BED = 5.6;
-/** What the server has not answered yet is asked again after so long. */
+/** What the room has not answered yet is asked again after so long. */
 const ASK_AGAIN = 0.4;
 /** Somebody who watches scolds whoever they have caught for so long. */
 const SCOLD = 1.9;

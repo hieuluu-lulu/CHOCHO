@@ -12,7 +12,7 @@ export interface ColoredPart {
 /**
  * Bakes several positioned shapes into one geometry with vertex colours, so that a rigid object
  * costs one draw call. A shape that has tones of its own keeps them, in the colour of its part.
- * The source geometries are consumed.
+ * Where one shape has no texture coordinates none keeps them. The source geometries are consumed.
  */
 export function mergeColoredParts(parts: readonly ColoredPart[]): BufferGeometry {
   const color = new Color();
@@ -32,5 +32,7 @@ export function mergeColoredParts(parts: readonly ColoredPart[]): BufferGeometry
     geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
     return geometry;
   });
+  if (baked.some((geometry) => !geometry.hasAttribute('uv')))
+    for (const geometry of baked) geometry.deleteAttribute('uv');
   return mergeGeometries(baked);
 }

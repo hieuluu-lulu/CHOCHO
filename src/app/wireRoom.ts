@@ -1,6 +1,6 @@
-import type { RoomClient, Wire, WireEvents } from '../net/RoomClient';
+import type { ProgressSystem } from '../game/systems/ProgressSystem';
+import type { RoomClient } from '../net/RoomClient';
 import type { GameStatusSource } from './gameStore';
-import { roomAddress } from './roomAddress';
 
 /** Held by the one window of this browser that is in a room and keeps the progress. */
 const SAVE_LOCK = 'choc-cho.save';
@@ -9,46 +9,17 @@ interface RoomSources {
   readonly room: RoomClient;
   readonly status: GameStatusSource;
   readonly saves: { yield(): void };
+  readonly progress: Pick<ProgressSystem, 'subscribe' | 'puppy'>;
 }
 
 /**
- * Rooms that nobody has used for a while may have gone to sleep. On a server of their own they
- * need up to a minute to wake up, unless the build says otherwise. In milliseconds.
- */
-export const ROOM_PATIENCE =
-  1000 * Number(import.meta.env.VITE_ROOMS_PATIENCE ?? (import.meta.env.VITE_ROOMS_URL ? 75 : 0));
-
-/** A connection to the rooms. */
-export function openRoomSocket({ opened, received, closed }: WireEvents): Wire {
-  const socket = new WebSocket(roomAddress(import.meta.env.VITE_ROOMS_URL, window.location));
-  socket.addEventListener('open', opened);
-  socket.addEventListener('close', closed);
-  socket.addEventListener('message', ({ data }) => {
-    if (typeof data === 'string') received(data);
-  });
-  return {
-    get ready() {
-      return socket.readyState === WebSocket.OPEN;
-    },
-    get backlog() {
-      return socket.bufferedAmount;
-    },
-    send: (text) => {
-      socket.send(text);
-    },
-    close: () => {
-      socket.close();
-    },
-  };
-}
-
-/**
- * Keeps the room up to date about the window: whether somebody plays in it, and that it closes.
+ * Keeps the room up to date about the window: whether somebody plays in it, what they call their
+ * puppy, and that it closes.
  * Two windows of one browser share its storage, and friends who try the game on one computer
  * have two: the one that is in a room first keeps the save, and the other leaves it alone.
  * Returns how to stop.
  */
-export function wireRoom({ room, status, saves }: RoomSources): () => void {
+export function wireRoom({ room, status, saves, progress }: RoomSources): () => void {
   const cleanup = new AbortController();
   const { signal } = cleanup;
 
@@ -57,6 +28,11 @@ export function wireRoom({ room, status, saves }: RoomSources): () => void {
   };
   const stopStatus = status.subscribe(tellPhase);
   tellPhase();
+  const tellPuppy = (): void => {
+    room.callPuppy(progress.puppy.ownName);
+  };
+  const stopPuppy = progress.subscribe(tellPuppy);
+  tellPuppy();
 
   window.addEventListener(
     'pagehide',
@@ -89,6 +65,7 @@ export function wireRoom({ room, status, saves }: RoomSources): () => void {
   return () => {
     cleanup.abort();
     stopStatus();
+    stopPuppy();
     stopRoom();
   };
 }

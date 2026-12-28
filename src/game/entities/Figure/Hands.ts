@@ -1,4 +1,4 @@
-import { Group, type Vector3 } from 'three';
+import { Group, type Matrix4, type Vector3 } from 'three';
 import { HAND_DROP } from '../Player/playerRig';
 import type { PlayerPose } from '../Player/PlayerAnimator';
 import { createBones, poseBones } from './figureBones';
@@ -35,6 +35,11 @@ export class Hands {
   /** Where a spot of the upper body is, given from the hips: up, to the right, and back. */
   body(out: Vector3): Vector3 {
     return this.#bones.torso.localToWorld(out);
+  }
+
+  /** Where the head is in the world, and how it is turned, for whatever is worn on it. */
+  get head(): Matrix4 {
+    return this.#bones.head.matrixWorld;
   }
 
   mouth(out: Vector3): Vector3 {

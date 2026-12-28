@@ -1,9 +1,10 @@
 import { PALETTE } from '../../../data/palette';
 import { addBambooBed } from '../kit/bambooBed';
 import { addBicycle } from '../kit/bicycle';
-import { frameCountryHouse, VERANDA_FLOOR, WALL } from '../kit/countryHouseFrame';
+import { VERANDA_FLOOR, WALL } from '../kit/countryHouseFrame';
 import { addClayJar } from '../kit/farmyard';
 import { addHarvestBasket } from '../kit/gardenTools';
+import { frameHouse, type HouseModelId } from '../kit/house/models';
 import { addStudyDesk } from '../kit/homeBedroom';
 import { addSideboard, addWardrobe, SIDEBOARD } from '../kit/homeFurniture';
 import { addDishCupboard, addHearth } from '../kit/homeKitchen';
@@ -142,9 +143,9 @@ const OWN: Readonly<Record<NeighbourId, (room: WorldBuilder, inside: Inside) => 
 /** Everything that stands in a friend's house, in the house's own coordinates. */
 function furnishNeighbour(room: WorldBuilder, id: NeighbourId): void {
   const plan = HOUSE_PLANS[id];
-  const { width, depth, walls, beds, meal, hearth, dishes, lamps } = plan;
+  const { model, width, depth, walls, beds, meal, hearth, dishes, lamps } = plan;
   const inside = insideOf(plan);
-  const { wallHeight: height } = frameCountryHouse(width, depth);
+  const { wallHeight: height } = frameHouse(model, width, depth);
   for (const { x, door } of walls)
     // Turned like this, its X runs towards the front.
     addPartition(room, { x, yaw: PI / 2, width: depth - WALL * 2, height, doors: [-door] });
@@ -157,19 +158,20 @@ function furnishNeighbour(room: WorldBuilder, id: NeighbourId): void {
   addMealTable(room, { ...meal, y });
   if (hearth) addHearth(room, { ...hearth, y });
   addDishCupboard(room, { ...dishes, y });
-  for (const lamp of lamps) addCeilingLamp(room, { ...lamp, y });
+  for (const lamp of lamps) addCeilingLamp(room, { ...lamp, y, ceiling: height - y });
   OWN[id](room, inside);
 }
 
-/** A friend lives here: the size of the house and what is in it are theirs, and one can go in. */
+/** A friend lives here: the house and what is in it are theirs, and one can go in. */
 export function friendsHouse(id: NeighbourId): {
+  readonly model: HouseModelId;
   readonly width: number;
   readonly depth: number;
   readonly open: OpenRoom;
 } {
-  const { width, depth, against } = HOUSE_PLANS[id];
+  const { model, width, depth, against } = HOUSE_PLANS[id];
   const furnish = (room: WorldBuilder): void => {
     furnishNeighbour(room, id);
   };
-  return { width, depth, open: { id, furnish, ...(against && { against }) } };
+  return { model, width, depth, open: { id, furnish, ...(against && { against }) } };
 }

@@ -108,12 +108,12 @@ describe('the way into a room', () => {
     tell({ problem: 'no-room' });
     expect(screen.getByRole('alert').textContent).toMatch(/Không có phòng nào/);
     tell({ problem: 'unreachable' });
-    expect(screen.getByRole('alert').textContent).toMatch(/Không gọi được máy chủ/);
+    expect(screen.getByRole('alert').textContent).toMatch(/Không tìm được ai/);
     press('Quay lại');
     expect(onLeaveRoom).toHaveBeenCalledTimes(2);
   });
 
-  it('explains a long wait: the server may be asleep', () => {
+  it('explains a long wait: a way between two windows takes some finding', () => {
     vi.useFakeTimers();
     try {
       open({ phase: 'knocking' }, { playerName: 'Na' });
@@ -124,7 +124,7 @@ describe('the way into a room', () => {
       act(() => {
         vi.advanceTimersByTime(2000);
       });
-      expect(screen.getByRole('status').textContent).toMatch(/Máy chủ đang ngủ/);
+      expect(screen.getByRole('status').textContent).toMatch(/tìm đường nối hai máy/);
     } finally {
       vi.useRealTimers();
     }

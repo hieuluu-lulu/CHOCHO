@@ -1,7 +1,7 @@
 import { Group, Vector3, type Camera, type Color, type Object3D } from 'three';
 import type { Motion } from '../../shared/motion';
 import { REPORT_RATE } from '../../shared/protocol';
-import { FERRY } from '../../shared/village';
+import { FERRY, SEAT_COUNT } from '../../shared/village';
 import { seatOf, type Team } from '../data/company';
 import { timeAt, type Hold } from '../data/day';
 import { STORY_THINGS, type StoryThingFlag } from '../data/story';
@@ -21,6 +21,7 @@ import type { CollisionWorld, Point3 } from '../game/physics/CollisionWorld';
 import type { DogKeeping } from '../game/systems/DogAISystem';
 import type { PillionSystem } from '../game/systems/PillionSystem';
 import type { Company, Friend } from '../net/Company';
+import { DRAWN } from '../net/crowd';
 import { disposeObject3D } from '../utils/disposeObject3D';
 import { Companions, type Companion } from './Companions';
 import { FriendTugs } from './FriendTugs';
@@ -57,9 +58,12 @@ const STEP_UP = 0.3;
 const BUBBLE_HEIGHT = 1.52;
 /** So far away a friend may still make out a boat, or whoever is in it. */
 const NOTICED = 60;
-/** Of strangers only the nearest few are on the compass, and names are read from this close. */
-const ON_COMPASS = 5;
+/** Of strangers only the nearest few are on the compass, and of friends as many as are listed. */
+const ON_COMPASS = { strangers: 5, friends: 8 } as const;
+/** From this close the names of strangers are read. */
 const NAMED = 40;
+/** So many friends have their own place aboard everything, and are there as soon as they come. */
+const FEW = 4;
 /** What somebody is aboard of: nothing, the ferry, or else a boat of the river, by its number. */
 const ON_LAND = 0;
 const ON_FERRY = -1;
@@ -87,6 +91,8 @@ export class CompanyStage {
   readonly #berth = new Vector3();
   readonly #rack = new Vector3();
   readonly #known: Companion[] = [];
+  /** How far away everybody is, to draw the nearest; used again for every frame. */
+  readonly #distances = new Float64Array(SEAT_COUNT);
   /** What the ferry is told; used again for every step. */
   readonly #crossing: { seat: number; guests: Companion[]; told: FerryCompany['told'] } = {
     seat: 0,
@@ -181,8 +187,8 @@ export class CompanyStage {
   }
 
   /**
-   * Where everybody else is who does not hide, for the compass; of strangers only the nearest. The
-   * list is reused.
+   * Where everybody else is who does not hide, for the compass; of many only the nearest. The list
+   * is reused.
    */
   get spots(): readonly FriendSpot[] {
     const { hidesFrom, player } = this.#sources;
@@ -191,11 +197,12 @@ export class CompanyStage {
     for (const [{ seat, track }, { position, object }] of this.#views)
       if (track.known && object.visible && !hidesFrom(seat))
         spots.push({ seat, x: position.x, z: position.z });
-    if (!this.open || spots.length <= ON_COMPASS) return spots;
+    const most = this.open ? ON_COMPASS.strangers : ON_COMPASS.friends;
+    if (spots.length <= most) return spots;
     const { x, z } = player.position;
     const away = (spot: FriendSpot): number => Math.hypot(spot.x - x, spot.z - z);
     spots.sort((one, two) => away(one) - away(two));
-    spots.length = ON_COMPASS;
+    spots.length = most;
     // By their places, so that two who are as near as each other do not take turns in the list.
     return spots.sort((one, two) => one.seat - two.seat);
   }
@@ -281,18 +288,20 @@ export class CompanyStage {
     this.#bubble.hear(company.said);
     this.#bubble.update(seconds);
     this.#seat(company.friends);
+    const drawn = this.#drawnWithin();
     for (const [friend, view] of this.#views) {
       const { track } = friend;
       view.hear(friend.said);
       track.advance(seconds);
       const { motion } = track;
-      view.object.visible = track.known && !(company.open && indoors(motion));
+      const { x, z } = player.position;
+      const distance = Math.hypot(motion.x - x, motion.z - z);
+      view.object.visible = track.known && distance <= drawn && !(company.open && indoors(motion));
       if (!track.known) continue;
       const { radius } = PLAYER_CONFIG;
       const ground = world.groundHeight(motion.x, motion.z, radius, motion.y + STEP_UP);
       view.away = friend.away;
-      const { x, z } = player.position;
-      const far = company.open && Math.hypot(motion.x - x, motion.z - z) > NAMED;
+      const far = company.open && distance > NAMED;
       view.nameless = far || this.#sources.hidesFrom(friend.seat);
       if (view.update(track.shown, track.silent, ground, time, seconds)) onRing(view.position);
     }
@@ -396,7 +405,7 @@ export class CompanyStage {
     ferry.company = crossing;
   }
 
-  /** One window keeps the time for all: the one that keeps the ferry. In xóm chung the server does. */
+  /** One window keeps the time for all: the one that keeps the ferry. In xóm chung the room does. */
   #shareDay(): void {
     const { clock, open } = this.#sources.company;
     this.#day.open = open;
@@ -423,12 +432,12 @@ export class CompanyStage {
   }
 
   /**
-   * Which place aboard is whose. Each of a few friends keeps their own; in xóm chung, where seats
-   * go up to sixteen, whoever is aboard takes the next one, and moves up when somebody else comes.
+   * Which place aboard is whose. Each of a few friends keeps their own; of more than there are
+   * places, whoever is aboard takes the next one, and moves up when somebody else comes.
    */
   #placeOf(seat: number, vessel: number): number {
     const { company, ferry, lift } = this.#sources;
-    if (!company.open) return seat;
+    if (!company.open && company.friends.length < FEW) return seat;
     if (vessel === ON_LAND) return 0;
     const own = ferry?.active === true ? ON_FERRY : (lift?.index ?? -1) + 1;
     let place = company.seat !== null && company.seat < seat && own === vessel ? 1 : 0;
@@ -437,6 +446,17 @@ export class CompanyStage {
       if (other < seat && (afloat === 1 ? ON_FERRY : boat) === vessel) place += 1;
     }
     return place;
+  }
+
+  /** Up to how far away friends are drawn: of a crowd only the nearest, however close they are. */
+  #drawnWithin(): number {
+    if (this.#views.size <= DRAWN) return Infinity;
+    const { x, z } = this.#sources.player.position;
+    let count = 0;
+    for (const { track } of this.#views.keys())
+      if (track.known)
+        this.#distances[count++] = Math.hypot(track.motion.x - x, track.motion.z - z);
+    return this.#distances.subarray(0, count).sort()[DRAWN - 1] ?? Infinity;
   }
 
   /** Puts a friend onto the bicycle, or the boat, that takes them along. */
@@ -482,7 +502,7 @@ export class CompanyStage {
       const view = new FriendView(friend.name, seatOf(friend.seat));
       this.#views.set(friend, view);
       this.object.add(view.object);
-      if (this.open) return;
+      if (this.open || friends.length >= FEW) return;
     }
   }
 }

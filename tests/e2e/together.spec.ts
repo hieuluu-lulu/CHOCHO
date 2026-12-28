@@ -11,8 +11,14 @@ import {
 import { button, keyboardMover, touchMover, walk, walkUpTo, type Mover } from './movers';
 import type { Spot } from './pursuitPath';
 
-// Two games run side by side in each of these.
-test.describe.configure({ timeout: 120_000 });
+// Two games or three run side by side in each of these, so they take turns with each other.
+test.describe.configure({ mode: 'default', timeout: 120_000 });
+
+/**
+ * Playwright's WebKit never finds an address of its own to offer to another window, not even for
+ * two connections within one empty page. What Safari does has to be tried in Safari.
+ */
+const NO_WIRES = 'This WebKit has no connections from window to window';
 
 const SPAWN = { x: 0, z: 5.5 };
 /** Where the bicycle stands, on the road in front of the gate. */
@@ -141,6 +147,7 @@ test('two players meet in a room and see each other walk, wave and ride', async 
   browserName,
   isMobile,
 }) => {
+  test.skip(browserName === 'webkit', NO_WIRES);
   const problems = watchProblems(page);
   const { guest, problems: others } = await meet(page, browser, isMobile);
   const mover = isMobile
@@ -153,14 +160,21 @@ test('two players meet in a room and see each other walk, wave and ride', async 
   await guest.context().close();
 });
 
-test('a room is found by its code, and not by another', async ({ page, browser, isMobile }) => {
+test('a room is found by its code, and not by another', async ({
+  page,
+  browser,
+  browserName,
+  isMobile,
+}) => {
+  test.skip(browserName === 'webkit', NO_WIRES);
   const { guest, code } = await meet(page, browser, isMobile);
   const third = await openWindow(browser, '/?debug');
   await press(third, 'Chơi cùng bạn', isMobile);
   const field = third.getByLabel('Mã phòng');
   await field.fill('22222');
   await press(third, 'Vào phòng', isMobile);
-  await expect(third.getByRole('alert')).toHaveText(/Không có phòng nào/);
+  // The exchange looks for whoever has that number for five seconds before it gives up.
+  await expect(third.getByRole('alert')).toHaveText(/Không có phòng nào/, { timeout: 15_000 });
   // Small letters and a dash will do, and there is room for a third.
   await field.fill(`${code.slice(0, 2).toLowerCase()}-${code.slice(2)}`);
   await press(third, 'Vào phòng', isMobile);
@@ -172,11 +186,60 @@ test('a room is found by its code, and not by another', async ({ page, browser, 
   await third.context().close();
 });
 
+test('whoever opened a room closes the window, and the others stay together in it', async ({
+  page,
+  browser,
+  browserName,
+  isMobile,
+}) => {
+  test.skip(browserName === 'webkit', NO_WIRES);
+  const { guest, code, problems } = await meet(page, browser, isMobile);
+  const third = await openWindow(browser, `/?debug&room=${code}`);
+  await third.getByLabel('Tên của bạn').fill('Bin');
+  await press(third, 'Vào phòng', isMobile);
+  await expectPhase(third, 'running');
+  await waitForTelemetry(guest, 'all three', (t) => t['company.friends'] === 2);
+
+  // The room was kept by this very window. One of the others goes on with it.
+  await page.context().close();
+  for (const [window, other] of [
+    [guest, 'Bin'],
+    [third, 'Na'],
+  ] as const) {
+    await waitForTelemetry(window, `${other} is still there`, (t) => t['company.friends'] === 1);
+    // Below the list it says for a while that Tí has gone home.
+    await expect(window.locator('.company').getByRole('listitem')).toHaveText([
+      new RegExp(`^${other}`),
+    ]);
+  }
+  // What one of them does the other one sees.
+  await expect(async () => {
+    if (isMobile) await press(guest, 'Chào', true);
+    else await guest.keyboard.press('Digit1');
+    const waves = (t: Telemetry): boolean =>
+      Object.entries(t).some(
+        ([key, value]) => /^friend\d+\.rightArmSpread$/.test(key) && Number(value) > 1,
+      );
+    await waitForTelemetry(third, 'Na waves', waves, 2500);
+  }).toPass({ timeout: 20_000 });
+
+  // And the code still leads there.
+  const late = await openWindow(browser, `/?debug&room=${code}`);
+  await late.getByLabel('Tên của bạn').fill('Mít');
+  await press(late, 'Vào phòng', isMobile);
+  await expectPhase(late, 'running');
+  await waitForTelemetry(late, 'Na and Bin', (t) => t['company.friends'] === 2);
+  expect(problems).toEqual([]);
+  for (const window of [late, third, guest]) await window.context().close();
+});
+
 test('strangers meet in xóm chung without a code, and talk with ready-made lines', async ({
   page,
   browser,
+  browserName,
   isMobile,
 }, { project }) => {
+  test.skip(browserName === 'webkit', NO_WIRES);
   // The village is one for everybody, also for the same test on another device at this moment.
   const names = [`Tí ${project.name.slice(-9)}`, `Na ${project.name.slice(-9)}`] as const;
   await page.goto('/?debug');
@@ -218,6 +281,10 @@ test('whoever plays alone is in no room, and has nothing on the screen about one
   const problems = watchProblems(page);
   const sockets: string[] = [];
   page.on('websocket', (socket) => sockets.push(socket.url()));
+  const scripts: string[] = [];
+  page.on('request', (request) => {
+    if (request.resourceType() === 'script') scripts.push(request.url());
+  });
   await startWithTelemetry(page);
   const { 'company.seat': seat } = await waitForTelemetry(
     page,
@@ -227,5 +294,9 @@ test('whoever plays alone is in no room, and has nothing on the screen about one
   expect(seat).toBe(-1);
   await expect(page.locator('.company')).toHaveCount(0);
   expect(sockets).toEqual([]);
+  // What it takes to find others is not even fetched.
+  expect(scripts.length).toBeGreaterThan(0);
+  for (const url of scripts)
+    expect((await (await page.request.get(url)).text()).includes('PeerJS'), url).toBe(false);
   expect(problems).toEqual([]);
 });

@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-e2e/
 coverage/
 playwright-report/
 test-results/
@@ -8,3 +9,5 @@ test-results/
 .DS_Store
 .env
 .env.*
+# What has been said in the workshop, on the computer of whoever said it.
+docs/review/

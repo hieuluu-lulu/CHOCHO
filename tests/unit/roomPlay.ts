@@ -109,7 +109,8 @@ export function together(seat: number | null = 0) {
     }
   };
   const invite = (at: number, name = 'Na'): Guest => {
-    const friend: Guest = { seat: at, name, away: false, track: new RemoteTrack(), said: null };
+    const track = new RemoteTrack();
+    const friend: Guest = { seat: at, name, away: false, puppy: '', track, said: null };
     room.friends = [...room.friends, friend];
     return friend;
   };

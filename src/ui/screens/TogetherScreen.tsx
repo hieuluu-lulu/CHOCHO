@@ -1,5 +1,4 @@
 import { useId, useState, type SyntheticEvent } from 'react';
-import { ROOM_CAPACITY } from '../../../shared/protocol';
 import { cleanName, CODE_LENGTH, NAME_LENGTH, readCode } from '../../../shared/roomCode';
 import type { CompanySource } from '../../app/gameStore';
 import { Dialog } from '../components/Dialog';
@@ -77,8 +76,9 @@ export function TogetherScreen({
   return (
     <Dialog role="dialog" tone="pause" title={text.open} onEscape={goBack}>
       <p>
-        {fill(text.intro, { count: ROOM_CAPACITY })} {text.own}
+        {text.intro} {text.own}
       </p>
+      <p className="fine-print">{text.direct}</p>
       <Entrance
         busy={phase === 'knocking'}
         trouble={problem && text.problems[problem]}

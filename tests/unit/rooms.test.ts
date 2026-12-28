@@ -15,7 +15,6 @@ import {
   PROTOCOL,
   readClientMessage,
   readServerMessage,
-  ROOM_CAPACITY,
   writeMessage,
   type ClientMessage,
   type ServerMessage,
@@ -49,6 +48,7 @@ import {
   PHRASE_COUNT,
   SANDAL_COUNT,
   SANDAL_TABLE,
+  SEAT_COUNT,
 } from '../../shared/village';
 import { OUTFITS } from '../../src/data/outfits';
 import { createPose } from '../../src/game/entities/Player/PlayerAnimator';
@@ -174,7 +174,7 @@ describe('codes and names', () => {
 });
 
 describe('messages', () => {
-  const member = { seat: 1, name: 'Na', away: false };
+  const member = { seat: 1, name: 'Na', away: false, puppy: 'Bông' };
   const kept = {
     dogs: [dogWith({ dog: 2, x: 4, state: 3 })],
     sandals: [
@@ -225,6 +225,8 @@ describe('messages', () => {
     { type: 'away', away: true },
     { type: 'stroll', protocol: PROTOCOL, name: 'Tí' },
     { type: 'phrase', phrase: 0 },
+    { type: 'puppy', name: 'Bông Xù' },
+    { type: 'puppy', name: '' },
     { type: 'leave' },
   ];
   const friends = { open: false, clock: null };
@@ -314,13 +316,13 @@ describe('the rooms', () => {
     expect(readCode(code)).toBe(code);
     expect(seat).toBe(0);
     // Away until their window says that they play.
-    expect(members).toEqual([{ seat: 0, name: 'Tí', away: true }]);
+    expect(members).toEqual([{ seat: 0, name: 'Tí', away: true, puppy: '' }]);
     host.news();
 
     const guest = new FakeWindow(hall).join(code.toLowerCase(), ' Na ');
     expect(guest.welcome.seat).toBe(1);
     expect(guest.welcome.members.map(({ name }) => name)).toEqual(['Tí', 'Na']);
-    const na = { seat: 1, name: 'Na', away: true };
+    const na = { seat: 1, name: 'Na', away: true, puppy: '' };
     expect(host.news()).toEqual([{ type: 'member', member: na }]);
     guest.say({ type: 'away', away: false });
     // Tí has not begun to play: until then the village is Na's to look after.
@@ -573,9 +575,9 @@ describe('the rooms', () => {
     expect(new FakeWindow(hall).join('what?', 'Na').refusal).toBe('no-room');
     const old = new FakeWindow(hall).say({ type: 'join', protocol: 0, code, name: 'Na' });
     expect(old.refusal).toBe('outdated');
-    for (let seat = 1; seat < ROOM_CAPACITY; seat += 1)
-      expect(new FakeWindow(hall).join(code, 'Na').welcome.seat).toBe(seat);
-    expect(new FakeWindow(hall).join(code, 'Na').refusal).toBe('full');
+    for (let seat = 1; seat < SEAT_COUNT; seat += 1)
+      expect(new FakeWindow(hall, String(seat)).join(code, 'Na').welcome.seat).toBe(seat);
+    expect(new FakeWindow(hall, 'late').join(code, 'Na').refusal).toBe('full');
   });
 
   it('tells two of the same name apart, and calls somebody without one something', () => {
@@ -587,6 +589,31 @@ describe('the rooms', () => {
     expect(new FakeWindow(hall).join(code, '\u200B').welcome.members[3]?.name).toBe('?');
   });
 
+  it('tells what somebody calls their puppy, also to who comes later; to strangers nothing rude', () => {
+    const { hall } = createHall();
+    const host = new FakeWindow(hall).create('Tí');
+    const { code } = host.welcome;
+    const guest = new FakeWindow(hall).join(code, 'Na');
+    host.news();
+    guest.news();
+    guest.say({ type: 'puppy', name: ' Bông \n Xù ' });
+    const na = { seat: 1, name: 'Na', away: true, puppy: 'Bông Xù' };
+    expect([host.news(), guest.news()]).toEqual([[{ type: 'member', member: na }], []]);
+    // The same again is no news.
+    guest.say({ type: 'puppy', name: 'Bông Xù' });
+    expect(host.news()).toEqual([]);
+    const { welcome } = new FakeWindow(hall).join(code, 'Bi');
+    expect(welcome.members.map(({ puppy }) => puppy)).toEqual(['', 'Bông Xù', '']);
+
+    const one = new FakeWindow(hall, 'one').say({ type: 'stroll', protocol: PROTOCOL, name: 'A' });
+    const two = new FakeWindow(hall, 'two').say({ type: 'stroll', protocol: PROTOCOL, name: 'B' });
+    one.news();
+    two.say({ type: 'puppy', name: 'fuck' });
+    expect(one.news()).toEqual([]);
+    two.say({ type: 'puppy', name: 'Mít' });
+    expect(one.news()).toMatchObject([{ type: 'member', member: { puppy: 'Mít' } }]);
+  });
+
   it('keeps the place of somebody whose connection breaks, for a while', () => {
     const { hall, wait } = createHall();
     const host = new FakeWindow(hall).create('Tí');
@@ -596,7 +623,7 @@ describe('the rooms', () => {
     guest.say({ type: 'away', away: false });
     host.news();
     guest.vanish();
-    const away = { type: 'member', member: { seat: 1, name: 'Na', away: true } };
+    const away = { type: 'member', member: { seat: 1, name: 'Na', away: true, puppy: '' } };
     expect(host.news()).toEqual([away]);
     wait(GRACE_TIME - 1);
     const back = new FakeWindow(hall).resume(code, token);

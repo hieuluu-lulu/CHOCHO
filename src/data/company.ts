@@ -1,4 +1,3 @@
-import { SEAT_COUNT } from '../../shared/village';
 import { PLAYER_COLORS } from './playerColors';
 
 /** The number on the shirt of the player who plays alone. */
@@ -35,10 +34,12 @@ const ROW = 4;
 /** So many meters to the right of the first bicycle the second row of them begins. */
 const SECOND_ROW = 11.2;
 
-function placed(seat: number): Omit<Seat, keyof Team> {
+/** Beyond the sixteenth the spots are used again: whoever came first has long walked off. */
+function placed(one: number): Omit<Seat, keyof Team> {
+  const seat = one % TEAMS.length;
   const [group, place] = [Math.floor(seat / ROW), seat % ROW];
   const [across, behind] = [Math.floor(group / 2), group % 2];
-  const half = SEAT_COUNT / 2;
+  const half = TEAMS.length / 2;
   return {
     side: (across * ROW + place) * APART.side,
     back: behind * APART.back,
@@ -48,7 +49,7 @@ function placed(seat: number): Omit<Seat, keyof Team> {
 
 /**
  * The shirts, by the place in a room, in the order in which they are taken: the first is as if
- * alone, a room of friends has the first four, and xóm chung has all of them.
+ * alone. After the last of them the colours come again, with numbers that nobody has yet.
  */
 const TEAMS: readonly [Team, ...Team[]] = [
   { color: PLAYER_COLORS.shirt, number: OWN_NUMBER },
@@ -69,9 +70,14 @@ const TEAMS: readonly [Team, ...Team[]] = [
   { color: '#33333D', number: 18 },
 ];
 
-const SEATS: readonly Seat[] = TEAMS.map((team, seat) => ({ ...team, ...placed(seat) }));
-const FIRST: Seat = { ...TEAMS[0], ...placed(0) };
+/** The first number that is on none of them. */
+const NEXT_NUMBER = Math.max(...TEAMS.map(({ number }) => number)) + 1;
 
 export function seatOf(seat: number): Seat {
-  return SEATS[seat] ?? FIRST;
+  const { color, number } = TEAMS[seat % TEAMS.length] ?? TEAMS[0];
+  return {
+    color,
+    number: seat < TEAMS.length ? number : NEXT_NUMBER + seat - TEAMS.length,
+    ...placed(seat),
+  };
 }

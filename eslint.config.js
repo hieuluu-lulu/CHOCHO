@@ -5,7 +5,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/', 'coverage/', 'playwright-report/', 'test-results/'] },
+  { ignores: ['dist/', 'dist-e2e/', 'coverage/', 'playwright-report/', 'test-results/'] },
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],
@@ -58,16 +58,6 @@ export default tseslint.config(
     },
   },
   {
-    // The server of the rooms runs without the game, and the game without the server.
-    files: ['server/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        { patterns: [{ group: ['**/src/**'], message: 'The server does not know the game.' }] },
-      ],
-    },
-  },
-  {
     files: ['src/net/**/*.ts'],
     rules: {
       'no-restricted-imports': [
@@ -75,8 +65,8 @@ export default tseslint.config(
         {
           patterns: [
             {
-              regex: '^(?!\\./|(\\.\\./){2}shared/)',
-              message: 'The connection only knows shared/: neither the game nor the UI.',
+              regex: '^(?!\\./|(\\.\\./){2}shared/|peerjs$)',
+              message: 'The connection only knows shared/ and PeerJS: neither the game nor the UI.',
             },
           ],
         },

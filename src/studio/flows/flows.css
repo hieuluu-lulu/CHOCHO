@@ -1,0 +1,261 @@
+/* Luồng: diagrams of what leads to what. A colour and a shape for every kind of box. */
+.flows {
+  --place: #2f6f68;
+  --place-fill: #dcefe9;
+  --task: #96500f;
+  --task-fill: #fde6c8;
+  --thing: #3c6e2e;
+  --thing-fill: #e2f0d3;
+  --reward: #8a6400;
+  --reward-fill: #ffeeb0;
+  --rule: #5b4a86;
+  --rule-fill: #ebe5f7;
+}
+
+.flows .shelves button {
+  align-items: baseline;
+  height: auto;
+  padding-block: 0.3rem 0.2rem;
+  line-height: 1.2;
+}
+
+.flows .shelves p {
+  padding: 0.4rem;
+  color: var(--ink-soft);
+}
+
+.flows [data-kind='place'] {
+  --edge: var(--place);
+  --fill: var(--place-fill);
+}
+
+.flows [data-kind='task'] {
+  --edge: var(--task);
+  --fill: var(--task-fill);
+}
+
+.flows [data-kind='thing'] {
+  --edge: var(--thing);
+  --fill: var(--thing-fill);
+}
+
+.flows [data-kind='reward'] {
+  --edge: var(--reward);
+  --fill: var(--reward-fill);
+}
+
+.flows [data-kind='rule'] {
+  --edge: var(--rule);
+  --fill: var(--rule-fill);
+}
+
+.diagram {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  background: #fffdf6;
+}
+
+.diagram__frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.diagram__frame:active {
+  cursor: grabbing;
+}
+
+.diagram__frame > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+
+.node__box {
+  fill: var(--fill);
+  stroke: var(--edge);
+  stroke-width: 1.8;
+}
+
+.node[data-kind='rule'] .node__box {
+  stroke-dasharray: 6 4;
+}
+
+.node__sign {
+  fill: var(--edge);
+}
+
+.node text {
+  fill: var(--ink);
+  font-weight: 650;
+}
+
+.node .node__note {
+  fill: var(--edge);
+  font-weight: 600;
+}
+
+g.node {
+  cursor: pointer;
+  outline: none;
+}
+
+g.node:hover .node__box {
+  stroke-width: 3;
+}
+
+g.node[aria-pressed='true'] .node__box {
+  stroke-width: 4;
+}
+
+g.node:focus-visible .node__box {
+  stroke: var(--orange);
+  stroke-dasharray: none;
+  stroke-width: 4;
+}
+
+.node__verdict circle {
+  stroke: #fffdf6;
+  stroke-width: 2;
+}
+
+.node__verdict[data-verdict='good'] circle {
+  fill: var(--good);
+}
+
+.node__verdict[data-verdict='fix'] circle {
+  fill: var(--fix);
+}
+
+.node__verdict path {
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.6;
+}
+
+.line {
+  fill: none;
+  stroke: #9b8a66;
+  stroke-width: 2;
+}
+
+.line[data-back='true'] {
+  stroke-dasharray: 7 5;
+}
+
+.line[data-near='true'] {
+  stroke: var(--ink);
+  stroke-width: 2.8;
+}
+
+.diagram marker path {
+  fill: #7d6d4c;
+}
+
+.line__label rect {
+  fill: #fffdf6;
+  stroke: #cdbb93;
+}
+
+.line__label text {
+  fill: var(--ink);
+  font-weight: 650;
+  text-anchor: middle;
+}
+
+.diagram__zoom {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.8rem;
+  display: flex;
+  gap: 0.3rem;
+}
+
+.legend {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 0.7rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+  padding: 0.35rem 0.8rem 0.3rem;
+  border: 1.5px solid var(--paper-edge);
+  border-radius: 0.8rem;
+  background: rgb(253 246 231 / 92%);
+  font-size: 0.9rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.legend svg {
+  width: 2.3rem;
+  height: 1.5rem;
+}
+
+.flows__kind {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--edge);
+  font-weight: 700;
+}
+
+.flows__kind span {
+  color: var(--ink);
+}
+
+.flows .facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.45rem;
+}
+
+.flows .facts dt {
+  font-size: 0.86rem;
+  line-height: 1.15;
+}
+
+.flows .facts dd {
+  line-height: 1.25;
+}
+
+.flows__near {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.flows__near button {
+  min-height: 34px;
+  padding-block: 0.3rem 0.22rem;
+  border-color: var(--edge);
+  background: var(--fill);
+  line-height: 1.2;
+  text-align: left;
+}
+
+.flows__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.flows__hint {
+  color: var(--ink-soft);
+  font-size: 0.93rem;
+}
+
+.flows .review > * {
+  flex: none;
+}

@@ -636,6 +636,8 @@ export const enProgress: UiStrings['progress'] = {
     together: 'With a friend',
     records: 'Records',
     outfits: 'Outfits',
+    puppy: 'Your puppy',
+    renamePuppy: 'Rename',
     state: { locked: 'Locked', active: 'In progress', completed: 'Done' },
     lockedMission: 'Finish the mission before it to unlock this one.',
     notFound: 'Not found yet',

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GRACE_TIME } from '../../shared/protocol';
 import { NO_COMPANY } from '../../src/net/CompanyView';
-import { RoomClient, type OpenWire } from '../../src/net/RoomClient';
+import { RoomClient } from '../../src/net/RoomClient';
+import type { OpenWire } from '../../src/net/Wire';
 import { createHall, reportWith } from './fakeRoom';
 import { createWires } from './fakeWires';
 
@@ -76,6 +77,20 @@ describe('RoomClient', () => {
     expect(guest.getSnapshot()).toBe(NO_COMPANY);
   });
 
+  it('tells the others what the player calls their puppy, whenever they come', async () => {
+    const { host, guest, codeOf } = setup();
+    host.callPuppy('Bông');
+    await host.create('Tí');
+    await guest.join(codeOf(host), 'Na');
+    const [tí] = guest.friends;
+    expect([tí?.puppy, host.friends[0]?.puppy]).toEqual(['Bông', '']);
+    host.callPuppy('Mít');
+    guest.callPuppy('Sữa');
+    // It is still the same friend, wherever they are drawn.
+    expect(guest.friends[0]).toBe(tí);
+    expect([tí?.puppy, host.friends[0]?.puppy]).toEqual(['Mít', 'Sữa']);
+  });
+
   it('hands the reports of the others to their tracks', async () => {
     const { host, guest, meet } = setup();
     await meet();
@@ -104,7 +119,7 @@ describe('RoomClient', () => {
     expect(guest.getSnapshot()).toMatchObject({ phase: 'together', problem: null });
   });
 
-  it('gives up on a server that never answers, and on an address that is none', async () => {
+  it('gives up on whoever never answers, and says why there is no way', async () => {
     let closed = 0;
     const deaf: OpenWire = ({ opened }) => {
       queueMicrotask(opened);
@@ -112,43 +127,24 @@ describe('RoomClient', () => {
     };
     const client = new RoomClient(deaf);
     const inside = client.create('Tí');
-    await vi.advanceTimersByTimeAsync(7000);
+    await vi.advanceTimersByTimeAsync(46_000);
     expect(await inside).toBe(false);
     expect([client.getSnapshot().problem, closed]).toEqual(['unreachable', 1]);
 
+    const walled = new RoomClient(({ closed: end }) => {
+      queueMicrotask(() => {
+        end('blocked');
+      });
+      return { ready: false, backlog: 0, send: () => undefined, close: () => undefined };
+    });
+    expect(await walled.join('ABCDE', 'Tí')).toBe(false);
+    expect(walled.getSnapshot().problem).toBe('blocked');
+
     const broken = new RoomClient(() => {
-      throw new SyntaxError('Not an address');
+      throw new Error('No way to connect at all');
     });
     expect(await broken.create('Tí')).toBe(false);
     expect(broken.getSnapshot().problem).toBe('unreachable');
-  });
-
-  it('asks a server that sleeps until it is awake, for as long as it has the patience', async () => {
-    const { wires } = setup();
-    wires.reach(false);
-    const client = new RoomClient(wires.open, 60_000);
-    let inside: boolean | null = null;
-    void client.create('Tí').then((is) => (inside = is));
-    await vi.advanceTimersByTimeAsync(40_000);
-    expect([inside, client.getSnapshot().phase]).toEqual([null, 'knocking']);
-    wires.reach(true);
-    await vi.advanceTimersByTimeAsync(4000);
-    expect([inside, client.getSnapshot().phase]).toEqual([true, 'together']);
-    // A room that does not exist is an answer, and no reason to go on asking.
-    expect(await client.join('ZZZZZ', 'Tí')).toBe(false);
-
-    wires.reach(false);
-    const tried = client.create('Tí');
-    await vi.advanceTimersByTimeAsync(70_000);
-    expect(await tried).toBe(false);
-    expect(client.getSnapshot().problem).toBe('unreachable');
-    // Whoever does not want to wait goes back, and nothing goes on behind their back.
-    const given = client.create('Tí');
-    client.leave();
-    expect(await given).toBe(false);
-    const { count } = wires;
-    await vi.advanceTimersByTimeAsync(20_000);
-    expect(wires.count).toBe(count);
   });
 
   it('forgets the way it was on when it is sent elsewhere, or home', async () => {
@@ -198,7 +194,7 @@ describe('RoomClient', () => {
     expect(host.getSnapshot()).toEqual({ ...NO_COMPANY, problem: 'lost' });
     expect([host.seat, host.friends.length, wires.count]).toEqual([null, 0, 0]);
 
-    // A server that started anew knows nobody any more.
+    // A room that was opened anew knows nobody any more.
     wires.reach(true);
     await meet();
     wires.breakAll();

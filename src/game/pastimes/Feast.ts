@@ -1,4 +1,4 @@
-import { FEAST_CONFIG as CONFIG, FEAST_DISHES, type FeastDish } from '../../data/feast';
+import { FEAST, FEAST_CONFIG as CONFIG, type BowlDish, type MealKind } from '../../data/feast';
 import type { PastimeAction } from '../../data/pastimes';
 import type { Point3 } from '../physics/CollisionWorld';
 import { away, type OnPastime, type Pastime, type Performer, type Steering } from './Pastime';
@@ -6,7 +6,14 @@ import { Seat, type SeatPlace } from './Seat';
 
 /** A stool that is kept free for a guest, and the table it stands at. */
 export interface FeastSpot extends SeatPlace {
-  readonly table: { readonly x: number; readonly z: number; /** Of its top. */ readonly y: number };
+  readonly table: {
+    readonly x: number;
+    readonly z: number;
+    /** Of its top. */
+    readonly y: number;
+    /** How far from its middle the dishes stand round the first one, if not as at a feast. */
+    readonly ring?: number;
+  };
 }
 
 /** How somebody comes to the feast: they have brought something, still have it, or have nothing. */
@@ -18,9 +25,12 @@ export type FeastPhase = 'idle' | 'serving' | 'eating' | 'empty' | 'full';
  * family puts something else in, until every dish has been tasted. One gets up by walking.
  */
 export class Feast implements Pastime {
-  readonly id = 'feast';
-  readonly target = 'feast';
-  readonly total = FEAST_DISHES.length;
+  readonly id: MealKind['id'];
+  readonly target: string;
+  readonly total: number;
+  /** What there is, in the order in which it is served. */
+  readonly dishes: readonly BowlDish[];
+  readonly #kind: MealKind;
   readonly #spots: readonly FeastSpot[];
   readonly #emit: OnPastime;
   readonly #guest: () => FeastGuest;
@@ -41,7 +51,12 @@ export class Feast implements Pastime {
     emit: OnPastime,
     guest: () => FeastGuest = () => 'welcome',
     isOver: () => boolean = () => false,
+    kind: MealKind = FEAST,
   ) {
+    this.#kind = kind;
+    this.id = this.target = kind.id;
+    this.dishes = kind.dishes;
+    this.total = kind.dishes.length;
     this.#isOver = isOver;
     this.#spots = spots;
     this.#emit = emit;
@@ -64,8 +79,8 @@ export class Feast implements Pastime {
     return this.#spot;
   }
 
-  get dish(): FeastDish {
-    return FEAST_DISHES[this.#course % FEAST_DISHES.length] ?? 'rice';
+  get dish(): BowlDish {
+    return this.dishes[this.#course % this.total] ?? 'rice';
   }
 
   /** From 0 to 1, how far a helping is on its way from the table to the bowl; 1 once it is in. */
@@ -81,7 +96,7 @@ export class Feast implements Pastime {
   get action(): PastimeAction | null {
     switch (this.#phase) {
       case 'idle':
-        return 'feast';
+        return this.#kind.begins;
       case 'eating':
       case 'full':
         return 'eat';
@@ -199,7 +214,7 @@ export class Feast implements Pastime {
 
   #nearest(player: Point3): FeastSpot | null {
     let nearest: FeastSpot | null = null;
-    let closest: number = CONFIG.reach;
+    let closest = this.#kind.reach;
     for (const spot of this.#spots) {
       const distance = away(player, spot);
       if (distance <= closest) [nearest, closest] = [spot, distance];

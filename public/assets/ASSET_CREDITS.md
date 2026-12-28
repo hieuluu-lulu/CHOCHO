@@ -25,6 +25,11 @@ Record every non-original asset before shipping.
 
 Do not ship assets with unknown or incompatible licenses.
 
+### Code of others that is fetched on its own
+| Library | Creator/source | License | Attribution required? | Used for |
+|---|---|---|---|---|
+| PeerJS 1.5.5, with peerjs-js-binarypack, eventemitter3, webrtc-adapter, sdp and @msgpack/msgpack | Michelle Bu, Eric Zhang and contributors, https://peerjs.com | MIT; webrtc-adapter BSD-3-Clause, @msgpack/msgpack ISC | The notices must accompany it: `public/licenses/peerjs-LICENSES.txt` | Playing together, from window to window (D-287) |
+
 ### How the dog recordings were cut
 All were taken on 2026-12-23, mixed to one channel at 24 kHz, freed of rumble under 90 Hz, faded at both ends and brought to a peak of 0.9, and packed to IMA ADPCM by `scripts/compress-recordings.mjs`. Files are in `audio/`.
 

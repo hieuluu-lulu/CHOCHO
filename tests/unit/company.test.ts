@@ -13,8 +13,10 @@ import {
   LOAD_RING,
   type Motion,
 } from '../../shared/motion';
-import { REPORT_RATE, ROOM_CAPACITY } from '../../shared/protocol';
+import { REPORT_RATE } from '../../shared/protocol';
+import { SEAT_COUNT } from '../../shared/village';
 import { seatOf } from '../../src/data/company';
+import { TOOLS } from '../../src/game/entities/Player/HandTools';
 import { NEIGHBORHOOD_SPAWN } from '../../src/game/world/neighborhood/layout';
 import { reportWith } from './fakeRoom';
 import { together } from './roomPlay';
@@ -83,6 +85,24 @@ describe('how friends are shown in the hamlet', () => {
       basket: false,
     });
     expect(carrying(LOAD_NONE).any).toBe(false);
+    scene.dispose();
+  });
+
+  it('shows what a friend has in their hands to work with, one thing at a time', () => {
+    const { run, invite, figures, scene } = together();
+    const friend = invite(1);
+    let time = 1;
+    const working = (tool: number): string[] => {
+      time += 0.3;
+      friend.track.push(reportWith({ time, ...near, tool }));
+      run(0.4);
+      return TOOLS.filter((each) => figures()[0]?.getObjectByName(`tool-${each}`)?.visible);
+    };
+    expect(working(0)).toEqual([]);
+    TOOLS.forEach((tool, index) => {
+      expect(working(index + 1)).toEqual([tool]);
+    });
+    expect(working(0)).toEqual([]);
     scene.dispose();
   });
 
@@ -163,8 +183,8 @@ describe('how friends are shown in the hamlet', () => {
       const { min, max } = geometry.boundingBox ?? new Box3();
       return max.x - min.x;
     };
-    const numbers = Array.from({ length: ROOM_CAPACITY }, (_, seat) => seatOf(seat).number);
-    expect(new Set(numbers).size).toBe(ROOM_CAPACITY);
+    const numbers = Array.from({ length: SEAT_COUNT }, (_, seat) => seatOf(seat).number);
+    expect(new Set(numbers).size).toBe(SEAT_COUNT);
     expect(numbers[0]).toBe(10);
     // A 7 for me and a 9 for them: one digit each, and not the same one.
     expect(width(me)).toBeLessThan(0.12);

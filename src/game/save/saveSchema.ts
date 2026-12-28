@@ -70,10 +70,29 @@ export interface SavedGarden {
 
 export const BARE_GARDEN: SavedGarden = { beds: [], produce: {} };
 
+/** A patch of the player's own fields whose ground has been broken. */
+export interface SavedPatch {
+  /** For how many days it has grown; null as long as nothing is planted there. */
+  readonly grown: number | null;
+  /** The day on which it was looked after last; 0 for never. */
+  readonly tendedOn: number;
+}
+
+/** The player's own vegetables, rice and tea, and what they have brought in from there. */
+export interface SavedFarm {
+  /** By the id of a plot, its patches in their order: null for a wild one. */
+  readonly plots: Readonly<Record<string, readonly (SavedPatch | null)[]>>;
+  readonly produce: Readonly<Record<string, number>>;
+}
+
+export const WILD_FARM: SavedFarm = { plots: {}, produce: {} };
+
 /** A puppy that has been taken in. */
 export interface SavedPuppy {
   readonly coatId: string;
   readonly nameId: string;
+  /** What the player calls it in their own words; empty for the name with that id. Since version 7. */
+  readonly ownName: string;
   /** On how many days it was fed, and on which one last; 0 for never. */
   readonly meals: number;
   readonly fedOn: number;
@@ -83,7 +102,10 @@ export interface SavedPuppy {
   readonly practice: Readonly<Record<string, number>>;
 }
 
-/** What a save remembers. Ids and numbers only: nothing about the person who plays. */
+/**
+ * What a save remembers. Ids and numbers only, but for the name of a puppy: nothing about the
+ * person who plays.
+ */
 export interface SavedProgress {
   readonly discoveredCollectibleIds: readonly string[];
   readonly discoveredPlaceIds: readonly string[];
@@ -104,6 +126,8 @@ export interface SavedProgress {
   readonly home: SavedHome;
   /** What grows in the beds of their yard, and what they have picked. Since version 6. */
   readonly garden: SavedGarden;
+  /** What grows in their corner of the fields. Since version 7. */
+  readonly farm: SavedFarm;
   /** Their puppy; null without one. Since version 6. */
   readonly puppy: SavedPuppy | null;
 }
@@ -157,6 +181,15 @@ export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
       ? { ...save.progress, home: BARE_HOME, garden: BARE_GARDEN, puppy: null }
       : save.progress,
   }),
+  // 6 → 7: fields of one's own, all of them wild; and a puppy can be called anything. Until then
+  // it had one of the names on the list.
+  (save) => {
+    const { progress } = save;
+    if (!isObject(progress)) return { ...save, version: 7 };
+    const { puppy } = progress;
+    const named = isObject(puppy) ? { puppy: { ...puppy, ownName: '' } } : {};
+    return { ...save, version: 7, progress: { ...progress, farm: WILD_FARM, ...named } };
+  },
 ];
 
 export const EMPTY_PROGRESS: SavedProgress = {
@@ -173,6 +206,7 @@ export const EMPTY_PROGRESS: SavedProgress = {
   clock: FIRST_MORNING,
   home: BARE_HOME,
   garden: BARE_GARDEN,
+  farm: WILD_FARM,
   puppy: null,
 };
 
@@ -302,14 +336,37 @@ function validate(progress: JsonObject): SaveReading {
     });
     return { beds, produce: scores(value.produce) };
   };
+  const patch = (value: unknown): SavedPatch | null => {
+    if (value === null) return null;
+    const { grown, tendedOn } = isObject(value) ? value : {};
+    if ((grown === null || isScore(grown)) && isScore(tendedOn)) return { grown, tendedOn };
+    intact = false;
+    return null;
+  };
+  const farm = (value: unknown): SavedFarm => {
+    if (!isObject(value) || !isObject(value.plots)) {
+      intact = false;
+      return WILD_FARM;
+    }
+    const plots = Object.entries(value.plots).map(
+      ([id, patches]): readonly [string, readonly (SavedPatch | null)[]] => {
+        if (Array.isArray(patches)) return [id, patches.map(patch)];
+        intact = false;
+        return [id, []];
+      },
+    );
+    return { plots: Object.fromEntries(plots), produce: scores(value.produce) };
+  };
   const puppy = (value: unknown): SavedPuppy | null => {
     if (value === null) return null;
-    const { coatId, nameId, meals, fedOn, along, practice } = isObject(value) ? value : {};
+    const { coatId, nameId, ownName, meals, fedOn, along, practice } = isObject(value) ? value : {};
     if (typeof coatId === 'string' && typeof nameId === 'string' && isScore(meals)) {
       if (!isScore(fedOn) || typeof along !== 'boolean') intact = false;
+      if (typeof ownName !== 'string') intact = false;
       return {
         coatId,
         nameId,
+        ownName: typeof ownName === 'string' ? ownName : '',
         meals,
         fedOn: isScore(fedOn) ? fedOn : 0,
         along: along !== false,
@@ -336,6 +393,7 @@ function validate(progress: JsonObject): SaveReading {
     clock: clock(progress.clock),
     home: home(progress.home),
     garden: garden(progress.garden),
+    farm: farm(progress.farm),
     puppy: puppy(progress.puppy),
   };
   return { status: intact ? 'ok' : 'repaired', progress: read };

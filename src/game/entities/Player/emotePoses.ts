@@ -1,5 +1,6 @@
 import { MathUtils } from 'three';
-import type { EmoteId } from '../../../data/emotes';
+import type { EmoteId, GestureId } from '../../../data/emotes';
+import { GESTURE_POSES } from './gestures';
 import type { PlayerPose } from './PlayerAnimator';
 
 const { lerp, smoothstep } = MathUtils;
@@ -146,6 +147,8 @@ function refuse(pose: Pose, time: number, amount: number): void {
   pose.twist = lerp(pose.twist, 0.08 * swing, amount);
 }
 
+const isGesture = (id: EmoteId): id is GestureId => id in GESTURE_POSES;
+
 /**
  * Lays what the player shows off over whatever else they do. `time` has gone by since it began,
  * of the `duration` that it lasts, and `amount` of it shows, from 0 to 1.
@@ -157,6 +160,10 @@ export function emote(
   duration: number,
   amount: number,
 ): void {
+  if (isGesture(id)) {
+    GESTURE_POSES[id](pose, time, time / duration, amount);
+    return;
+  }
   switch (id) {
     case 'clap':
       clap(pose, time, amount);

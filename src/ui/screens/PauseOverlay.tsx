@@ -10,9 +10,12 @@ import { InvitePanel } from '../components/InvitePanel';
 import { useCompany, useGameplayHud, useProgress } from '../hooks/useGameStatus';
 import { strings } from '../strings';
 import { Journal } from './Journal';
+import { PuppyNameScreen } from './PuppyNameScreen';
 import { SettingsScreen } from './SettingsScreen';
 
 interface PauseOverlayProps {
+  /** The game only waits for another name for the puppy, and goes on after that. */
+  readonly naming: boolean;
   /** The input device in use when the game was paused. */
   readonly touch: boolean;
   readonly progress: ProgressSource;
@@ -28,6 +31,7 @@ interface PauseOverlayProps {
   /** To the main menu, and out of the room. */
   readonly onTitle: () => void;
   readonly onWear: (id: OutfitId) => void;
+  readonly onRenamePuppy: (name: string) => void;
   readonly onSettings: (change: Partial<GameSettings>) => void;
   readonly onErase: () => void;
 }
@@ -38,6 +42,7 @@ type Sheet = 'menu' | 'journal' | 'settings' | 'respawn' | 'title';
 const text = strings.menu.paused;
 
 export function PauseOverlay({
+  naming,
   touch,
   progress: source,
   hud,
@@ -48,6 +53,7 @@ export function PauseOverlay({
   onRespawn,
   onTitle,
   onWear,
+  onRenamePuppy,
   onSettings,
   onErase,
 }: PauseOverlayProps) {
@@ -67,9 +73,18 @@ export function PauseOverlay({
     if (encounter) setSheet(how);
     else go();
   };
+  if (naming && progress.puppy !== null)
+    return <PuppyNameScreen name={progress.puppy} onRename={onRenamePuppy} onClose={onResume} />;
   switch (sheet) {
     case 'journal':
-      return <Journal progress={progress} onWear={onWear} onClose={toMenu} />;
+      return (
+        <Journal
+          progress={progress}
+          onWear={onWear}
+          onRenamePuppy={onRenamePuppy}
+          onClose={toMenu}
+        />
+      );
     case 'settings':
       return (
         <SettingsScreen

@@ -274,6 +274,7 @@ describe('what the HUD is told', () => {
         games: { board: null },
         pillion: { riding: false },
         friends: { plight: null },
+        life: { word: null, hunger: null },
         clock: progress.clock,
       },
       (hud) => published.push(hud),

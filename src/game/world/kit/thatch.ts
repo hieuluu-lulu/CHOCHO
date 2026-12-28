@@ -144,6 +144,26 @@ function fringe(bundles: Leaves, random: () => number, slope: Slope, hang: numbe
   }
 }
 
+export interface ThatchOptions {
+  /** How far the ragged ends reach below the eaves. */
+  readonly hang?: number;
+  /** Whether one looks up into it from below, instead of at a level underside. */
+  readonly hollow?: boolean;
+  /** How much larger the bundles are than on the roof of a hut. */
+  readonly large?: number;
+}
+
+/** The slopes of a roof as they are seen from under it. */
+function createHollow(plan: RoofPlan): BufferGeometry {
+  const facets = new Facets();
+  const above: Point = [0, plan.rise + 50, 0];
+  for (const { eave, ridge } of slopesOf(plan)) {
+    const [a, b, c, d] = [eave[0], eave[1], ridge[1], ridge[0]].map((at) => at.toArray() as Point);
+    if (a && b && c && d) facets.quad(a, b, c, d, above);
+  }
+  return facets.build();
+}
+
 /**
  * Mái lá: a roof of thatch, tied on in rows of bundles whose ragged ends hang over one another and
  * over the eaves, with a roll of straw along the ridge. It weathers from the ridge down to the
@@ -153,12 +173,13 @@ export function addThatch(
   prop: PropBuilder,
   plan: RoofPlan,
   at: Offset,
-  { hang = HANG }: { readonly hang?: number } = {},
+  { hang = HANG, hollow = false, large = 1 }: ThatchOptions = {},
 ): number {
+  const [pitch, bundle] = [ROW * large, BUNDLE * large];
   const random = createRandom(seedAt(plan.halfZ, plan.maxX - plan.minX, plan.rise));
   // The rafters and the underside, in the shade.
   prop.shape(
-    shaded(createPitchedRoof(plan), () => 0.28),
+    shaded(hollow ? createHollow(plan) : createPitchedRoof(plan), () => 0.28),
     PALETTE.strawShade,
     at,
   );
@@ -172,7 +193,7 @@ export function addThatch(
     const out = outwards(slope);
     const spot = onSlope(slope, out);
     const height = spot(0.5, 0).distanceTo(spot(0.5, 1));
-    const rows = Math.max(Math.round(height / ROW), 2);
+    const rows = Math.max(Math.round(height / pitch), 2);
     const light = out
       .clone()
       .multiplyScalar(0.8)
@@ -182,10 +203,10 @@ export function addThatch(
       const up = row / rows;
       const [left, right] = [spot(0, up), spot(1, up)];
       const length = left.distanceTo(right);
-      const count = Math.max(Math.round(length / (BUNDLE * 0.8)), 1);
+      const count = Math.max(Math.round(length / (bundle * 0.8)), 1);
       const across = right.clone().sub(left).normalize();
       for (let index = 0; index < count; index += 1) {
-        const wide = Math.min(BUNDLE / 2, length / 2) * (0.95 + random() * 0.2);
+        const wide = Math.min(bundle / 2, length / 2) * (0.95 + random() * 0.2);
         // Within the slope, so that the hips stay clean.
         const edge = Math.min(wide / length, 0.5);
         const along = Math.min(
@@ -197,7 +218,7 @@ export function addThatch(
           .clone()
           .sub(spot(along, up + 0.5 / rows))
           .normalize();
-        const long = (ROW * (1.15 + random() * 0.35)) / 2;
+        const long = (pitch * (1.15 + random() * 0.35)) / 2;
         const below = row === 0 ? hang + random() * 0.03 : 0.12 + random() * 0.08;
         const middle = foot
           .addScaledVector(down, below - long)

@@ -33,6 +33,9 @@ const HUT_ROOM = 3.1;
 /** Gourds climb over these rows, and nothing else is grown there. */
 const ARBOUR_ROWS = { side: 'west', from: 8, to: 11 } as const;
 
+/** The bed next to the dike road is the player's own: they dig and plant it themselves. */
+const OWN_BED = { side: 'west', row: 0 } as const;
+
 type Planting = readonly (readonly [crop: Vegetable, rows: number])[];
 const PLANTING: Readonly<Record<GardenSide, Planting>> = {
   west: [
@@ -95,6 +98,7 @@ function bedsOn(side: GardenSide): GardenBed[] {
     const z = rowAt(row);
     const [minX, maxX] = reachOf(side, z);
     if (z - BED.width / 2 < GARDEN.minZ || maxX - minX < SHORTEST) return [];
+    if (side === OWN_BED.side && row === OWN_BED.row) return [{ side, row, minX, maxX, z }];
     if (underArbour(side, row)) return alongArbour(row) ? [{ side, row, minX, maxX, z }] : [];
     const atHut =
       Math.abs(z - GARDEN_HUT.z) < HUT_ROOM && minX < GARDEN_HUT.x + HUT_ROOM && side === 'east';
@@ -104,6 +108,13 @@ function bedsOn(side: GardenSide): GardenBed[] {
 
 /** Every bed of the garden. */
 export const GARDEN_BEDS: readonly GardenBed[] = [...bedsOn('west'), ...bedsOn('east')];
+
+/** The player's own bed among them. */
+export const OWN_GARDEN_BED = ((): GardenBed => {
+  const bed = GARDEN_BEDS.find(({ side, row }) => side === OWN_BED.side && row === OWN_BED.row);
+  if (!bed) throw new Error('No bed for the player');
+  return bed;
+})();
 
 /** The roof of gourds, over where the beds would be. */
 export const ARBOUR = ((): { x: number; z: number; width: number; depth: number } => {

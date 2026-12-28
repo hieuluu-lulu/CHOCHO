@@ -11,6 +11,7 @@ import {
   type PuppyNameId,
   type PuppyTrickId,
 } from '../../data/puppy';
+import { cleanName } from '../../../shared/roomCode';
 import type { SavedPuppy } from '../save/saveSchema';
 
 /** What comes of asking for a trick: it is done, has just been got right, or not yet. */
@@ -20,6 +21,8 @@ export type Attempt = 'does' | 'learned' | 'puzzled' | 'hungry';
 interface Known {
   readonly coat: PuppyCoat;
   readonly name: PuppyNameId;
+  /** What the player calls it in words of their own; empty for the name on the list. */
+  readonly ownName: string;
   /** On how many days it was fed, and on which one last; 0 for never. */
   readonly meals: number;
   readonly fedOn: number;
@@ -38,6 +41,7 @@ export class Puppy {
   #known: Known | null = null;
   /** How often each trick has been practised. */
   readonly #practice = new Map<PuppyTrickId, number>();
+  #onNaming: () => void = () => undefined;
 
   /** `today` is the day of the village, counted from 1. */
   constructor(today: () => number, onChange: () => void = () => undefined) {
@@ -62,7 +66,12 @@ export class Puppy {
   }
 
   get name(): string {
-    return this.#known ? puppyName(this.#known.name) : '';
+    return this.#known ? this.#known.ownName || puppyName(this.#known.name) : '';
+  }
+
+  /** The name that friends have to be told in words; empty for one on the list. */
+  get ownName(): string {
+    return this.#known?.ownName ?? '';
   }
 
   /** How far it has grown: its place in `PUPPY_STAGES`. */
@@ -105,9 +114,31 @@ export class Puppy {
   /** One of the litter is taken in, and has a name from now on. */
   adopt(coat: PuppyCoat, name: PuppyNameId): boolean {
     if (this.#known) return false;
-    this.#known = { coat, name, meals: 0, fedOn: 0, along: true };
+    this.#known = { coat, name, ownName: '', meals: 0, fedOn: 0, along: true };
     this.#onChange();
     return true;
+  }
+
+  /** It has another name from now on. False if that is none, or the one that it has already. */
+  rename(typed: string): boolean {
+    const wanted = cleanName(typed);
+    if (!this.#known || wanted === '' || wanted === this.name) return false;
+    const listed = PUPPY_NAMES.find(({ name }) => name === wanted);
+    this.#known = listed
+      ? { ...this.#known, name: listed.id, ownName: '' }
+      : { ...this.#known, ownName: wanted };
+    this.#onChange();
+    return true;
+  }
+
+  /** The player wants to think of another name for it, which takes somewhere to write it. */
+  askName(): void {
+    if (this.#known) this.#onNaming();
+  }
+
+  /** Who sees to that. */
+  onNaming(ask: () => void): void {
+    this.#onNaming = ask;
   }
 
   /** It is fed, once a day. */
@@ -143,7 +174,8 @@ export class Puppy {
     const name = PUPPY_NAMES.find(({ id }) => id === saved?.nameId);
     if (!saved || !coat || !name) return;
     const { meals, fedOn, along } = saved;
-    this.#known = { coat, name: name.id, meals, fedOn, along };
+    const ownName = cleanName(saved.ownName);
+    this.#known = { coat, name: name.id, ownName, meals, fedOn, along };
     for (const { id, tries } of PUPPY_TRICKS) {
       const times = Math.min(saved.practice[id] ?? 0, tries);
       if (times > 0) this.#practice.set(id, times);
@@ -152,9 +184,9 @@ export class Puppy {
 
   save(): SavedPuppy | null {
     if (!this.#known) return null;
-    const { coat, name, meals, fedOn, along } = this.#known;
+    const { coat, name, ownName, meals, fedOn, along } = this.#known;
     const practice = Object.fromEntries(this.#practice);
-    return { coatId: coat, nameId: name, meals, fedOn, along, practice };
+    return { coatId: coat, nameId: name, ownName, meals, fedOn, along, practice };
   }
 
   /** The days that it has grown: today's meal counts tomorrow. */

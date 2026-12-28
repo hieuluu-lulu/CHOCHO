@@ -78,20 +78,24 @@ export class HeadSigns {
     this.object.add(this.#alarm, ...this.#letters);
   }
 
-  /** `at` is over their head; `since` is for how long they have slept, or been startled. */
+  /**
+   * `at` is over their head; `since` is for how long they have slept, or been startled. `size` is
+   * how much larger it is than close by: it is to be seen from across a field.
+   */
   update(
     what: 'asleep' | 'alarmed' | null,
     at: Readonly<Vector3>,
     since: number,
     camera: Camera,
+    size = 1,
   ): void {
     this.#alarm.visible = what === 'alarmed';
     if (what === 'alarmed') {
       // It jumps out of them, too large at first.
       const pop = Math.min(since / 0.16, 1);
       this.#alarm.position.copy(at);
-      this.#alarm.position.y += 0.12 + pop * 0.16;
-      this.#alarm.scale.setScalar(1.25 * pop + Math.max(0.3 - since, 0) * 1.6);
+      this.#alarm.position.y += (0.12 + pop * 0.16) * size;
+      this.#alarm.scale.setScalar((1.25 * pop + Math.max(0.3 - since, 0) * 1.6) * size);
       this.#alarm.quaternion.copy(camera.quaternion);
     }
     this.#letters.forEach((letter, index) => {

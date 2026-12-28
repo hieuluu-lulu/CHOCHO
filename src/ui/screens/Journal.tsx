@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { OutfitId } from '../../data/outfits';
 import type { ProgressView } from '../../game/ProgressView';
 import { Dialog } from '../components/Dialog';
@@ -7,22 +8,37 @@ import {
   MissionList,
   OutfitPicker,
   PlaceList,
+  PuppyCard,
   RecordList,
   SecretList,
   StoryList,
 } from '../components/JournalSections';
 import { fill, strings } from '../strings';
+import { PuppyNameScreen } from './PuppyNameScreen';
 
 interface JournalProps {
   readonly progress: ProgressView;
   readonly onWear: (id: OutfitId) => void;
+  readonly onRenamePuppy: (name: string) => void;
   readonly onClose: () => void;
 }
 
 const text = strings.progress;
 
 /** Everything the player has achieved and found, and what to wear. */
-export function Journal({ progress, onWear, onClose }: JournalProps) {
+export function Journal({ progress, onWear, onRenamePuppy, onClose }: JournalProps) {
+  const { puppy } = progress;
+  const [naming, setNaming] = useState(false);
+  if (naming && puppy !== null)
+    return (
+      <PuppyNameScreen
+        name={puppy}
+        onRename={onRenamePuppy}
+        onClose={() => {
+          setNaming(false);
+        }}
+      />
+    );
   return (
     <Dialog role="dialog" tone="pause" title={text.journal.title} wide onEscape={onClose}>
       <div className="journal__top">
@@ -48,6 +64,14 @@ export function Journal({ progress, onWear, onClose }: JournalProps) {
         <KeepsakeGrid keepsakes={progress.keepsakes} />
         <PlaceList places={progress.places} />
         <RecordList records={progress.records} />
+        {puppy !== null && (
+          <PuppyCard
+            name={puppy}
+            onRename={() => {
+              setNaming(true);
+            }}
+          />
+        )}
         <OutfitPicker outfits={progress.outfits} onWear={onWear} />
       </div>
       <p className={progress.saving === 'ok' ? 'journal__saving' : 'journal__saving is-trouble'}>

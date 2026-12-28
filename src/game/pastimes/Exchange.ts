@@ -11,7 +11,10 @@ import { Seat, type SeatPlace } from './Seat';
  * a red envelope.
  */
 export type Goods =
-  'notes' | 'lixi' | 'creel' | 'greens' | 'basket' | 'parcel' | 'dented' | 'ring' | Gift;
+  | ('notes' | 'lixi' | 'creel' | 'greens' | 'basket' | 'parcel' | 'dented' | 'ring')
+  /** What somebody has lost: their hat, or so many oranges. */
+  | ('hat' | 'oranges')
+  | Gift;
 
 /** Somebody to do business with: a `Folk` or a `Villager` is one. */
 export interface Dealer {
@@ -26,7 +29,7 @@ export interface Dealer {
 /** One thing that is handed over. */
 export interface Handing {
   readonly goods: Goods;
-  /** How much money it is, in đồng; or how full a basket is, from 0 to 1. */
+  /** How much money it is, in đồng; how full a basket is, from 0 to 1; or how many oranges. */
   readonly amount?: number;
   readonly from: 'player' | 'dealer';
   /** For so many seconds it is counted or weighed before it is held out. */

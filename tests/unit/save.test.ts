@@ -12,6 +12,7 @@ import {
   serializeSave,
   type SavedProgress,
   type SaveMigration,
+  WILD_FARM,
 } from '../../src/game/save/saveSchema';
 import { createFakeStorage } from './fakeStorage';
 
@@ -41,8 +42,12 @@ const PROGRESS: SavedProgress = {
     ],
     produce: { pumpkin: 2 },
   },
+  farm: {
+    plots: { rice: [{ grown: 1, tendedOn: 3 }, null, { grown: null, tendedOn: 0 }] },
+    produce: { greens: 4 },
+  },
   puppy: {
-    ...{ coatId: 'inky', nameId: 'dau', meals: 3, fedOn: 2, along: false },
+    ...{ coatId: 'inky', nameId: 'dau', ownName: 'Đậu Đen', meals: 3, fedOn: 2, along: false },
     practice: { sit: 2, paw: 1 },
   },
 };
@@ -111,7 +116,10 @@ describe('the save format', () => {
           beds: [{ cropId: 'tomato', grown: 1, wateredOn: 3 }, 'weeds', { cropId: 7 }, null],
           produce: { pumpkin: 2, stone: 'heavy' },
         },
-        puppy: { ...PROGRESS.puppy, fedOn: 'today', along: 1, practice: { sit: 2, paw: -1 } },
+        puppy: {
+          ...{ ...PROGRESS.puppy, fedOn: 'today', along: 1, ownName: 3 },
+          practice: { sit: 2, paw: -1 },
+        },
       },
     };
     expect(readSave(JSON.stringify(damaged))).toEqual({
@@ -131,7 +139,7 @@ describe('the save format', () => {
           produce: { pumpkin: 2 },
         },
         // It is still theirs, and comes along.
-        puppy: { ...PROGRESS.puppy, fedOn: 0, along: true, practice: { sit: 2 } },
+        puppy: { ...PROGRESS.puppy, fedOn: 0, along: true, ownName: '', practice: { sit: 2 } },
       },
     });
     const overgrown = { version: currentVersion(), progress: { ...PROGRESS, garden: 'weeds' } };
@@ -162,7 +170,7 @@ describe('the save format', () => {
 
 describe('migration', () => {
   it('brings a save from before the story along: everything in it, and no story yet', () => {
-    expect(currentVersion()).toBe(6);
+    expect(currentVersion()).toBe(7);
     expect(readSave(VERSION_1_SAVE)).toEqual({
       status: 'ok',
       progress: {
@@ -174,6 +182,7 @@ describe('migration', () => {
         home: BARE_HOME,
         garden: BARE_GARDEN,
         puppy: null,
+        farm: WILD_FARM,
       },
     });
   });
@@ -189,6 +198,7 @@ describe('migration', () => {
         home: BARE_HOME,
         garden: BARE_GARDEN,
         puppy: null,
+        farm: WILD_FARM,
       },
     });
   });
@@ -205,6 +215,7 @@ describe('migration', () => {
         home: BARE_HOME,
         garden: BARE_GARDEN,
         puppy: null,
+        farm: WILD_FARM,
       },
     });
   });
@@ -221,12 +232,14 @@ describe('migration', () => {
         home: BARE_HOME,
         garden: BARE_GARDEN,
         puppy: null,
+        farm: WILD_FARM,
       },
     });
   });
 
   it('brings one from before there was anything to buy for the house, or to sow, along', () => {
-    const { home, garden, puppy, ...before } = PROGRESS;
+    const { home, garden, puppy, farm, ...before } = PROGRESS;
+    expect(farm).not.toEqual(WILD_FARM);
     expect(home).not.toEqual(BARE_HOME);
     expect(garden).not.toEqual(BARE_GARDEN);
     expect(puppy).not.toBeNull();
@@ -234,7 +247,30 @@ describe('migration', () => {
     const saved = JSON.stringify({ version: 5, updatedAt: 3, progress: before });
     expect(readSave(saved)).toEqual({
       status: 'ok',
-      progress: { ...PROGRESS, home: BARE_HOME, garden: BARE_GARDEN, puppy: null },
+      progress: {
+        ...PROGRESS,
+        home: BARE_HOME,
+        garden: BARE_GARDEN,
+        puppy: null,
+        farm: WILD_FARM,
+      },
+    });
+  });
+
+  it("brings one from before there was a field of one's own, and names for puppies, along", () => {
+    const { ownName, ...puppy } = PROGRESS.puppy ?? { ownName: '' };
+    expect(ownName).not.toBe('');
+    const { farm, ...fieldless } = PROGRESS;
+    expect(farm).not.toEqual(WILD_FARM);
+    const before = { ...fieldless, puppy };
+    expect(readSave(JSON.stringify({ version: 6, updatedAt: 3, progress: before }))).toEqual({
+      status: 'ok',
+      progress: { ...PROGRESS, farm: WILD_FARM, puppy: { ...puppy, ownName: '' } },
+    });
+    const without = JSON.stringify({ version: 6, progress: { ...fieldless, puppy: null } });
+    expect(readSave(without)).toEqual({
+      status: 'ok',
+      progress: { ...PROGRESS, farm: WILD_FARM, puppy: null },
     });
   });
 
@@ -256,6 +292,7 @@ describe('migration', () => {
         home: BARE_HOME,
         garden: BARE_GARDEN,
         puppy: null,
+        farm: WILD_FARM,
       },
     });
   });

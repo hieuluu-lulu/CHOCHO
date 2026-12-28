@@ -129,6 +129,27 @@ export type PastimeEvent =
   | 'snap'
   /** The whole class of the village school cheers. */
   | 'cheer'
+  /**
+   * In one's own field: a stroke of the hoe, the can tipped over a bed, weeds pulled out of the mud,
+   * and the sickle; and whoever scolded has let it go.
+   */
+  | 'dig'
+  | 'pour'
+  | 'weed'
+  | 'reap'
+  | 'forgiven'
+  /**
+   * A red cloth is waved, a buffalo comes at a gallop, and off somebody flies; a broom is taken;
+   * something is picked up, or handed over; a cat purrs, and grain is strewn.
+   */
+  | 'taunt'
+  | 'charge'
+  | 'toss'
+  | 'broom'
+  | 'pick'
+  | 'give'
+  | 'purr'
+  | 'strew'
   /** It has been done the way it is done: worth remembering. */
   | 'done';
 export type OnPastime = (event: PastimeEvent, id: PastimeId) => void;

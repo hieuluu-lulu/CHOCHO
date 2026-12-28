@@ -17,7 +17,10 @@ test.describe.configure({ timeout: 120_000 });
 const SAVE_KEY = 'choc-cho.save';
 const NAME = 'Bống Bang';
 
-/** A save of the present version, on the second morning, with one bed that was watered the day before. */
+/**
+ * A save from before there were plots in the fields, on the second morning, with one bed that was
+ * watered the day before.
+ */
 const GARDENER = {
   version: 6,
   clock: { day: 2, time: 60 },
@@ -166,8 +169,8 @@ test('whoever has earned some money furnishes the house, and finds it so the nex
   await page.keyboard.press('Enter');
   await expectPhase(page, 'running');
   await expect(page.locator('#debug-panel')).toContainText('cameraDistance');
-  const outside = await readTelemetry(page);
-  expect([outside['home.code'], outside['home.name']]).toEqual([0, NAME]);
+  const outside = await waitForTelemetry(page, 'the board', (t) => t['home.name'] === NAME);
+  expect(outside['home.code']).toBe(0);
   // The compass has the way home on it, until one is there.
   await expect(page.locator('.compass')).toHaveAttribute('aria-label', /Nhà mình ở phía trước/);
 
@@ -325,5 +328,18 @@ test('whoever takes in a puppy gives it a name, feeds it, and has it with them f
   const away = Math.hypot(Number(next['puppy.x']) - next.x, Number(next['puppy.z']) - next.z);
   expect(away).toBeLessThan(1.5);
   await expect(page.getByText('Chơi với Đậu')).toBeVisible();
+
+  // It can be called something else at any time, and keeps that name as well.
+  await button(page, 'Tạm dừng').click();
+  await button(page, 'Sổ tay').click();
+  await button(page, 'Đổi tên').click();
+  await page.getByRole('textbox', { name: 'Tên mới của bé' }).fill('Bánh Bao');
+  await button(page, 'Gọi vậy nha').click();
+  await expect(page.locator('.puppy-card')).toContainText('Bánh Bao');
+  await page.reload();
+  await expectPhase(page, 'title', LOAD_TIMEOUT);
+  await page.locator('.title__primary').click();
+  await expectPhase(page, 'running');
+  await expect(page.getByText('Chơi với Bánh Bao')).toBeVisible();
   expect(problems).toEqual([]);
 });

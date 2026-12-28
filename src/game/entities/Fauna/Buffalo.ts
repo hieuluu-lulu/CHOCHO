@@ -1,9 +1,11 @@
 import { MathUtils } from 'three';
 import { ANIMAL_CONFIG, type GrazerKind } from '../../../data/animals';
+import { HERD_CONFIG } from '../../../data/herd';
 import { BUFFALO_RIDE_CONFIG } from '../../../data/pastimes';
 import type { CollisionWorld } from '../../physics/CollisionWorld';
 import type { BoxSolid } from '../../physics/Solid';
 import { AnimalBody, wait, wrapAngle, yawTowards, type OnCall, type Visitor } from './AnimalBody';
+import { Charge, type Foe } from './Charge';
 import type { RoamMap } from './RoamMap';
 
 const CONFIG = ANIMAL_CONFIG.buffalo;
@@ -30,6 +32,7 @@ export class Buffalo {
   readonly #map: RoamMap;
   readonly #random: () => number;
   readonly #call: OnCall;
+  readonly kind: GrazerKind;
   readonly #kind: (typeof KINDS)[GrazerKind];
   #at: number;
   #target: number | null = null;
@@ -38,6 +41,9 @@ export class Buffalo {
   #untilWatch = 0;
   #untilMoo: number;
   #ridden = false;
+  /** Beside itself about a red cloth; and for how long it has no more of that after it. */
+  #charge: Charge | null = null;
+  #calm = 0;
   /** Where whoever sits on it wants to go, over the ground. */
   readonly #led = { x: 0, z: 0 };
 
@@ -52,6 +58,7 @@ export class Buffalo {
     kind: GrazerKind = 'buffalo',
     coat = 0,
   ) {
+    this.kind = kind;
     this.#kind = KINDS[kind];
     const { halfWidth, halfLength, height, moo } = this.#kind;
     this.#world = world;
@@ -84,6 +91,32 @@ export class Buffalo {
     return this.#ridden ? this.body.pace > 0.3 : this.#target !== null;
   }
 
+  /** Its charge, from the first scrape of a hoof to the last snort; null while it is at peace. */
+  get charge(): Charge | null {
+    return this.#charge;
+  }
+
+  /** Whether a red cloth would mean anything to it now: grown up, at peace, and nobody on it. */
+  get touchy(): boolean {
+    const peaceful = !this.#ridden && !this.#charge && this.#calm <= 0;
+    return peaceful && this.body.scale >= HERD_CONFIG.grown;
+  }
+
+  /** Has a red cloth waved at it. */
+  provoke(foe: Foe): void {
+    if (!this.touchy) return;
+    const [world, map, { height }] = [this.#world, this.#map, this.#kind];
+    const isFree = (x: number, z: number): boolean => {
+      const y = world.terrainHeight(x, z);
+      return world.isCircleFree(x, z, HERD_CONFIG.room, y + 0.3, y + height);
+    };
+    const holds = (x: number, z: number): boolean => map.holds(x, z);
+    const landAt = (x: number, z: number): number => world.terrainHeight(x, z);
+    this.#charge = new Charge(this.body, this.kind, { holds, isFree, landAt }, foe);
+    this.#target = null;
+    this.#call(this.#kind.call, this.body);
+  }
+
   /** Somebody climbs onto its back, or slides down again. */
   setRidden(ridden: boolean): void {
     this.#ridden = ridden;
@@ -100,7 +133,7 @@ export class Buffalo {
 
   update(dt: number, visitor: Visitor, herd: readonly Buffalo[]): void {
     const { body } = this;
-    const { moo, call, halfLength, height, turnRate, walkSpeed } = this.#kind;
+    const { moo, call, halfLength, turnRate, walkSpeed } = this.#kind;
     const away = body.distanceTo(visitor.x, visitor.z);
     this.#watch(dt, visitor, away);
     this.#untilMoo -= dt;
@@ -110,6 +143,11 @@ export class Buffalo {
     }
 
     let moved = 0;
+    this.#calm = Math.max(this.#calm - dt, 0);
+    if (this.#charge) {
+      this.#rage(dt, this.#charge);
+      return;
+    }
     const target = this.#target === null ? undefined : this.#map.spots[this.#target];
     if (this.#ridden) {
       moved = this.#follow(dt);
@@ -138,11 +176,29 @@ export class Buffalo {
     body.walk(moved, 1.5 * body.scale, dt);
     const grazing = this.#target === null && this.#watching <= 0 && moved === 0;
     body.bow = MathUtils.damp(body.bow, grazing ? 1 : 0.18, 2.2, dt);
-    const { solid } = this;
+    this.#settle();
+  }
+
+  /** One step of a charge; afterwards it goes back to a spot that it knows. */
+  #rage(dt: number, charge: Charge): void {
+    const { body, solid } = this;
+    // It is not in its own way.
+    [solid.minY, solid.maxY] = [GONE, GONE + this.#kind.height];
+    body.walk(charge.step(dt), HERD_CONFIG.stride * body.scale, dt);
+    this.#settle();
+    if (charge.phase !== 'over') return;
+    this.#charge = null;
+    this.#calm = HERD_CONFIG.calm;
+    this.#target = this.#map.nearest(body.x, body.z, []);
+  }
+
+  /** What stops others is where it stands. */
+  #settle(): void {
+    const { body, solid } = this;
     [solid.x, solid.z, solid.yaw] = [body.x, body.z, body.yaw];
     // Nobody runs into it who sits on it, and it does not run into itself.
     solid.minY = this.#ridden ? GONE : body.y;
-    solid.maxY = solid.minY + height;
+    solid.maxY = solid.minY + this.#kind.height;
   }
 
   /** Goes where it is led, within its pasture and not into anything. Returns how far it got. */

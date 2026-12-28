@@ -173,6 +173,28 @@ export function RecordList({ records }: Pick<ProgressView, 'records'>) {
   );
 }
 
+interface PuppyCardProps {
+  /** What it is called. */
+  readonly name: string;
+  readonly onRename: () => void;
+}
+
+/** The player's puppy, which can have another name at any time. */
+export function PuppyCard({ name, onRename }: PuppyCardProps) {
+  return (
+    <Section title={text.journal.puppy}>
+      <p className="puppy-card">
+        <Icon name="paw" />
+        <strong>{name}</strong>
+        <button type="button" className="button button--secondary" onClick={onRename}>
+          <Icon name="chat" />
+          {text.journal.renamePuppy}
+        </button>
+      </p>
+    </Section>
+  );
+}
+
 interface OutfitPickerProps extends Pick<ProgressView, 'outfits'> {
   readonly onWear: (id: OutfitId) => void;
 }

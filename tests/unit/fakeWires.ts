@@ -1,5 +1,5 @@
-import type { RoomHall, Visitor } from '../../server/RoomHall';
-import type { OpenWire, WireEvents } from '../../src/net/RoomClient';
+import type { RoomHall, Visitor } from '../../src/net/RoomHall';
+import type { OpenWire, WireEvents } from '../../src/net/Wire';
 
 interface Line {
   readonly events: WireEvents;
@@ -14,6 +14,16 @@ export function createWires(hall: RoomHall) {
   /** Whether the server can be reached. */
   let reachable = true;
   const lines = new Set<Line>();
+  /** What the rooms have still to read: nobody is answered before they have finished asking. */
+  const post: (() => void)[] = [];
+  let reading = false;
+  const deliver = (letter: () => void): void => {
+    post.push(letter);
+    if (reading) return;
+    reading = true;
+    for (let next = post.shift(); next; next = post.shift()) next();
+    reading = false;
+  };
   const cut = (line: Line): void => {
     if (!lines.delete(line)) return;
     line.visitor?.gone();
@@ -49,7 +59,9 @@ export function createWires(hall: RoomHall) {
         return line.visitor !== null && lines.has(line);
       },
       send: (text) => {
-        if (lines.has(line)) line.visitor?.receive(text);
+        deliver(() => {
+          if (lines.has(line)) line.visitor?.receive(text);
+        });
       },
       close: () => {
         cut(line);

@@ -73,6 +73,8 @@ export class Folk {
   heed = 0;
   /** How much they shake their head at what somebody has done, 0 to 1. */
   dismay = 0;
+  /** And how much they shake a fist at somebody for it. */
+  anger = 0;
   /** For whoever is in bed: how awake they are. */
   readonly waking: Waking | null;
   /** They have gone home for the night, and are nowhere to be seen. */
@@ -110,8 +112,9 @@ export class Folk {
   /** For how much longer they face whoever greeted them, and how long until they notice. */
   #attending = 0;
   #slow = 0;
-  /** For how much longer they are put out about something. */
+  /** For how much longer they are put out about something, or tell somebody off. */
   #dismayed = 0;
+  #scolding = 0;
   /** The hand goes up as soon as they have turned round. */
   #owesWave = false;
   /** Runs while they work along their row. */
@@ -366,6 +369,33 @@ export class Folk {
     this.#sinceWave = 0;
   }
 
+  /** They have seen enough: they turn round to the player, shake a fist, and say what they think. */
+  scold(seconds: number): void {
+    if (this.#isDevout) return;
+    this.#scolding = seconds;
+    this.#attending = seconds;
+    this.#slow = 0;
+    this.#dismayed = 0;
+    this.#owesWave = false;
+    this.#waving = 0;
+    this.#sinceWave = 0;
+  }
+
+  /** Somebody has something to say to them: they leave their work and look at them for so long. */
+  listen(seconds: number): void {
+    if (this.#isDevout) return;
+    this.#scolding = 0;
+    this.#attending = Math.max(this.#attending, seconds);
+    this.#slow = 0;
+    this.#sinceWave = 0;
+  }
+
+  /** And it is all right again: they wave it away. */
+  soothe(): void {
+    this.#scolding = 0;
+    this.#returnGreeting();
+  }
+
   /** Whether they can get out of the way: nobody runs from their stall, their stool or a prayer. */
   get nimble(): boolean {
     const { task } = this.placement;
@@ -416,6 +446,7 @@ export class Folk {
     const { aside } = this;
     const near = Math.hypot(visitor.x - this.#spotX, visitor.z - this.#spotZ);
     const [fromX, fromZ] = [aside.x, aside.z];
+    if (this.#scolding > 0) aside.keep();
     aside.step(dt, near < CONFIG.bell.passing);
     [this.x, this.z] = [this.#spotX + aside.x, this.#spotZ + aside.z];
     // They turn the way they go, and once there to whoever is passing.
@@ -590,6 +621,8 @@ export class Folk {
     );
     this.heed = MathUtils.damp(this.heed, attending ? 1 : 0, 8, dt);
     this.#dismayed = Math.max(this.#dismayed - dt, 0);
+    this.#scolding = Math.max(this.#scolding - dt, 0);
+    this.anger = MathUtils.damp(this.anger, this.#scolding > 0 ? 1 : 0, 9, dt);
     const put = this.#dismayed > 0 && attending && this.#waving <= 0 ? 1 : 0;
     this.dismay = MathUtils.damp(this.dismay, put, 7, dt);
     this.#sinceWave += dt;

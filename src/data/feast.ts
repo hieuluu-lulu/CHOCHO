@@ -5,7 +5,18 @@
 
 /** What is put into one's bowl, in this order: a guest does not get to choose. */
 export const FEAST_DISHES = ['chicken', 'rolls', 'pork', 'soup', 'rice', 'salad'] as const;
+/** And whatever else is eaten out of a bowl like that: tàu hũ, from the pots of whoever sells it. */
+export const BOWL_DISHES = [...FEAST_DISHES, 'tofu'] as const;
 export type FeastDish = (typeof FEAST_DISHES)[number];
+export type BowlDish = (typeof BOWL_DISHES)[number];
+
+/** Which meal it is: what it is called, how one sits down to it, what there is, and from how far. */
+export interface MealKind {
+  readonly id: 'feast' | 'meal' | 'tofu';
+  readonly begins: 'feast' | 'dine' | 'buyTofu';
+  readonly dishes: readonly BowlDish[];
+  readonly reach: number;
+}
 
 /** A round table with a stool at every sixth of a turn, and how high things are. */
 export const FEAST_TABLE = { radius: 0.8, height: 0.58, stools: 6, reach: 1.2, seat: 0.3 } as const;
@@ -44,7 +55,6 @@ export const FEAST_MUSIC = { tempo: 126, bars: 16 } as const;
 export const FEAST_BEAT = FEAST_MUSIC.tempo / 60;
 
 export const FEAST_CONFIG = {
-  reach: 1.9,
   /** So many mouthfuls empty a bowl; and nobody chews faster than this. */
   bites: 3,
   chew: 0.34,
@@ -52,3 +62,6 @@ export const FEAST_CONFIG = {
   refill: 0.9,
   serve: 0.55,
 } as const;
+
+/** Ăn giỗ, on the islet. */
+export const FEAST: MealKind = { id: 'feast', begins: 'feast', dishes: FEAST_DISHES, reach: 1.9 };

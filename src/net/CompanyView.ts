@@ -1,4 +1,5 @@
 import type { Refusal } from '../../shared/protocol';
+import type { WireProblem } from './Wire';
 
 /**
  * Who plays along: the contract between the room and the UI. A new object whenever something of
@@ -51,8 +52,8 @@ export interface CompanyMember {
   readonly me: boolean;
 }
 
-/** `unreachable`: there is no server that answers. `lost`: it stopped answering for good. */
-export type CompanyProblem = Refusal | 'unreachable' | 'lost';
+/** Turned away, or not even that far. `lost`: the connection broke, and could not be mended. */
+export type CompanyProblem = Refusal | WireProblem | 'lost';
 
 export const NO_COMPANY: CompanyView = {
   phase: 'alone',

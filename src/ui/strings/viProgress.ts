@@ -183,6 +183,10 @@ const MISSIONS = {
     title: 'Đá banh với tụi Tèo',
     hint: 'Ra sân banh cạnh bờ sông và ghi một bàn vào lưới của Bờm.',
   },
+  'hide-and-seek': {
+    title: 'Trốn tìm giữa chợ',
+    hint: 'Ra cổng chợ chơi trốn tìm với Bin, Thơm, Tủn và Còi.',
+  },
   'village-loop': {
     title: 'Đạp xe quanh làng',
     hint: 'Ở cột cờ phía tây cổng làng: đạp một vòng qua đê, lò gạch, cầu tre và xóm Đồng.',
@@ -282,6 +286,11 @@ const LESSONS = {
   'play-football': {
     desktop: 'Vào sân, bấm E để chơi. Chạy vào banh để dẫn, bấm E để sút.',
     touch: 'Vào sân, bấm Đá banh. Chạy vào banh để dẫn, bấm Sút để sút.',
+  },
+  'hide-and-seek': {
+    desktop: 'Ở cổng chợ, bấm E rủ tụi nhỏ chơi trốn tìm, rồi tìm ra đứa nào giả làm người đi chợ.',
+    touch:
+      'Ở cổng chợ, bấm Rủ trốn tìm để chơi với tụi nhỏ, rồi tìm ra đứa nào giả làm người đi chợ.',
   },
   'visit-pagoda': {
     desktop: 'Ở chùa Sen, bấm E để thắp hương ở lư, lạy Phật ba lạy và dâng mâm cúng dường.',

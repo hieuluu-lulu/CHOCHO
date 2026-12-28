@@ -7,13 +7,23 @@ import { createMoment, mixMoments, writeMoment, type Moment } from './Moment';
  * not evenly: with two of them in hand there is always one to go towards.
  */
 const DELAY = 0.12;
+/**
+ * Of somebody far off in xóm chung fewer reports come. They are shown as much later as it takes to
+ * have one to go towards all the same: so many times the pause between two, and a little more, but
+ * never later than this. It changes by no more than so much in a second, which nobody sees.
+ */
+const SPARSE = { share: 1.5, more: 0.045, most: 0.6, change: 0.25, forget: 0.15 } as const;
 /** Reports kept: more than a second of them. */
 const KEPT = 24;
 /** Further off than this, in seconds, the clock is set anew; below it runs a little faster or slower. */
 const SNAP = 0.4;
 const NUDGE = 1.5;
-/** Without a report for so long, in seconds, a friend has stopped. */
+/** Without a report for so long, in seconds, or for so many pauses, a friend has stopped. */
 const SILENCE = 0.35;
+const PAUSES = 3;
+
+const within = (value: number, least: number, most: number): number =>
+  Math.min(Math.max(value, least), most);
 
 /**
  * The way a friend moves, put together from the reports of their window: it plays them back a
@@ -29,6 +39,9 @@ export class RemoteTrack {
   #count = 0;
   #playhead = 0;
   #sinceReport = 0;
+  /** Seconds between two reports of late, and by how much they are shown after the last. */
+  #pause = 0;
+  #delay: number = DELAY;
 
   /** How they look now. */
   get motion(): Motion {
@@ -42,7 +55,7 @@ export class RemoteTrack {
 
   /** No report has come for a while: they are in a menu, or out of reach. */
   get silent(): boolean {
-    return this.#sinceReport > SILENCE;
+    return this.#sinceReport > Math.max(SILENCE, this.#pause * PAUSES);
   }
 
   /** Takes in a report. */
@@ -54,6 +67,10 @@ export class RemoteTrack {
       const back = latest.motion.time - time;
       if (back > 1) this.#count = 0;
       else if (back >= 0) return;
+      else {
+        const pause = Math.min(-back, SPARSE.most);
+        this.#pause = Math.max(pause, this.#pause + (pause - this.#pause) * SPARSE.forget);
+      }
     }
     const slot = this.#reports[this.#next];
     if (!slot) return;
@@ -69,7 +86,11 @@ export class RemoteTrack {
     const latest = this.#at(0);
     if (!latest) return;
     this.#sinceReport += seconds;
-    const due = latest.motion.time + this.#sinceReport - DELAY;
+    const { share, more, most, change } = SPARSE;
+    const delay = within(this.#pause * share + more, DELAY, most);
+    const step = change * seconds;
+    this.#delay += within(delay - this.#delay, -step, step);
+    const due = latest.motion.time + this.#sinceReport - this.#delay;
     const off = due - this.#playhead;
     if (Math.abs(off) > SNAP) this.#playhead = due;
     else this.#playhead += seconds + off * Math.min(NUDGE * seconds, 1);

@@ -1,8 +1,8 @@
 # Implementation Status
 
-- Current phase: Phase 09 complete, and after it "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, up to four players by room code, nine pastimes and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
+- Current phase: Phase 09 complete, and after it "Hide and seek at the market, and a village for everybody", "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, up to four players by room code, nine pastimes and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
 - Current build status: Passing
-- Last updated: 2026-12-26
+- Last updated: 2026-12-28
 
 ## Phase checklist
 - [x] Phase 01 — Foundation
@@ -15,6 +15,28 @@
 - [x] Phase 08 — Audio/polish
 - [x] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
+
+## Hide and seek at the market, and a village for everybody (2026-12-28, owner request)
+Not a roadmap phase. The owner asked for something that makes people play together, like a small society. Decisions D-261 to D-269.
+- [x] Trốn tìm at the market: whoever hides dresses up as one of the people there, whoever seeks counts at the pillar and then points. Alone with four children, in a room, and in xóm chung (D-261 to D-264)
+- [x] Xóm chung: a village open to everybody, from one button and without a code, for up to 16; more villages open when one is full (D-265)
+- [x] Twelve ready-made lines, five new gestures to go with them, and no free writing among strangers; rude names are replaced (D-266)
+- [x] A clock kept by the server; the house, the bed and the story stay each player's own (D-267)
+- [x] 16 shirts, spots at the gate and places for bicycles; room for six on the ferry (D-268)
+- [x] Room protocol 9. Somebody with the version before is asked to load the page anew
+
+| Check | Result |
+|---|---|
+| Typecheck, lint, format, build | Pass. Scripts are 793 kB gzipped, 767 before |
+| Unit tests, all | 2,261 pass in 119 files, on the final code |
+| End-to-end, Chromium desktop | 53 tests, 19 for phones skipped (D-132). In the full run 51 passed. Two failed while other programs kept the machine busy (a load of 29 to 60): in `chase.spec.ts` the scripted player was too late at the gate and was caught, and the first test of `together.spec.ts` ran out of its two minutes. Run again by themselves both passed in 18 s |
+| The two new end-to-end tests, also with the Pixel 7 and iPhone 15 emulations | Pass on all three |
+| Frames with 15 others at the gate, 1280×720, Apple M4, headless Chromium | 60 a second, the limit of the screen |
+| Thirteen people coming in at once, same machine | The longest frame took 177 ms, and 43 ms since figures are made one per frame |
+| Traffic with 16 players sent by a script, 200 bytes a report | 954 KiB a second in all when they stand together, 421 spread over 40 m, 167 far apart. The server took 3.2 % of a core and 119 MiB |
+| What the pictures found | "Ú oà" had the hands at the cheeks, since short arms do not reach the eyes: the face goes down into the hands now. The raised arm of "Đợi mình với" was behind the hat. On a phone the list of neighbours lay under the buttons. All put right |
+
+Known limits: neither has been tried between two real computers or over the internet, and no real group of people has played trốn tìm. All players are the same child, told apart by shirt and name. People who walk about in the market do so in each window by themselves, as before: they may pass whoever hides in one window and not in another. Those who stand at the stalls stand there for everybody.
 
 ## The way home: a house with rooms, an evening, and houses for everybody (2026-12-26, owner requests after village friends)
 Not a roadmap phase. The owner asked for these one after another while the first was being built. Decisions D-245 to D-260.

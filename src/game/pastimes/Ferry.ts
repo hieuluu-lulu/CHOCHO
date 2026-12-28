@@ -95,7 +95,7 @@ const NO_GUESTS: readonly FerryGuest[] = [];
 const SHIPPED = -Math.PI / 2;
 
 function berth(seat: number | null): { aside: number; along: number; bicycle: number } {
-  return seat === null ? ALONE : (CONFIG.berths[seat] ?? ALONE);
+  return seat === null ? ALONE : (CONFIG.berths[seat % CONFIG.berths.length] ?? ALONE);
 }
 
 /** So many meters farther on, the way somebody faces there. */

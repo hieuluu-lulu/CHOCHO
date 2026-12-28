@@ -279,6 +279,13 @@ export const SOUND_CUES = {
     { noise: 'bandpass', frequency: 2600, q: 1.4, at: 0.07, duration: 0.05, level: 0.12 },
     { noise: 'bandpass', frequency: 2300, q: 1.4, at: 0.14, duration: 0.07, level: 0.1 },
   ],
+  /** A tò he: a clay whistle in the shape of a bird, with two notes to it. */
+  toot: [
+    { wave: 'triangle', frequency: 1175, slideTo: 1245, at: 0, duration: 0.13, level: 0.12 },
+    { wave: 'sine', frequency: 2350, at: 0, duration: 0.09, level: 0.03 },
+    { noise: 'bandpass', frequency: 2600, q: 1.2, at: 0, duration: 0.05, level: 0.05 },
+    { wave: 'triangle', frequency: 932, slideTo: 988, at: 0.17, duration: 0.26, level: 0.13 },
+  ],
   /** The herd boy's flute: a few unhurried notes, from the same scale as the tune of the game. */
   flute: [
     { wave: 'sine', frequency: 784, at: 0, duration: 0.5, level: 0.09 },

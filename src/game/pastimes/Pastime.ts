@@ -10,6 +10,7 @@ export interface Performer {
   readonly position: Vector3;
   readonly facing: number;
   readonly horizontalSpeed: number;
+  readonly grounded?: boolean;
   face(facing: number): void;
   /** Taken along by something, for this step. */
   carry(position: Vector3, velocity: Vector3, facing: number): void;
@@ -95,6 +96,16 @@ export type PastimeEvent =
   | 'scoop'
   | 'stone'
   | 'gather'
+  /**
+   * Trốn tìm: into other clothes, or out of them; a toot on a clay whistle; an arm goes out, at a
+   * stranger, or at one of them; and the player is found.
+   */
+  | 'disguise'
+  | 'toot'
+  | 'point'
+  | 'mistaken'
+  | 'spotted'
+  | 'caught'
   /** It has been done the way it is done: worth remembering. */
   | 'done';
 export type OnPastime = (event: PastimeEvent, id: PastimeId) => void;

@@ -726,7 +726,7 @@ describe('what is said of it', () => {
         ...['lighting', 'greeting', 'planting', 'kneeling', 'upright', 'bowing', 'rising'],
         ...['raising', 'placing', 'blessed', ...RITES.map((rite) => `next-${rite}`)],
       ],
-      sleep: ['down', 'wait', 'sleep', 'nap'],
+      sleep: ['down', 'wait', 'rest', 'sleep', 'nap'],
       wardrobe: ['only', ...OUTFITS.map(({ id }) => id)],
       furnish: ['bare', 'guest', 'bought', 'short', ...FURNISHING_IDS],
       garden: [
@@ -755,6 +755,11 @@ describe('what is said of it', () => {
         ...['first', 'second', 'third', 'yours', 'theirs', 'sowing', 'watching', 'refill'],
         ...['took', 'tookMandarin', 'lost', 'lostMandarin', 'won', 'beaten', 'even'],
         ...['alone', 'sleepy'],
+      ],
+      hide: [
+        ...['called', 'waiting', 'counting', 'dressUp', 'blendIn', 'seek', 'wrong', 'spotted'],
+        ...['hidden', 'watched', 'suspect', 'seenThrough', 'caught', 'help', 'nextRound'],
+        ...['comeBack', 'allFound', 'timeUp', 'gotAway', 'gotCaught', 'brokenOff'],
       ],
     };
     for (const id of PASTIME_IDS) {

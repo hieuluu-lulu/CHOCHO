@@ -74,6 +74,7 @@ export async function twoWindows(changes: Changes = {}, flags: readonly StoryFla
   }
   const step = (tis: Input = IDLE, nas: Input = IDLE): void => {
     clock.now += DT;
+    hall.tick(DT);
     for (const [{ scene }, input] of [
       [ti, tis],
       [na, nas],

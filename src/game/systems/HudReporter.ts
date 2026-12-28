@@ -7,6 +7,7 @@ import type {
   EncounterResult,
   FriendPlight,
   GameplayHud,
+  HideBoard,
   InteractionAction,
   PastimeView,
 } from '../GameplayHud';
@@ -25,6 +26,8 @@ export interface HudSources {
   readonly ride: { readonly riding: boolean };
   readonly story: { readonly dialogue: DialogueView | null };
   readonly pastimes: { readonly view: PastimeView | null };
+  /** The game of trốn tìm; null where none is played. */
+  readonly hiding: { readonly board: HideBoard | null } | null;
   readonly pillion: { readonly riding: boolean };
   /** What a dog is up to with a friend; the same object until that changes. */
   readonly friends: { readonly plight: FriendPlight | null };
@@ -59,6 +62,7 @@ export class HudReporter {
   #riding = false;
   #dialogue: DialogueView | null = null;
   #pastime: PastimeView | null = null;
+  #hiding: HideBoard | null = null;
   #pillion = false;
   #plight: FriendPlight | null = null;
   #part: DayPart | null = null;
@@ -88,6 +92,7 @@ export class HudReporter {
     const { riding } = this.#sources.ride;
     const { dialogue } = this.#sources.story;
     const pastime = this.#sources.pastimes.view;
+    const hiding = this.#sources.hiding?.board ?? null;
     const pillion = this.#sources.pillion.riding;
     const { plight } = this.#sources.friends;
     const part = this.#sources.clock?.part ?? null;
@@ -113,6 +118,7 @@ export class HudReporter {
       riding === this.#riding &&
       dialogue === this.#dialogue &&
       pastime === this.#pastime &&
+      hiding === this.#hiding &&
       pillion === this.#pillion &&
       plight === this.#plight &&
       part === this.#part &&
@@ -138,6 +144,7 @@ export class HudReporter {
     this.#riding = riding;
     this.#dialogue = dialogue;
     this.#pastime = pastime;
+    this.#hiding = hiding;
     this.#pillion = pillion;
     this.#plight = plight;
     this.#part = part;
@@ -175,6 +182,7 @@ export class HudReporter {
       riding,
       dialogue,
       pastime,
+      hiding,
       pillion,
       plight,
       time: part === null ? null : { part, day },

@@ -96,6 +96,12 @@ You live through the same day, and it is morning as soon as everybody has gone t
 
 The rest of the missions, records and keepsakes stay your own, and so do the crowd, the football game and the leaves: each window has its own. A friend's fishing rod, bowl and kite are not shown yet. The link works on your own computer, and in your network if the game was started with `npm run dev -- --host`; for the internet the rooms need a small server of their own (`npm run rooms`), see `docs/07_DEPLOYMENT.md`.
 
+### Xóm chung, the village for everybody (trial)
+Press "Xóm chung" on the title and you are in a village with whoever else is playing, up to 16 of you, without a code. Press Enter there and a number to say one of twelve ready-made lines, with a gesture to it; there is no free writing among strangers. Your house, your story and your things stay your own. The pause menu has a code with which friends come into the very same village. It needs the rooms server as well, and as long as nobody else is playing it is empty.
+
+### Trốn tìm at the market
+Talk to the children just inside the arch of the market, alone or with others, in a room or in xóm chung. Whoever hides dresses up as one of the people of the market and stands still among them; whoever seeks counts with their eyes shut, and then has two minutes to point at the right ones. A wrong guess costs six seconds.
+
 The dike road runs on past the hamlet: west to a meadow with a football field and the river, where Bông leads a round of the field, and east to the market, where little Ú has the biggest bark of all. Right across from the gate lies the yard of the communal house, and three hamlets where the people of the market live stand along the south side. A signpost at the gate points both ways. The road itself is safe everywhere.
 
 The game opens in the hamlet, on the dike road in front of the village gate. `?scene=practice` opens the small walled yard that the tests of the dogs' behaviour and of walking into walls use.

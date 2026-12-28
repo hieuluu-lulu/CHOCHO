@@ -71,7 +71,7 @@ describe('the English words', () => {
     // What is left in Vietnamese are names: the game, the hamlet, people, dogs, the other language.
     for (const path of vietnamese) {
       expect(en.get(path), path).toMatch(
-        /CHỌC CHÓ|Xóm Quẹo|Tí|Tư|Bảy|Hạnh|Sáu|Lái|Vện|Vàng|Mực|Ú|Bông|Lu|Đốm|Mít|Bờm|Tèo|Năm|xóm Đồng|Tiếng Việt/,
+        /CHỌC CHÓ|Xóm Quẹo|Tí|Tư|Bảy|Hạnh|Sáu|Lái|Vện|Vàng|Mực|Ú|Bông|Lu|Đốm|Mít|Bờm|Tèo|Bin|Thơm|Năm|xóm Đồng|Tiếng Việt/,
       );
     }
   });

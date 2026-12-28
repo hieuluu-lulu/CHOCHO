@@ -3,10 +3,12 @@ import type { VirtualControls } from '../../game/input/VirtualControls';
 import { ChatBox } from '../components/ChatBox';
 import { CompanyPanel } from '../components/CompanyPanel';
 import { Compass } from '../components/Compass';
+import { CountCurtain, HidePanel } from '../components/HidePanel';
 import { DialogueBox } from '../components/DialogueBox';
 import { Icon } from '../components/Icon';
 import { Keys } from '../components/Keys';
 import { NoticeCard } from '../components/NoticeCard';
+import { PhraseBox } from '../components/PhraseBox';
 import {
   EncounterBanner,
   InteractionPrompt,
@@ -20,7 +22,7 @@ import {
 } from '../components/PlayPanels';
 import { ObjectivePanel } from '../components/ProgressPanels';
 import { TouchControls } from '../components/TouchControls';
-import { useGameplayHud } from '../hooks/useGameStatus';
+import { useCompany, useGameplayHud } from '../hooks/useGameStatus';
 import { strings } from '../strings';
 
 interface HudProps {
@@ -35,6 +37,8 @@ interface HudProps {
   readonly onPause: () => void;
   /** Says something to the friends in the room. False if it was not said. */
   readonly onSay: (text: string) => boolean;
+  /** Says one of the things that can be said anywhere. */
+  readonly onPhrase: (phrase: number) => boolean;
 }
 
 /** Overlay during play. Only its controls take pointer events; the rest reaches the canvas. */
@@ -48,10 +52,12 @@ export function Hud({
   company,
   onPause,
   onSay,
+  onPhrase,
 }: HudProps) {
   const hud = useGameplayHud(source);
+  const { open: isVillage } = useCompany(company);
   // The objective stands back while anything else has something to say.
-  const { objective, dialogue, pastime } = hud;
+  const { objective, dialogue, pastime, hiding } = hud;
   const seat: Seat = hud.riding ? 'saddle' : hud.pillion ? 'rack' : null;
   const quiet =
     !hud.warning &&
@@ -63,6 +69,8 @@ export function Hud({
     dialogue === null;
   return (
     <div className="hud">
+      {hiding?.blind != null && <CountCurtain count={hiding.blind} />}
+      {hiding && <HidePanel board={hiding} />}
       <Compass source={compass} />
       <CompanyPanel source={company} compass={compass} plight={hud.plight} />
       <ScoreBadge score={hud.score} keepsakes={hud.keepsakes} />
@@ -85,7 +93,11 @@ export function Hud({
       <NoticeCard notice={hud.notice} touch={touch} />
       <InteractionPrompt prompt={hud.prompt} touch={touch} />
       {dialogue && <DialogueBox dialogue={dialogue} touch={touch} controls={controls} />}
-      {!touch && !dialogue && <ChatBox source={company} onSay={onSay} />}
+      {isVillage
+        ? !dialogue && (
+            <PhraseBox source={company} controls={controls} touch={touch} onPhrase={onPhrase} />
+          )
+        : !touch && !dialogue && <ChatBox source={company} onSay={onSay} />}
       {touch ? (
         <TouchControls
           controls={controls}
@@ -107,7 +119,7 @@ export function Hud({
             ))}
           </ul>
           {/* Nobody throws sandals over a board, not even while the other one thinks. */}
-          {!pastime?.other && pastime?.id !== 'mandarin' && (
+          {!pastime?.other && !hiding && pastime?.id !== 'mandarin' && (
             <KitHint sandals={hud.sandals} seat={seat} />
           )}
         </>

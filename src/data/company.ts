@@ -1,10 +1,8 @@
-import { ROOM_CAPACITY } from '../../shared/protocol';
+import { SEAT_COUNT } from '../../shared/village';
 import { PLAYER_COLORS } from './playerColors';
 
-/** The numbers there are for the back of a football shirt. */
-export type ShirtNumber = 7 | 9 | 10 | 11;
-/** What the player wears who plays alone. */
-export const OWN_NUMBER: ShirtNumber = 10;
+/** The number on the shirt of the player who plays alone. */
+export const OWN_NUMBER = 10;
 
 /** What sets those who have a place in a room apart. */
 export interface Team {
@@ -14,29 +12,66 @@ export interface Team {
    */
   readonly color: string;
   /** On the back of whatever they wear. */
-  readonly number: ShirtNumber;
+  readonly number: number;
 }
 
 interface Seat extends Team {
   /**
-   * Where they start out, in meters to the right of the spawn: nobody inside another, and nobody
-   * on the left, where the bicycle stands.
+   * Where they start out, in meters to the right of the spawn and behind it: nobody inside
+   * another, and nobody on the left, where the bicycle stands.
    */
   readonly side: number;
-  /** And how far to the left of its place in the hamlet their bicycle does: they stand in a row. */
+  readonly back: number;
+  /**
+   * And how far to the left of its place in the hamlet their bicycle does: they stand in a row,
+   * and in a second one beyond the last people on the right.
+   */
   readonly parking: number;
 }
 
-/** The places in a room, in the order in which they are taken. The first is as if alone. */
-const SEATS: readonly [Seat, ...Seat[]] = [
-  { color: PLAYER_COLORS.shirt, number: OWN_NUMBER, side: 0, parking: 0 },
-  { color: '#D0402F', number: 7, side: 1.15, parking: 0.85 },
-  { color: '#2F8F4E', number: 9, side: 2.3, parking: 1.7 },
-  { color: '#7A4FB0', number: 11, side: 3.45, parking: 2.55 },
+/** From one to the next: people beside and behind each other, and bicycles. */
+const APART = { side: 1.15, back: 1.2, parking: 0.85 } as const;
+const ROW = 4;
+/** So many meters to the right of the first bicycle the second row of them begins. */
+const SECOND_ROW = 11.2;
+
+function placed(seat: number): Omit<Seat, keyof Team> {
+  const [group, place] = [Math.floor(seat / ROW), seat % ROW];
+  const [across, behind] = [Math.floor(group / 2), group % 2];
+  const half = SEAT_COUNT / 2;
+  return {
+    side: (across * ROW + place) * APART.side,
+    back: behind * APART.back,
+    parking: seat < half ? seat * APART.parking : -SECOND_ROW - (seat - half) * APART.parking,
+  };
+}
+
+/**
+ * The shirts, by the place in a room, in the order in which they are taken: the first is as if
+ * alone, a room of friends has the first four, and xóm chung has all of them.
+ */
+const TEAMS: readonly [Team, ...Team[]] = [
+  { color: PLAYER_COLORS.shirt, number: OWN_NUMBER },
+  { color: '#D0402F', number: 7 },
+  { color: '#2F8F4E', number: 9 },
+  { color: '#7A4FB0', number: 11 },
+  { color: '#E98A2B', number: 8 },
+  { color: '#159A9C', number: 5 },
+  { color: '#D9588F', number: 3 },
+  { color: '#CFA018', number: 2 },
+  { color: '#74492C', number: 4 },
+  { color: '#7DB32E', number: 6 },
+  { color: '#1F3A8A', number: 1 },
+  { color: '#932A4C', number: 12 },
+  { color: '#5DB5E6', number: 14 },
+  { color: '#6F7A86', number: 15 },
+  { color: '#C084D6', number: 16 },
+  { color: '#33333D', number: 18 },
 ];
 
-if (SEATS.length < ROOM_CAPACITY) throw new Error('Not every place in a room has a shirt');
+const SEATS: readonly Seat[] = TEAMS.map((team, seat) => ({ ...team, ...placed(seat) }));
+const FIRST: Seat = { ...TEAMS[0], ...placed(0) };
 
 export function seatOf(seat: number): Seat {
-  return SEATS[seat] ?? SEATS[0];
+  return SEATS[seat] ?? FIRST;
 }

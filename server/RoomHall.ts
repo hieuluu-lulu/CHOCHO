@@ -103,6 +103,11 @@ export class RoomHall {
     }
   }
 
+  /** Time passes in the rooms: so many seconds. */
+  tick(dt: number): void {
+    for (const room of this.#rooms.values()) room.tick(dt);
+  }
+
   close(): void {
     for (const room of this.#rooms.values()) room.close();
     for (const { link } of this.#guests) link.close();
@@ -124,14 +129,16 @@ export class RoomHall {
     switch (message.type) {
       case 'create':
       case 'join':
+      case 'stroll':
       case 'resume':
         // A connection is for one place; for another one there is another connection.
         if (seat) return;
         if (message.protocol !== PROTOCOL) this.#refuse(guest, 'outdated');
+        else if (message.type === 'stroll') this.#stroll(guest, message.name, now);
         else if (!this.#knock(guest.address, now)) this.#refuse(guest, 'busy');
         else if (message.type === 'create') this.#create(guest, message.name, now);
-        else if (message.type === 'join') this.#join(guest, message.code, message.name);
-        else this.#resume(guest, message.code, message.token);
+        else if (message.type === 'join') this.#join(guest, message.code, message.name, now);
+        else this.#resume(guest, message.code, message.token, now);
         return;
       case 'report':
         seat?.room.move(seat.member, message.report);
@@ -146,8 +153,14 @@ export class RoomHall {
         // Whoever talks too fast is not heard for a moment, and not told so.
         if (seat && guest.sayings.take(now)) seat.room.say(seat.member, message.text);
         return;
+      case 'phrase':
+        if (seat && guest.sayings.take(now)) seat.room.phrase(seat.member, message.phrase);
+        return;
+      case 'hide':
+        seat?.room.hide(seat.member, message);
+        return;
       case 'away':
-        seat?.room.setAway(seat.member, message.away);
+        seat?.room.setAway(seat.member, message.away, now);
         return;
       case 'leave':
         guest.seat = null;
@@ -156,7 +169,22 @@ export class RoomHall {
     }
   }
 
-  #create(guest: Guest, name: string, now: number): void {
+  /**
+   * Into xóm chung: into the one where most people are about, for that is what somebody comes for.
+   * Only when all of them are full, or there is none, another one is opened.
+   */
+  #stroll(guest: Guest, name: string, now: number): void {
+    let best: Room | null = null;
+    for (const room of this.#rooms.values()) {
+      if (!room.open || room.size >= room.capacity) continue;
+      if (!best || room.present > best.present) best = room;
+    }
+    if (best) this.#seat(guest, best, name, now);
+    else if (this.#knock(guest.address, now)) this.#create(guest, name, now, true);
+    else this.#refuse(guest, 'busy');
+  }
+
+  #create(guest: Guest, name: string, now: number, open = false): void {
     const { capacity = 200, pick } = this.#options;
     if (this.#rooms.size >= capacity) {
       this.#refuse(guest, 'busy');
@@ -164,26 +192,27 @@ export class RoomHall {
     }
     let code = createCode(pick);
     while (this.#rooms.has(code)) code = createCode(pick);
-    const room = new Room(code, now);
+    const room = new Room(code, now, { open });
     this.#rooms.set(code, room);
-    this.#seat(guest, room, name);
+    this.#seat(guest, room, name, now);
   }
 
-  #join(guest: Guest, code: string, name: string): void {
+  #join(guest: Guest, code: string, name: string, now: number): void {
     const room = this.#find(code);
-    if (room) this.#seat(guest, room, name);
+    if (room) this.#seat(guest, room, name, now);
     else this.#refuse(guest, 'no-room');
   }
 
-  #resume(guest: Guest, code: string, token: string): void {
+  #resume(guest: Guest, code: string, token: string, now: number): void {
     const room = this.#find(code);
-    const member = room?.resume(token, guest.link);
+    const member = room?.resume(token, guest.link, now);
     if (room && member) guest.seat = { room, member };
     else this.#refuse(guest, 'no-room');
   }
 
-  #seat(guest: Guest, room: Room, name: string): void {
-    const member = room.join(cleanName(name) || '?', this.#options.createToken(), guest.link);
+  #seat(guest: Guest, room: Room, name: string, now: number): void {
+    const { createToken } = this.#options;
+    const member = room.join(cleanName(name) || '?', createToken(), guest.link, now);
     if (member) guest.seat = { room, member };
     else this.#refuse(guest, 'full');
   }

@@ -11,12 +11,16 @@ describe('the way a friend moves', () => {
    * Somebody walks along X at 3 m/s, and their reports are late by up to `jitter` seconds.
    * Returns where they were shown to be, frame by frame.
    */
-  function watch(jitter: number, seconds = 4): number[] {
+  function watch(
+    jitter: number,
+    seconds = 4,
+    isDue: (index: number) => boolean = () => true,
+  ): number[] {
     const track = new RemoteTrack();
     const mail = Array.from({ length: Math.round(seconds / EVERY) }, (_, index) => ({
       at: index * EVERY + jitter * Math.abs(Math.sin(index * 12.9898)),
       report: reportWith({ time: 50 + index * EVERY, x: index * EVERY * 3 }),
-    }));
+    })).filter((_, index) => isDue(index));
     const seen: number[] = [];
     for (let now = 0; now < seconds; now += DT) {
       while (mail[0] && mail[0].at <= now) {
@@ -39,6 +43,18 @@ describe('the way a friend moves', () => {
       // They are at 12 m by now, and shown a good step behind that.
       expect(12 - (shown.at(-1) ?? 0)).toBeLessThan(0.75);
     }
+  });
+
+  it('is as even from far away, where only every sixth report arrives, and when they come near', () => {
+    const speedsOf = (shown: number[]): number[] =>
+      shown.slice(1).map((x, index) => (x - (shown[index] ?? 0)) / DT);
+    const far = speedsOf(watch(0.03, 8, (index) => index % 6 === 0).slice(150));
+    expect(Math.min(...far)).toBeGreaterThan(2);
+    expect(Math.max(...far)).toBeLessThan(4);
+    // In the middle of the way they come so near that every report is told.
+    const nearing = speedsOf(watch(0.03, 10, (index) => index % 6 === 0 || index > 100).slice(150));
+    expect(Math.min(...nearing)).toBeGreaterThan(2);
+    expect(Math.max(...nearing)).toBeLessThan(4.6);
   });
 
   it('comes to an end where the last report left them, and says that it has', () => {

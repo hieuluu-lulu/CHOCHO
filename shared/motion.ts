@@ -3,10 +3,12 @@ import {
   BOAT_COUNT,
   FIND_COUNT,
   GARDEN_LOOKS,
+  GUISE_COUNT,
   HOME_LOOKS,
   LANDING_COUNT,
   PUPPY_DOING_COUNT,
   PUPPY_LOOKS,
+  SEAT_COUNT,
 } from './village.ts';
 
 /**
@@ -92,7 +94,7 @@ const TABLE = createTable({
   lantern: step(1),
   swimming: step(1),
   /** On the rack of whose bicycle they sit: that place in the room, and one more. 0: nobody's. */
-  aboard: step(4),
+  aboard: step(SEAT_COUNT),
   /** Whether a dog has them by the shorts. */
   held: step(1),
   /** Whether they are on the ferry, and for what they call. */
@@ -110,6 +112,8 @@ const TABLE = createTable({
   home: step(HOME_LOOKS - 1),
   /** And how the vegetable beds in their yard look. */
   garden: step(GARDEN_LOOKS - 1),
+  /** Dressed up for trốn tìm: as which of the people of the market; 0 as themselves. */
+  guise: step(GUISE_COUNT),
   /** Their puppy, 0 for none; where it is, and what it does. */
   puppy: step(PUPPY_LOOKS - 1),
   puppyX: across,

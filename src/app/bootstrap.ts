@@ -1,5 +1,6 @@
 import { createElement, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { PHRASES } from '../data/phrases';
 import { AssetManager } from '../game/assets/AssetManager';
 import { AudioSystem } from '../game/audio/AudioSystem';
 import { BATCHES, loadRecordings } from '../game/audio/recordings';
@@ -56,7 +57,11 @@ export function bootstrap(): void {
   const progress = practice
     ? new ProgressSystem({ missions: [] })
     : new ProgressSystem({ store: saves });
-  const room = new RoomClient(openRoomSocket, ROOM_PATIENCE);
+  const room = new RoomClient(
+    openRoomSocket,
+    ROOM_PATIENCE,
+    PHRASES.map(({ id }) => strings.village.phrases[id]),
+  );
   const settings = new SettingsStore(storage);
   const playerName = createNameStore(storage);
   // The birds of the village sing by a seed, so that every visit sounds alike.
@@ -160,6 +165,11 @@ export function bootstrap(): void {
         if (inside) game.play();
       });
     },
+    onStroll: () => {
+      void room.stroll(playerName.getSnapshot()).then((inside) => {
+        if (inside) game.play();
+      });
+    },
     onLeaveRoom: () => {
       room.leave();
     },
@@ -184,6 +194,7 @@ export function bootstrap(): void {
       game.respawnPlayer();
     },
     onSay: (text) => room.say(text),
+    onPhrase: (phrase) => room.phrase(phrase),
     onWear: (id) => {
       progress.wear(id);
     },

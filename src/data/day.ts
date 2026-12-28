@@ -1,7 +1,9 @@
+import { DAY_LENGTH } from '../../shared/village';
+
 /** The village's day. Times are in seconds of play, counted from sunrise. */
 
 /** A new day begins after so long. */
-export const DAY_LENGTH = 1080;
+export { DAY_LENGTH };
 
 export const DAY_PARTS = ['morning', 'noon', 'afternoon', 'evening', 'night', 'dawn'] as const;
 export type DayPart = (typeof DAY_PARTS)[number];

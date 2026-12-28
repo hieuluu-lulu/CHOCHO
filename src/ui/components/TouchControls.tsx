@@ -103,6 +103,15 @@ const ACTION_ICONS: Readonly<Record<InteractionAction, IconName>> = {
   sowLeft: 'paw',
   sowRight: 'paw',
   playAgain: 'star',
+  callHide: 'flag',
+  joinHide: 'flag',
+  startHide: 'flag',
+  againHide: 'star',
+  leaveHide: 'dismount',
+  disguise: 'shirt',
+  nextGuise: 'shirt',
+  toot: 'bell',
+  point: 'wave',
 };
 
 /**

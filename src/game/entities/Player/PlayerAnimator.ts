@@ -4,6 +4,7 @@ import { PLAYER_CONFIG } from '../../../data/playerConfig';
 import { BICYCLE_SHAPE } from '../Bicycle/bicycleShape';
 import { atBoard, idleSowing, type Sowing } from '../Figure/boardPoses';
 import { holdOut, restingArms, type Arms } from '../Figure/dealPoses';
+import { countAtPillar, pointAhead } from '../Figure/hidePoses';
 import { holdInPrayer, kneelInPrayer, reachInPrayer, standInPrayer } from '../Figure/prayerPoses';
 import { coverUp, scramble } from '../Figure/tugPoses';
 import { lie } from '../Figure/sleepPoses';
@@ -33,7 +34,8 @@ import {
  */
 export type Posture =
   'perched' | 'angling' | 'dining' | 'paddling' | 'playing' | 'pillion' | 'lying' | DevoutPosture;
-export type DevoutPosture = 'praying' | 'kneeling' | 'offering' | 'reaching';
+/** With the whole body: at the pagoda, and with the face to a pillar, counting. */
+export type DevoutPosture = 'praying' | 'kneeling' | 'offering' | 'reaching' | 'counting';
 
 /** What the animation is derived from; a `PlayerController` provides the first two. */
 export interface PlayerMotion {
@@ -104,13 +106,15 @@ const DEVOUT: Readonly<Record<DevoutPosture, (pose: PlayerPose, share: number) =
   kneeling: kneelInPrayer,
   offering: holdInPrayer,
   reaching: reachInPrayer,
+  counting: countAtPillar,
 };
-const DEVOUT_POSTURES = ['praying', 'kneeling', 'offering', 'reaching'] as const;
+const DEVOUT_POSTURES = ['praying', 'kneeling', 'offering', 'reaching', 'counting'] as const;
 const DEVOUT_DAMPING = 7;
 const BLEND_DAMPING = 14;
 const LANDING_DAMPING = 11;
 const THROW_DURATION = 0.36;
 const KICK_DURATION = 0.34;
+const POINT_DURATION = 0.95;
 const BITE_DURATION = 0.42;
 /** One stroke with the paddle, there and back. */
 const STROKE_DURATION = 0.72;
@@ -248,6 +252,8 @@ export class PlayerAnimator {
   #throwTimer = 0;
   #throw = 0;
   #kickTimer = 0;
+  #pointTimer = 0;
+  #point = 0;
   #kick = 0;
   /** At work, bent over a paddy or a hedge of tea. */
   #stoopTimer = 0;
@@ -275,6 +281,7 @@ export class PlayerAnimator {
     kneeling: 0,
     offering: 0,
     reaching: 0,
+    counting: 0,
   };
   #gesture = 0;
   /** How much of the left arm belongs to what it carries. */
@@ -344,6 +351,12 @@ export class PlayerAnimator {
   /** Throws overarm with the right hand. */
   startThrow(): void {
     this.#throwTimer = THROW_DURATION;
+    this.#still();
+  }
+
+  /** An arm goes out at somebody: there they are! */
+  startPoint(): void {
+    this.#pointTimer = POINT_DURATION;
     this.#still();
   }
 
@@ -464,6 +477,8 @@ export class PlayerAnimator {
     this.#bite = MathUtils.damp(this.#bite, this.#biteTimer > 0 ? 1 : 0, 18, dt);
     this.#throw = MathUtils.damp(this.#throw, this.#throwTimer > 0 ? 1 : 0, 26, dt);
     this.#kickTimer = Math.max(this.#kickTimer - dt, 0);
+    this.#pointTimer = Math.max(this.#pointTimer - dt, 0);
+    this.#point = MathUtils.damp(this.#point, this.#pointTimer > 0 ? 1 : 0, 20, dt);
     this.#stoopTimer = Math.max(this.#stoopTimer - dt, 0);
     this.#pluckTimer = Math.max(this.#pluckTimer - dt, 0);
     this.#kick = MathUtils.damp(this.#kick, this.#kickTimer > 0 ? 1 : 0, 30, dt);
@@ -590,6 +605,7 @@ export class PlayerAnimator {
     pose.lean += lerp(0.2, -0.16, through) * this.#kick;
     pose.twist += lerp(0.3, -0.35, through) * this.#kick;
 
+    if (this.#point > 1e-3) pointAhead(pose, this.#point);
     if (this.#stoopTimer > 0) stoop(pose, 1 - this.#stoopTimer / STOOP_DURATION, grounded);
     if (this.#pluckTimer > 0) pluck(pose, 1 - this.#pluckTimer / PLUCK_DURATION, grounded);
 

@@ -279,6 +279,11 @@ export class FeelStage {
     this.#sounds.at('plop', spot, { gain: fell ? 0.8 : 0.45, rate: this.#sounds.vary(0.2) });
   }
 
+  /** Somebody who hides at the market blows their clay whistle. */
+  tooted(spot: Spot): void {
+    this.#sounds.at('toot', spot, { rate: this.#sounds.vary(0.16) });
+  }
+
   /** Oars that dip in as a boat goes by. */
   rowed(spot: Spot): void {
     this.#sounds.at('oar', spot, { gain: 0.45, rate: this.#sounds.vary(0.2) });
@@ -471,6 +476,25 @@ export class FeelStage {
         play('chime');
         break;
       case 'lost':
+        if (id === 'hide') play('lose', { gain: 0.7 });
+        break;
+      case 'disguise':
+        this.#sounds.near('flutter', { rate: rate * 1.15 });
+        break;
+      case 'toot':
+        this.#sounds.near('toot', { rate });
+        break;
+      case 'point':
+        this.#sounds.near('whoosh', { gain: 0.4, rate: rate * 1.3 });
+        break;
+      case 'mistaken':
+        this.#sounds.near('blip', { rate: rate * 0.6 });
+        break;
+      case 'spotted':
+        this.#sounds.near('chime', { gain: 0.7 });
+        break;
+      case 'caught':
+        this.#sounds.near('lose');
         break;
     }
   }

@@ -37,6 +37,7 @@ export const LESSON_IDS = [
   'swim',
   'float',
   'jump-in',
+  'hide-and-seek',
 ] as const;
 export type LessonId = (typeof LESSON_IDS)[number];
 
@@ -341,6 +342,7 @@ export const MISSIONS = [
     reward: 100,
   },
   { id: 'football', goal: { kind: 'lessons', lessons: ['play-football'] }, reward: 50 },
+  { id: 'hide-and-seek', goal: { kind: 'lessons', lessons: ['hide-and-seek'] }, reward: 50 },
   { id: 'pagoda-visit', goal: { kind: 'lessons', lessons: ['visit-pagoda'] }, reward: 50 },
   {
     id: 'beach-day',

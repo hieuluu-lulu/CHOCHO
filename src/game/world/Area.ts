@@ -32,6 +32,7 @@ import type { DrumPlacement } from '../pastimes/SchoolDrum';
 import type { FootballPlacement } from '../pastimes/football/Football';
 import type { DeliveryPlaces } from '../pastimes/Delivery';
 import type { HomePlaces } from '../pastimes/HomePlaces';
+import type { HidePlace } from '../pastimes/hiding/HidePlace';
 import type { BoardPlace } from '../pastimes/mandarin/boardPlan';
 import type { OpenHouse } from './OpenHouse';
 import type { PlantingPlaces } from '../pastimes/RicePlanting';
@@ -85,6 +86,8 @@ export interface AreaPastimes {
   readonly bathing: BathingPlaces | null;
   /** Where a board for ô ăn quan is drawn on the ground; null where there is none. */
   readonly board: BoardPlace | null;
+  /** Where trốn tìm is played, among the people of a market; null where there is none. */
+  readonly hiding: HidePlace | null;
 }
 
 export const NO_PASTIMES: AreaPastimes = {
@@ -105,6 +108,7 @@ export const NO_PASTIMES: AreaPastimes = {
   delivery: null,
   bathing: null,
   board: null,
+  hiding: null,
 };
 
 /** A river with boats on it: where they go, what they look like, and where plants drift down it. */

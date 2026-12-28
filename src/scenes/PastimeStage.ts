@@ -25,6 +25,7 @@ import type { Arms } from '../game/entities/Figure/dealPoses';
 import { PADDLE_DIP } from '../game/entities/Player/paddlePose';
 import type { PlayerAnimator, Posture } from '../game/entities/Player/PlayerAnimator';
 import type { PlayerController } from '../game/entities/Player/PlayerController';
+import type { Folk } from '../game/entities/Folk/Folk';
 import type { PuppyOwner } from '../game/entities/Puppy/PuppyWalker';
 import type { PlayerActions } from '../game/input/PlayerActions';
 import type { Spot } from '../game/navigation/Spot';
@@ -40,6 +41,7 @@ import { GiftGiving } from '../game/pastimes/GiftGiving';
 import { GiftShop } from '../game/pastimes/GiftShop';
 import { KiteFlying } from '../game/pastimes/KiteFlying';
 import type { CrewRoads } from '../game/pastimes/FerryCrew';
+import type { HideRoom } from '../game/pastimes/hiding/HideTable';
 import type { Pastime, PastimeEvent, Steering } from '../game/pastimes/Pastime';
 import { RicePlanting } from '../game/pastimes/RicePlanting';
 import { SchoolDrum } from '../game/pastimes/SchoolDrum';
@@ -54,6 +56,7 @@ import type { Area } from '../game/world/Area';
 import { createRandom } from '../utils/createRandom';
 import { BoardStage } from './BoardStage';
 import type { Dealers } from './Dealers';
+import { HideStage, type HideFigure } from './HideStage';
 import { HomeStage, type Family } from './HomeStage';
 import { PuppyStage, type ToldPuppy } from './PuppyStage';
 import { RiverStage } from './RiverStage';
@@ -67,6 +70,8 @@ const FOOTBALL_SEED = 10;
 /** The feet of somebody who gets off the ferry, and how high above the river boards may lie. */
 const FOOT = 0.1;
 const HEAD_ROOM = 1.6;
+/** So long whoever has been found is beside themselves, in seconds. */
+const CAUGHT = 0.9;
 /** The colour of splashes: river water with the light in it. */
 const SPLASH = '#DDF0EC';
 
@@ -102,6 +107,7 @@ export const PASTIME_LESSONS = {
   gift: 'bring-offering',
   feast: 'join-feast',
   worship: 'visit-pagoda',
+  hide: 'hide-and-seek',
 } as const satisfies Record<Exclude<PastimeId, Idle>, LessonId>;
 
 /** What needs somebody at the other end, who goes home in the evening. */
@@ -138,6 +144,10 @@ export interface PastimeSources {
   readonly talking: () => boolean;
   /** Who else lives through the same day, for whoever goes to bed. */
   readonly household: Family;
+  /** Everybody in the streets, the room, and whoever else is seen in it: for trốn tìm. */
+  readonly folk: readonly Folk[];
+  readonly room: HideRoom | null;
+  readonly fellows: () => readonly HideFigure[];
   /** The basket of the player's bicycle, as it is drawn; null without one. */
   readonly basket: () => Object3D | null;
   /** Told what happens, for whoever makes it heard, and where, if not where the player is. */
@@ -146,6 +156,8 @@ export interface PastimeSources {
   readonly onFish: (spot: Spot, fell: boolean) => void;
   /** Somebody rows past, close by. */
   readonly onOar: (spot: Spot) => void;
+  /** Somebody who hides toots, over there. */
+  readonly onToot: (spot: Spot) => void;
 }
 
 /**
@@ -192,6 +204,7 @@ export class PastimeStage {
   readonly #home: HomeStage | null;
   readonly #puppy: PuppyStage | null;
   readonly #board: BoardStage | null;
+  readonly #hide: HideStage | null;
   readonly #steering = { moveX: 0, moveY: 0, cameraYaw: 0 };
 
   constructor(sources: PastimeSources) {
@@ -301,6 +314,22 @@ export class PastimeStage {
         })
       : null;
     if (this.#board) all.push(this.#board.pastime);
+    this.#hide = area.pastimes.hiding
+      ? new HideStage({
+          place: area.pastimes.hiding,
+          world: area.world,
+          folk: sources.folk,
+          hush: sources.hush,
+          player: sources.player,
+          name: () => sources.household.name,
+          seat: () => sources.household.seat,
+          room: sources.room,
+          fellows: sources.fellows,
+          emit: this.#onEvent,
+          onToot: sources.onToot,
+        })
+      : null;
+    if (this.#hide) all.push(this.#hide.pastime);
     this.system = new PastimeSystem(all);
 
     this.#ferryView = this.#ferry && boat ? new FerryView(this.#ferry, boat) : null;
@@ -341,6 +370,7 @@ export class PastimeStage {
       this.#home,
       this.#puppy,
       this.#board,
+      this.#hide,
       this.#splash,
     ]) {
       if (view) this.object.add(view.object);
@@ -366,6 +396,7 @@ export class PastimeStage {
    * beside them.
    */
   get gift(): Gift | null {
+    if (this.disguised) return null;
     return hasHandFor(this.#posture) && !this.#exchange.open ? this.#gift.carried : null;
   }
 
@@ -428,6 +459,16 @@ export class PastimeStage {
   /** The game of ô ăn quan under the banyan; null where there is none. */
   get board(): BoardStage | null {
     return this.#board;
+  }
+
+  /** The game of trốn tìm at the market; null where there is none. */
+  get hide(): HideStage | null {
+    return this.#hide;
+  }
+
+  /** Whether the player goes as somebody else, and is not to be seen themselves. */
+  get disguised(): boolean {
+    return (this.#hide?.guise ?? 0) > 0;
   }
 
   /** The player as their puppy sees them. */
@@ -495,6 +536,7 @@ export class PastimeStage {
     const { asleep } = this.#sources.hush;
     if (lesson === 'join-feast' && this.#isFeastOver) return [];
     if (lesson === 'play-football' && asleep) return [];
+    if (lesson === 'hide-and-seek' && this.#hide?.pastime.deserted === true) return [];
     if (!asleep && !DEALS.includes(lesson)) return spots;
     return spots.filter((spot) => !this.#exchange.isDeserted(spot));
   }
@@ -506,7 +548,7 @@ export class PastimeStage {
   }
 
   #spotsFor(lesson: LessonId): readonly Spot[] {
-    const { ferry, fishing, kites, drum, football, feast, worship, bathing } =
+    const { ferry, fishing, kites, drum, football, feast, worship, bathing, hiding } =
       this.#sources.area.pastimes;
     switch (lesson) {
       case 'cross-river':
@@ -540,6 +582,8 @@ export class PastimeStage {
       case 'swim':
       case 'jump-in':
         return bathing ? [bathing.jetty] : [];
+      case 'hide-and-seek':
+        return hiding ? [hiding.meeting] : [];
       case 'visit-pagoda':
         // What is still to be done there.
         return worship.filter(({ rite }) => !this.#worship.has(rite));
@@ -576,6 +620,9 @@ export class PastimeStage {
     this.#football?.step(dt);
     this.#puppy?.step(dt);
     this.#board?.step(dt);
+    this.#hide?.step(dt);
+    // In a room it is the server that lets one in, a moment after one has asked.
+    if (this.#hide) this.system.join(this.#hide.pastime);
     this.#play(dt);
   }
 
@@ -615,7 +662,13 @@ export class PastimeStage {
     const yaw = player.facingAt(alpha);
     const { open, dealer } = this.#exchange;
     // At a counter both hands are needed: what is not dealt with is put down beside them.
-    const place = !open ? 'hand' : this.#exchange.involves(...GIFTS) ? 'hidden' : 'beside';
+    const place = this.disguised
+      ? 'hidden'
+      : !open
+        ? 'hand'
+        : this.#exchange.involves(...GIFTS)
+          ? 'hidden'
+          : 'beside';
     this.#giftView.update(this.#feet, yaw, animator.pose, this.#posture, place);
     const hands = dealer ? this.#sources.dealers.handsOf(dealer, alpha, time) : null;
     this.#exchangeView.update(this.#feet, yaw, animator.pose, hands, time);
@@ -626,7 +679,10 @@ export class PastimeStage {
     this.#work.update(time);
     this.#home?.update(time);
     this.#puppy?.update(alpha, time);
+    // It would give the player away.
+    if (this.#puppy) this.#puppy.object.visible = !this.disguised;
     this.#board?.update(time);
+    this.#hide?.update(alpha, time);
     this.#splash.update();
   }
 
@@ -654,10 +710,12 @@ export class PastimeStage {
     this.#river?.draw(alpha, time, camera);
     this.#puppy?.cull(camera);
     this.#board?.cull(camera);
+    this.#hide?.cull(alpha, time, camera);
   }
 
   setOutlineDistance(distance: number): void {
     this.#football?.setOutlineDistance(distance);
+    this.#hide?.setOutlineDistance(distance);
   }
 
   describe(info: Record<string, number | string | boolean>): void {
@@ -668,6 +726,7 @@ export class PastimeStage {
     this.#home?.describe(info);
     this.#puppy?.describe(info);
     this.#board?.describe(info);
+    this.#hide?.describe(info);
   }
 
   dispose(): void {
@@ -684,6 +743,7 @@ export class PastimeStage {
     this.#home?.dispose();
     this.#puppy?.dispose();
     this.#board?.dispose();
+    this.#hide?.dispose();
   }
 
   /** The player waves: whoever waits for the ferry, sits in it or rows past waves back. */
@@ -808,6 +868,7 @@ export class PastimeStage {
       case 'won':
         // On the football field the whole team cheers; on a stool one claps.
         if (id === 'mandarin') animator.startEmote('clap');
+        if (id === 'hide') animator.startEmote('cheer');
         break;
       case 'done':
         if (id in PASTIME_LESSONS) progress.learn(PASTIME_LESSONS[id as Exclude<PastimeId, Idle>]);
@@ -821,6 +882,16 @@ export class PastimeStage {
           this.#river?.ripple(blade.x, blade.z);
         }
         break;
+      case 'point':
+        animator.startPoint();
+        break;
+      case 'caught':
+        animator.startStartle(CAUGHT);
+        break;
+      case 'disguise':
+      case 'toot':
+      case 'mistaken':
+      case 'spotted':
       case 'cast-off':
       case 'moored':
       case 'take':

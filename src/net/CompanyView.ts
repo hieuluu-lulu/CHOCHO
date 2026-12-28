@@ -12,6 +12,8 @@ export interface CompanyView {
   readonly phase: 'alone' | 'knocking' | 'together' | 'astray';
   /** What friends type to get in; null while there is no room. */
   readonly code: string | null;
+  /** Whether it is xóm chung, where strangers meet, and not a room of friends. */
+  readonly open: boolean;
   /** Everybody in the room, the player of this window included, by their place in it. */
   readonly members: readonly CompanyMember[];
   /** Why the last way into a room led nowhere, or how the last one ended. */
@@ -55,6 +57,7 @@ export type CompanyProblem = Refusal | 'unreachable' | 'lost';
 export const NO_COMPANY: CompanyView = {
   phase: 'alone',
   code: null,
+  open: false,
   members: [],
   problem: null,
   news: null,

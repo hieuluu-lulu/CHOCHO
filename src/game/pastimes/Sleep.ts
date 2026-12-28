@@ -13,6 +13,8 @@ export interface Household {
   readonly restless: boolean;
   /** Whether it is this window that keeps the time for all. */
   readonly keeps: boolean;
+  /** Among strangers, who have one day for all, one only lies down for a while. */
+  readonly rests: boolean;
   /** Everybody else who is there. */
   readonly others: readonly { readonly seat: number; readonly asleep: boolean }[];
 }
@@ -80,7 +82,7 @@ export class Sleep implements Pastime {
   get line(): string {
     if (!this.asleep) return 'down';
     if (this.#isDeep) return this.#nap ? 'nap' : 'sleep';
-    return 'wait';
+    return this.#household.rests ? 'rest' : 'wait';
   }
 
   distanceFrom(player: Point3, riding: boolean): number {
@@ -132,6 +134,7 @@ export class Sleep implements Pastime {
 
   /** Everybody lies in bed, and has for a moment: nothing keeps them from sleeping. */
   get #isDeep(): boolean {
+    if (this.#household.rests) return false;
     return this.#lain >= CONFIG.doze && this.#household.others.every(({ asleep }) => asleep);
   }
 

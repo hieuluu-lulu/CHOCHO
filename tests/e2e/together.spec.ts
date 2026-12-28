@@ -172,6 +172,46 @@ test('a room is found by its code, and not by another', async ({ page, browser, 
   await third.context().close();
 });
 
+test('strangers meet in xóm chung without a code, and talk with ready-made lines', async ({
+  page,
+  browser,
+  isMobile,
+}, { project }) => {
+  // The village is one for everybody, also for the same test on another device at this moment.
+  const names = [`Tí ${project.name.slice(-9)}`, `Na ${project.name.slice(-9)}`] as const;
+  await page.goto('/?debug');
+  await expectPhase(page, 'title', LOAD_TIMEOUT);
+  const guest = await openWindow(browser, '/?debug');
+  const problems = [watchProblems(page), watchProblems(guest)];
+  for (const [index, window] of [page, guest].entries()) {
+    await press(window, 'Xóm chung', isMobile);
+    await window.getByRole('textbox').fill(names[index] ?? '');
+    await window.getByRole('textbox').press('Enter');
+    await expectPhase(window, 'running');
+    await expect(window.locator('.company__room')).toHaveText(/^Xóm chung: \d+ người$/);
+  }
+  // Each knows the other by the name, wherever in the village their place is.
+  const isThere = (t: Telemetry, name: string): boolean =>
+    Object.entries(t).some(([key, value]) => key.endsWith('.name') && value === name);
+  await waitForTelemetry(page, 'Na is there', (t) => isThere(t, names[1]));
+  await waitForTelemetry(guest, 'Tí is there', (t) => isThere(t, names[0]));
+
+  if (isMobile) await press(guest, 'Nói', true);
+  else await guest.keyboard.press('Enter');
+  await expect(guest.getByRole('group', { name: 'Nói với cả xóm' })).toBeVisible();
+  // There is nothing to write on: strangers have these lines, and no others.
+  await expect(guest.getByRole('textbox')).toHaveCount(0);
+  if (isMobile) await press(guest, 'Đi chọc chó không?', true);
+  else await guest.keyboard.press('Digit2');
+  const said = `${names[1]}: Đi chọc chó không?`;
+  await expect(page.locator('.chat__line').filter({ hasText: said })).toBeVisible();
+  await expect(guest.locator('.chat__line--me')).toHaveText(said);
+
+  await guest.context().close();
+  await waitForTelemetry(page, 'Na is gone', (t) => !isThere(t, names[1]));
+  expect(problems.flat()).toEqual([]);
+});
+
 test('whoever plays alone is in no room, and has nothing on the screen about one', async ({
   page,
 }) => {

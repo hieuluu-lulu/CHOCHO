@@ -113,6 +113,8 @@ export class Folk {
   #owesWave = false;
   /** Runs while they work along their row. */
   #rowTime: number;
+  /** Where whoever plays at being them has got to; null for everybody who is only themselves. */
+  #lead: { x: number; z: number; yaw: number } | null = null;
 
   constructor(
     placement: FolkPlacement,
@@ -223,6 +225,21 @@ export class Folk {
     solid.maxY -= NOWHERE;
   }
 
+  /** Somebody plays at being them, and is here in the step to come. */
+  lead(x: number, z: number, yaw: number): void {
+    this.#lead ??= { x, z, yaw };
+    [this.#lead.x, this.#lead.z, this.#lead.yaw] = [x, z, yaw];
+  }
+
+  /** The same, though they did not walk there: they are here all at once. */
+  appear(x: number, z: number, yaw: number): void {
+    this.lead(x, z, yaw);
+    [this.x, this.z, this.yaw] = [x, z, yaw];
+    this.y = this.#heightAt(x, z);
+    [this.pace, this.astir] = [0, 0];
+    this.#settle();
+  }
+
   /** Back at work in the morning, where they always are. */
   comeBack(): void {
     this.#trip = null;
@@ -281,7 +298,8 @@ export class Folk {
     this.knocked =
       this.placement.task === 'chant' && Math.floor(this.clock * CONFIG.knock) !== beat;
     this.#slow = Math.max(this.#slow - dt, 0);
-    if (this.aside.active) this.#makeRoom(dt, visitor);
+    if (this.#lead) this.#follow(dt, this.#lead);
+    else if (this.aside.active) this.#makeRoom(dt, visitor);
     else if (this.attending) this.#attend(dt, visitor);
     else if (this.#trip) this.#walkHome(dt, visitor, this.#trip);
     else if (this.walking) this.#walk(dt, visitor);
@@ -346,6 +364,7 @@ export class Folk {
   /** Whether they have let go of their work: whoever strolls or carries does that all the way home. */
   get #isAstir(): boolean {
     if (this.aside.active) return true;
+    if (this.#lead) return this.pace > 0.12 && !AFOOT.includes(this.placement.task);
     return this.#trip !== null && !AFOOT.includes(this.placement.task);
   }
 
@@ -392,6 +411,19 @@ export class Folk {
     this.yaw += MathUtils.clamp(wrapAngle(towards - this.yaw), -most, most);
     this.stride += aside.speed * dt * 4.6;
     this.pace = MathUtils.damp(this.pace, Math.min(aside.speed / 1.2, 1.4), 14, dt);
+  }
+
+  /** Wherever whoever plays at being them goes; from there they greet like everybody else. */
+  #follow(dt: number, { x, z, yaw }: Readonly<Record<'x' | 'z' | 'yaw', number>>): void {
+    const step = Math.hypot(x - this.x, z - this.z);
+    [this.x, this.z, this.yaw] = [x, z, yaw];
+    this.stride += step * 4.6;
+    this.pace = MathUtils.damp(this.pace, Math.min(step / dt / 1.2, 1.5), 9, dt);
+    if (this.#owesWave) {
+      this.#owesWave = false;
+      this.#greet();
+    }
+    this.#attending = Math.max(this.#attending - dt, 0);
   }
 
   #greet(): void {

@@ -76,6 +76,8 @@ export interface ReportSources {
     readonly puppy: Readonly<ToldPuppy> | null;
     /** The game of ô ăn quan that they sit at. */
     readonly sitting: Sitting | null;
+    /** As whom they go in a game of trốn tìm; 0 as themselves. */
+    readonly guise: number;
     readonly hold: Hold;
     readonly time: number;
   };
@@ -181,6 +183,7 @@ export class ReportWriter {
     motion.puppyZ = puppy?.z ?? 0;
     motion.puppyFacing = puppy?.facing ?? 0;
     motion.puppyDoing = puppy?.doing ?? 0;
+    motion.guise = looks.guise;
     motion.hold = looks.hold;
     motion.clock = angleOf(looks.time);
     motion.aboard = looks.behind === null ? 0 : looks.behind + 1;

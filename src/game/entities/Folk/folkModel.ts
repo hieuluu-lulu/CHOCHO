@@ -32,9 +32,13 @@ const lump = (x: number, y: number, z: number, detail = 1): BufferGeometry =>
 
 /**
  * Somebody of the crowd on the bones of a figure, for about a tenth of its triangles: the same
- * build and the same large head, with features simple enough to be read across a street.
+ * build and the same large head, with features simple enough to be read across a street. `worn` is
+ * what else is on their bones: a mask, or a drum on a strap.
  */
-export function createFolkGeometry(look: FolkLook): BufferGeometry {
+export function createFolkGeometry(
+  look: FolkLook,
+  worn: readonly FigurePart[] = [],
+): BufferGeometry {
   const { colors } = look;
   const long = look.top === 'blouse' || look.top === 'tunic';
   const parts: FigurePart[] = [
@@ -100,6 +104,7 @@ export function createFolkGeometry(look: FolkLook): BufferGeometry {
       ]),
     ]),
     ...held(look),
+    ...worn,
   ];
   return bindParts(parts).geometry;
 }

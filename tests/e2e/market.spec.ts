@@ -13,7 +13,7 @@ const WAY_TO_THE_KIDS = [
 ];
 
 const roster = (page: Page, role: string) =>
-  page.locator('.hiding__one').filter({ has: page.locator(`.hiding__role--${role}`) });
+  page.locator('.game-panel__one').filter({ has: page.locator(`.game-panel__role--${role}`) });
 
 test('trốn tìm is played with the children at the market', async ({
   page,
@@ -52,6 +52,6 @@ test('trốn tìm is played with the children at the market', async ({
     ],
     (t) => t['hide.phase'] === '',
   );
-  await expect(page.locator('.hiding')).toHaveCount(0);
+  await expect(page.locator('.game-panel')).toHaveCount(0);
   expect(problems).toEqual([]);
 });

@@ -1,5 +1,6 @@
 import type { PerspectiveCamera, Scene } from 'three';
 import type { QualityPreset } from '../data/settings';
+import type { TetSeason } from '../data/tet';
 import type { PlayerActions } from '../game/input/PlayerActions';
 
 /** Values shown by the debug panel, e.g. player position or speed. */
@@ -29,6 +30,8 @@ export interface GameScene {
   present(view: SceneView): void;
   /** Applies what of a level of quality is the scene's to apply, e.g. its shadows. */
   setQuality(quality: QualityPreset): void;
+  /** Puts up everything for Tết, or takes it down again. */
+  setTet(season: TetSeason): void;
   debugInfo(): DebugInfo;
   /** Releases GPU resources created by the scene. Assets stay owned by the AssetManager. */
   dispose(): void;

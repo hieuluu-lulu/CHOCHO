@@ -86,6 +86,14 @@ export const viMenu = {
     /** With `auto`: the level it has settled on. */
     autoNow:
       'Đang dùng mức {level}. Máy chạy chậm thì trò chơi tự hạ xuống, lát sau lại thử nâng lên.',
+    tet: 'Tết xóm Quẹo',
+    tetWhen: 'Khi nào ăn Tết',
+    tetModes: { auto: 'Theo lịch', on: 'Luôn có', off: 'Tắt' },
+    tetNotes: {
+      auto: 'Từ 23 tháng Chạp tới mùng 7, cả xóm treo đèn, gói bánh, múa lân, bắn pháo hoa.',
+      on: 'Ngày nào cũng là Tết.',
+      off: 'Xóm Quẹo như ngày thường.',
+    },
     language: 'Ngôn ngữ',
     languages: { vi: 'Tiếng Việt', en: 'English' },
     /** Said under the select: the words are chosen when the page loads. */

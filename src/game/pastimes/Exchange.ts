@@ -6,8 +6,12 @@ import type { Spot } from '../navigation/Spot';
 import { away, type Performer, type Steering } from './Pastime';
 import { Seat, type SeatPlace } from './Seat';
 
-/** What goes from hand to hand; `notes` is money, `greens` a flat basket from the garden. */
-export type Goods = 'notes' | 'creel' | 'greens' | 'basket' | 'parcel' | 'dented' | 'ring' | Gift;
+/**
+ * What goes from hand to hand; `notes` is money, `greens` a flat basket from the garden, and `lixi`
+ * a red envelope.
+ */
+export type Goods =
+  'notes' | 'lixi' | 'creel' | 'greens' | 'basket' | 'parcel' | 'dented' | 'ring' | Gift;
 
 /** Somebody to do business with: a `Folk` or a `Villager` is one. */
 export interface Dealer {
@@ -47,6 +51,12 @@ export interface ExchangeOptions {
   /** Height of the ground. */
   readonly floorAt: (x: number, z: number) => number;
   readonly saddle: Saddle | null;
+}
+
+/** Who is met, and where, if that is known already. */
+export interface Meeting {
+  readonly dealer: Dealer;
+  readonly place: SeatPlace;
 }
 
 /** What is on its way from hand to hand, and how far each part of that has got, 0 to 1. */
@@ -145,15 +155,24 @@ export class Exchange {
     return this.#options.isOut?.(spot) ?? false;
   }
 
-  /** Steps up to whoever trades at a spot, and hands these over, one after the other. */
-  begin(owner: object, player: Performer, spot: Spot, handings: readonly Handing[]): void {
+  /**
+   * Steps up to whoever trades at a spot, or to somebody whom they have met already, and hands
+   * these over, one after the other.
+   */
+  begin(
+    owner: object,
+    player: Performer,
+    spot: Spot,
+    handings: readonly Handing[],
+    met?: Meeting,
+  ): void {
     if (this.open) return;
     const { saddle, dealerAt } = this.#options;
     this.#rode = saddle?.riding === true;
     if (this.#rode) saddle?.dismount();
     this.#owner = owner;
-    this.#dealer = dealerAt(spot);
-    this.#place = this.#placeAt(spot, player);
+    this.#dealer = met?.dealer ?? dealerAt(spot);
+    this.#place = met?.place ?? this.#placeAt(spot, player);
     this.#seat.take(player, this.#place);
     this.#lingers = false;
     this.#offer = null;
@@ -295,7 +314,7 @@ export class Exchange {
     giver.beat = at;
     taker.reach = smoothstep(at, out + 0.04, there) * (1 - returned);
     taker.hold = Math.max(taker.reach, returned) * (1 - smoothstep(at, back, back + stow));
-    mine.close = theirs.close = handing.goods === 'notes';
+    mine.close = theirs.close = handing.goods === 'notes' || handing.goods === 'lixi';
     const passing = this.#passing;
     passing.goods = handing.goods;
     passing.amount = handing.amount ?? 1;

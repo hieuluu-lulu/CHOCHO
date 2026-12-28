@@ -9,14 +9,15 @@ import {
 import { HIDE_CONFIG as CONFIG, kidName, type HideLine } from '../../../data/hiding';
 import type { PastimeAction } from '../../../data/pastimes';
 import type { Folk } from '../../entities/Folk/Folk';
-import type { HideBoard } from '../../GameplayHud';
+import type { GameBoard } from '../../GameplayHud';
 import type { Spot } from '../../navigation/Spot';
 import type { CollisionWorld, Point3 } from '../../physics/CollisionWorld';
 import { away, type OnPastime, type Pastime, type Performer } from '../Pastime';
-import { drawBoard, isSameBoard } from './hideBoard';
-import { HidePaths } from './HidePaths';
+import { BoardKeeper } from '../group/BoardKeeper';
+import { countSaid } from './hideBoard';
+import { WalkPaths } from '../group/WalkPaths';
 import type { HidePlace } from './HidePlace';
-import { OwnTable, RoomTable, type HideRoom, type HideTable } from './HideTable';
+import { createOwnHide, createRoomHide, type HideRoom, type HideTable } from './HideTable';
 import { KidSeeker, type Prey } from './KidSeeker';
 import { KidTeam } from './KidTeam';
 import { OwnGuise } from './OwnGuise';
@@ -66,11 +67,11 @@ export class HideAndSeek implements Pastime {
   readonly target = 'hide';
   readonly team: KidTeam;
   readonly #sources: HideSources;
-  readonly #own: OwnTable;
-  readonly #shared: RoomTable | null;
+  readonly #own: HideTable;
+  readonly #shared: HideTable | null;
   readonly #guise: OwnGuise;
   readonly #seeker: KidSeeker;
-  #paths: HidePaths | null = null;
+  #paths: WalkPaths | null = null;
   #table: HideTable;
   #state: HideState | null = null;
   #me: HidePlayer | null = null;
@@ -85,15 +86,15 @@ export class HideAndSeek implements Pastime {
   #counted = false;
   /** Whether the children have gone home. */
   #deserted = false;
-  #board: HideBoard | null = null;
+  readonly #boards = new BoardKeeper();
   readonly #spot = new Vector3();
   readonly #velocity = new Vector3();
 
   constructor(sources: HideSources) {
     this.#sources = sources;
     const { place, random, room, world, crowd } = sources;
-    this.#own = new OwnTable(random);
-    this.#shared = room ? new RoomTable(room) : null;
+    this.#own = createOwnHide(random);
+    this.#shared = room ? createRoomHide(room) : null;
     this.#table = this.#own;
     this.#guise = new OwnGuise(Math.floor(random() * 100));
     this.team = new KidTeam({
@@ -102,7 +103,7 @@ export class HideAndSeek implements Pastime {
       onPuff: sources.onPuff,
       onToot: sources.onToot,
     });
-    const ways = (): HidePaths => this.#ways;
+    const ways = (): WalkPaths => this.#ways;
     this.#seeker = new KidSeeker({
       ...{ place, world, crowd, random },
       get paths() {
@@ -219,14 +220,15 @@ export class HideAndSeek implements Pastime {
   }
 
   /** What the HUD shows of the game; the same object until something of it changes. */
-  get board(): HideBoard | null {
-    const board = this.#me
-      ? drawBoard(this.#state, this.#table.left, this.#self, this.#isCounting, (who) =>
-          this.#nameOf(who),
-        )
-      : null;
-    if (!isSameBoard(board, this.#board)) this.#board = board;
-    return this.#board;
+  get board(): GameBoard | null {
+    const state = this.#state;
+    if (!this.#me || !state) return this.#boards.show(null);
+    const { left } = this.#table;
+    return this.#boards.show({
+      ...{ game: 'hide', phase: state.phase, players: state.players, left, self: this.#self },
+      blind: this.#isCounting ? countSaid(state, left) : null,
+      nameOf: (who) => this.#nameOf(who),
+    });
   }
 
   distanceFrom(player: Point3, riding: boolean): number {
@@ -339,9 +341,9 @@ export class HideAndSeek implements Pastime {
   }
 
   /** Laid out when it is needed first: by then everybody of the market stands at their place. */
-  get #ways(): HidePaths {
+  get #ways(): WalkPaths {
     const { world, place } = this.#sources;
-    return (this.#paths ??= new HidePaths(world, place.bounds, place.meeting));
+    return (this.#paths ??= new WalkPaths(world, place.bounds, place.meeting));
   }
 
   #ask(act: HideAct, by = this.#self, whom: number | null = null): void {

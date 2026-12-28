@@ -1,7 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
+import { SETTINGS_KEY } from './src/data/settings';
 
 const PORT = 4173;
 const baseURL = `http://localhost:${String(PORT)}`;
+
+/** Settings of which only this one is not as the game begins with. */
+const NO_TET = {
+  name: SETTINGS_KEY,
+  value: JSON.stringify({ version: 1, settings: { tet: 'off' } }),
+};
 
 /** Smoke tests run against the production bundle, not the dev server. */
 export default defineConfig({
@@ -17,6 +24,8 @@ export default defineConfig({
   use: {
     baseURL,
     trace: 'retain-on-failure',
+    // Whatever the calendar says while they run, the tests find the village as it is all year.
+    storageState: { cookies: [], origins: [{ origin: baseURL, localStorage: [NO_TET] }] },
   },
   projects: [
     // The `chromium` channel is the full browser in headless mode. Unlike the default headless shell

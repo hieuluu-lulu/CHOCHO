@@ -3,24 +3,24 @@ import { spreadWaypoints } from '../../navigation/spreadWaypoints';
 import type { Spot } from '../../navigation/Spot';
 import type { Bounds, CollisionWorld } from '../../physics/CollisionWorld';
 
-/** Children run between the people of a market: this is all the room they need. */
+/** Children run between the people of a market, and between beds: this is all the room they need. */
 const WALKER = { radius: 0.2, height: 1.2, stepHeight: 0.4 } as const;
 const PITCH = 1.5;
 /** From one waypoint to the next, also across the corner of a square. */
 const LINK = PITCH * 1.5;
 
-/** How a child gets from one place of the market to another, round stalls and mats. */
-export class HidePaths {
+/** How somebody who plays along gets from one place to another, round whatever is in the way. */
+export class WalkPaths {
   readonly #world: CollisionWorld;
   readonly #graph: NavGraph;
   readonly #distances: Float64Array;
   readonly #previous: Int16Array;
 
-  constructor(world: CollisionWorld, bounds: Bounds, home: Spot) {
+  constructor(world: CollisionWorld, bounds: Bounds, home: Spot, name = 'hide') {
     this.#world = world;
     const { radius, height, stepHeight } = WALKER;
     const waypoints = spreadWaypoints(world, {
-      ...{ name: 'hide', bounds, pitch: PITCH, home, maxLinkLength: LINK },
+      ...{ name, bounds, pitch: PITCH, home, maxLinkLength: LINK },
       ...{ radius, height, stepHeight },
     });
     this.#graph = new NavGraph(

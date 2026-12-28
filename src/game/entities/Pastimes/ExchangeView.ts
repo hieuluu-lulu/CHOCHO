@@ -17,6 +17,7 @@ import {
 import type { PlayerPose } from '../Player/PlayerAnimator';
 import {
   creelParts,
+  envelopeParts,
   greensParts,
   HANDFUL,
   noteParts,
@@ -33,6 +34,7 @@ interface Grip {
 const GIFT_GRIP: Grip = { below: 0.08, ahead: 0.12 };
 const GRIPS: Readonly<Record<Goods, Grip>> = {
   notes: { below: -0.02, ahead: 0.05 },
+  lixi: { below: 0.02, ahead: 0.05 },
   creel: { below: 0.13, ahead: 0.12 },
   greens: { below: 0.04, ahead: 0.14 },
   basket: { below: 0.24, ahead: 0.16 },
@@ -44,6 +46,8 @@ const GRIPS: Readonly<Record<Goods, Grip>> = {
   fruit: GIFT_GRIP,
   flowers: GIFT_GRIP,
 };
+/** What is kept in a pocket. */
+const isSmall = (goods: Goods): boolean => goods === 'notes' || goods === 'lixi';
 /** The foot of a parcel on somebody's back. */
 const PARCEL_FOOT = [0, PARCEL.y - PARCEL.height / 2, PARCEL.z] as const;
 /** Where things come from and go to: the hip, and the back; from the hips up, to the right. */
@@ -175,7 +179,7 @@ export class ExchangeView {
   /** On the player: on their back, in their left hand, on their hip or in a pocket. */
   #fromPlayer(goods: Goods, { position, rotation, scale }: Group, yaw: number, away: number): void {
     const spot = this.#spot;
-    if (goods === 'notes') {
+    if (isSmall(goods)) {
       position.lerp(this.#mine.body(spot.set(...HIP)), away);
       scale.setScalar(lerp(1, 0.15, away));
     } else if (goods === 'ring') {
@@ -210,7 +214,7 @@ export class ExchangeView {
     const spot = this.#spot;
     const { x, y, z } = theirs.object.position;
     const yaw = theirs.object.rotation.y;
-    if (goods === 'notes') {
+    if (isSmall(goods)) {
       position.lerp(theirs.body(spot.set(...HIP)), away);
       scale.setScalar(lerp(1, 0.15, away));
       return;
@@ -285,6 +289,9 @@ export class ExchangeView {
           this.#fan.push(note);
           thing.add(note);
         }
+        break;
+      case 'lixi':
+        thing.add(this.#mesh(envelopeParts()));
         break;
       case 'creel':
         thing.add(this.#mesh(creelParts()));

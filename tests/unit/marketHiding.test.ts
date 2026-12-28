@@ -4,7 +4,7 @@ import { FIRST_KID, KID_COUNT } from '../../shared/hideAndSeek';
 import { GUISE_COUNT } from '../../shared/village';
 import { GUISES, HIDE_CONFIG as CONFIG, HIDE_KIDS, kidName } from '../../src/data/hiding';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
-import { HidePaths } from '../../src/game/pastimes/hiding/HidePaths';
+import { WalkPaths } from '../../src/game/pastimes/group/WalkPaths';
 import { chooseHideouts } from '../../src/game/pastimes/hiding/KidTeam';
 import type { Spot } from '../../src/game/navigation/Spot';
 import { NEIGHBORHOOD_FOLK } from '../../src/game/world/neighborhood/neighborhoodFolk';
@@ -46,7 +46,7 @@ describe('where trốn tìm is played', () => {
   });
 
   it('has a way from the arch to every hideout and every place to look about from', () => {
-    const paths = new HidePaths(world, place.bounds, place.meeting);
+    const paths = new WalkPaths(world, place.bounds, place.meeting);
     const starts = [place.counting, ...place.kids];
     for (const start of starts)
       for (const goal of [...place.hideouts, ...place.lookouts, place.counting]) {

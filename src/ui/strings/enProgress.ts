@@ -234,6 +234,18 @@ export const enProgress: UiStrings['progress'] = {
       title: 'Hide and seek at the market',
       hint: 'Play hide and seek with Bin, Thơm, Tủn and Còi at the market gate.',
     },
+    'new-year': {
+      title: 'Tết in Xóm Quẹo',
+      hint: 'Wish the old people a good year, wrap a bánh chưng at the communal house, treat the lion.',
+    },
+    'garden-raid': {
+      title: "Raiding Grandma Tám's garden",
+      hint: 'Go to the edge of the vegetable garden by the dike road and sneak in with Sún, Mận and Cò.',
+    },
+    'tug-of-war': {
+      title: 'Tug of war at the communal house',
+      hint: 'In the yard of the communal house, get the kids together for a round of tug of war.',
+    },
     'village-loop': {
       title: 'Riding round the village',
       hint: 'From the pennants west of the gate: over the dyke, by the kiln, the bridge and xóm Đồng.',
@@ -356,6 +368,33 @@ export const enProgress: UiStrings['progress'] = {
       touch:
         'At the market gate press Hide and seek to play with the kids. Who only pretends to be shopping?',
     },
+    'wish-new-year': {
+      desktop: 'Go up to somebody old and press E to bow with folded arms. There may be lì xì!',
+      touch:
+        'Go up to somebody old and press Wish well to bow with folded arms. There may be lì xì!',
+    },
+    'wrap-cake': {
+      desktop:
+        'In the yard of the communal house press E to sit down on the mat, then press E for every step until the cake is done.',
+      touch:
+        'In the yard of the communal house press Wrap cakes to sit down on the mat, then press Go on until the cake is done.',
+    },
+    'treat-lion': {
+      desktop:
+        'Follow the drum on the big road. While the lion dances, go up to it and press E to hold out an envelope.',
+      touch:
+        'Follow the drum on the big road. While the lion dances, go up to it and press Treat lion.',
+    },
+    'raid-garden': {
+      desktop:
+        'At the edge of the vegetable garden press E to join the kids. Once Grandma Tám nods off, tiptoe in, press E to pick, and carry it out to the basket.',
+      touch:
+        'At the edge of the vegetable garden press Raid the garden. Once Grandma Tám nods off, tiptoe in, press Pick, and carry it out to the basket.',
+    },
+    'tug-of-war': {
+      desktop: 'In the yard of the communal house press E to play, then press E right on the beat.',
+      touch: 'In the yard of the communal house press Tug of war, then press Pull! on the beat.',
+    },
     'visit-pagoda': {
       desktop:
         'At the Lotus Pagoda press E to light incense, bow to the Buddha and make an offering.',
@@ -407,6 +446,7 @@ export const enProgress: UiStrings['progress'] = {
     'best-friend': "The hamlet's best friend",
     'lantern-night': 'Night of lanterns',
     'old-days': 'As in the old days',
+    'new-year': 'New Year red',
   },
   secrets: {
     'egret-hush': {
@@ -561,10 +601,15 @@ export const enProgress: UiStrings['progress'] = {
       tea: 'Wages for picking tea',
       delivery: 'For delivering a parcel',
       garden: 'For the vegetables you sold',
+      lixi: 'Lucky money',
     },
     day: {
       morning: { title: 'Cock-a-doodle-doo! Morning', detail: 'Day {day} in Xóm Quẹo' },
       dusk: { title: 'The sun goes down', detail: 'Soon the lamps of the village are lit' },
+      fireworks: {
+        title: 'Fireworks for Tết!',
+        detail: 'Over the fields in the south: watch from the dike',
+      },
       dinner: {
         title: 'The loudspeaker calls to dinner',
         detail: 'Smoke rises from every kitchen',

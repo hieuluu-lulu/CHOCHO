@@ -62,6 +62,14 @@ export const enMenu: UiStrings['menu'] = {
     },
     autoNow:
       'Using {level} now. The game lowers it when frames come slowly, and tries higher again later.',
+    tet: 'Tết in Xóm Quẹo',
+    tetWhen: 'When to celebrate',
+    tetModes: { auto: 'By the calendar', on: 'Always', off: 'Never' },
+    tetNotes: {
+      auto: 'For two weeks round the lunar New Year there are lanterns, cakes, a lion and fireworks.',
+      on: 'Every day is New Year.',
+      off: 'Xóm Quẹo as on any other day.',
+    },
     language: 'Language',
     languages: { vi: 'Tiếng Việt', en: 'English' },
     languageNote: 'Changing the language reloads the page.',

@@ -34,7 +34,7 @@ export const GUISE_COUNT = 12;
 /** What a puppy can be doing. */
 export const PUPPY_DOING_COUNT = 13;
 /** What strangers can say to each other; see `PHRASES`. */
-export const PHRASE_COUNT = 12;
+export const PHRASE_COUNT = 13;
 /** The sandals that a player can throw. */
 export const SANDAL_COUNT = 2;
 

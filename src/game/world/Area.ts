@@ -15,6 +15,7 @@ import type { RiverBerth } from '../pastimes/BoatLift';
 import type { RiverPlacement } from '../river/RiverTraffic';
 import type { Surface } from './createGround';
 import type { FleetShapes } from './kit/riverFleet';
+import type { LightSpot } from './WorldBuilder';
 import type { Solid } from '../physics/Solid';
 import type { EncounterRules } from '../systems/EncounterSystem';
 import type { AreaFinds } from '../systems/ExplorationSystem';
@@ -33,6 +34,9 @@ import type { FootballPlacement } from '../pastimes/football/Football';
 import type { DeliveryPlaces } from '../pastimes/Delivery';
 import type { HomePlaces } from '../pastimes/HomePlaces';
 import type { HidePlace } from '../pastimes/hiding/HidePlace';
+import type { RaidPlace } from '../pastimes/raid/RaidPlace';
+import type { TugPlace } from '../pastimes/tug/TugPlace';
+import type { TetPlaces } from '../pastimes/tet/TetPlaces';
 import type { BoardPlace } from '../pastimes/mandarin/boardPlan';
 import type { OpenHouse } from './OpenHouse';
 import type { PlantingPlaces } from '../pastimes/RicePlanting';
@@ -88,6 +92,9 @@ export interface AreaPastimes {
   readonly board: BoardPlace | null;
   /** Where trốn tìm is played, among the people of a market; null where there is none. */
   readonly hiding: HidePlace | null;
+  /** The garden for hái trộm rau, and the open ground for kéo co; null where there is none. */
+  readonly raid: RaidPlace | null;
+  readonly tug: TugPlace | null;
 }
 
 export const NO_PASTIMES: AreaPastimes = {
@@ -109,7 +116,16 @@ export const NO_PASTIMES: AreaPastimes = {
   bathing: null,
   board: null,
   hiding: null,
+  raid: null,
+  tug: null,
 };
+
+/** What is put up in an area for Tết, and where it is celebrated. */
+export interface AreaTet {
+  readonly places: TetPlaces;
+  /** Builds all of it, for a year that is called this; whoever asks for it sees to the rest. */
+  readonly raise: (year: string) => BuiltArea & { readonly lights: readonly LightSpot[] };
+}
 
 /** A river with boats on it: where they go, what they look like, and where plants drift down it. */
 export interface AreaRiver {
@@ -152,6 +168,8 @@ export interface Area {
   readonly pastimes: AreaPastimes;
   /** The river and its boats; null where there is none. */
   readonly river: AreaRiver | null;
+  /** Tết; null where it is not celebrated. */
+  readonly tet: AreaTet | null;
   /** Old trees that shed their leaves; null where there are none. */
   readonly leaves: LeafGround | null;
   /** Where the player is safe from a chase, and the routes along which dogs can be followed. */

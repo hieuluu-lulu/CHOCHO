@@ -9,7 +9,7 @@ import type { StoryFlag } from './storyFlags';
  * drum, a plot of rice, the back of a buffalo, a goal against Bờm, a seat at a family's
  * feast, incense, a bow and an offering at the pagoda, a gift for the altar of that family,
  * what earns the money for one: fish for the market, a basket of tea, and a parcel brought; and at
- * the sea a swim, a swim ring to hang in, and a jump from the jetty.
+ * the sea a swim, a swim ring to hang in, and a jump from the jetty. The last three are for Tết.
  */
 export const LESSON_IDS = [
   'walk',
@@ -38,6 +38,11 @@ export const LESSON_IDS = [
   'float',
   'jump-in',
   'hide-and-seek',
+  'raid-garden',
+  'tug-of-war',
+  'wish-new-year',
+  'wrap-cake',
+  'treat-lion',
 ] as const;
 export type LessonId = (typeof LESSON_IDS)[number];
 
@@ -69,6 +74,8 @@ export interface MissionDefinition {
   readonly requires?: string | readonly string[];
   /** Nothing can be done for it before this has happened: a new morning, as a rule. */
   readonly awaits?: StoryFlag;
+  /** Only there to be done at this time of the year; once done it is remembered all year round. */
+  readonly season?: 'tet';
 }
 
 /**
@@ -296,6 +303,13 @@ export const MISSIONS = [
     goal: { kind: 'lessons', lessons: ['walk', 'look', 'sprint', 'jump', 'greet'] },
     reward: 50,
   },
+  // Before anything else while there is time for it: in two weeks it is over.
+  {
+    id: 'new-year',
+    goal: { kind: 'lessons', lessons: ['wish-new-year', 'wrap-cake', 'treat-lion'] },
+    reward: 100,
+    season: 'tet',
+  },
   // The story, in the order it is told: the prologue's meeting, then Chapter 1.
   { id: 'story-meet-friends', goal: { kind: 'flags', flags: ['met-friends'] }, reward: 50 },
   {
@@ -343,6 +357,8 @@ export const MISSIONS = [
   },
   { id: 'football', goal: { kind: 'lessons', lessons: ['play-football'] }, reward: 50 },
   { id: 'hide-and-seek', goal: { kind: 'lessons', lessons: ['hide-and-seek'] }, reward: 50 },
+  { id: 'garden-raid', goal: { kind: 'lessons', lessons: ['raid-garden'] }, reward: 50 },
+  { id: 'tug-of-war', goal: { kind: 'lessons', lessons: ['tug-of-war'] }, reward: 50 },
   { id: 'pagoda-visit', goal: { kind: 'lessons', lessons: ['visit-pagoda'] }, reward: 50 },
   {
     id: 'beach-day',

@@ -35,6 +35,13 @@ export const PASTIME_IDS = [
   'mandarin',
   /** Trốn tìm, among the people of the market. */
   'hide',
+  /** Hái trộm rau, in the garden by the dike road; and kéo co, before the communal house. */
+  'raid',
+  'tug',
+  /** At Tết: a wish for the old people, bánh chưng on the mat, and an envelope for the lion. */
+  'wish',
+  'cake',
+  'lion',
 ] as const;
 export type PastimeId = (typeof PASTIME_IDS)[number];
 
@@ -137,6 +144,29 @@ export type PastimeAction =
   | 'nextGuise'
   | 'toot'
   | 'point'
+  /**
+   * Hái trộm rau and kéo co are begun, joined and left the same way. Whoever picks takes what is
+   * ripe, whoever watches gets hold of them; on the rope one pulls, or goes over to the other side.
+   */
+  | 'callRaid'
+  | 'joinRaid'
+  | 'startRaid'
+  | 'againRaid'
+  | 'leaveRaid'
+  | 'snatch'
+  | 'nab'
+  | 'callTug'
+  | 'joinTug'
+  | 'startTug'
+  | 'againTug'
+  | 'leaveTug'
+  | 'changeSide'
+  | 'heave'
+  /** At Tết: bows to somebody old, sits down to wrap cakes and wraps one, treats the lion. */
+  | 'wish'
+  | 'sitAtMat'
+  | 'wrapCake'
+  | 'treatLion'
   /** What a day in the paddy has earned is paid by whoever it belongs to. */
   | 'wages';
 

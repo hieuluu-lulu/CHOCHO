@@ -17,6 +17,7 @@ import type { PlayerAnimator } from '../game/entities/Player/PlayerAnimator';
 import type { PlayerController } from '../game/entities/Player/PlayerController';
 import type { SandalState } from '../game/entities/Sandals/Sandal';
 import type { Spot } from '../game/navigation/Spot';
+import type { Beat } from '../game/pastimes/tet/drumTune';
 import type { PastimeEvent } from '../game/pastimes/Pastime';
 import type { EncounterSystem } from '../game/systems/EncounterSystem';
 import type { RideSystem } from '../game/systems/RideSystem';
@@ -98,6 +99,9 @@ const FEEL = {
   chantPause: 1.5,
   /** Somebody who snores is heard through the door, and no farther. */
   snore: { near: 2, far: 9 },
+  /** The drum of the lion troupe is heard all over the hamlet, and fireworks in all the village. */
+  parade: { near: 9, far: 62 },
+  fireworks: { near: 70, far: 260 },
   /** The band at the feast is heard all the way to the landing; close by it is as loud as it gets. */
   band: { every: 0.1, reach: { near: 7, far: 110 } },
   /** A wave is heard across the dune; every other one is a little higher or lower. */
@@ -284,6 +288,34 @@ export class FeelStage {
     this.#sounds.at('toot', spot, { rate: this.#sounds.vary(0.16) });
   }
 
+  /** Bà Tám has seen somebody among her vegetables. */
+  alarmed(spot: Spot): void {
+    this.#sounds.at('alert', spot, { rate: this.#sounds.vary(0.06) });
+  }
+
+  /** The drum of the lion troupe, its rim, and the cymbals: all the road hears them. */
+  drummed(what: Beat, spot: Spot): void {
+    const rate = this.#sounds.vary(0.04);
+    switch (what) {
+      case 'drum':
+        this.#sounds.at('lion-drum', spot, { gain: 0.8, rate, reach: FEEL.parade });
+        break;
+      case 'rim':
+        this.#sounds.at('step-wood', spot, { gain: 0.8, rate: rate * 1.7, reach: FEEL.parade });
+        break;
+      case 'cymbals':
+        this.#sounds.at('cymbals', spot, { gain: 0.6, rate, reach: FEEL.parade });
+        break;
+    }
+  }
+
+  /** A firework bursts high over the fields, and crackles. */
+  burst(spot: Spot): void {
+    const rate = this.#sounds.vary(0.25);
+    this.#sounds.at('firework', spot, { rate, reach: FEEL.fireworks });
+    this.#sounds.at('crackle', spot, { rate, reach: FEEL.fireworks });
+  }
+
   /** Oars that dip in as a boat goes by. */
   rowed(spot: Spot): void {
     this.#sounds.at('oar', spot, { gain: 0.45, rate: this.#sounds.vary(0.2) });
@@ -403,7 +435,9 @@ export class FeelStage {
           id === 'feast' ||
           id === 'gift' ||
           id === 'worship' ||
-          id === 'puppy'
+          id === 'puppy' ||
+          id === 'wish' ||
+          id === 'cake'
         )
           this.#sounds.near('chime');
         break;
@@ -476,7 +510,7 @@ export class FeelStage {
         play('chime');
         break;
       case 'lost':
-        if (id === 'hide') play('lose', { gain: 0.7 });
+        if (id === 'hide' || id === 'raid' || id === 'tug') play('lose', { gain: 0.7 });
         break;
       case 'disguise':
         this.#sounds.near('flutter', { rate: rate * 1.15 });
@@ -495,6 +529,46 @@ export class FeelStage {
         break;
       case 'caught':
         this.#sounds.near('lose');
+        break;
+      case 'begin':
+        play('whistle', { gain: 0.7 });
+        break;
+      case 'snatch':
+        this.#sounds.near('pluck', { rate: rate * 0.85 });
+        break;
+      case 'unload':
+        this.#sounds.near('pickup', { rate });
+        this.#sounds.near('step-grass', { gain: 0.8, rate: rate * 0.8 });
+        break;
+      case 'nab':
+        this.#sounds.near('chime', { gain: 0.7 });
+        break;
+      case 'chant':
+        // Hò, dô: on the rim of the drum.
+        play('step-wood', { gain: 0.9, rate: 1.5 });
+        break;
+      case 'thump':
+        play('drum');
+        break;
+      case 'heave':
+        this.#sounds.near('whoosh', { gain: 0.45, rate: rate * 0.8 });
+        break;
+      case 'topple':
+        this.#sounds.near('slap', { rate: rate * 0.7 });
+        this.#sounds.near('lose', { gain: 0.6 });
+        break;
+      case 'fold':
+        this.#sounds.near('flutter', { gain: 0.6, rate: rate * 0.9 });
+        break;
+      case 'boil':
+        this.#sounds.near('splash', { gain: 0.8, rate: rate * 0.85 });
+        break;
+      case 'snap':
+        this.#sounds.near('slap', { rate: rate * 1.2 });
+        this.#sounds.near('chime');
+        break;
+      // Heard from where bà Tám is.
+      case 'alarm':
         break;
     }
   }
@@ -558,6 +632,9 @@ export class FeelStage {
         break;
       case 'dusk':
       case 'night':
+        break;
+      case 'fireworks':
+        this.#sounds.near('chime');
         break;
     }
   }

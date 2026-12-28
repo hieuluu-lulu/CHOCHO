@@ -1,7 +1,6 @@
 import { Group, type Camera, type Object3D } from 'three';
 import { KID_COUNT } from '../../shared/hideAndSeek';
 import { SEAT_COUNT } from '../../shared/village';
-import { FOLK_CONFIG } from '../data/folk';
 import { createToneRamp } from '../game/entities/celShading';
 import { DustPuffs } from '../game/entities/Effects/DustPuffs';
 import type { Visitor } from '../game/entities/Fauna/AnimalBody';
@@ -16,9 +15,10 @@ import type { HidePlace } from '../game/pastimes/hiding/HidePlace';
 import type { HideRoom } from '../game/pastimes/hiding/HideTable';
 import type { OnPastime } from '../game/pastimes/Pastime';
 import type { CollisionWorld } from '../game/physics/CollisionWorld';
-import type { CylinderSolid } from '../game/physics/Solid';
 import type { Hush } from '../game/systems/Hush';
 import { createRandom } from '../utils/createRandom';
+import type { GameStage } from './GameStage';
+import { MovingPosts } from './MovingPosts';
 
 /** Fixes where the children hide, and how a child looks for somebody. */
 const HIDE_SEED = 73;
@@ -26,13 +26,9 @@ const HIDE_SEED = 73;
 const CROWDED = 0.6;
 /** What flies up when somebody changes their clothes in a hurry. */
 const PUFF = { color: '#F4ECD8', count: 11, size: 0.34 } as const;
-/** So far under the ground is the body of somebody who is not there. */
-const NOWHERE = -500;
 /** Nobody waves at themselves: the player's own figure is told that nobody is about. */
 const NOBODY: Visitor = { x: 1e4, z: 1e4, facing: 0, speed: 0, riding: false };
 const FLOOR = 0.6;
-
-type MovingCylinder = { -readonly [Key in keyof CylinderSolid]: CylinderSolid[Key] };
 
 /** Somebody else in the room, and the way they face. */
 export interface HideFigure extends HideFellow {
@@ -58,7 +54,7 @@ export interface HideStageSources {
  * Trốn tìm in a scene: the game, the children who play along, and everybody who passes themselves
  * off as somebody of the market, the player among them.
  */
-export class HideStage {
+export class HideStage implements GameStage {
   readonly pastime: HideAndSeek;
   readonly #sources: HideStageSources;
   readonly #object = new Group();
@@ -69,7 +65,7 @@ export class HideStage {
   readonly #fellows = new Map<number, GuiseFigure>();
   readonly #puffs: DustPuffs;
   readonly #marker = new PointMarker();
-  readonly #solids: readonly MovingCylinder[];
+  readonly #posts: MovingPosts;
   #open = true;
   #worn = 0;
   #facing = 0;
@@ -96,12 +92,7 @@ export class HideStage {
     });
     this.#kids = new KidTeamView(this.pastime.team.kids, this.#tones, this.#floorAt);
     this.#own = new GuiseFigure(this.#tones, () => player.position.y);
-    this.#solids = Array.from({ length: KID_COUNT + SEAT_COUNT }, () => ({
-      kind: 'cylinder',
-      ...{ x: minX, z: minZ, radius: FOLK_CONFIG.radius },
-      ...{ minY: NOWHERE, maxY: NOWHERE + FOLK_CONFIG.height, unseen: true },
-    }));
-    for (const solid of this.#solids) world.addMover(solid, place.bounds);
+    this.#posts = new MovingPosts(world, place.bounds, KID_COUNT + SEAT_COUNT);
     this.#object.name = 'hide-stage';
     this.#object.add(this.#kids.object, this.#own.object, this.#puffs.object, this.#marker.object);
   }
@@ -208,14 +199,12 @@ export class HideStage {
   /** Whoever could be walked through would be no riddle: they are as solid as everybody else. */
   #standInTheWay(fellows: readonly HideFigure[]): void {
     const { deserted, team } = this.pastime;
-    this.#solids.forEach((solid, index) => {
+    const { place } = this.#sources;
+    for (let index = 0; index < KID_COUNT + SEAT_COUNT; index += 1) {
       const kid = team.kids[index];
       const fellow = fellows[index - KID_COUNT];
       const stands = kid ? !deserted && kid.mood !== 'running' : (fellow?.guise ?? 0) > 0;
-      const spot = kid?.body ?? fellow?.feet;
-      if (spot) [solid.x, solid.z] = [spot.x, spot.z];
-      solid.minY = stands ? 0 : NOWHERE;
-      solid.maxY = solid.minY + FOLK_CONFIG.height;
-    });
+      this.#posts.put(index, kid?.body ?? fellow?.feet ?? place.meeting, stands);
+    }
   }
 }

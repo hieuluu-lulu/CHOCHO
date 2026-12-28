@@ -1,6 +1,6 @@
 import { GIFTS, type Gift } from '../../data/feast';
 import { CREEL_ROOM, FISH_IDS, FISH_PRICES, type FishId, type WorkId } from '../../data/work';
-import { NO_JOBS, type SavedJobs, type SavedPurse } from '../save/saveSchema';
+import { NO_JOBS, type SavedJobs, type SavedPurse, type SavedWishes } from '../save/saveSchema';
 
 /** What was earned, and with what; null when something else about the purse has changed. */
 export interface Pay {
@@ -16,7 +16,11 @@ const DONE: Readonly<Record<WorkId, Partial<SavedJobs>>> = {
   tea: { tea: null },
   delivery: { parcelFor: '', dented: false },
   garden: {},
+  lixi: {},
 };
+
+/** Nobody has been wished a good year. */
+const NOBODY: SavedWishes = { day: 0, to: [] };
 
 /** Nobody carries more than this around, whatever a save says. */
 const MOST = 99_999_000;
@@ -32,6 +36,8 @@ export class Purse {
   readonly #fish = new Map<FishId, number>();
   #gift: Gift | null = null;
   #jobs: SavedJobs = NO_JOBS;
+  /** Whom they have wished a good year to, and on which day. */
+  #wished: SavedWishes = NOBODY;
 
   constructor(onChange: OnPurse = () => undefined) {
     this.#onChange = onChange;
@@ -85,6 +91,19 @@ export class Purse {
     this.#onChange({ work, amount: Math.round(amount) });
   }
 
+  /** Whether somebody old has been wished a good year on that day already. */
+  hasWished(day: number, who: number): boolean {
+    return this.#wished.day === day && this.#wished.to.includes(who);
+  }
+
+  /** They have been, and have given the player an envelope for it. */
+  wish(day: number, who: number, amount: number): void {
+    if (this.hasWished(day, who)) return;
+    const before = this.#wished.day === day ? this.#wished.to : NOBODY.to;
+    this.#wished = { day, to: [...before, who] };
+    this.earn('lixi', amount);
+  }
+
   /** Puts a fish into the creel. Returns false if there is no room for it. */
   keep(fish: FishId): boolean {
     if (this.fish >= CREEL_ROOM) return false;
@@ -130,8 +149,9 @@ export class Purse {
   }
 
   /** Takes over what a save says, as far as it makes sense. Nobody is told. */
-  restore({ money, fish, giftId, jobs }: SavedPurse): void {
+  restore({ money, fish, giftId, jobs, wished = NOBODY }: SavedPurse): void {
     this.#jobs = jobs;
+    this.#wished = wished;
     this.#money = Math.min(money, MOST);
     this.#gift = GIFTS.find((gift) => gift === giftId) ?? null;
     this.#fish.clear();
@@ -147,6 +167,7 @@ export class Purse {
       fish: Object.fromEntries(this.#fish),
       giftId: this.#gift ?? '',
       jobs: this.#jobs,
+      ...(this.#wished.to.length > 0 ? { wished: this.#wished } : {}),
     };
   }
 }

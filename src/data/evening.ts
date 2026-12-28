@@ -22,6 +22,9 @@ export const GOING_HOME: Readonly<Record<'outdoors' | 'street' | 'late', Hours>>
 export const LANDING_CLOSED: Hours = [676, 1020];
 export const BIRDS_HOME: Hours = [612, 1030];
 
+/** By then the last children who play have gone home, and bà Tám has left her bed in the garden. */
+export const PLAY_OVER: Hours = [690, 1020];
+
 /** Families are at the table at noon, and from the evening on until they go to bed. */
 export const MEAL_TIMES: readonly Hours[] = [
   [214, 336],

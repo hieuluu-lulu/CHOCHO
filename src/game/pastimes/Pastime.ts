@@ -106,6 +106,27 @@ export type PastimeEvent =
   | 'mistaken'
   | 'spotted'
   | 'caught'
+  /**
+   * Hái trộm rau: in they go; something comes out of the earth, or drops into the basket; bà Tám
+   * has seen the player, Ê!; and the player who watches has got hold of somebody.
+   */
+  | 'begin'
+  | 'snatch'
+  | 'unload'
+  | 'alarm'
+  | 'nab'
+  /** Kéo co: hò, dô; ta! with the drum; a pull on the rope; and down go all those who have lost. */
+  | 'chant'
+  | 'thump'
+  | 'heave'
+  | 'topple'
+  /**
+   * Tết: something is laid into the leaves of a cake, the cake falls into the pot, and the lion has
+   * got hold of the envelope.
+   */
+  | 'fold'
+  | 'boil'
+  | 'snap'
   /** It has been done the way it is done: worth remembering. */
   | 'done';
 export type OnPastime = (event: PastimeEvent, id: PastimeId) => void;

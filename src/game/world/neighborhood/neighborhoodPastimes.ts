@@ -11,7 +11,9 @@ import { SCHOOL_DRUM_HEIGHT } from '../kit/schoolhouse';
 import type { AreaPastimes } from '../Area';
 import { POND_FISHING } from './buildPondBlock';
 import { FERRYMAN, FIELD, FISHING_JETTY, LANDING } from './buildRiverside';
+import { GARDEN_RAID } from '../countryside/gardenRaid';
 import { GAME_BOARD } from './buildCommunalYard';
+import { TUG_GROUND } from './tugGround';
 import { GIFT_SPOTS } from './giftStalls';
 import { MARKET_HIDING } from './marketHiding';
 import { FACING, MEADOW } from './layout';
@@ -111,4 +113,6 @@ export const NEIGHBORHOOD_PASTIMES: Omit<AreaPastimes, 'boat' | 'tea'> = {
   },
   board: GAME_BOARD,
   hiding: MARKET_HIDING,
+  raid: GARDEN_RAID,
+  tug: TUG_GROUND,
 };

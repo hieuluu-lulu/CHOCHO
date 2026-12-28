@@ -8,10 +8,12 @@ import {
   type MemberInfo,
   type ServerMessage,
 } from '../../shared/protocol';
+import type { RaidRequest, RaidState } from '../../shared/gardenRaid';
 import type { HideRequest, HideState } from '../../shared/hideAndSeek';
 import type { Report } from '../../shared/report';
 import { Allowance } from '../../shared/Allowance';
 import { cleanSaying, SAYINGS } from '../../shared/saying';
+import type { TugRequest, TugState } from '../../shared/tugOfWar';
 import { DAY_LENGTH } from '../../shared/village';
 import type { Company, Friend, Saying } from './Company';
 import {
@@ -57,6 +59,10 @@ const LURE_LIMIT = 8;
 const LINES_KEPT = 30;
 /** A little less than the server lets through, so that nothing said here is lost on the way. */
 const OWN_SAYINGS = { rate: SAYINGS.rate * 0.8, burst: SAYINGS.burst - 1 } as const;
+
+/** How the games of the room stand, each null while nobody plays it. */
+type RoomGames = Pick<Company, 'hide' | 'raid' | 'tug'>;
+const NO_GAMES: RoomGames = { hide: null, raid: null, tug: null };
 
 interface Place {
   readonly code: string;
@@ -107,7 +113,7 @@ export class RoomClient implements Company {
   readonly #lures: Lure[] = [];
   #lines: readonly ChatLine[] = [];
   #said: Saying | null = null;
-  #hide: HideState | null = null;
+  #games: RoomGames = NO_GAMES;
   #sayings = new Allowance(OWN_SAYINGS.rate, OWN_SAYINGS.burst, 0);
   #timer: ReturnType<typeof setTimeout> | undefined;
   #retries = 0;
@@ -161,9 +167,17 @@ export class RoomClient implements Company {
     return this.#said;
   }
 
-  /** While the connection is broken nobody knows how the game goes. */
+  /** While the connection is broken nobody knows how a game goes. */
   get hide(): HideState | null {
-    return this.#brokenAt === null ? this.#hide : null;
+    return this.#brokenAt === null ? this.#games.hide : null;
+  }
+
+  get raid(): RaidState | null {
+    return this.#brokenAt === null ? this.#games.raid : null;
+  }
+
+  get tug(): TugState | null {
+    return this.#brokenAt === null ? this.#games.tug : null;
   }
 
   /** Opens a room. Resolves with whether the player is in it, and never rejects. */
@@ -212,6 +226,14 @@ export class RoomClient implements Company {
 
   askHide(request: HideRequest): void {
     this.#send({ type: 'hide', ...request });
+  }
+
+  askRaid(request: RaidRequest): void {
+    this.#send({ type: 'raid', ...request });
+  }
+
+  askTug(request: TugRequest): void {
+    this.#send({ type: 'tug', ...request });
   }
 
   nextLure(): Lure | null {
@@ -295,7 +317,7 @@ export class RoomClient implements Company {
         this.#place = { code, token, seat, open, clock, since: Date.now() };
         this.#keepers = message.keepers;
         // Whoever comes into the middle of a game is told of it next.
-        this.#hide = null;
+        this.#games = NO_GAMES;
         this.#brokenAt = null;
         this.#retries = 0;
         for (const known of [...this.#companions.keys()]) {
@@ -339,7 +361,13 @@ export class RoomClient implements Company {
         this.#listen(message.seat, this.#phrases[message.phrase]);
         return;
       case 'hiding':
-        this.#hide = message.game;
+        this.#games = { ...this.#games, hide: message.game };
+        return;
+      case 'raiding':
+        this.#games = { ...this.#games, raid: message.game };
+        return;
+      case 'tugging':
+        this.#games = { ...this.#games, tug: message.game };
         return;
       case 'lure':
         if (this.#lures.length < LURE_LIMIT) this.#lures.push(message);
@@ -409,7 +437,7 @@ export class RoomClient implements Company {
     this.#me = null;
     this.#news = null;
     this.#keepers = null;
-    this.#hide = null;
+    this.#games = NO_GAMES;
     this.#lures.length = 0;
     this.#lines = [];
     this.#said = null;

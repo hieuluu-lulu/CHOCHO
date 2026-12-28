@@ -1,3 +1,5 @@
+import { isWhole, oneOf, type Fields } from './reading.ts';
+
 /**
  * Trốn tìm at the market: the rules, and whoever sees to it that they are kept. One counts at the
  * tree with their eyes shut, the others mix with the people of the market. Whoever is found helps
@@ -313,12 +315,15 @@ export interface HideRequest {
   readonly whom: number | null;
 }
 
-type Fields = Readonly<Record<string, unknown>>;
-const isWhole = (value: unknown, below: number): value is number =>
-  Number.isInteger(value) && (value as number) >= 0 && (value as number) < below;
+/** Does what is asked, by whoever may ask for it. */
+export function playHide(game: HideGame, { act, by, whom }: HideRequest): void {
+  if (act === 'call') game.call(by);
+  else if (act === 'quit') game.quit(by);
+  else if (act === 'toot') game.toot(by);
+  else game.find(by, whom);
+}
+
 const isWho = (value: unknown): value is number => isWhole(value, FIRST_KID + KID_COUNT);
-const oneOf = <T extends string>(all: readonly T[], value: unknown): T | undefined =>
-  all.find((one) => one === value);
 
 /** Reads what a window has sent; null for anything else. */
 export function readHideRequest(sent: Fields): HideRequest | null {

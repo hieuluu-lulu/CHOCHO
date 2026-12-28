@@ -241,6 +241,30 @@ export const SOUND_CUES = {
     { wave: 'triangle', frequency: 210, slideTo: 120, at: 0, duration: 0.2, level: 0.1 },
     { noise: 'lowpass', frequency: 480, at: 0, duration: 0.09, level: 0.1 },
   ],
+  /** The drum of the lion troupe: shorter, since the next stroke comes at once. */
+  'lion-drum': [
+    { wave: 'sine', frequency: 138, slideTo: 82, at: 0, duration: 0.26, level: 0.23 },
+    { wave: 'triangle', frequency: 280, slideTo: 160, at: 0, duration: 0.1, level: 0.1 },
+    { noise: 'lowpass', frequency: 900, at: 0, duration: 0.05, level: 0.12 },
+  ],
+  /** Two plates of brass, one against the other. */
+  cymbals: [
+    { noise: 'highpass', frequency: 4500, at: 0, duration: 0.34, level: 0.13 },
+    { noise: 'bandpass', frequency: 3400, q: 3, at: 0, duration: 0.2, level: 0.12 },
+    { wave: 'square', frequency: 2170, slideTo: 2130, at: 0, duration: 0.14, level: 0.018 },
+    { wave: 'square', frequency: 3290, slideTo: 3240, at: 0, duration: 0.18, level: 0.014 },
+  ],
+  /** Pháo hoa: a thump far away that rolls over the fields; and then the stars crackle. */
+  firework: [
+    { wave: 'sine', frequency: 92, slideTo: 38, at: 0, duration: 0.6, level: 0.17 },
+    { noise: 'lowpass', frequency: 620, slideTo: 110, at: 0, duration: 0.85, level: 0.27 },
+  ],
+  crackle: [
+    { noise: 'highpass', frequency: 2600, at: 0.42, duration: 0.03, level: 0.08 },
+    { noise: 'highpass', frequency: 3400, at: 0.55, duration: 0.03, level: 0.06 },
+    { noise: 'highpass', frequency: 2900, at: 0.63, duration: 0.03, level: 0.07 },
+    { noise: 'highpass', frequency: 3700, at: 0.81, duration: 0.03, level: 0.05 },
+  ],
   /** Water thrown over the side, or a fish that fights. */
   splash: [
     {
@@ -285,6 +309,13 @@ export const SOUND_CUES = {
     { wave: 'sine', frequency: 2350, at: 0, duration: 0.09, level: 0.03 },
     { noise: 'bandpass', frequency: 2600, q: 1.2, at: 0, duration: 0.05, level: 0.05 },
     { wave: 'triangle', frequency: 932, slideTo: 988, at: 0.17, duration: 0.26, level: 0.13 },
+  ],
+  /** Bà Tám beats her tin basin: somebody is at the vegetables! */
+  alert: [
+    { noise: 'bandpass', frequency: 2900, q: 2, at: 0, duration: 0.05, level: 0.2 },
+    { wave: 'triangle', frequency: 742, slideTo: 706, at: 0, duration: 0.3, level: 0.15 },
+    { wave: 'triangle', frequency: 756, slideTo: 706, at: 0.13, duration: 0.3, level: 0.15 },
+    { wave: 'triangle', frequency: 742, slideTo: 690, at: 0.26, duration: 0.36, level: 0.16 },
   ],
   /** The herd boy's flute: a few unhurried notes, from the same scale as the tune of the game. */
   flute: [

@@ -192,9 +192,11 @@ function living(time: number, company: DayCompany | null = null) {
   };
   const turns: DayTurn[] = [];
   progress.clock.restore({ day: 1, time });
+  const tet = { wakeful: false };
   const stage = new DayStage({
     progress,
     story,
+    celebrating: () => tet.wakeful,
     company: () => company,
     landAt: () => 0,
     onTurn: (turn) => turns.push(turn),
@@ -202,7 +204,7 @@ function living(time: number, company: DayCompany | null = null) {
   const run = (seconds: number): void => {
     for (let step = 0; step < Math.round(seconds / DT); step += 1) stage.step(DT);
   };
-  return { progress, story, turns, stage, run };
+  return { progress, story, tet, turns, stage, run };
 }
 
 describe('the day in the village', () => {
@@ -227,6 +229,17 @@ describe('the day in the village', () => {
     progress.mark('list-pinned');
     run(2);
     expect(turns).toEqual(['dinner']);
+  });
+
+  it('has fireworks to tell of at Tết, and nobody sleeps before they are over', () => {
+    const { tet, stage, turns, run, progress } = living(DAY_BEGINS.night - 1);
+    tet.wakeful = true;
+    run(2);
+    expect(turns).toEqual(['fireworks']);
+    expect(progress.clock.isNight).toBe(true);
+    expect(stage.asleep).toBe(false);
+    tet.wakeful = false;
+    expect(stage.asleep).toBe(true);
   });
 
   it('leaves an evening to the story, and does not talk to whoever sleeps', () => {

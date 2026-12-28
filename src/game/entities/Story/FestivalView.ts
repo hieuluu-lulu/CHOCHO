@@ -11,12 +11,11 @@ import {
   Points,
   type Material,
 } from 'three';
-import { PALETTE } from '../../../data/palette';
 import { STORY_THINGS, type StoryThingFlag } from '../../../data/story';
 import { createRandom } from '../../../utils/createRandom';
-import { mergeColoredParts, type ColoredPart } from '../../../utils/mergeColoredParts';
+import { mergeColoredParts } from '../../../utils/mergeColoredParts';
 import type { FestivalPlacement, StorySystem } from '../../systems/StorySystem';
-import { tube } from '../../world/kit/shapes';
+import { hangOn, poleAt, stringOf, type Hanging } from '../../world/kit/lanternLine';
 import {
   CandleLight,
   createRiverLantern,
@@ -33,18 +32,9 @@ const DRIFT = 0.34;
 const LAUNCH = 14;
 /** The lid of the box goes up in so many seconds, and so far. */
 const LID = { time: 1.6, open: 1.9 } as const;
-/** Between two lanterns on a line, and how far the line sags in the middle. */
-const SPACING = 1.35;
-const SAG = 0.35;
 /** The circle of light under a lamp. */
 const POOL = 3.4;
 const SEED = 40;
-
-interface Hanging {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-}
 
 /**
  * The night by the river: the lamps along the dike that have been lit, lanterns on lines over the
@@ -111,7 +101,11 @@ export class FestivalView {
     );
     for (const mesh of [this.#posts, this.#lanterns, this.#afloat, this.#pools, this.#glow])
       mesh.frustumCulled = false;
-    this.#rig = new Mesh(mergeColoredParts(festival.lines.flatMap(rigOf)), body);
+    const rig = festival.lines.flatMap((line) => [
+      ...[line.from, line.to].map((foot) => poleAt(foot, line.height)),
+      ...stringOf(line),
+    ]);
+    this.#rig = new Mesh(mergeColoredParts(rig), body);
     this.#box = new Group();
     this.#lid = new Mesh(createBoxLid(), body);
     this.#lid.position.set(0, BOX_HINGE.y, BOX_HINGE.z);
@@ -221,37 +215,4 @@ export class FestivalView {
     pose.updateMatrix();
     mesh.setMatrixAt(index, pose.matrix);
   }
-}
-
-type Line = FestivalPlacement['lines'][number];
-
-/** Where along a line something hangs, from 0 to 1. */
-function pointOn({ from, to, height }: Line, share: number): Hanging {
-  return {
-    x: MathUtils.lerp(from.x, to.x, share),
-    y: height - SAG * 4 * share * (1 - share),
-    z: MathUtils.lerp(from.z, to.z, share),
-  };
-}
-
-/** The lanterns on a line, evenly apart and clear of its poles. */
-function hangOn(line: Line): Hanging[] {
-  const { from, to } = line;
-  const count = Math.max(Math.round(Math.hypot(to.x - from.x, to.z - from.z) / SPACING) - 1, 1);
-  return Array.from({ length: count }, (_, index) => pointOn(line, (index + 1) / (count + 1)));
-}
-
-/** The two poles of a line, and the string between them. */
-function rigOf(line: Line): ColoredPart[] {
-  const { from, to, height } = line;
-  const poles = [from, to].map(({ x, z }) => ({
-    geometry: tube([x, 0, z], [x, height + 0.12, z], 0.045, 7, 0.032),
-    color: PALETTE.straw,
-  }));
-  const pieces = 8;
-  const string = Array.from({ length: pieces }, (_, index) => {
-    const [a, b] = [pointOn(line, index / pieces), pointOn(line, (index + 1) / pieces)];
-    return { geometry: tube([a.x, a.y, a.z], [b.x, b.y, b.z], 0.009, 4), color: PALETTE.woodDark };
-  });
-  return [...poles, ...string];
 }

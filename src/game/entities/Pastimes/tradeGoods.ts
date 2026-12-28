@@ -18,6 +18,35 @@ export const NOTES = [
 ] as const;
 export type Note = (typeof NOTES)[number];
 const NOTE = { width: 0.23, height: 0.11 } as const;
+/** Bao lì xì: how large it is. */
+const ENVELOPE = { width: 0.12, height: 0.2 } as const;
+
+/** A red envelope with a gold blossom on it, standing at the origin; looked at from both sides. */
+export function envelopeParts(): ColoredPart[] {
+  const { width, height } = ENVELOPE;
+  const plate = (w: number, h: number, thick: number, y: number): BufferGeometry =>
+    new RoundedBoxGeometry(w, h, thick, 1, 0.0015).translate(0, y, 0);
+  const [red, gold] = ['#D8232A', '#FFCB3D'];
+  return [
+    { geometry: plate(width, height, 0.008, height / 2), color: red },
+    // The flap, and a band of gold under it.
+    { geometry: plate(width + 0.002, 0.042, 0.01, height - 0.02), color: '#B3161D' },
+    { geometry: plate(width + 0.003, 0.007, 0.0106, height - 0.042), color: gold },
+    ...[0, 1, 2, 3, 4].map((petal) => {
+      const angle = (petal / 5) * Math.PI * 2 + 0.3;
+      return {
+        geometry: lump(0.0165, 0.0165, 0.007).translate(
+          Math.cos(angle) * 0.022,
+          height * 0.4 + Math.sin(angle) * 0.022,
+          0,
+        ),
+        color: gold,
+      };
+    }),
+    { geometry: lump(0.011, 0.011, 0.009).translate(0, height * 0.4, 0), color: red },
+  ];
+}
+
 /** So many fit into a small hand. */
 export const HANDFUL = 5;
 

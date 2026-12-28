@@ -1,6 +1,9 @@
+import { readRaidRequest, readRaidState, type RaidRequest, type RaidState } from './gardenRaid.ts';
 import { readHideRequest, readHideState, type HideRequest, type HideState } from './hideAndSeek.ts';
+import { isWhole, type Fields } from './reading.ts';
 import { readReport, writeReport, type Report } from './report.ts';
 import { cleanSaying } from './saying.ts';
+import { readTugRequest, readTugState, type TugRequest, type TugState } from './tugOfWar.ts';
 import { DAY_LENGTH, DOG_COUNT, KEPT_COUNT, PHRASE_COUNT, SEAT_COUNT } from './village.ts';
 
 /**
@@ -10,7 +13,7 @@ import { DAY_LENGTH, DOG_COUNT, KEPT_COUNT, PHRASE_COUNT, SEAT_COUNT } from './v
  */
 
 /** Goes up whenever the messages change, so that an old page and a new server notice. */
-export const PROTOCOL = 9;
+export const PROTOCOL = 10;
 /** Where the server of the game answers. */
 export const ROOM_PATH = '/room';
 /** How many can be in a room of friends, who pass its code on; and in xóm chung, among strangers. */
@@ -72,8 +75,10 @@ export type ClientMessage =
   | { readonly type: 'say'; readonly text: string }
   /** One of the things that can be said anywhere, by its order in `PHRASES`. */
   | { readonly type: 'phrase'; readonly phrase: number }
-  /** Something about the game of trốn tìm, which the server keeps. */
+  /** Something about trốn tìm, hái trộm rau or kéo co: the server keeps all three of them. */
   | ({ readonly type: 'hide' } & HideRequest)
+  | ({ readonly type: 'raid' } & RaidRequest)
+  | ({ readonly type: 'tug' } & TugRequest)
   | { readonly type: 'away'; readonly away: boolean }
   | { readonly type: 'leave' };
 
@@ -100,8 +105,10 @@ export type ServerMessage =
   /** Whoever has this place says something. */
   | { readonly type: 'said'; readonly seat: number; readonly text: string }
   | { readonly type: 'phrased'; readonly seat: number; readonly phrase: number }
-  /** How that game stands; null once nobody plays it. */
+  /** How one of the games stands; null once nobody plays it. */
   | { readonly type: 'hiding'; readonly game: HideState | null }
+  | { readonly type: 'raiding'; readonly game: RaidState | null }
+  | { readonly type: 'tugging'; readonly game: TugState | null }
   | Lure;
 
 export function writeMessage(message: ClientMessage | ServerMessage): string {
@@ -109,8 +116,6 @@ export function writeMessage(message: ClientMessage | ServerMessage): string {
   const { report, ...rest } = message;
   return JSON.stringify({ ...rest, ...writeReport(report) });
 }
-
-type Fields = Readonly<Record<string, unknown>>;
 
 function parse(text: string): Fields | null {
   try {
@@ -121,14 +126,9 @@ function parse(text: string): Fields | null {
   }
 }
 
-const isSeat = (value: unknown): value is number =>
-  Number.isInteger(value) && (value as number) >= 0 && (value as number) < SEAT_COUNT;
-
-const isPhrase = (value: unknown): value is number =>
-  Number.isInteger(value) && (value as number) >= 0 && (value as number) < PHRASE_COUNT;
-
-const isDog = (value: unknown): value is number =>
-  Number.isInteger(value) && (value as number) >= 0 && (value as number) < DOG_COUNT;
+const isSeat = (value: unknown): value is number => isWhole(value, SEAT_COUNT);
+const isPhrase = (value: unknown): value is number => isWhole(value, PHRASE_COUNT);
+const isDog = (value: unknown): value is number => isWhole(value, DOG_COUNT);
 
 const isHour = (value: unknown): value is number =>
   Number.isFinite(value) && (value as number) >= 0 && (value as number) < DAY_LENGTH;
@@ -180,6 +180,14 @@ export function readClientMessage(text: string): ClientMessage | null {
       return isPhrase(sent.phrase) ? { type, phrase: sent.phrase } : null;
     case 'hide': {
       const request = readHideRequest(sent);
+      return request && { type, ...request };
+    }
+    case 'raid': {
+      const request = readRaidRequest(sent);
+      return request && { type, ...request };
+    }
+    case 'tug': {
+      const request = readTugRequest(sent);
       return request && { type, ...request };
     }
     case 'away':
@@ -239,6 +247,14 @@ export function readServerMessage(text: string): ServerMessage | null {
       return isSeat(seat) && isPhrase(sent.phrase) ? { type, seat, phrase: sent.phrase } : null;
     case 'hiding': {
       const game = readHideState(sent.game);
+      return game || sent.game === null ? { type, game } : null;
+    }
+    case 'raiding': {
+      const game = readRaidState(sent.game);
+      return game || sent.game === null ? { type, game } : null;
+    }
+    case 'tugging': {
+      const game = readTugState(sent.game);
       return game || sent.game === null ? { type, game } : null;
     }
     case 'lure':

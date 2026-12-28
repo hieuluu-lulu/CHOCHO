@@ -1,3 +1,5 @@
+import type { TetMode } from './tet';
+
 /** How good the picture is. `auto` picks a level and lowers it when frames come too slowly. */
 export const GRAPHICS_QUALITIES = ['auto', 'low', 'medium', 'high'] as const;
 export type GraphicsQuality = (typeof GRAPHICS_QUALITIES)[number];
@@ -34,6 +36,8 @@ export interface GameSettings {
   /** Whether the HUD lists the keys while playing. Prompts and the pause menu say them anyway. */
   readonly controlHints: boolean;
   readonly joystickSize: JoystickSize;
+  /** Whether it is Tết in the village: by the calendar, always or never. */
+  readonly tet: TetMode;
 }
 
 export const DEFAULT_SETTINGS: GameSettings = {
@@ -46,6 +50,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   language: 'vi',
   controlHints: true,
   joystickSize: 'medium',
+  tet: 'auto',
 };
 
 export const SETTINGS_LIMITS = {

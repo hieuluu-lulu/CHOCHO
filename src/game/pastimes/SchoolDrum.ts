@@ -19,14 +19,23 @@ export class SchoolDrum implements Pastime {
   readonly gauge = null;
   readonly placement: DrumPlacement;
   readonly #emit: OnPastime;
+  readonly #answer: () => 'out' | 'in' | null;
+  /** Seconds since anybody has struck it. */
+  #sounded = Infinity;
   #beats = 0;
   /** Seconds since the last stroke. */
   #since = Infinity;
   #line = 'steady';
 
-  constructor(placement: DrumPlacement, emit: OnPastime) {
+  /** `answer`: what the pupils make of the nine strokes, whom it sends out of class, or in. */
+  constructor(
+    placement: DrumPlacement,
+    emit: OnPastime,
+    answer: () => 'out' | 'in' | null = () => null,
+  ) {
     this.placement = placement;
     this.#emit = emit;
+    this.#answer = answer;
   }
 
   get active(): boolean {
@@ -34,7 +43,12 @@ export class SchoolDrum implements Pastime {
   }
 
   get sinceBeat(): number {
-    return this.#since;
+    return this.#sounded;
+  }
+
+  /** Whoever looks after it beats it. */
+  sound(): void {
+    this.#sounded = 0;
   }
 
   get count(): number | null {
@@ -58,15 +72,17 @@ export class SchoolDrum implements Pastime {
     this.#beats = goesOn ? this.#beats + 1 : 1;
     this.#line = hasty ? 'hasty' : 'steady';
     this.#since = 0;
+    this.sound();
     player.face(this.placement.stand.yaw);
     this.#emit('beat', this.id);
     if (this.#beats < CONFIG.beats) return;
-    this.#line = 'done';
+    this.#line = this.#answer() ?? 'done';
     this.#emit('done', this.id);
   }
 
   update(dt: number, player: Performer): void {
     this.#since += dt;
+    this.#sounded += dt;
     if (away(player.position, this.placement.stand) > CONFIG.reach + 0.6) this.leave();
   }
 

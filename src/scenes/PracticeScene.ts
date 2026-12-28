@@ -81,6 +81,7 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
     home: null,
     house: null,
     neighbours: [],
+    school: null,
     glowAt: () => null,
     river: null,
     tet: null,

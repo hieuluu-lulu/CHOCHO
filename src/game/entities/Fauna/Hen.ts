@@ -5,6 +5,8 @@ import { AnimalBody, wait, wrapAngle, yawTowards, type OnCall, type Visitor } fr
 
 const CONFIG = ANIMAL_CONFIG.chicken;
 const HEIGHT = 0.4;
+/** How far a cock throws his head back, against 1 for down at the ground. */
+const CROWS = -0.55;
 /** Ways out for a frightened hen, against the one it would like best, in radians. */
 const DODGES = [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2.2, -2.2, Math.PI];
 
@@ -24,6 +26,8 @@ export class Hen {
   #dash = 1;
   #clock: number;
   #untilCall: number;
+  /** Seconds that are left of a crow. */
+  #crowing = 0;
 
   constructor(
     range: Bounds,
@@ -44,7 +48,9 @@ export class Hen {
       z = range.minZ + random() * (range.maxZ - range.minZ);
       if (this.#isFree(x, z)) break;
     }
-    const scale = rooster ? 1.3 : 0.95 + random() * 0.15;
+    // No two cocks are of a size, and by that nobody has the voice of another.
+    const size = Math.abs(Math.sin(x * 7.3 + z * 3.1));
+    const scale = rooster ? 1.22 + size * 0.16 : 0.95 + random() * 0.15;
     this.body = new AnimalBody(x, world.terrainHeight(x, z), z, random() * 7, scale, coat);
     this.#rest = wait(CONFIG.peck, random);
     this.#clock = random() * 10;
@@ -55,9 +61,20 @@ export class Hen {
     return this.#state === 'dash';
   }
 
+  /** Ò ó o! He stands still for it, stretches his neck and beats his wings. */
+  crow(): void {
+    if (this.#state === 'dash') return;
+    this.#state = 'peck';
+    this.#crowing = CONFIG.crow.lasts;
+    this.#rest = Math.max(this.#rest, CONFIG.crow.lasts + 0.4);
+    this.#untilCall = wait(CONFIG.crow, this.#random);
+    this.#call('crow', this.body);
+  }
+
   update(dt: number, visitor: Visitor): void {
     const { body } = this;
     this.#clock += dt;
+    this.#crowing = this.#state === 'dash' ? 0 : Math.max(this.#crowing - dt, 0);
     this.#speak(dt);
     const away = body.distanceTo(visitor.x, visitor.z);
     const { walk, run, ride } = CONFIG.startle;
@@ -89,20 +106,28 @@ export class Hen {
     const left = Math.hypot(this.#targetX - x, this.#targetZ - z) / this.#dash;
     const flutter = this.#state === 'dash' ? Math.sin(Math.PI * MathUtils.clamp(left, 0, 1)) : 0;
     body.y = this.#world.terrainHeight(x, z) + flutter * CONFIG.flutter;
-    body.wings = MathUtils.damp(body.wings, this.#state === 'dash' ? 1 : 0, 14, dt);
+    const crows = this.#crowing > 0;
+    const beats = this.#state === 'dash' || this.#crowing > CONFIG.crow.lasts - 0.6;
+    body.wings = MathUtils.damp(body.wings, beats ? 1 : 0, 14, dt);
     body.walk(moved, 0.34, dt);
     // Pecks three times, then looks whether anybody is about.
     const beat = (this.#clock * 1.7) % 4;
-    const pecking = this.#state === 'peck' && this.#rest > 0.7 && beat < 3;
-    body.bow = pecking ? Math.abs(Math.sin(beat * Math.PI)) : MathUtils.damp(body.bow, 0, 10, dt);
-    body.look = pecking || this.#state !== 'peck' ? 0 : Math.sin(this.#clock * 2.3) * 0.7;
+    const pecking = this.#state === 'peck' && this.#rest > 0.7 && beat < 3 && !crows;
+    body.bow = pecking
+      ? Math.abs(Math.sin(beat * Math.PI))
+      : MathUtils.damp(body.bow, crows ? CROWS : 0, 10, dt);
+    body.look = pecking || crows || this.#state !== 'peck' ? 0 : Math.sin(this.#clock * 2.3) * 0.7;
   }
 
   #speak(dt: number): void {
     this.#untilCall -= dt;
     if (this.#untilCall > 0) return;
-    this.#untilCall = wait(this.rooster ? CONFIG.crow : CONFIG.cluck, this.#random);
-    this.#call(this.rooster ? 'crow' : 'cluck', this.body);
+    if (this.rooster) {
+      this.crow();
+      return;
+    }
+    this.#untilCall = wait(CONFIG.cluck, this.#random);
+    this.#call('cluck', this.body);
   }
 
   /** A few steps on, to where there is something to scratch for. */

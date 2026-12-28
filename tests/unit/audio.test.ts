@@ -289,15 +289,29 @@ describe('what is heard', () => {
   it('has a sound go on for as long as it is asked for, while the tune falls back for it', () => {
     const { engine, audio, buses, info } = listening();
     audio.unlock();
-    const file = new Uint8Array(readFileSync('public/assets/audio/pant.wav')).buffer;
-    audio.addRecordings(new Map([['pant', file]] as const));
+    const read = (name: string) =>
+      new Uint8Array(readFileSync(`public/assets/audio/${name}.wav`)).buffer;
+    audio.addRecordings(
+      new Map([
+        ['chant', read('chant')],
+        ['recital', read('recital')],
+      ] as const),
+    );
     const { tune, village, sfx } = buses();
+    // Children who read aloud are no tune of their own: this one plays on.
+    const untouched = tune.gain.value;
+    for (let i = 0; i < 10; i += 1) {
+      engine.currentTime += 0.1;
+      audio.play('recital', { gain: 1, held: true });
+      audio.update();
+    }
+    expect([info()['audio.held'], tune.gain.value]).toEqual([0, untouched]);
     const before = engine.sources.length;
     /** Asks as the play does, ten times a second; the game's own clock runs on with it. */
     const pass = (seconds: number, gain: number | null, pan = 0): void => {
       for (let i = 0; i < seconds * 10; i += 1) {
         engine.currentTime += 0.1;
-        if (gain !== null) audio.play('pant', { gain, pan, held: true });
+        if (gain !== null) audio.play('chant', { gain, pan, held: true });
         audio.update();
       }
     };
@@ -313,7 +327,7 @@ describe('what is heard', () => {
     expect(bus).toBe(sfx);
     if (!(loudness instanceof FakeGain) || !(panner instanceof FakePanner))
       throw new Error('No way');
-    expect(loudness.gain.value).toBeCloseTo(0.5 * RECORDINGS.pant);
+    expect(loudness.gain.value).toBeCloseTo(0.5 * RECORDINGS.chant);
     expect(panner.pan.value).toBeCloseTo(-0.4);
     expect(info()['audio.held']).toBeCloseTo(0.5);
     // The nearer it is, the further the tune falls back; the wind and the birds stay.

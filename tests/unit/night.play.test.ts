@@ -3,6 +3,7 @@ import { KEEPSAKE_IDS } from '../../src/data/collectibles';
 import { DAY_BEGINS } from '../../src/data/day';
 import { LESSON_IDS } from '../../src/data/missions';
 import { SPEAKER_IDS, STORY_CONFIG } from '../../src/data/story';
+import { WAKING } from '../../src/data/waking';
 import { STORY_FLAGS, type StoryFlag } from '../../src/data/storyFlags';
 import { FEAST_TUNE } from '../../src/game/audio/recordings';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
@@ -89,6 +90,11 @@ describe('a night in the village', () => {
     until('one can wake her', () => hud().prompt?.action === 'wake', 2);
     expect(hud().prompt?.target).toBe('ba-sau');
     step({ interactPressed: true });
+    // She is shaken, not waved at; she sits up, and only then says something.
+    expect([info().waving, info().rousing]).toEqual([false, true]);
+    expect([info()['story.roused'], hud().dialogue]).toEqual(['ba-sau', null]);
+    until('she sits up', () => hud().dialogue !== null, WAKING.rise + 0.3);
+    expect(info()['story.roused']).toBe('ba-sau');
     expect(hud().dialogue).toMatchObject({ speaker: 'ba-sau', line: 'abed-ba-sau-1' });
     step({ skipPressed: true });
     run(STORY_CONFIG.talkPause + 0.1);
@@ -113,6 +119,11 @@ describe('a night in the village', () => {
     until('the bed is within reach', () => hud().prompt?.action === 'sleep', 5);
     step({ interactPressed: true });
     until('one lies in bed', () => hud().pastime?.id === 'sleep', 5);
+    // Nobody waves in bed, whichever key they lean on.
+    for (let i = 0; i < 30; i += 1) {
+      step({ interactPressed: i % 6 === 0 });
+      expect([info().waving, info().rousing]).toEqual([false, false]);
+    }
     // Everybody else goes to bed as well while the night flies by.
     let abed = '';
     until(

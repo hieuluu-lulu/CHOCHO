@@ -459,6 +459,7 @@ export class AreaScene implements GameScene {
         encounters: this.#encounters,
         devoted: () => this.#pastimes.devotion !== null,
         band: area.pastimes.speaker,
+        school: this.#pastimes.school,
         hushed: () => hush.asleep,
         surf: area.surf,
         splashing: this.#folk.doing('splash'),
@@ -816,6 +817,7 @@ export class AreaScene implements GameScene {
       grounded,
       facing,
       waving: this.#animator.waving,
+      rousing: this.#animator.rousing,
       emoting: this.#animator.emoting,
       startled: this.#animator.startled,
       held: this.#bite.holding,
@@ -1121,12 +1123,13 @@ export class AreaScene implements GameScene {
       this.#encounters.leaveDog();
       this.#pastimes.interact();
     } else if (done === 'talk' || done === 'wake' || done === 'knock') {
-      // Whoever speaks to somebody turns to them, with a wave.
-      const yaw = target === null ? null : this.#story.talkTo(target, this.#player.position);
-      if (yaw === null) return;
+      // Whoever speaks to somebody turns to them, with a wave; a sleeper has to be shaken first.
+      const talk = target === null ? null : this.#story.talkTo(target, this.#player.position);
+      if (talk === null) return;
       this.#encounters.leaveDog();
-      this.#player.face(yaw);
-      this.#wave();
+      this.#player.face(talk.yaw);
+      if (talk.how === 'talk') this.#wave();
+      else this.#rouse(talk.how);
     } else if (done === 'mount') {
       this.#ride.mount();
     } else if (done === 'hop') {
@@ -1146,14 +1149,30 @@ export class AreaScene implements GameScene {
       }
       if (done === 'ring') this.#lessons.did('ring');
     } else if (done === null || done === 'tease') {
+      const { x, z } = this.#player.position;
+      if (done === null) {
+        // Nobody waves in their sleep, nor to somebody who is asleep.
+        if (this.#pastimes.system.carries === 'lying' || this.#story.system.rousing) return;
+        const sleeper = this.#folk.rouse(x, z);
+        if (sleeper) {
+          this.#player.face(Math.atan2(x - sleeper.x, z - sleeper.z));
+          this.#rouse('nudge');
+          return;
+        }
+      }
       // Teasing a dog is done by waving at it; with nobody to tease, people wave back.
       this.#wave();
       if (done !== null) return;
-      const { x, z } = this.#player.position;
       this.#folk.hail(x, z);
       this.#story.system.hail(x, z);
       this.#pastimes.hail(x, z);
     }
+  }
+
+  /** Shakes somebody who sleeps, or knocks at their door. */
+  #rouse(how: 'nudge' | 'knock'): void {
+    this.#animator.startRousing(how);
+    this.#feel.roused(how);
   }
 
   #wave(): void {

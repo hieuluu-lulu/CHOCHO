@@ -422,6 +422,26 @@ describe("the school's drum", () => {
     expect([hasty.count('done'), hasty.lines.has('hasty')]).toEqual([0, true]);
     expect(beatFor(1.6).count('done')).toBe(0);
   });
+
+  it('says what the pupils make of it, and swings when somebody else strikes it, too', () => {
+    const placement = { skin: { x: 0, y: 1, z: 0 }, stand: { x: 0, z: 1, yaw: 0 } };
+    const drum = new SchoolDrum(
+      placement,
+      () => undefined,
+      () => 'out',
+    );
+    const child = new Somebody(0, 1);
+    drum.sound();
+    run(drum, child, 0.5);
+    // It is not the player who beats it.
+    expect([drum.sinceBeat < 0.6, drum.active, drum.count]).toEqual([true, false, 0]);
+    for (let beat = 0; beat < DRUM_CONFIG.beats; beat += 1) {
+      expect(drum.line).toBe('steady');
+      drum.interact(child);
+      run(drum, child, 0.6);
+    }
+    expect(drum.line).toBe('out');
+  });
 });
 
 describe('planting rice', () => {
@@ -709,7 +729,7 @@ describe('what is said of it', () => {
         ...CATCHES.map(({ id }) => `caught-${id}`),
       ],
       kite: ['run', 'tug', 'climb', 'high', 'done', 'reel'],
-      drum: ['steady', 'hasty', 'done'],
+      drum: ['steady', 'hasty', 'done', 'out', 'in'],
       planting: ['start', 'row', 'done', 'deal', 'paid'],
       buffalo: ['sit', 'walk', 'tune'],
       football: ['ready', 'play', 'ours', 'theirs', 'saved', 'post', 'out', 'won', 'lost'],

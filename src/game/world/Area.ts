@@ -37,6 +37,7 @@ import type { HidePlace } from '../pastimes/hiding/HidePlace';
 import type { RaidPlace } from '../pastimes/raid/RaidPlace';
 import type { TugPlace } from '../pastimes/tug/TugPlace';
 import type { TetPlaces } from '../pastimes/tet/TetPlaces';
+import type { SchoolPlan } from '../school/SchoolPlan';
 import type { BoardPlace } from '../pastimes/mandarin/boardPlan';
 import type { OpenHouse } from './OpenHouse';
 import type { PlantingPlaces } from '../pastimes/RicePlanting';
@@ -168,6 +169,8 @@ export interface Area {
   readonly pastimes: AreaPastimes;
   /** The river and its boats; null where there is none. */
   readonly river: AreaRiver | null;
+  /** Where children learn and play; null where there is no school. */
+  readonly school: SchoolPlan | null;
   /** Tết; null where it is not celebrated. */
   readonly tet: AreaTet | null;
   /** Old trees that shed their leaves; null where there are none. */

@@ -140,8 +140,11 @@ function atTheBoard(fellows: readonly Fellow[] = [], seat: number | null = null)
       get asleep() {
         return night.asleep;
       },
+      blind: false,
       sees: () => night.seen,
     },
+    ways: null,
+    open: () => !night.asleep,
     fellows: () => others.all,
     seat: () => seat,
     emit: (event) => heard.push(event),
@@ -299,6 +302,8 @@ describe('the board at night', () => {
     run(1);
     expect([game.keeper.here, game.keeper.willing]).toEqual([true, false]);
     expect(game.distanceFrom(player.position, false)).toBe(Infinity);
+    // Up from the stool; there is no way home from here, so they wait until nobody looks.
+    expect(game.keeper.up).toBe(1);
     night.seen = false;
     run(0.1);
     expect(game.keeper.here).toBe(false);
@@ -308,7 +313,7 @@ describe('the board at night', () => {
   });
 
   it('sees a game to its end that has been begun, but not another one', () => {
-    const { game, player, night, sit, until } = atTheBoard();
+    const { game, player, night, run, sit, until } = atTheBoard();
     sit();
     game.interact(player);
     night.asleep = true;
@@ -317,6 +322,7 @@ describe('the board at night', () => {
       game.interact(player);
     }
     expect([game.line, game.action, game.table.board.over]).toEqual(['sleepy', null, true]);
+    run(0.7);
     expect(game.keeper.here).toBe(false);
   });
 

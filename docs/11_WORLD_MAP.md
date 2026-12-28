@@ -111,8 +111,9 @@ All of it is data in `buildTet.ts`, and none of it is there for the rest of the 
 
 ## The village hall and the school
 - **The hall** stands between the hamlet and the market, where everybody passes: a yard laid with brick, a flag, a net to play over. No dog lives there.
-- **The school** is the first thing beyond the eastern canal: a long row of classrooms with a veranda, a short one, a flag, a flame tree in blossom, and the drum. Two hens got in again.
-- **Pastime:** the drum. Nine steady beats, and it is break.
+- **The school** is the first thing beyond the eastern canal: a long row of classrooms with a veranda, a short one, a flag, a flame tree in blossom, and the drum. Two hens got in again. The classroom behind the flag stands open: three rows of desks, a blackboard, children's paintings on the wall.
+- **People:** a summer class of sixteen in their own clothes, their teacher, and an old man on a red stool beside the drum. Lessons begin 30, 200 and 370 s after sunrise, breaks at 135 and 300, and at 465 school is over; from 548 on they walk home, and at night the yard is empty. In a break they skip, hop over the squares, kick a shuttlecock, shoot marbles, chase each other and read on the bench under the flame tree. In every lesson five of them do gymnastics in the yard.
+- **Pastime:** the drum. Nine steady beats, and a class that sits in its lesson runs out; in a break they run in.
 
 ## The eastern land
 - **Estimated play time:** 5 minutes.

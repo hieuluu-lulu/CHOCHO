@@ -1,6 +1,6 @@
 import { Group, Vector3, type Camera, type Object3D } from 'three';
 import { DAY_BEGINS } from '../data/day';
-import { GOING_HOME, isWithin, LANDING_CLOSED, type VillageHour } from '../data/evening';
+import { BALL_OVER, GOING_HOME, isWithin, LANDING_CLOSED, type VillageHour } from '../data/evening';
 import { GIFTS, type Gift } from '../data/feast';
 import type { LessonId } from '../data/missions';
 import type { PastimeId } from '../data/pastimes';
@@ -45,6 +45,8 @@ import type { CrewRoads } from '../game/pastimes/FerryCrew';
 import type { Pastime, PastimeEvent, Steering } from '../game/pastimes/Pastime';
 import { RicePlanting } from '../game/pastimes/RicePlanting';
 import { SchoolDrum } from '../game/pastimes/SchoolDrum';
+import type { School } from '../game/school/School';
+import { SchoolStage } from './SchoolStage';
 import { Worship } from '../game/pastimes/Worship';
 import type { FaunaSystem } from '../game/systems/FaunaSystem';
 import { FishSystem } from '../game/systems/FishSystem';
@@ -56,6 +58,7 @@ import type { Area } from '../game/world/Area';
 import { createRandom } from '../utils/createRandom';
 import { BoardStage } from './BoardStage';
 import type { Dealers } from './Dealers';
+import { floorOf } from './floorOf';
 import { GamesStage, type GamesRoom } from './GamesStage';
 import type { HideFigure } from './HideStage';
 import { HomeStage, type Family } from './HomeStage';
@@ -190,8 +193,9 @@ export class PastimeStage {
   readonly #skyKites: SkyKites;
   readonly #seedlings: SeedlingsView | null;
   readonly #drumView: DrumView | null;
+  readonly #school: SchoolStage | null;
   readonly #football: FootballView | null;
-  readonly #ball: Spot | null;
+  readonly #match: Football | null;
   readonly #feastView: FeastView;
   readonly #exchange: Exchange;
   readonly #exchangeView: ExchangeView;
@@ -260,11 +264,31 @@ export class PastimeStage {
           emit: this.#onEvent,
         })
       : null;
-    const beaten = drum ? new SchoolDrum(drum, this.#onEvent) : null;
+    const beaten = drum
+      ? new SchoolDrum(drum, this.#onEvent, () => this.#school?.school.drummed() ?? null)
+      : null;
+    this.#school = area.school
+      ? new SchoolStage({
+          ...{ plan: area.school, world: area.world, hush: sources.hush, hour: sources.hour },
+          ways: sources.homeward,
+          holiday: () => progress.festive,
+          player: () => sources.player.position,
+          onStroke: (spot) => {
+            beaten?.sound();
+            sources.onEvent('beat', 'drum', spot);
+          },
+          onCheer: (spot) => {
+            sources.onEvent('cheer', 'drum', spot);
+          },
+        })
+      : null;
     const paddy = planting ? new RicePlanting(planting, purse, exchange, this.#onEvent) : null;
     const animals = [...dogs, ...fauna.bystanders.map(({ body }) => body)];
     const match = football
-      ? new Football(football, animals, createRandom(FOOTBALL_SEED), this.#onEvent, sources.hush)
+      ? new Football(football, animals, createRandom(FOOTBALL_SEED), this.#onEvent, {
+          ...{ hush: sources.hush, ways: sources.homeward },
+          open: () => !sources.hush.asleep && !isWithin(BALL_OVER, sources.hour()),
+        })
       : null;
     if (match) for (const solid of match.solids) area.world.addMover(solid, match.range);
     const crew = this.#ferry?.crew;
@@ -320,7 +344,8 @@ export class PastimeStage {
     this.#board = area.pastimes.board
       ? new BoardStage({
           place: area.pastimes.board,
-          hush: sources.hush,
+          ...{ hush: sources.hush, hour: sources.hour, ways: sources.homeward },
+          floorAt: floorOf(area.world),
           player: sources.player,
           fellows: () => sources.household.others,
           seat: () => sources.household.seat,
@@ -331,6 +356,7 @@ export class PastimeStage {
     if (this.#board) all.push(this.#board.pastime);
     this.games = new GamesStage({
       ...{ area, folk: sources.folk, hush: sources.hush, hour: sources.hour },
+      ways: sources.homeward,
       ...{ player: sources.player, animator: sources.animator, room: sources.room },
       ...{ fellows: sources.fellows, onToot: sources.onToot, onAlarm: sources.onAlarm },
       name: () => sources.household.name,
@@ -355,8 +381,9 @@ export class PastimeStage {
     this.#skyKites = new SkyKites(kites);
     this.#seedlings = paddy ? new SeedlingsView(paddy) : null;
     this.#drumView = beaten ? new DrumView(beaten) : null;
-    this.#ball = match?.ball.position ?? null;
-    this.#football = match && football ? new FootballView(match, football) : null;
+    this.#match = match;
+    this.#football =
+      match && football ? new FootballView(match, football, floorOf(area.world)) : null;
     this.#feastView = new FeastView(meal);
     this.#worshipView = new WorshipView(this.#worship, worship);
     this.#giftView = new GiftView(this.#gift);
@@ -373,6 +400,7 @@ export class PastimeStage {
       this.#skyKites,
       this.#seedlings,
       this.#drumView,
+      this.#school,
       this.#football,
       this.#feastView,
       this.#worshipView,
@@ -556,7 +584,7 @@ export class PastimeStage {
       this.games.spotsFor(lesson) ?? this.#tet?.spotsFor(lesson) ?? this.#spotsFor(lesson);
     const { asleep } = this.#sources.hush;
     if (lesson === 'join-feast' && this.#isFeastOver) return [];
-    if (lesson === 'play-football' && asleep) return [];
+    if (lesson === 'play-football' && this.#match?.deserted === true) return [];
     if (!asleep && !DEALS.includes(lesson)) return spots;
     return spots.filter((spot) => !this.#exchange.isDeserted(spot));
   }
@@ -646,6 +674,7 @@ export class PastimeStage {
     this.#football?.step(dt);
     this.#puppy?.step(dt);
     this.#board?.step(dt);
+    this.#school?.step(dt);
     this.games.step(dt);
     // In a room it is the server that lets one in, a moment after one has asked.
     for (const game of this.games.pastimes) this.system.join(game);
@@ -737,12 +766,14 @@ export class PastimeStage {
     this.#ferryCrew?.update(alpha, time, camera);
     this.#river?.draw(alpha, time, camera);
     this.#puppy?.cull(camera);
-    this.#board?.cull(camera);
+    this.#board?.cull(alpha, camera);
+    this.#school?.cull(alpha, camera);
     this.games.cull(alpha, time, camera);
   }
 
   setOutlineDistance(distance: number): void {
     this.#football?.setOutlineDistance(distance);
+    this.#school?.setOutlineDistance(distance);
     this.games.setOutlineDistance(distance);
   }
 
@@ -754,6 +785,7 @@ export class PastimeStage {
     this.#home?.describe(info);
     this.#puppy?.describe(info);
     this.#board?.describe(info);
+    this.#school?.describe(info);
     this.games.describe(info);
     this.#tet?.describe(info);
   }
@@ -772,13 +804,20 @@ export class PastimeStage {
     this.#home?.dispose();
     this.#puppy?.dispose();
     this.#board?.dispose();
+    this.#school?.dispose();
     this.games.dispose();
   }
 
-  /** The player waves: whoever waits for the ferry, sits in it or rows past waves back. */
+  /** The player waves: whoever waits for the ferry, sits in it, rows past or plays waves back. */
   hail(x: number, z: number): void {
     this.#ferry?.crew.hail(x, z);
     this.#river?.hail(x, z);
+    this.#school?.school.hail(x, z);
+  }
+
+  /** The village school and all who belong to it; null where there is none. */
+  get school(): School | null {
+    return this.#school?.school ?? null;
   }
 
   /** Whether the ferryman is anywhere but at his place on the landing. */
@@ -964,6 +1003,7 @@ export class PastimeStage {
       case 'fold':
       case 'boil':
       case 'snap':
+      case 'cheer':
         break;
     }
     onEvent(event, id, this.#whereabouts(id));
@@ -974,7 +1014,7 @@ export class PastimeStage {
    * match, the ferry on its way back and forth, a game between friends. Null where the player is.
    */
   #whereabouts(id: PastimeId): Spot | null {
-    if (id === 'football') return this.#ball;
+    if (id === 'football') return this.#match?.ball.position ?? null;
     if (id === 'mandarin') return this.#sources.area.pastimes.board;
     if (id === 'tug') return this.#sources.area.pastimes.tug?.drum ?? null;
     if (id !== 'ferry' || this.#ferry?.active === true) return null;

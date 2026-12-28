@@ -1,3 +1,4 @@
+import type { Bounds } from '../../physics/CollisionWorld';
 import type { LightSpot } from '../WorldBuilder';
 import { NightLights } from '../night/NightLights';
 import { OpenHouse } from '../OpenHouse';
@@ -6,9 +7,10 @@ import type { HouseBuilders } from './compounds';
 import { NEIGHBORHOOD_HOME } from './home';
 import { neighbourRoom } from './neighbourHomes';
 import { NEIGHBOUR_IDS } from './neighbourPlan';
+import { CLASSROOM_BOUNDS, OPEN_CLASSROOM } from '../countryside/schoolPlan';
 
 /** How far away the furniture is still drawn, seen through the door: at home there is more of it. */
-const SEEN = { home: 38, friends: 24 } as const;
+const SEEN = { home: 38, friends: 24, classroom: 40 } as const;
 
 /** Whose house is baked by itself: a lamp burns under its eaves all night. */
 export const OWN_HOUSE = 'home';
@@ -20,7 +22,7 @@ interface HouseMaterials {
   readonly friends: SurfaceMaterials;
 }
 
-/** Bakes the houses that one can go into: the player's, and the rooms of the friends. */
+/** Bakes the houses that one can go into: the player's, the rooms of the friends, and a class. */
 export function createOpenHouses(
   open: ReadonlyMap<string, HouseBuilders>,
   { materials, home, friends }: HouseMaterials,
@@ -47,16 +49,21 @@ export function createOpenHouses(
     within: NEIGHBORHOOD_HOME.room,
     seen: SEEN.home,
   });
-  const neighbours = NEIGHBOUR_IDS.map((id) => {
+  const roomOf = (id: string, within: Bounds, seen: number): OpenHouse => {
     const { room } = partsOf(id);
     lamps.push(...room.lights);
     return new OpenHouse(`house-${id}`, {
       shell: [],
       room: room.build(`${id}-room`, friends, { castShadow: false }),
       materials: friends,
-      within: neighbourRoom(id),
-      seen: SEEN.friends,
+      within,
+      seen,
     });
-  });
+  };
+  const neighbours = [
+    ...NEIGHBOUR_IDS.map((id) => roomOf(id, neighbourRoom(id), SEEN.friends)),
+    // The school has large windows, and looks out over its yard.
+    roomOf(OPEN_CLASSROOM, CLASSROOM_BOUNDS, SEEN.classroom),
+  ];
   return { house, neighbours, eaves, lamps };
 }

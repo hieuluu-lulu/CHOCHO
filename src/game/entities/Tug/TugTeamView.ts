@@ -2,11 +2,10 @@ import { type Camera, type DataTexture, type Object3D } from 'three';
 import { createFolkLook } from '../../../data/folk';
 import { TUG_CONFIG, TUG_DRUMMER, TUG_KIDS } from '../../../data/tug';
 import type { TugTeam } from '../../pastimes/tug/TugTeam';
-import type { Kid } from '../../pastimes/football/Kid';
 import { handGame, jumpForJoy } from '../Figure/hidePoses';
 import { drumBeat, haul, topple } from '../Figure/ropePoses';
 import type { FolkPose } from '../Folk/folkPoses';
-import { WalkerCrew } from '../Folk/WalkerCrew';
+import { WalkerCrew, type Unseen } from '../Folk/WalkerCrew';
 
 /** The one at the drum is the last of the crew. */
 const AT_DRUM = TUG_KIDS.length;
@@ -25,16 +24,11 @@ export class TugTeamView {
   readonly #crew: WalkerCrew;
   #moment: TugMoment = { strain: 0, taut: false };
 
-  constructor(
-    team: TugTeam,
-    drummer: Kid,
-    tones: DataTexture,
-    heightAt: (x: number, z: number) => number,
-  ) {
+  constructor(team: TugTeam, tones: DataTexture, heightAt: (x: number, z: number) => number) {
     this.#team = team;
     this.#crew = new WalkerCrew(
       'tug-team',
-      [...team.kids.map(({ body }) => body), drummer],
+      [...team.kids, team.drummer].map(({ body }) => body),
       [...TUG_KIDS, TUG_DRUMMER].map(({ seed }) =>
         createFolkLook({ seed, task: 'play', child: true }),
       ),
@@ -55,9 +49,9 @@ export class TugTeamView {
     this.#crew.step(dt);
   }
 
-  update(alpha: number, camera: Camera, deserted: boolean, moment: TugMoment): void {
+  update(alpha: number, camera: Camera, isGone: Unseen, moment: TugMoment): void {
     this.#moment = moment;
-    this.#crew.update(alpha, camera, deserted, this.#pose);
+    this.#crew.update(alpha, camera, false, this.#pose, isGone);
   }
 
   dispose(): void {
@@ -68,7 +62,8 @@ export class TugTeamView {
     const { strain, taut } = this.#moment;
     const clock = this.#crew.clockOf(index);
     if (index === AT_DRUM) {
-      drumBeat(pose, taut ? strain : 0, taut ? 1 : 0.35, clock);
+      if (this.#team.drummer.mood === 'idle')
+        drumBeat(pose, taut ? strain : 0, taut ? 1 : 0.35, clock);
       return;
     }
     const kid = this.#team.kids[index];

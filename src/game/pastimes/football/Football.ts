@@ -1,11 +1,14 @@
 import { MathUtils } from 'three';
 import { BALL, FOOTBALL_CONFIG as CONFIG, GOAL, type FootballLine } from '../../../data/football';
 import type { PastimeAction } from '../../../data/pastimes';
+import type { Spot } from '../../navigation/Spot';
 import type { Bounds, Point3 } from '../../physics/CollisionWorld';
 import type { CylinderSolid } from '../../physics/Solid';
 import { Hush } from '../../systems/Hush';
+import type { WaysHome } from '../group/Homegoers';
 import type { OnPastime, Pastime, Performer } from '../Pastime';
 import { Ball, type Bystander } from './Ball';
+import { FootballNight } from './FootballNight';
 import { GoalFrame } from './GoalFrame';
 import { Keeper } from './Keeper';
 import { Kid } from './Kid';
@@ -17,6 +20,15 @@ export interface FootballPlacement {
   readonly north: number;
   readonly south: number;
   readonly halfWidth: number;
+}
+
+/** What becomes of the children in the evening. */
+export interface FootballEvening {
+  readonly hush: Hush;
+  /** How they get home; null where no way is laid out. */
+  readonly ways: WaysHome | null;
+  /** Whether it is light enough to play. */
+  readonly open: () => boolean;
 }
 
 type Phase = 'alone' | 'ready' | 'play' | 'cheer' | 'over';
@@ -57,8 +69,10 @@ export class Football implements Pastime {
   readonly #solids: readonly MovingCylinder[];
   readonly #random: () => number;
   readonly #emit: OnPastime;
-  readonly #hush: Hush;
-  /** Whether the children have gone home to bed: the ball lies where they have left it. */
+  /** How they go home when it gets dark. */
+  readonly night: FootballNight;
+  readonly #open: () => boolean;
+  /** Whether it is too late for a match: they are off, or about to be. */
   #deserted = false;
   #phase: Phase = 'alone';
   #ours = 0;
@@ -84,10 +98,10 @@ export class Football implements Pastime {
     animals: readonly Bystander[],
     random: () => number,
     emit: OnPastime,
-    hush = new Hush(),
+    { hush, ways, open }: FootballEvening = { hush: new Hush(), ways: null, open: () => true },
   ) {
     const { x, north, south, halfWidth } = field;
-    this.#hush = hush;
+    this.#open = open;
     this.#field = field;
     this.#random = random;
     this.#emit = emit;
@@ -112,6 +126,14 @@ export class Football implements Pastime {
       unseen: true,
     }));
     this.solids = this.#solids;
+    this.night = new FootballNight({
+      ...{ ball: this.ball, kids: this.kids, hush, ways },
+      field: { minX: x - halfWidth, maxX: x + halfWidth, minZ: north + 0.3, maxZ: south - 0.3 },
+      placeOf: (index) => this.#placeOf(index),
+      onBack: (index) => {
+        this.#comeBack(index);
+      },
+    });
     this.reset();
   }
 
@@ -201,16 +223,15 @@ export class Football implements Pastime {
     this.#pressed = 0;
     this.#rest = { player: 0, striker: 0 };
     this.#holder = null;
-    this.#goHome();
-    this.ball.put(this.#field.x + 1.2, this.#middle - 1);
-    this.ball.remember();
+    // Whoever is on their way to bed is not called back.
+    if (!this.night.left) for (const index of this.kids.keys()) this.#comeBack(index);
     this.#follow();
   }
 
   update(dt: number, player: Performer): void {
     for (const kid of this.kids) kid.remember();
     this.ball.remember();
-    if (this.#goToBed()) return;
+    if (this.#goToBed(dt)) return;
     if (
       !this.active &&
       Math.hypot(player.position.x - this.#field.x, player.position.z - this.#middle) > WATCHED
@@ -253,17 +274,23 @@ export class Football implements Pastime {
     this.#follow();
   }
 
-  /** Off the field at bedtime and back in the morning, unseen. Returns whether they are away. */
-  #goToBed(): boolean {
-    const { asleep } = this.#hush;
-    if (asleep === this.#deserted || this.active) return this.#deserted;
-    if (this.kids.some(({ x, z }) => this.#hush.sees(x, z))) return this.#deserted;
-    this.#deserted = asleep;
-    for (const solid of this.#solids) {
-      solid.minY = asleep ? NOWHERE : 0;
-      solid.maxY = solid.minY + BODY.height;
+  /** Off the field when it gets dark, and back in the morning. Returns whether that is so. */
+  #goToBed(dt: number): boolean {
+    const late = !this.#open() && !this.active;
+    if (!late && !this.night.left) {
+      this.#deserted = false;
+      return false;
     }
-    return asleep;
+    this.#deserted = true;
+    this.#holder = null;
+    for (const kid of this.kids) {
+      kid.leaning = 0;
+      kid.settle(dt);
+    }
+    this.night.step(dt, late);
+    this.#deserted = late || this.night.left;
+    this.#follow();
+    return true;
   }
 
   // --- How a game goes ---
@@ -286,13 +313,23 @@ export class Football implements Pastime {
     for (const keeper of [this.north, this.south]) keeper.update(dt, this.ball, false);
   }
 
-  #goHome(): void {
-    this.north.home();
-    this.south.home();
+  #placeOf(index: number): Spot {
+    if (index > 0) return (index === 1 ? this.north : this.south).place;
+    return { x: this.#field.x, z: this.#middle - 3.4 };
+  }
+
+  /** One of them is where they begin, and Tèo has brought the ball. */
+  #comeBack(index: number): void {
+    if (index > 0) {
+      (index === 1 ? this.north : this.south).home();
+      return;
+    }
     const { striker } = this;
-    [striker.x, striker.z, striker.facing] = [this.#field.x, this.#middle - 3.4, Math.PI];
-    striker.speed = 0;
+    const { x, z } = this.#placeOf(0);
+    [striker.x, striker.z, striker.facing, striker.speed] = [x, z, Math.PI, 0];
     striker.remember();
+    this.ball.put(this.#field.x + 1.2, this.#middle - 1);
+    this.ball.remember();
   }
 
   #tell(note: FootballLine): void {
@@ -617,6 +654,9 @@ export class Football implements Pastime {
       const solid = this.#solids[index];
       if (!solid) return;
       [solid.x, solid.z] = [kid.x, kid.z];
+      const away = this.night.isGone(index) || this.night.isLeaving(index);
+      solid.minY = away ? NOWHERE : 0;
+      solid.maxY = solid.minY + BODY.height;
     });
   }
 }

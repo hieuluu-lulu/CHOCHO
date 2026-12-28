@@ -1,4 +1,4 @@
-import { MathUtils, type DataTexture, type Group } from 'three';
+import { MathUtils, type Camera, type DataTexture, type Group } from 'three';
 import { createFolkLook, FOLK_CONFIG } from '../../../data/folk';
 import { MANDARIN_CONFIG } from '../../../data/mandarin';
 import type { BoardKeeper } from '../../pastimes/mandarin/BoardKeeper';
@@ -7,6 +7,7 @@ import { wrapAngle } from '../Fauna/AnimalBody';
 import { atBoard, type Sowing } from '../Figure/boardPoses';
 import { FigureCrew } from '../Figure/FigureCrew';
 import { createFolkGeometry } from '../Folk/folkModel';
+import { WalkerCrew } from '../Folk/WalkerCrew';
 import { createPose, type PlayerPose } from '../Player/PlayerAnimator';
 import { HIP_HEIGHT, SEAT_DEPTH } from '../Player/playerRig';
 
@@ -24,11 +25,13 @@ const DAMPING = 8;
 /**
  * Whoever keeps the board, on whichever stool: they look up at whoever comes by, think with their
  * chin in their hand, sow, throw up their arms when they win, and shake their head when they do not.
+ * In the evening they stand up, and walk home.
  */
 export class KeeperView {
   readonly #keeper: BoardKeeper;
   readonly #place: BoardPlace;
   readonly #crew: FigureCrew;
+  readonly #walker: WalkerCrew;
   readonly #pose: PlayerPose = createPose();
   readonly #at: { x: number; z: number; yaw: number };
   #thinks = 0;
@@ -38,7 +41,12 @@ export class KeeperView {
   /** Seconds for which the end of a game still shows. */
   #moved = 0;
 
-  constructor(keeper: BoardKeeper, place: BoardPlace, tones: DataTexture) {
+  constructor(
+    keeper: BoardKeeper,
+    place: BoardPlace,
+    tones: DataTexture,
+    floorAt: (x: number, z: number) => number,
+  ) {
     this.#keeper = keeper;
     this.#place = place;
     this.#at = { ...keeper.stool };
@@ -46,10 +54,16 @@ export class KeeperView {
     const { scale, headScale } = look;
     const member = { geometry: createFolkGeometry(look), scale, headScale };
     this.#crew = new FigureCrew('board-keeper', [member], tones);
+    this.#walker = new WalkerCrew('board-keeper-off', [keeper.body], [look], tones, floorAt);
   }
 
   get object(): Group {
     return this.#crew.object;
+  }
+
+  /** The same child on their feet, who gets as far as the way home is long. */
+  get walker(): Group {
+    return this.#walker.object;
   }
 
   /** A game is over that they have won, or lost. */
@@ -69,7 +83,7 @@ export class KeeperView {
     seconds: number,
     time: number,
   ): void {
-    const { here, stool } = this.#keeper;
+    const { here, stool, up: risen } = this.#keeper;
     this.#crew.object.visible = here;
     if (!here) {
       Object.assign(this.#at, stool);
@@ -97,8 +111,26 @@ export class KeeperView {
     pose.headYaw = MathUtils.lerp(pose.headYaw, bearing, this.#look);
     pose.nod = MathUtils.lerp(pose.nod, 0.1, this.#look);
     if (excited && !this.#glad) pose.headYaw += Math.sin(time * 9) * 0.3;
-    this.#crew.place(0, x + at.x, floor + MANDARIN_CONFIG.stool.height, z + at.z, at.yaw);
+    if (risen > 0) this.#rise(pose, MathUtils.smoothstep(risen, 0, 1));
+    const { body } = this.#keeper;
+    this.#crew.place(
+      0,
+      risen > 0 ? body.x : x + at.x,
+      floor + MANDARIN_CONFIG.stool.height * (1 - risen),
+      risen > 0 ? body.z : z + at.z,
+      at.yaw,
+    );
     this.#crew.pose(0, pose);
+  }
+
+  /** One step of the way home. */
+  step(dt: number): void {
+    if (this.#keeper.leaving) this.#walker.step(dt);
+  }
+
+  /** Shows them on their way. Call after the camera has been placed. */
+  cull(alpha: number, camera: Camera): void {
+    this.#walker.update(alpha, camera, !this.#keeper.leaving, () => undefined);
   }
 
   setDetail(away: number): void {
@@ -107,6 +139,17 @@ export class KeeperView {
 
   dispose(): void {
     this.#crew.dispose();
+    this.#walker.dispose();
+  }
+
+  /** From the stool onto their feet, with both hands on their knees on the way. */
+  #rise(pose: PlayerPose, share: number): void {
+    for (const joint of Object.keys(REST) as (keyof PlayerPose)[])
+      pose[joint] = MathUtils.lerp(pose[joint], REST[joint], share);
+    const bent = Math.sin(share * Math.PI);
+    pose.lean += 0.45 * bent;
+    pose.leftArm += 0.5 * bent;
+    pose.rightArm += 0.5 * bent;
   }
 
   #gesture(pose: PlayerPose, busy: number, time: number): void {

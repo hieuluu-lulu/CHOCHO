@@ -19,6 +19,8 @@ const LAMPS_OUT = 9;
 /** Zs rise from over what somebody has to say, if they have, and from the brow of a dog. */
 const OVER = { sign: 0.25, dog: 0.42 } as const;
 const DOG_SIZE = 0.62;
+/** Whoever has woken up so far no longer snores. */
+const STIRS = 0.08;
 
 type Mutable<T> = { -readonly [Key in keyof T]: T[Key] };
 
@@ -63,8 +65,8 @@ export class SlumberStage {
     this.#dark = MathUtils.clamp(this.#dark + (asleep ? change : -change), 0, 1);
     const before = this.#time;
     this.#time += dt;
-    villagers.forEach(({ asleep: sleeps, placement }, index) => {
-      if (!sleeps) return;
+    villagers.forEach(({ asleep: sleeps, placement, waking }, index) => {
+      if (!sleeps || waking.up > STIRS) return;
       const phase = index * 0.37 * BREATH;
       const breaths = (time: number): number => Math.floor((time + phase) / BREATH);
       if (breaths(this.#time) !== breaths(before)) onSnore(placement);
@@ -74,8 +76,8 @@ export class SlumberStage {
   /** Shows whoever sleeps, seen by a camera that looks along `yaw` near a spot. */
   update(time: number, yaw: number, around: Spot): void {
     this.#shown.length = 0;
-    for (const { bed } of this.#sources.villagers) {
-      if (!bed) continue;
+    for (const { bed, waking } of this.#sources.villagers) {
+      if (!bed || waking.up > STIRS) continue;
       const { x, y = 0, z } = bed.sign ?? bed;
       this.#show(x, y + OVER.sign, z, 1);
     }

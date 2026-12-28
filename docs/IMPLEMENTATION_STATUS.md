@@ -1,6 +1,6 @@
 # Implementation Status
 
-- Current phase: Phase 09 complete, and after it "Stealing vegetables, tug of war, and Tết", "Hide and seek at the market, and a village for everybody", "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, up to four players by room code, nine pastimes, three games for everybody, Tết in its season, and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
+- Current phase: Phase 09 complete, and after it "A school with children in it", "Stealing vegetables, tug of war, and Tết", "Hide and seek at the market, and a village for everybody", "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, up to four players by room code, nine pastimes, three games for everybody, Tết in its season, and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
 - Current build status: Passing
 - Last updated: 2026-12-28
 
@@ -15,6 +15,27 @@
 - [x] Phase 08 — Audio/polish
 - [x] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
+
+## A school with children in it, and two evenings put right (2026-12-28, owner request)
+Not a roadmap phase. The owner found the school empty, and two bugs on the way. Decisions D-280 to D-286.
+- [x] Bug: footballers and the children of the other games stood there until dark and then were gone. They walk home now, in by a door (D-280)
+- [x] Bug: whoever was woken did not sit up, and the player waved at sleepers and talked with them. Now one shakes a shoulder or knocks, they sit up, and then they talk (D-281)
+- [x] A summer class of sixteen with a teacher and the old man at the drum: lessons, two breaks with six games, gymnastics, the way to school and home, all in their own clothes; none of it at Tết (D-282)
+- [x] A classroom to walk into, where the class stands up for whoever comes in (D-283)
+- [x] Nine strokes on the drum let a class out by mistake (D-284)
+- [x] Recorded children in the yard, in class and at the drum; the rope, the shuttlecock, marbles and clapping are synthesised (D-285)
+- [x] Cocks that answer each other from before first light until the sun is up, with recorded voices (D-286)
+
+| Check | Result |
+|---|---|
+| Typecheck, lint, format, build | Pass. Scripts are 860 kB gzipped, 847 before |
+| Unit tests, all | 2,386 pass in 134 files: 2,383 in one run on the final code, and the three of `schoolSounds.test.ts`, which was written after it |
+| End-to-end, Chromium desktop | 57 tests, 19 for phones skipped (D-132). In the full run 54 passed. The new `school.spec.ts` failed because of the test itself: it looked for a class at the first stroke of the drum, while the children were still running in. It waits for them now, and passed twice. Two in `desktop-controls.spec.ts` ran out of their 30 seconds while the machine was busy (a load of 18); the file passed twice when run again. The game was not changed in between |
+| Frames at the school, 1280×720, high level, Apple M4, headless Chromium | 60 a second, the limit of the screen, at the gate, in the yard and in the classroom, in a break as in a lesson. At most 183 draw calls and 1.26 million triangles |
+| Sounds, read from the page itself | In a break the children go round at their full level of 0.42, fade as they go in, and the class that reads follows. The yard is mixed at a little over half of the monk's chanting |
+| What the pictures found | Raised hands were hidden behind the heads, sitting looked like standing, some children looked angry, and a dark trim on the shirts looked like a tie. In hopscotch whoever came out of turn jumped a meter. All put right |
+
+Known limits: nobody has listened to the new recordings in the game yet, they were cut and mixed by measurement. In a room the prank with the drum is seen only by whoever plays it. One classroom of the school can be walked into; the other doors stay shut.
 
 ## Stealing vegetables, tug of war, and Tết (2026-12-28, owner request)
 Not a roadmap phase. The owner was offered these three as the next things to play together, and asked for all of them. Decisions D-270 to D-279.
@@ -985,7 +1006,8 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - There are two dogs' voices for seven dogs, at pitches of their own: Ú and Mít share the small one, the others the big one. The growl is a phone recording of 0.6 s and the roughest of the files.
 - A sound has a side and a distance, not a front and a back: a dog behind the camera sounds like one in front of it (D-107).
 - There is one tune of four bars, ten seconds long. It goes quieter in a chase; it does not change.
-- People make no sound but the blip at the start of a line, the monk apart: the crowds of the market, the cồn and the feast are seen and not heard, and nobody sings to the band at the feast (D-177).
+- The children of the school were cut and mixed by measurement, not by ear: whether the reading class sounds like one is for the owner to say.
+- People make no sound but the blip at the start of a line, the monk and the children of the school apart: the crowds of the market, the cồn and the feast are seen and not heard, and nobody sings to the band at the feast (D-177).
 - The eight people of the story do not make way for a bicycle: they stand beside the ways, not on them.
 - The monk's chanting was recorded in Fuzhou, China, and is sung in Chinese: the one free recording from Viet Nam has drums over the voice. It was chosen by its spectrum and set by measurement, not by ear; whether it sounds right is for the owner to say. The monk's lips do not move with it, and the beats of his wooden fish keep their own time. The voices of buffaloes, hens, ducks and the flute are synthesised like the other sounds, set by measurement and not judged by anybody by ear. The loudspeaker is heard once, at the ending.
 - Sounds have no captions (D-100). What a dog is about to do is always shown as well, by the mark over it and the banner; steps, the bell and the village are heard only.

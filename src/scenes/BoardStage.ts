@@ -1,5 +1,6 @@
 import { Group, Vector3, type Camera, type Object3D } from 'three';
 import type { Sitting } from '../../shared/boardGame';
+import { isWithin, PLAY_OVER, type VillageHour } from '../data/evening';
 import { FOLK_CONFIG } from '../data/folk';
 import type { OutfitId } from '../data/outfits';
 import type { TableSight } from '../game/camera/TableSight';
@@ -8,6 +9,7 @@ import { KeeperView } from '../game/entities/Board/KeeperView';
 import { LaidHat } from '../game/entities/Board/LaidHat';
 import { createToneRamp } from '../game/entities/celShading';
 import type { Sowing } from '../game/entities/Figure/boardPoses';
+import type { WaysHome } from '../game/pastimes/group/Homegoers';
 import { stoolOf, type BoardPlace } from '../game/pastimes/mandarin/boardPlan';
 import { Mandarin, type Fellow } from '../game/pastimes/mandarin/Mandarin';
 import { SowingHand } from '../game/pastimes/mandarin/SowingHand';
@@ -28,6 +30,11 @@ const FROM_ABOVE = { pitch: 1.33, lift: -0.82 } as const;
 export interface BoardSources {
   readonly place: BoardPlace;
   readonly hush: Hush;
+  /** How whoever keeps the board gets home; null where no way is laid out. */
+  readonly ways: WaysHome | null;
+  /** What they walk on. */
+  readonly floorAt: (x: number, z: number) => number;
+  readonly hour: () => VillageHour | null;
   /** The player, wherever they are. */
   readonly player: { readonly position: Vector3 };
   readonly fellows: () => readonly Fellow[];
@@ -45,6 +52,8 @@ export class BoardStage {
   readonly pastime: Mandarin;
   readonly #sources: BoardSources;
   readonly #object = new Group();
+  /** What is by the board, and drawn only if that is in the picture. */
+  readonly #spot = new Group();
   readonly #tones = createToneRamp();
   readonly #view: BoardView;
   readonly #keeper: KeeperView;
@@ -58,9 +67,10 @@ export class BoardStage {
 
   constructor(sources: BoardSources) {
     this.#sources = sources;
-    const { place, hush, fellows, seat } = sources;
+    const { place, hush, ways, hour, fellows, seat } = sources;
     this.pastime = new Mandarin({
-      ...{ place, hush, fellows, seat, random: createRandom(BOARD_SEED) },
+      ...{ place, hush, ways, fellows, seat, random: createRandom(BOARD_SEED) },
+      open: () => !hush.asleep && !isWithin(PLAY_OVER, hour()),
       emit: (event, id) => {
         // Whoever keeps the board is glad of what the other one is sorry for, if they played.
         const played = this.pastime.keeper.side !== null;
@@ -70,13 +80,14 @@ export class BoardStage {
     });
     const { table, keeper } = this.pastime;
     this.#view = new BoardView(table.board, this.#tones);
-    this.#keeper = new KeeperView(keeper, place, this.#tones);
+    this.#keeper = new KeeperView(keeper, place, this.#tones, sources.floorAt);
     this.#hat = new LaidHat(this.#tones);
     this.#view.object.add(this.#hat.object);
     this.#middle = new Vector3(place.x, place.floor, place.z);
     this.#view.object.position.copy(this.#middle);
     this.#object.name = 'board-stage';
-    this.#object.add(this.#view.object, this.#keeper.object);
+    this.#spot.add(this.#view.object, this.#keeper.object);
+    this.#object.add(this.#spot, this.#keeper.walker);
   }
 
   get object(): Object3D {
@@ -114,6 +125,7 @@ export class BoardStage {
     const { table, side, keeper } = this.pastime;
     this.#mine.step(dt, table, side);
     this.#theirs.step(dt, table, keeper.side);
+    this.#keeper.step(dt);
   }
 
   /** Shows it all as it is at a point in simulation time in seconds. */
@@ -131,11 +143,12 @@ export class BoardStage {
   }
 
   /** Leaves out what the camera cannot see. Call after it has been placed. */
-  cull(camera: Camera): void {
+  cull(alpha: number, camera: Camera): void {
     this.#culler.set(camera);
     const away = this.#middle.distanceTo(camera.position);
-    this.#object.visible = away < FOLK_CONFIG.draw && this.#culler.sees(this.#middle, CULL_RADIUS);
+    this.#spot.visible = away < FOLK_CONFIG.draw && this.#culler.sees(this.#middle, CULL_RADIUS);
     this.#keeper.setDetail(away);
+    this.#keeper.cull(alpha, camera);
   }
 
   describe(info: Record<string, number | string | boolean>): void {

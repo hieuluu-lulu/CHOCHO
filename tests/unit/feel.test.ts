@@ -260,8 +260,9 @@ describe('the feel of the play in the hamlet', () => {
   it('is silent while nothing moves, and has a step for every stride once somebody walks', () => {
     const { scene, run, cues, heard } = listening();
     run(3);
-    // Except for the fish in the ditch, who do as they like.
-    expect(cues().filter((cue) => cue !== 'plop')).toEqual([]);
+    // Except for the fish in the ditch, who do as they like, and the cocks: the sun has just risen.
+    const apart = (cue: string): boolean => cue !== 'plop' && !cue.startsWith('crow-');
+    expect(cues().filter(apart)).toEqual([]);
     // Up the dike road towards the gate, at a walk and then at a run.
     run(2, { moveY: 1 });
     const walked = cues().filter((cue) => cue.startsWith('step-'));

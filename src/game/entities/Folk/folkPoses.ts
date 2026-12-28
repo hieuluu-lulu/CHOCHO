@@ -2,7 +2,7 @@ import { MathUtils } from 'three';
 import { FEAST_BEAT } from '../../../data/feast';
 import { FOLK_CONFIG, type FolkHold, type FolkTask } from '../../../data/folk';
 import { holdOut } from '../Figure/dealPoses';
-import { lie } from '../Figure/sleepPoses';
+import { lie, sitUp } from '../Figure/sleepPoses';
 import { chantInPrayer, kneelInPrayer, standInPrayer } from '../Figure/prayerPoses';
 import { createPose, type PlayerPose } from '../Player/PlayerAnimator';
 import { reachFor, VOLLEY_POSTS } from '../../world/sea/volley';
@@ -552,8 +552,9 @@ const POSES: Readonly<Record<FolkTask, Poser>> = {
     const at = clock % 12;
     standInPrayer(pose, at < 5.4 ? sin((at / 1.8) * PI) ** 2 : 0);
   },
-  sleep(_folk, pose, clock) {
+  sleep({ waking }, pose, clock) {
     lie(pose, clock, 1);
+    if (waking) sitUp(pose, clock, waking.up, 0);
   },
   /** On a cushion with folded hands; every so often all the way down. */
   kneel(_folk, pose, clock) {

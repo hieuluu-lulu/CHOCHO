@@ -131,6 +131,10 @@ export class ProgressSystem implements ChallengeLedger {
     return this.#worn;
   }
 
+  get festive(): boolean {
+    return this.#festive;
+  }
+
   /** It is Tết, or it is over: what can only be done now is told of, or put away until next year. */
   set festive(festive: boolean) {
     if (festive === this.#festive) return;

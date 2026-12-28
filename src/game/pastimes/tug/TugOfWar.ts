@@ -10,8 +10,10 @@ import type { PastimeAction } from '../../../data/pastimes';
 import { pullerName, TUG_CONFIG as CONFIG, type TugLine } from '../../../data/tug';
 import type { GameBoard } from '../../GameplayHud';
 import type { CollisionWorld, Point3 } from '../../physics/CollisionWorld';
+import type { Hush } from '../../systems/Hush';
 import { BoardKeeper } from '../group/BoardKeeper';
 import type { Fellow } from '../group/Fellow';
+import { Homegoers, walkerGoesHome, type WaysHome } from '../group/Homegoers';
 import type { Stand } from '../group/Stand';
 import { away, type OnPastime, type Pastime, type Performer } from '../Pastime';
 import { beatShare, callAt, effortAt, ropeAt, strainAt } from './tugBeat';
@@ -30,11 +32,14 @@ export interface TugSources {
   readonly fellows: () => readonly Fellow[];
   /** Whether it is day: at night the children are in bed. */
   readonly open: () => boolean;
-  /** Whether the player would see it if somebody came or went there. */
-  readonly sees: (x: number, z: number) => boolean;
+  readonly hush: Pick<Hush, 'asleep' | 'blind' | 'sees'>;
+  /** How the children get home; null where no way is laid out. */
+  readonly ways: WaysHome | null;
   readonly emit: OnPastime;
 }
 
+/** Tells the children on the rope from those of other games: it says who lives where. */
+const HOMES = 8301;
 /** So far the rope has gone before that is told, as a share of the way to win. */
 const TELLS = 0.3;
 /** From the side, so that both ends of the rope are in the picture. */
@@ -51,6 +56,8 @@ export class TugOfWar implements Pastime {
   readonly total = null;
   readonly count = null;
   readonly team: TugTeam;
+  /** The children on their way home: those on the rope, and then the one at the drum. */
+  readonly homegoers: Homegoers;
   readonly #sources: TugSources;
   readonly #own: TugTable;
   readonly #shared: TugTable | null;
@@ -64,7 +71,6 @@ export class TugOfWar implements Pastime {
   #strain = 0;
   /** Since the player has fallen down; Infinity on their feet. */
   #fallen = Infinity;
-  #deserted = false;
   #called = -1;
   readonly #spot = new Vector3();
   readonly #velocity = new Vector3();
@@ -76,6 +82,9 @@ export class TugOfWar implements Pastime {
     this.#shared = room ? createRoomTug(room) : null;
     this.#table = this.#own;
     this.team = new TugTeam(place, world);
+    const { kids, drummer } = this.team;
+    const people = [...kids.map(walkerGoesHome), walkerGoesHome(drummer)];
+    this.homegoers = new Homegoers(people, sources.hush, sources.ways, HOMES);
   }
 
   get active(): boolean {
@@ -156,7 +165,7 @@ export class TugOfWar implements Pastime {
   }
 
   get deserted(): boolean {
-    return this.#deserted;
+    return this.homegoers.left;
   }
 
   get state(): TugState | null {
@@ -179,7 +188,7 @@ export class TugOfWar implements Pastime {
   }
 
   distanceFrom(player: Point3, riding: boolean): number {
-    if (riding || this.#me || this.#deserted || !this.#sources.open()) return Infinity;
+    if (riding || this.#me || this.deserted || !this.#sources.open()) return Infinity;
     const distance = away(player, this.#sources.place.meeting);
     return distance <= CONFIG.join ? distance : Infinity;
   }
@@ -208,7 +217,7 @@ export class TugOfWar implements Pastime {
     this.#chooseTable();
     this.#table.step(dt);
     this.#look();
-    this.#closeUp();
+    this.#closeUp(dt);
     this.#call();
     this.team.step(dt, this.#state, this.rope);
     if (!this.#me) return;
@@ -378,12 +387,10 @@ export class TugOfWar implements Pastime {
     this.#spot.set(x, this.#sources.world.groundHeight(x, z, 0.1, 0.4), z);
   }
 
-  /** In the evening everybody goes home behind the player's back. */
-  #closeUp(): void {
-    const { open, sees } = this.#sources;
-    const closed = !open();
+  /** In the evening everybody goes home. */
+  #closeUp(dt: number): void {
+    const closed = !this.#sources.open();
     if (closed && this.#me) this.leave();
-    if (closed === this.#deserted) return;
-    if (!this.team.kids.some(({ body }) => sees(body.x, body.z))) this.#deserted = closed;
+    this.homegoers.step(dt, closed);
   }
 }

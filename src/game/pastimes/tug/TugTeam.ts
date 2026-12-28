@@ -21,6 +21,8 @@ const THERE = 0.12;
  */
 export class TugTeam {
   readonly kids: readonly Puller[];
+  /** Whoever gives the beat. */
+  readonly drummer: Walker<never>;
   readonly #place: TugPlace;
   readonly #paths: () => WalkPaths;
   #held = false;
@@ -29,6 +31,7 @@ export class TugTeam {
     this.#place = place;
     let laid: WalkPaths | null = null;
     this.#paths = () => (laid ??= new WalkPaths(world, place.ground, place.meeting, 'tug'));
+    this.drummer = new Walker<never>(FIRST_PULLER + PULLER_COUNT, place.drummer);
     this.kids = Array.from({ length: PULLER_COUNT }, (_, index) => {
       const home = place.kids[index] ?? { ...place.meeting, yaw: 0 };
       return new Walker<PullerMood>(FIRST_PULLER + index, home, ['holding']);
@@ -37,6 +40,7 @@ export class TugTeam {
 
   /** `rope` is where its middle is now. */
   step(dt: number, state: TugState | null, rope: number): void {
+    this.drummer.step(dt);
     const holds = state !== null && state.phase !== 'gather';
     for (const kid of this.kids) {
       kid.step(dt);

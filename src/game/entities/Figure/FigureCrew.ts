@@ -112,6 +112,11 @@ export class FigureCrew {
     return this.#people[index]?.bones[bone].localToWorld(target) ?? target;
   }
 
+  /** Where somebody's bone is in the world and how it is turned, as posed; null for nobody. */
+  boneOf(index: number, bone: FigureBoneName): Matrix4 | null {
+    return this.#people[index]?.bones[bone].matrixWorld ?? null;
+  }
+
   /** Whoever is not to be seen is drawn as nothing; `place` brings them back. */
   hide(index: number): void {
     this.#people[index]?.root.scale.setScalar(0);

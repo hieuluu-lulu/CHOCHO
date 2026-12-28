@@ -115,7 +115,8 @@ export const HOUSE_DOORS: readonly HouseDoor[] = [
   house('k', doorOf(POND_COMPOUND), 0, false),
   house('f', frontOf(HOUSE_F), 0, false),
   house('h', frontOf(HOUSE_H), 0, false),
-  house('hut', FISHER_HUT, 1, false),
+  // Ông Lái's hut has room for nobody else.
+  house('hut', FISHER_HUT, 0, false),
   ...DONG_FARMS.map((farm, index) => house(`dong-${String(index + 1)}`, doorOf(farm), 8)),
   ...Object.entries(HAMLETS).flatMap(([id, compounds]) =>
     compounds.map((each, index) => house(`${id}-${String(index + 1)}`, doorOf(each), 8)),

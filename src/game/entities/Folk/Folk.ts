@@ -12,6 +12,7 @@ import type { HomeTrip } from '../../navigation/HomeRoads';
 import type { CylinderSolid } from '../../physics/Solid';
 import { wrapAngle, yawTowards, type Visitor } from '../Fauna/AnimalBody';
 import { restingArms, type Arms } from '../Figure/dealPoses';
+import { Waking } from '../Villager/Waking';
 import { AFLOAT } from './bathing';
 import { SideStep } from './SideStep';
 
@@ -72,6 +73,8 @@ export class Folk {
   heed = 0;
   /** How much they shake their head at what somebody has done, 0 to 1. */
   dismay = 0;
+  /** For whoever is in bed: how awake they are. */
+  readonly waking: Waking | null;
   /** They have gone home for the night, and are nowhere to be seen. */
   home = false;
   /** The way home while they are on it, and how much of it lies behind them. */
@@ -124,6 +127,7 @@ export class Folk {
   ) {
     this.placement = placement;
     this.hold = holdOf(placement);
+    this.waking = placement.task === 'sleep' ? new Waking() : null;
     this.#random = random;
     this.#heightAt = heightAt;
     this.#route = placement.route ?? [];
@@ -294,7 +298,10 @@ export class Folk {
     this.previousYaw = this.yaw;
     const beat = Math.floor(this.clock * CONFIG.knock);
     this.clock += dt;
-    if (this.placement.task === 'sleep') return;
+    if (this.waking) {
+      this.#sleep(dt, this.waking, visitor);
+      return;
+    }
     this.knocked =
       this.placement.task === 'chant' && Math.floor(this.clock * CONFIG.knock) !== beat;
     this.#slow = Math.max(this.#slow - dt, 0);
@@ -329,6 +336,15 @@ export class Folk {
     this.x = x - Math.sin(yaw) * this.#forward;
     this.z = z - Math.cos(yaw) * this.#forward;
     this.stride += (this.#forward - before) * 5;
+  }
+
+  /** One step in bed: whoever is woken sits up and looks round for whoever it was. */
+  #sleep(dt: number, waking: Waking, visitor: Visitor): void {
+    waking.step(dt);
+    const aside = wrapAngle(yawTowards(visitor.x - this.x, visitor.z - this.z) - this.yaw);
+    const { head } = CONFIG.greet;
+    const goal = waking.up > 0 ? MathUtils.clamp(aside, -head, head) : 0;
+    this.headYaw = MathUtils.damp(this.headYaw, goal, 8, dt);
   }
 
   /** Somebody has greeted them: whoever is near enough turns round and waves back. */

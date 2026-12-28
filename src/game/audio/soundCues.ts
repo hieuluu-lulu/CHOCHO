@@ -53,6 +53,14 @@ export const SOUND_CUES = {
     { noise: 'lowpass', frequency: 800, at: 0, duration: 0.065, level: 0.12 },
     { wave: 'sine', frequency: 95, slideTo: 65, at: 0, duration: 0.07, level: 0.09 },
   ],
+  /** Three knocks at a wooden door. */
+  knock: [0, 0.27, 0.54].map((at) => ({
+    ...{ wave: 'triangle', frequency: 260, slideTo: 180, at, duration: 0.08, level: 0.17 },
+  })),
+  /** Somebody is shaken by the shoulder: cloth and a blanket. */
+  rustle: [0, 0.16, 0.32, 0.48].map((at) => ({
+    ...{ noise: 'bandpass', frequency: 1700, q: 0.7, at, duration: 0.11, level: 0.07 },
+  })),
   /** A step in grass: a rustle and hardly a thud. */
   'step-grass': [
     { noise: 'highpass', frequency: 2600, at: 0, duration: 0.09, level: 0.06 },
@@ -217,12 +225,6 @@ export const SOUND_CUES = {
     { wave: 'triangle', frequency: 720, slideTo: 1050, at: 0.23, duration: 0.2, level: 0.1 },
     { noise: 'highpass', frequency: 1800, at: 0, duration: 0.3, level: 0.06 },
   ],
-  /** Ò ó o: the rooster, whatever the time. */
-  crow: [
-    { wave: 'triangle', frequency: 520, slideTo: 640, at: 0, duration: 0.16, level: 0.1 },
-    { wave: 'triangle', frequency: 760, slideTo: 800, at: 0.18, duration: 0.16, level: 0.11 },
-    { wave: 'triangle', frequency: 900, slideTo: 560, at: 0.36, duration: 0.5, level: 0.12 },
-  ],
   quack: [
     { wave: 'sawtooth', frequency: 330, slideTo: 240, at: 0, duration: 0.09, level: 0.06 },
     { wave: 'sawtooth', frequency: 310, slideTo: 220, at: 0.15, duration: 0.1, level: 0.06 },
@@ -338,6 +340,16 @@ export const SOUND_CUES = {
     { wave: 'triangle', frequency: 540, slideTo: 420, at: 0, duration: 0.13, level: 0.18 },
     { wave: 'triangle', frequency: 860, slideTo: 760, at: 0, duration: 0.07, level: 0.08 },
     { noise: 'bandpass', frequency: 1400, q: 1.4, at: 0, duration: 0.04, level: 0.14 },
+  ],
+  /** A skipping rope brushes the ground; and a class claps its hands, nobody quite on time. */
+  rope: [
+    { noise: 'bandpass', frequency: 900, slideTo: 2100, q: 0.9, at: 0, duration: 0.12, level: 0.1 },
+    { noise: 'bandpass', frequency: 1300, q: 1.1, at: 0.1, duration: 0.04, level: 0.14 },
+  ],
+  claps: [
+    { noise: 'bandpass', frequency: 1500, q: 1.1, at: 0, duration: 0.035, level: 0.14 },
+    { noise: 'bandpass', frequency: 1150, q: 1.2, at: 0.03, duration: 0.04, level: 0.12 },
+    { noise: 'bandpass', frequency: 1900, q: 1.3, at: 0.055, duration: 0.03, level: 0.1 },
   ],
   /** Chopsticks against the rim of a china bowl. */
   clink: [

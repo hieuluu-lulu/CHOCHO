@@ -1,3 +1,4 @@
+import type { Approach } from '../data/waking';
 import { Group, type Camera, type Color, type Vector3 } from 'three';
 import type { SpeakerId, StoryEvent, StoryThing } from '../data/story';
 import { createToneRamp } from '../game/entities/celShading';
@@ -63,6 +64,8 @@ export class StoryStage {
    */
   listen(actions: PlayerActions): boolean {
     const story = this.system;
+    // Whoever wakes somebody up waits until they are awake.
+    if (story.rousing) return true;
     if (!story.active) return false;
     if (actions.skipPressed) story.skip();
     else if (actions.interactPressed) story.advance();
@@ -70,14 +73,16 @@ export class StoryStage {
   }
 
   /**
-   * Begins the talk that somebody has for the player. Returns the way the player turns to face
-   * them; null if there is nobody of that name here, or a talk is going on already.
+   * Begins the talk that somebody has for the player, or wakes them up for it. Returns the way the
+   * player turns to face them, and what they do; null if there is nobody of that name here, or a
+   * talk is going on already.
    */
-  talkTo(id: string, from: Point3): number | null {
+  talkTo(id: string, from: Point3): { readonly yaw: number; readonly how: Approach } | null {
     const villager = this.system.villagers.find(({ placement }) => placement.id === id);
-    if (!villager || !this.system.talkTo(villager.placement.id satisfies SpeakerId)) return null;
+    const how = villager && this.system.approach(villager.placement.id satisfies SpeakerId, from);
+    if (!villager || !how) return null;
     const { x, z } = villager.placement;
-    return Math.atan2(from.x - x, from.z - z);
+    return { yaw: Math.atan2(from.x - x, from.z - z), how };
   }
 
   /** The pose of somebody at their place; null if they are not here. */

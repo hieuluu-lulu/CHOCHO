@@ -125,6 +125,7 @@ export const NEIGHBORHOOD_ANIMALS: readonly AnimalPlacement[] = [
     kind: 'chicken',
     range: area(x - 1.2, 14, x + 1.2, 32),
     count: 4,
+    rooster: true,
   })),
   // Two that got into the school again.
   {

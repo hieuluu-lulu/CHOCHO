@@ -214,6 +214,17 @@ On a Mac in Chromium.
 - [x] The hands and the cake are seen by whoever wraps it, and the cake on its way into the pot. (Unit tests; pictures from the page itself)
 - [ ] The drum of the lion is not too loud after an hour of it, and the fireworks sound right. (For the owner to say)
 
+## The school, evenings and mornings: acceptance (2026-12-28, D-280 to D-286)
+On a Mac in Chromium.
+- [x] In the evening the footballers and the children of the other games walk home and in by a door, before one's eyes; the ball goes with them. (Unit tests; pictures)
+- [x] Somebody asleep does not talk and is not waved at: they are shaken or knocked for, sit up, and then talk. (Unit and play tests; pictures)
+- [x] Sixteen pupils in clothes of their own go to school in the morning, have lessons and breaks by the drum, and walk home; at night the yard is empty, and at Tết it is all day. (Unit and play tests; pictures)
+- [x] The classroom can be walked into as far as its last row, and the class gets up for whoever comes. (Play test; end-to-end; pictures)
+- [x] Nine strokes let a class out of its lesson, and it is called back; the keeper leaves the drum to the player. (Unit and play tests; pictures)
+- [x] All six games of the break can be told apart from a few steps away. (Pictures)
+- [x] The cocks begin in the dark, answer each other, and leave off after sunrise; whoever has slept hears one of them and not all at once. (Unit tests; pictures of one that crows)
+- [ ] The children in the yard, the class that reads and the cocks sound right, and are neither too loud nor too soft. (For the owner to say)
+
 ## Device/browser matrix
 What to cover: desktop Chrome, Edge, Firefox and Safari (current stable), Android Chrome on a mid-range device, iOS Safari on a recent iPhone; mouse, trackpad, touch, keyboard and orientation change.
 

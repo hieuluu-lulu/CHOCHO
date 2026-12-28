@@ -8,6 +8,8 @@ export interface Hold {
   readonly pan: number;
   /** How far into it whoever hears it should be, in seconds; from its start if left out. */
   readonly from?: number | undefined;
+  /** It is a tune of its own, which does not go together with another. */
+  readonly solo?: boolean | undefined;
 }
 
 interface Held {
@@ -19,6 +21,7 @@ interface Held {
   /** What was asked for last, and when. */
   wanted: number;
   askedAt: number;
+  solo: boolean;
 }
 
 /** Times in seconds; the glides are time constants. */
@@ -43,10 +46,10 @@ const HOLDING = {
 export class HeldSounds {
   readonly #held = new Map<string, Held>();
 
-  /** How present the loudest of them is, from 0 to 1. */
+  /** How present the loudest of those is that want to be heard by themselves, from 0 to 1. */
   get presence(): number {
     let most = 0;
-    for (const { wanted } of this.#held.values()) most = Math.max(most, wanted);
+    for (const { wanted, solo } of this.#held.values()) if (solo) most = Math.max(most, wanted);
     return most;
   }
 
@@ -56,7 +59,7 @@ export class HeldSounds {
     recording: { readonly buffer: BufferLike; readonly level: number },
     engine: AudioEngine,
     out: AudioNodeLike,
-    { gain, pan, from }: Hold,
+    { gain, pan, from, solo = false }: Hold,
   ): void {
     const now = engine.currentTime;
     let held = this.#held.get(name);
@@ -70,6 +73,7 @@ export class HeldSounds {
     }
     held.wanted = Math.min(Math.max(gain, 0), 1);
     held.askedAt = now;
+    held.solo = solo;
     held.gain.gain.setTargetAtTime(held.wanted * recording.level, now, HOLDING.follow);
     held.panner.pan.setTargetAtTime(Math.min(Math.max(pan, -1), 1), now, HOLDING.follow);
   }
@@ -118,5 +122,5 @@ function start(
   gain.connect(panner);
   panner.connect(out);
   source.start(now, from % buffer.duration);
-  return { source, gain, panner, begun: now - from, wanted: 0, askedAt: now };
+  return { source, gain, panner, begun: now - from, wanted: 0, askedAt: now, solo: false };
 }

@@ -4,6 +4,7 @@ import { DIALOGUES, type StoryDialogue } from '../../src/data/dialogues';
 import type { FolkPlacement, FolkTask } from '../../src/data/folk';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { SPEAKER_IDS, STORY_CONFIG, type SpeakerId } from '../../src/data/story';
+import { WAKING } from '../../src/data/waking';
 import type { Visitor } from '../../src/game/entities/Fauna/AnimalBody';
 import { Football } from '../../src/game/pastimes/football/Football';
 import { CollisionWorld } from '../../src/game/physics/CollisionWorld';
@@ -156,6 +157,49 @@ describe('everybody of the story at night', () => {
     expect(wake('na')[0]).not.toContain('abed');
   });
 
+  it('has to be shaken, sits up, and only then talks; and lies down again', () => {
+    const { hush, story, step } = village();
+    [hush.asleep, hush.blind] = [true, true];
+    step(SOUTH);
+    const [ti] = story.villagers;
+    if (!ti) throw new Error('Nobody');
+    expect([ti.asleep, ti.waking.up]).toEqual([true, 0]);
+    expect(story.approach('ti', { x: 0, z: 0 })).toBe(ti.behindDoor ? 'knock' : 'nudge');
+    // Not a word yet, and nobody else can be spoken to.
+    expect([story.active, story.rousing, story.ready]).toEqual([false, true, false]);
+    expect(story.approach('na', { x: 0, z: 0 })).toBeNull();
+    for (let time = 0; time < WAKING.rise * 0.8; time += DT) step(SOUTH);
+    expect(story.active).toBe(false);
+    expect(ti.waking.up).toBeGreaterThan(0.7);
+    for (let time = 0; time < WAKING.rise * 0.3; time += DT) step(SOUTH);
+    expect(story.dialogue?.line).toBe('abed-ti-1');
+    expect([story.rousing, ti.waking.listens]).toEqual([false, true]);
+    // They stay up for as long as one talks with them, and a moment more.
+    for (let time = 0; time < 6; time += DT) step(SOUTH);
+    expect(ti.waking.listens).toBe(true);
+    story.skip();
+    for (let time = 0; time < WAKING.stays + WAKING.settle + 0.2; time += DT) step(SOUTH);
+    expect([ti.asleep, ti.waking.up]).toEqual([true, 0]);
+  });
+
+  it('is spoken to at once while still sitting up, and let alone when a dog gives chase', () => {
+    const { hush, story, step } = village();
+    [hush.asleep, hush.blind] = [true, true];
+    step(SOUTH);
+    story.approach('na', { x: 0, z: 0 });
+    for (let time = 0; time < WAKING.rise + 0.1; time += DT) step(SOUTH);
+    story.skip();
+    for (let time = 0; time < STORY_CONFIG.talkPause + 0.1; time += DT) step(SOUTH);
+    expect(story.approach('na', { x: 0, z: 0 })).toBe('talk');
+    expect(story.active).toBe(true);
+    story.abort();
+    for (let time = 0; time < 5; time += DT) step(SOUTH);
+    story.approach('na', { x: 0, z: 0 });
+    story.abort();
+    for (let time = 0; time < 5; time += DT) step(SOUTH);
+    expect([story.active, story.rousing]).toEqual([false, false]);
+  });
+
   it('loses nothing to whoever skips the yawning', () => {
     const { hush, progress, story, step } = village();
     [hush.asleep, hush.blind] = [true, true];
@@ -296,7 +340,10 @@ describe('play at night', () => {
     if (!field) throw new Error('No field');
     const hush = new Hush();
     hush.blind = true;
-    const game = new Football(field, [], createRandom(3), () => undefined, hush);
+    const game = new Football(field, [], createRandom(3), () => undefined, {
+      ...{ hush, ways: null },
+      open: () => !hush.asleep,
+    });
     const child = new Child();
     child.goTo({ x: field.x, z: (field.north + field.south) / 2 });
     game.update(DT, child);

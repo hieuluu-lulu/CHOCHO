@@ -1,4 +1,4 @@
-import { Group, MathUtils, Vector3, type Camera, type DataTexture } from 'three';
+import { Group, MathUtils, Vector3, type Camera, type DataTexture, type Matrix4 } from 'three';
 import { FOLK_CONFIG, type FolkLook } from '../../../data/folk';
 import { ViewCuller } from '../../rendering/ViewCuller';
 import { wrapAngle } from '../Fauna/AnimalBody';
@@ -118,6 +118,11 @@ export class WalkerCrew {
   /** Where a spot of somebody's bone is in the world, as posed last. */
   spotOn(index: number, bone: FigureBoneName, spot: Vector3, target: Vector3): Vector3 {
     return this.#crew.spotOn(index, bone, spot, target);
+  }
+
+  /** Where somebody's bone is, as posed last; of whoever is not seen it has no size at all. */
+  boneOf(index: number, bone: FigureBoneName): Matrix4 | null {
+    return this.#crew.boneOf(index, bone);
   }
 
   dispose(): void {

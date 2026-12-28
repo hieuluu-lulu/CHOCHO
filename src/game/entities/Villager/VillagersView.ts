@@ -11,12 +11,13 @@ import {
 import { FIGURE_LOOKS } from '../../../data/figureLooks';
 import { QUALITY_PRESETS } from '../../../data/settings';
 import { SPEAKER_LOOKS, type SpeakerId } from '../../../data/story';
+import { WAKING } from '../../../data/waking';
 import { mergeColoredParts } from '../../../utils/mergeColoredParts';
 import { ViewCuller } from '../../rendering/ViewCuller';
 import { Figure } from '../Figure/Figure';
 import { holdOut } from '../Figure/dealPoses';
 import { sitAtEase, type SeatShape } from '../Figure/seatPoses';
-import { lie } from '../Figure/sleepPoses';
+import { lie, rubEye, sitUp } from '../Figure/sleepPoses';
 import { createPose, PlayerAnimator, type PlayerPose } from '../Player/PlayerAnimator';
 import { HAND_DROP } from '../Player/playerRig';
 import { createHoe, hoe } from './hoeing';
@@ -140,11 +141,14 @@ export class VillagersView {
       const { villager, figure, animator } = view;
       const { bed, placement } = villager;
       const lies = bed?.lies;
-      view.hidden = villager.indoors || (bed !== null && lies === undefined);
+      const { up } = villager.waking;
+      const { behindDoor } = villager;
+      view.hidden = behindDoor && up < WAKING.door;
       view.motion.horizontalSpeed = villager.speed;
       if (view.hidden) continue;
       // Nobody wears a hat on the settee, or in bed.
-      figure.setAsleep(lies !== undefined, placement.seat !== undefined);
+      const bare = placement.seat !== undefined || bed !== null || behindDoor;
+      figure.setAsleep(lies !== undefined && up < WAKING.eyes, bare);
       figure.setSandals(lies === undefined ? 2 : 0);
       const { position, rotation } = figure.object;
       villager.positionAt(alpha, position);
@@ -157,7 +161,11 @@ export class VillagersView {
         if (isOut) hoe(pose, this.#time, view.works);
       }
       if (view.seat && view.sits > 0.01) sitAtEase(pose, view.seat, this.#time, view.sits);
-      if (lies !== undefined) lie(pose, this.#time, 1);
+      if (lies !== undefined) {
+        const { headYaw } = villager;
+        lie(pose, this.#time, 1);
+        sitUp(pose, this.#time, up, headYaw);
+      } else if (behindDoor) rubEye(pose, this.#time, 1 - MathUtils.smoothstep(up, 0.9, 1));
       figure.applyPose(pose);
     }
   }

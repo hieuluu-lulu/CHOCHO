@@ -11,10 +11,13 @@ import { RAID_CONFIG as CONFIG, villagerName, type RaidLine } from '../../../dat
 import type { GameBoard } from '../../GameplayHud';
 import type { Spot } from '../../navigation/Spot';
 import type { CollisionWorld, Point3 } from '../../physics/CollisionWorld';
+import type { Hush } from '../../systems/Hush';
 import { BoardKeeper } from '../group/BoardKeeper';
 import type { Fellow } from '../group/Fellow';
+import { Homegoers, walkerGoesHome, type WaysHome } from '../group/Homegoers';
 import { away, type OnPastime, type Pastime, type Performer } from '../Pastime';
 import type { Picker } from './Granny';
+import { grannyGoesHome } from './grannyGoesHome';
 import { isInside, RaidCrew } from './RaidCrew';
 import { lineOf, outcomeOf } from './raidLines';
 import type { RaidPlace } from './RaidPlace';
@@ -31,13 +34,16 @@ export interface RaidSources {
   readonly fellows: () => readonly Fellow[];
   /** Whether it is day: at night the garden is left alone, and so is bà Tám. */
   readonly open: () => boolean;
-  /** Whether the player would see it if somebody came or went there. */
-  readonly sees: (x: number, z: number) => boolean;
+  readonly hush: Pick<Hush, 'asleep' | 'blind' | 'sees'>;
+  /** How the children and bà Tám get home; null where no way is laid out. */
+  readonly ways: WaysHome | null;
   readonly emit: OnPastime;
   /** Bà Tám has seen somebody, over there. */
   readonly onAlarm: (spot: Spot) => void;
 }
 
+/** Tells the children by the garden from those of other games: it says who lives where. */
+const HOMES = 7901;
 /** Whoever watches runs to the bed first, and then sits there with their eyes shut. */
 const TO_BED = 5.6;
 /** What the server has not answered yet is asked again after so long. */
@@ -55,6 +61,8 @@ export class GardenRaid implements Pastime {
   readonly id = 'raid';
   readonly target = 'raid';
   readonly crew: RaidCrew;
+  /** Everybody on their way home: the children, and then bà Tám. */
+  readonly homegoers: Homegoers;
   readonly #sources: RaidSources;
   readonly #own: RaidTable;
   readonly #shared: RaidTable | null;
@@ -77,8 +85,6 @@ export class GardenRaid implements Pastime {
   #note: RaidLine | null = null;
   #noted = 0;
   #subject: string | null = null;
-  /** Whether the children and bà Tám have gone home. */
-  #deserted = false;
   /** Where the only other person was who plays, a step ago. */
   #seen: Spot | null = null;
   /** The corners that are still to come on the way to the bed; null before they set out. */
@@ -102,6 +108,9 @@ export class GardenRaid implements Pastime {
         if (who === this.#me?.who) sources.emit('alarm', this.id);
       },
     });
+    const { kids, granny } = this.crew;
+    const people = [...kids.map((kid) => walkerGoesHome(kid)), grannyGoesHome(granny)];
+    this.homegoers = new Homegoers(people, sources.hush, sources.ways, HOMES);
   }
 
   get active(): boolean {
@@ -199,7 +208,7 @@ export class GardenRaid implements Pastime {
 
   /** Whether everybody of the village has gone home for the night. */
   get deserted(): boolean {
-    return this.#deserted;
+    return this.homegoers.left;
   }
 
   /** How the game stands, for whoever draws it; null while nobody plays. */
@@ -221,7 +230,7 @@ export class GardenRaid implements Pastime {
   }
 
   distanceFrom(player: Point3, riding: boolean): number {
-    if (riding || this.#me || this.#deserted || !this.#sources.open()) return Infinity;
+    if (riding || this.#me || this.deserted || !this.#sources.open()) return Infinity;
     const distance = away(player, this.#sources.place.meeting);
     return distance <= CONFIG.join ? distance : Infinity;
   }
@@ -252,7 +261,7 @@ export class GardenRaid implements Pastime {
     this.#chooseTable();
     this.#table.step(dt);
     this.#look();
-    this.#closeUp();
+    this.#closeUp(dt);
     this.crew.step(dt, this.#state, this.#person(dt, player));
     // What those of the village have just done is known at once.
     this.#look();
@@ -535,13 +544,10 @@ export class GardenRaid implements Pastime {
     return out > far || this.#gone > time;
   }
 
-  /** In the evening everybody goes home behind the player's back. */
-  #closeUp(): void {
-    const { open, sees } = this.#sources;
-    const closed = !open();
+  /** In the evening everybody goes home, bà Tám as soon as she has rubbed her eyes. */
+  #closeUp(dt: number): void {
+    const closed = !this.#sources.open();
     if (closed && this.#me) this.leave();
-    if (closed === this.#deserted) return;
-    const { granny, kids } = this.crew;
-    if (![granny, ...kids].some(({ body }) => sees(body.x, body.z))) this.#deserted = closed;
+    this.homegoers.step(dt, closed);
   }
 }

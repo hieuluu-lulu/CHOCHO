@@ -16,6 +16,7 @@ import { Skein } from '../entities/Fauna/Skein';
 import { Hen } from '../entities/Fauna/Hen';
 import { RoamMap } from '../entities/Fauna/RoamMap';
 import type { CollisionWorld } from '../physics/CollisionWorld';
+import { CockCrow } from './CockCrow';
 import type { Bystander } from './SandalSystem';
 
 /** Fixes everything the animals do at random, and when each flock goes home. */
@@ -58,6 +59,9 @@ export class FaunaSystem {
   readonly bystanders: readonly Bystander[];
   readonly #movers: readonly Leaver[];
   readonly #bodies: Readonly<Record<AnimalKind, readonly AnimalBody[]>>;
+  readonly #cocks: readonly Hen[];
+  readonly #morning: CockCrow;
+  readonly #onCall: OnCall;
 
   /** What the animals are told of the evening; the same object for all of them. */
   readonly #dusk: { home: boolean; sees: Dusk['sees'] } = { home: false, sees: () => false };
@@ -66,6 +70,8 @@ export class FaunaSystem {
     const call: OnCall = (what, body) => {
       if (!body.away) onCall(what, body);
     };
+    this.#onCall = onCall;
+    const cocks: Hen[] = [];
     const random = createRandom(FAUNA_SEED);
     const movers: Mover[] = [];
     const buffaloes: Buffalo[] = [];
@@ -113,6 +119,7 @@ export class FaunaSystem {
           const rooster = placement.rooster === true && index === 0;
           const coat = rooster ? COATS : Math.floor(random() * COATS);
           const hen = new Hen(placement.range, world, random, call, rooster, coat);
+          if (rooster) cocks.push(hen);
           bodies.chicken.push(hen.body);
           movers.push({
             bodies: [hen.body],
@@ -164,7 +171,16 @@ export class FaunaSystem {
       return { mover, lingers: patience() * BIRDS_LINGER, home: false };
     });
     this.#bodies = bodies;
+    this.#cocks = cocks;
+    this.#morning = new CockCrow(cocks.map(({ body }) => body));
   }
+
+  /** From the coop, unseen, or out in the yard with his neck stretched. */
+  readonly #crow = (index: number): void => {
+    const cock = this.#cocks[index];
+    if (cock?.body.away === true) this.#onCall('crow', cock.body);
+    else cock?.crow();
+  };
 
   /** All animals of a kind, for the view and for whoever wants to know. */
   of(kind: AnimalKind): readonly AnimalBody[] {
@@ -184,6 +200,7 @@ export class FaunaSystem {
     const [from, to] = BIRDS_HOME;
     const dusk = this.#dusk;
     dusk.sees = sees;
+    if (hour) this.#morning.step(hour.time, visitor, this.#crow);
     for (const each of this.#movers) {
       const { mover, lingers } = each;
       const { bodies } = mover;

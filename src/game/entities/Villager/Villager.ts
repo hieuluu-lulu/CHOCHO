@@ -5,6 +5,7 @@ import { moveTowardsAngle } from '../../../utils/moveTowardsAngle';
 import type { Footing } from '../../navigation/Footway';
 import type { Point3 } from '../../physics/CollisionWorld';
 import { restingArms, type Arms } from '../Figure/dealPoses';
+import { Waking } from './Waking';
 
 /** Where somebody of the village stands. */
 export interface VillagerPlacement {
@@ -51,6 +52,8 @@ const BODY_SHARE = 0.75;
 const DEAL_TIME = 0.1;
 /** They wave once the head can do what is left of the turn, with something to spare. */
 const FACING = 0.9;
+/** Whoever opens their door keeps so far from whoever knocks. */
+const DOORSTEP = 0.75;
 
 type Mutable<T> = { -readonly [Key in keyof T]: T[Key] };
 
@@ -64,6 +67,10 @@ export class Villager {
   #placement: VillagerPlacement;
   /** What their arms do for somebody they trade with. */
   readonly arms = restingArms();
+  /** How awake they are at night, and whoever has to be called to their door. */
+  readonly waking = new Waking();
+  /** So far along the wall they stand from the middle of their door. */
+  #along = 0;
   /** One goes up to them, not to a counter. */
   readonly sells = false;
   /** Where one finds them to trade with them. */
@@ -112,6 +119,33 @@ export class Villager {
 
   get placement(): VillagerPlacement {
     return this.#placement;
+  }
+
+  /** Whether there is a door between them and whoever comes: they have a bed that nobody sees. */
+  get behindDoor(): boolean {
+    return this.#indoors || (this.#bed !== null && this.#bed.lies === undefined);
+  }
+
+  /** Woken by somebody who stands there: they sit up, or come to the door. */
+  rouse({ x, z }: { readonly x: number; readonly z: number }): void {
+    this.waking.rouse();
+    if (!this.behindDoor) return;
+    const { x: atX, z: atZ, facing } = this.#placement;
+    const [alongX, alongZ] = [Math.cos(facing), -Math.sin(facing)];
+    const along = (x - atX) * alongX + (z - atZ) * alongZ;
+    const ahead = Math.hypot(x - atX - along * alongX, z - atZ - along * alongZ);
+    const room = Math.sqrt(Math.max(DOORSTEP ** 2 - ahead ** 2, 0));
+    this.#along = Math.abs(along) >= room ? 0 : along - (along >= 0 ? room : -room);
+  }
+
+  /** One step of the night: once awake they look at whoever has woken them. */
+  slumber(dt: number, player: Point3, kept: boolean): void {
+    this.waking.step(dt, kept);
+    const { x, z } = this.#placement;
+    const towards = Math.atan2(x - player.x, z - player.z);
+    const off = MathUtils.euclideanModulo(towards - this.#facing + Math.PI, Math.PI * 2) - Math.PI;
+    const head = this.waking.up > 0 ? MathUtils.clamp(off, -HEAD_TURN, HEAD_TURN) : 0;
+    this.#headYaw = MathUtils.damp(this.#headYaw, head, 8, dt);
   }
 
   /** Whether they are at home behind their door, up but not to be seen. */
@@ -169,6 +203,8 @@ export class Villager {
     this.#bed = null;
     this.#indoors = false;
     this.atHome = false;
+    this.waking.reset();
+    this.#along = 0;
     this.#speed = 0;
     this.#placement = placement;
     const { x, y = 0, z } = placement;
@@ -199,6 +235,8 @@ export class Villager {
     const { x, y = 0, z } = this.#placement;
     const { x: fromX, y: fromY, z: fromZ } = this.#previous;
     [out.x, out.y, out.z] = [lerp(fromX, x, alpha), lerp(fromY, y, alpha), lerp(fromZ, z, alpha)];
+    out.x += Math.cos(this.#facing) * this.#along;
+    out.z -= Math.sin(this.#facing) * this.#along;
   }
 
   /** For this step: they turn to the player, and their arms do this. */

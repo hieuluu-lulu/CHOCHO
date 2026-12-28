@@ -27,6 +27,8 @@ export interface Ride {
 export interface People {
   readonly villagers: readonly { readonly placement: { id: SpeakerId; x: number; z: number } }[];
   readonly active: boolean;
+  /** Whether somebody is being woken up for a talk; nobody is if left out. */
+  readonly rousing?: boolean;
   /** Whether a talk can begin now. */
   readonly ready: boolean;
   /** Whether what somebody has to say moves the story on. */
@@ -136,7 +138,7 @@ export class InteractionSystem {
   /** What interacting would do now; null with nothing in reach. */
   get action(): InteractionAction | null {
     // Whoever listens to somebody does nothing else.
-    if (this.#people.active) return null;
+    if (this.#people.active || this.#people.rousing === true) return null;
     // Whatever stands around waits until the hands are free again.
     if (this.#handed && this.#open) return 'close';
     if (this.#pastimes.active) return this.#pastimes.action;

@@ -1,37 +1,82 @@
 import { MANDARIN_CONFIG } from '../../../data/mandarin';
 import type { Hush } from '../../systems/Hush';
+import { Kid } from '../football/Kid';
+import { BodyHome } from '../group/BodyHome';
+import { Homegoers, type WaysHome } from '../group/Homegoers';
 import { stoolOf, type BoardPlace, type Stool } from './boardPlan';
 import type { Side } from './rules';
 
 const { think, whim } = MANDARIN_CONFIG;
+/** Tells whoever keeps the board from the children of other games: it says where they live. */
+const HOMES = 8707;
+/** Seconds to get up from the stool, and how far beside it they stand then. */
+const RISE = 0.6;
+const ASIDE = 0.46;
+
+export interface BoardKeeperSources {
+  readonly place: BoardPlace;
+  readonly hush: Pick<Hush, 'asleep' | 'blind' | 'sees'>;
+  /** How they get home; null where no way is laid out. */
+  readonly ways: WaysHome | null;
+  /** Whether it is light enough to sit out here. */
+  readonly open: () => boolean;
+  readonly random: () => number;
+}
 
 /**
  * Whoever sits by the board all day: they play with whoever has nobody else to play with, and look
- * on while two others do. At night they are in bed, once nobody sees them go.
+ * on while two others do. When it gets dark they stand up from their stool and walk home.
  */
 export class BoardKeeper {
-  readonly #place: BoardPlace;
-  readonly #hush: Pick<Hush, 'asleep' | 'sees'>;
-  readonly #random: () => number;
-  #here = true;
+  /** Where they are in the village: on their stool, beside it, or on the way home. */
+  readonly body: Kid;
+  readonly #sources: BoardKeeperSources;
+  readonly #home: BodyHome;
+  readonly #homegoers: Homegoers;
+  /** How far they have got up from the stool, 0 to 1. */
+  #up = 0;
   #side: Side | null = 1;
   /** Seconds until they have made up their mind; null while they have nothing to think about. */
   #thinking: number | null = null;
   #whim: number = whim.first;
 
-  constructor(place: BoardPlace, hush: Pick<Hush, 'asleep' | 'sees'>, random: () => number) {
-    this.#place = place;
-    this.#hush = hush;
-    this.#random = random;
+  constructor(sources: BoardKeeperSources) {
+    this.#sources = sources;
+    this.body = new Kid(0, 0, 0);
+    this.#home = new BodyHome(this.body, {
+      home: () => {
+        const { x, z } = this.stool;
+        return { x: sources.place.x + x, z: sources.place.z + z };
+      },
+      prepare: (dt) => {
+        this.#up = Math.min(this.#up + dt / RISE, 1);
+        return this.#up >= 1;
+      },
+      back: () => {
+        this.#up = 0;
+      },
+    });
+    this.#homegoers = new Homegoers([this.#home], sources.hush, sources.ways, HOMES);
+    this.#sit();
   }
 
   /** Whether they are by the board, and whether they would begin a game: not at bedtime. */
   get here(): boolean {
-    return this.#here;
+    return !this.#homegoers.left;
   }
 
   get willing(): boolean {
-    return this.#here && !this.#hush.asleep;
+    return this.here && this.#sources.open();
+  }
+
+  /** Whether they are walking home. */
+  get leaving(): boolean {
+    return this.#homegoers.isLeaving(0);
+  }
+
+  /** How far they have got up from the stool, 0 to 1. */
+  get up(): number {
+    return this.#up;
   }
 
   /** On which side of the board they sit; null while they only look on. */
@@ -48,18 +93,32 @@ export class BoardKeeper {
     return this.#whim;
   }
 
-  /** Sits down where there is room; `wanted` while a game goes on that needs them. */
-  attend(side: Side | null, wanted: boolean): void {
-    this.#side = side;
-    const { x, z } = this.stool;
-    const stays = wanted || !this.#hush.asleep;
-    if (stays === this.#here) return;
-    if (!this.#hush.sees(this.#place.x + x, this.#place.z + z)) this.#here = stays;
+  /** One step: sits down where there is room; `wanted` while a game goes on that needs them. */
+  attend(dt: number, side: Side | null, wanted: boolean): void {
+    this.body.remember();
+    const stays = wanted || this.#sources.open();
+    if (this.here) {
+      this.#side = side;
+      if (stays) this.#up = Math.max(this.#up - dt / RISE, 0);
+      this.#sit();
+    }
+    this.#homegoers.step(dt, !stays);
+    if (this.leaving) this.#home.step(dt);
+  }
+
+  /** On the stool, or as far beside it as they have got up. */
+  #sit(): void {
+    const { body, stool, up } = this;
+    const { place } = this.#sources;
+    body.x = place.x + stool.x + Math.cos(stool.yaw) * ASIDE * up;
+    body.z = place.z + stool.z - Math.sin(stool.yaw) * ASIDE * up;
+    body.facing = stool.yaw;
+    body.speed = 0;
   }
 
   /** One step of thinking about a move. Returns whether they have thought of one. */
   ponder(dt: number): boolean {
-    this.#thinking ??= think.least + this.#random() * think.spread;
+    this.#thinking ??= think.least + this.#sources.random() * think.spread;
     this.#thinking -= dt;
     if (this.#thinking > 0) return false;
     this.#thinking = null;

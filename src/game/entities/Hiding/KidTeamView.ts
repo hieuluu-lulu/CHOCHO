@@ -8,6 +8,7 @@ import { FigureCrew } from '../Figure/FigureCrew';
 import { countAtPillar, handGame, jumpForJoy, pointAhead } from '../Figure/hidePoses';
 import { createFolkGeometry } from '../Folk/folkModel';
 import { createFolkPose, travelling } from '../Folk/folkPoses';
+import type { Unseen } from '../Folk/WalkerCrew';
 import { GuiseFigure } from './GuiseFigure';
 
 const CULL_RADIUS = 1.6;
@@ -72,7 +73,7 @@ export class KidTeamView {
   }
 
   /** Poses whoever can be seen. Call after the camera has been placed. */
-  update(alpha: number, time: number, camera: Camera, deserted: boolean): void {
+  update(alpha: number, time: number, camera: Camera, isGone: Unseen): void {
     this.#culler.set(camera);
     let nearest = Infinity;
     this.#kids.forEach((kid, index) => {
@@ -82,7 +83,8 @@ export class KidTeamView {
       const [x, z] = [lerp(body.previousX, body.x, alpha), lerp(body.previousZ, body.z, alpha)];
       const spot = this.#spot.set(x, this.#heightAt(x, z), z);
       const away = spot.distanceTo(camera.position);
-      const seen = !deserted && away < FOLK_CONFIG.draw && this.#culler.sees(spot, CULL_RADIUS);
+      const drawn = away < FOLK_CONFIG.draw && this.#culler.sees(spot, CULL_RADIUS);
+      const seen = drawn && !isGone(index);
       if (figure) {
         figure.update(alpha, time, kid.tell);
         figure.object.visible &&= seen;

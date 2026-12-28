@@ -7,6 +7,7 @@ import type { PlayerController } from '../game/entities/Player/PlayerController'
 import type { GameBoard } from '../game/GameplayHud';
 import type { Spot } from '../game/navigation/Spot';
 import type { HideRoom } from '../game/pastimes/hiding/HideTable';
+import type { WaysHome } from '../game/pastimes/group/Homegoers';
 import type { OnPastime, Pastime } from '../game/pastimes/Pastime';
 import type { RaidRoom } from '../game/pastimes/raid/RaidTable';
 import type { TugRoom } from '../game/pastimes/tug/TugTable';
@@ -24,6 +25,7 @@ export interface GamesSources {
   readonly area: Area;
   readonly folk: readonly Folk[];
   readonly hush: Hush;
+  readonly ways: WaysHome | null;
   readonly hour: () => VillageHour | null;
   readonly player: PlayerController;
   readonly animator: PlayerAnimator;

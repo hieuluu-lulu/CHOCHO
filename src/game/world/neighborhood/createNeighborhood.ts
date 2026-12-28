@@ -133,6 +133,7 @@ import { NEIGHBORHOOD_SECRETS } from './neighborhoodSecrets';
 import { NEIGHBORHOOD_STORY } from './neighborhoodStory';
 import { NEIGHBORHOOD_WATERS } from './neighborhoodWaters';
 import { TEA_PLACES } from './workPlaces';
+import { SCHOOL_PLAN } from '../countryside/schoolPlan';
 
 /** Fixes the scattering of grass, flowers, paddies and clouds, so every visit looks the same. */
 const WORLD_SEED = 20261222;
@@ -511,6 +512,7 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
       fleet: createFleet(RIVER_TRAFFIC.boats, materials),
       drift: DRIFT,
     },
+    school: SCHOOL_PLAN,
     tet: {
       places: TET_PLACES,
       raise: (year) => raiseTet(year, materials),

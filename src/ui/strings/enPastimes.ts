@@ -118,6 +118,8 @@ export const enPastimes: UiStrings['play']['pastimes'] = {
         steady: 'Boom… boom… Keep a steady beat.',
         hasty: 'Too fast! Slow and steady.',
         done: 'Boom boom boom! Off to class, everybody!',
+        out: 'The lesson was not over! The whole class thinks it is break, and out they run!',
+        in: 'They all think that break is over, and rush back into class!',
       },
       count: '{count}/{total} beats',
     },

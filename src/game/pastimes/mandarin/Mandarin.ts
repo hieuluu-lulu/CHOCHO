@@ -2,11 +2,10 @@ import { MOST_ROUNDS, type Sitting } from '../../../../shared/boardGame';
 import { BOARD_KEEPER, MANDARIN_CONFIG as CONFIG } from '../../../data/mandarin';
 import type { PastimeAction } from '../../../data/pastimes';
 import type { Point3 } from '../../physics/CollisionWorld';
-import type { Hush } from '../../systems/Hush';
 import { away, type OnPastime, type Pastime, type Performer, type Steering } from '../Pastime';
 import { Seat } from '../Seat';
-import { BoardKeeper } from './BoardKeeper';
-import { stoolOf, type BoardPlace } from './boardPlan';
+import { BoardKeeper, type BoardKeeperSources } from './BoardKeeper';
+import { stoolOf } from './boardPlan';
 import { MandarinTable, type Doing } from './MandarinTable';
 import { chooseMove } from './opponent';
 import { isEmpty, isEnd, other, placeOf, ROW, scoreOf, type Side, type Step } from './rules';
@@ -19,10 +18,7 @@ export interface Fellow {
   readonly sitting: Sitting | null;
 }
 
-export interface MandarinSources {
-  readonly place: BoardPlace;
-  readonly random: () => number;
-  readonly hush: Pick<Hush, 'asleep' | 'sees'>;
+export interface MandarinSources extends BoardKeeperSources {
   /** Everybody else in the room, and the player's own place in it; null in none. */
   readonly fellows: () => readonly Fellow[];
   readonly seat: () => number | null;
@@ -69,7 +65,7 @@ export class Mandarin implements Pastime {
   constructor(sources: MandarinSources) {
     this.#sources = sources;
     this.table = new MandarinTable(this.#onDoing);
-    this.keeper = new BoardKeeper(sources.place, sources.hush, sources.random);
+    this.keeper = new BoardKeeper(sources);
   }
 
   get active(): boolean {
@@ -310,7 +306,7 @@ export class Mandarin implements Pastime {
     const taken = this.#seated.map(({ sitting }) => sitting?.side ?? null);
     if (this.active) taken.push(this.#side);
     const free = !taken.includes(1) ? 1 : !taken.includes(0) ? 0 : null;
-    keeper.attend(free, taken.length === 1 && !table.board.over && !this.#isStale);
+    keeper.attend(dt, free, taken.length === 1 && !table.board.over && !this.#isStale);
     // The window of whoever plays with them thinks for them.
     const theirs = this.active && this.#rival === null && this.#isWithKeeper;
     const { board } = table;

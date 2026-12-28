@@ -1,18 +1,26 @@
 import { PALETTE } from '../../../data/palette';
 import { addBicycle } from '../kit/bicycle';
+import { addClassroom } from '../kit/classroom';
 import { addFlagpole } from '../kit/flagpole';
 import { addFlameTree } from '../kit/flameTree';
 import { addNoticeBoard } from '../kit/noticeBoard';
 import { addArecaPalm } from '../kit/palms';
 import { addBananaPlant } from '../kit/banana';
 import { addTree } from '../kit/plants';
-import { addPottedPlant, addStoneBench } from '../kit/props';
+import { addPottedPlant, addStoneBench, addStool } from '../kit/props';
 import { addHopscotch, addNameGate, addSchoolDrum, addSchoolhouse } from '../kit/schoolhouse';
 import { addSignpost } from '../kit/signs';
 import { addLoudspeakers, addVillageHall, addVolleyballNet } from '../kit/villageHall';
-import { addFence } from '../neighborhood/compounds';
+import { addFence, type BuildersOf } from '../neighborhood/compounds';
 import { FACING, ROADSIDE_FENCE } from '../neighborhood/layout';
 import type { WorldBuilder } from '../WorldBuilder';
+import {
+  CLASSROOM_ORIGIN,
+  DRUM_STOOL,
+  HOPSCOTCH,
+  OPEN_CLASSROOM,
+  READING_BENCH,
+} from './schoolPlan';
 import {
   CLASSROOM_WING,
   CLASSROOMS,
@@ -59,8 +67,9 @@ export function buildVillageHall(world: WorldBuilder): void {
 }
 
 /** Trường làng: two rows of classrooms round a yard with flame trees, the flag and the drum. */
-export function buildSchool(world: WorldBuilder): void {
+export function buildSchool(world: WorldBuilder, open: BuildersOf): void {
   addSchoolhouse(world, { ...CLASSROOMS, yaw: FACING.south });
+  addClassroom(open(OPEN_CLASSROOM).room, CLASSROOM_ORIGIN);
   addSchoolhouse(world, { ...CLASSROOM_WING, yaw: FACING.west });
   addFlagpole(world, { x: SCHOOL_GATE.x, z: -11, height: 8.4 });
   addSchoolDrum(world, { ...SCHOOL_DRUM, yaw: FACING.south });
@@ -89,10 +98,11 @@ export function buildSchool(world: WorldBuilder): void {
   ] as const) {
     addFlameTree(world, { x, z, scale });
   }
-  addStoneBench(world, { x: 123.4, z: -7.6, yaw: FACING.south });
+  addStool(world, { ...DRUM_STOOL, color: PALETTE.plasticRed });
+  addStoneBench(world, { ...READING_BENCH, yaw: FACING.south });
   addStoneBench(world, { x: 126.4, z: -1.8, yaw: FACING.east });
   addStoneBench(world, { x: 139.6, z: -4.4, yaw: FACING.west });
-  addHopscotch(world, { x: 129.4, z: -8.8 });
+  addHopscotch(world, HOPSCOTCH);
   addHopscotch(world, { x: 137.4, z: -9.4 });
   [PALETTE.plasticRed, PALETTE.plasticBlue, PALETTE.accentTurquoise, PALETTE.gold].forEach(
     (color, index) => {

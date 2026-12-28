@@ -1,5 +1,6 @@
 import { MathUtils } from 'three';
 import { BALL, FOOTBALL_CONFIG, GOAL } from '../../../data/football';
+import type { Spot } from '../../navigation/Spot';
 import type { Ball } from './Ball';
 import type { GoalFrame } from './GoalFrame';
 import { Kid } from './Kid';
@@ -33,6 +34,10 @@ export class Keeper {
   /** Where they stand, in front of the line. */
   get #lineZ(): number {
     return this.goal.z - this.goal.out * CONFIG.ahead;
+  }
+
+  get place(): Spot {
+    return { x: this.goal.x, z: this.#lineZ };
   }
 
   home(): void {

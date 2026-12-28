@@ -18,7 +18,7 @@ import {
   tiptoe,
   wagFinger,
 } from '../Figure/raidPoses';
-import { WalkerCrew, type Gait } from '../Folk/WalkerCrew';
+import { WalkerCrew, type Gait, type Unseen } from '../Folk/WalkerCrew';
 import type { FolkPose } from '../Folk/folkPoses';
 import { HeadSigns } from '../Markers/HeadSigns';
 import { stoop } from '../Player/workPoses';
@@ -50,6 +50,7 @@ export class RaidCrewView {
   readonly #signs = new HeadSigns();
   readonly #height: number;
   readonly #head = new Vector3();
+  #isGone: Unseen = () => false;
   /** Whether a child has something in their arms. */
   readonly #laden: (who: number) => boolean;
 
@@ -85,14 +86,16 @@ export class RaidCrewView {
     this.#crew.step(dt);
   }
 
-  update(alpha: number, camera: Camera, deserted: boolean): void {
-    this.#crew.update(alpha, camera, deserted, this.#pose, this.#isUnseen);
+  /** Bà Tám is the last of those who may be gone. */
+  update(alpha: number, camera: Camera, isGone: Unseen): void {
+    this.#isGone = isGone;
+    this.#crew.update(alpha, camera, false, this.#pose, this.#isUnseen);
     const { granny } = this.#raid;
     const { mood, since } = granny;
     const shut = this.#shutsEyes;
     this.#crew.spotOn(shut ? HERS_ASLEEP : HERS, 'head', OVER_HEAD, this.#head);
     const sign = mood === 'dozing' ? 'asleep' : mood === 'alarmed' ? 'alarmed' : null;
-    const shown = !deserted && this.#crew.object.children[0]?.visible === true;
+    const shown = !isGone(HERS) && this.#crew.object.children[0]?.visible === true;
     this.#signs.update(shown ? sign : null, this.#head, since, camera);
   }
 
@@ -112,7 +115,8 @@ export class RaidCrewView {
   }
 
   readonly #isUnseen = (index: number): boolean =>
-    index >= HERS && (index === HERS_ASLEEP) !== this.#shutsEyes;
+    this.#isGone(Math.min(index, HERS)) ||
+    (index >= HERS && (index === HERS_ASLEEP) !== this.#shutsEyes);
 
   readonly #pose = (index: number, pose: FolkPose, gait: Readonly<Gait>): void => {
     const clock = this.#crew.clockOf(index);

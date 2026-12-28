@@ -7,8 +7,8 @@ import type { PlayerController } from '../game/entities/Player/PlayerController'
 import { DRUM, TugDrum } from '../game/entities/Tug/TugDrum';
 import { TugRope } from '../game/entities/Tug/TugRope';
 import { TugTeamView } from '../game/entities/Tug/TugTeamView';
-import { Kid } from '../game/pastimes/football/Kid';
 import type { Fellow } from '../game/pastimes/group/Fellow';
+import type { WaysHome } from '../game/pastimes/group/Homegoers';
 import type { OnPastime } from '../game/pastimes/Pastime';
 import { TugOfWar } from '../game/pastimes/tug/TugOfWar';
 import type { TugPlace } from '../game/pastimes/tug/TugPlace';
@@ -16,13 +16,13 @@ import type { TugRoom } from '../game/pastimes/tug/TugTable';
 import type { CollisionWorld } from '../game/physics/CollisionWorld';
 import type { Hush } from '../game/systems/Hush';
 import { createRandom } from '../utils/createRandom';
+import { floorOf } from './floorOf';
 import type { GameStage } from './GameStage';
 import { MovingPosts } from './MovingPosts';
 
 /** Fixes how well the children pull, for somebody who plays alone. */
 const TUG_SEED = 83;
 const SIGHT = 80;
-const FLOOR = 0.6;
 /** How quickly the rope comes up from the ground, and falls down again. */
 const RAISE = { up: 2.6, down: 7 } as const;
 /** Dust from under so many feet, and from under a behind. */
@@ -32,6 +32,7 @@ export interface TugStageSources {
   readonly place: TugPlace;
   readonly world: CollisionWorld;
   readonly hush: Hush;
+  readonly ways: WaysHome | null;
   readonly hour: () => VillageHour | null;
   readonly player: PlayerController;
   readonly name: () => string;
@@ -45,7 +46,6 @@ export interface TugStageSources {
 export class TugStage implements GameStage {
   readonly object: Object3D = new Group();
   readonly pastime: TugOfWar;
-  readonly #sources: TugStageSources;
   readonly #tones = createToneRamp();
   readonly #team: TugTeamView;
   readonly #rope: TugRope;
@@ -53,33 +53,29 @@ export class TugStage implements GameStage {
   readonly #dust: DustPuffs;
   readonly #posts: MovingPosts;
   readonly #middle: Vector3;
+  readonly #floorAt: (x: number, z: number) => number;
   #raise = 0;
   #reach = 3;
   /** Since the drum was beaten last. */
   #beaten = 9;
 
   constructor(sources: TugStageSources) {
-    this.#sources = sources;
-    const { place, world, hush, hour } = sources;
+    const { place, world, hush, ways, hour } = sources;
+    this.#floorAt = floorOf(world);
     const random = createRandom(TUG_SEED);
     this.pastime = new TugOfWar({
       ...{ place, world, random, room: sources.room, fellows: sources.fellows },
       ...{ seat: sources.seat, name: sources.name },
       open: () => !hush.asleep && !isWithin(PLAY_OVER, hour()),
-      sees: (x, z) => hush.sees(x, z),
+      ...{ hush, ways },
       emit: (event, id) => {
         if (event === 'thump') this.#stamp();
         sources.emit(event, id);
       },
     });
     const { team } = this.pastime;
-    const { drummer, drum, middle, ground } = place;
-    this.#team = new TugTeamView(
-      team,
-      new Kid(drummer.x, drummer.z, drummer.yaw),
-      this.#tones,
-      this.#floorAt,
-    );
+    const { drum, middle, ground } = place;
+    this.#team = new TugTeamView(team, this.#tones, this.#floorAt);
     this.#rope = new TugRope(middle, this.#floorAt(middle.x, middle.z), this.#tones);
     this.#drum = new TugDrum(drum, this.#floorAt(drum.x, drum.z), this.#tones);
     this.#dust = new DustPuffs(random);
@@ -103,7 +99,7 @@ export class TugStage implements GameStage {
   }
 
   step(dt: number): void {
-    const { team, taut, deserted } = this.pastime;
+    const { team, taut, homegoers } = this.pastime;
     this.#beaten += dt;
     this.#dust.step(dt);
     this.#team.step(dt);
@@ -111,10 +107,12 @@ export class TugStage implements GameStage {
     this.#raise = MathUtils.damp(this.#raise, goal, taut ? RAISE.up : RAISE.down, dt);
     this.#measure();
     team.kids.forEach(({ body, mood }, index) => {
-      this.#posts.put(index, body, !deserted && mood === 'idle');
+      this.#posts.put(index, body, !homegoers.isGone(index) && mood === 'idle');
       if (mood === 'toppled') this.#land(team.kids[index]?.since ?? 1, dt, body.x, body.z);
     });
-    this.#posts.put(team.kids.length, this.#sources.place.drummer, !deserted);
+    const { drummer, kids } = team;
+    const drums = drummer.mood === 'idle' && !homegoers.isGone(kids.length);
+    this.#posts.put(kids.length, drummer.body, drums);
   }
 
   update(): void {
@@ -123,8 +121,8 @@ export class TugStage implements GameStage {
 
   cull(alpha: number, time: number, camera: Camera): void {
     const { pastime } = this;
-    const { strain, taut, rope, deserted } = pastime;
-    this.#team.update(alpha, camera, deserted, { strain, taut });
+    const { strain, taut, rope, homegoers } = pastime;
+    this.#team.update(alpha, camera, (index) => homegoers.isGone(index), { strain, taut });
     const near = this.#middle.distanceTo(camera.position) < SIGHT;
     this.#rope.object.visible = near;
     this.#drum.object.visible = near;
@@ -151,9 +149,6 @@ export class TugStage implements GameStage {
     this.#team.dispose();
     this.#tones.dispose();
   }
-
-  readonly #floorAt = (x: number, z: number): number =>
-    this.#sources.world.groundHeight(x, z, 0.1, FLOOR);
 
   /** How far from the middle the last hands are on the rope. */
   #measure(): void {

@@ -14,8 +14,14 @@ Record every non-original asset before shipping.
 | Cat, `meow-3` | Joseph SARDIN, BigSoundBank, "Meow cat #7" (no. 1895) | https://bigsoundbank.com/s1895.html | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
 | Cow, `low-1` | Joseph SARDIN, BigSoundBank, "Cow moos #2" (no. 2382) | https://bigsoundbank.com/cow-moos-2-s2382.html | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
 | Cow, `low-2` | Joseph SARDIN, BigSoundBank, "Cow moos #3" (no. 2383) | https://bigsoundbank.com/cow-moos-3-s2383.html | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
+| Cock, `crow-1` | BenjaminNelan, Freesound, "Rooster Crow 3" (no. 435506) | https://freesound.org/people/BenjaminNelan/sounds/435506/ | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
+| Cock, `crow-2` | caculo, Freesound, "rooster singing in the morning" (no. 347040) | https://freesound.org/people/caculo/sounds/347040/ | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
+| Cock, `crow-3` | JarredGibb, Freesound, "Rooster - Crow 3 - 96kHz.wav" (no. 233167) | https://freesound.org/people/JarredGibb/sounds/233167/ | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
 | The player crying out, "Đau!" | SieuAmThanh, Freesound, "Đau" (no. 531423), recorded on 2020-07-14 | https://freesound.org/people/SieuAmThanh/sounds/531423/ | CC0 1.0 (public domain), stated on the sound's page | No | Four cries, cut out; played half as fast again, which more than undoes the 30 % by which their maker had lowered the voice |
 | Monk chanting, `chant` | mycompasstv, Freesound, "Buddhist Monk Chant / prayer, China" (no. 383167), recorded at the South Shaolin Temple in Fuzhou on 2016-03-23 | https://freesound.org/people/mycompasstv/sounds/383167/ | CC0 1.0 (public domain), stated on the sound's page | No | One stretch, cut out from breath to breath; five steady tones of insects taken out |
+| Children in a school yard, `recess` | AugustSandberg, Freesound, "Elementary school Playground" (no. 252684) | https://freesound.org/s/252684/ | CC0 1.0 (public domain), stated on the sound's page | No | One stretch, made to go round |
+| A class that reads aloud, `recital` | craigsmith, Freesound, "R08-33-Pre-Teens Talking and Laughing.wav" (no. 480708), and SpliceSound, Freesound, "Group of children talking, murmur.wav" (no. 188210) | https://freesound.org/people/craigsmith/sounds/480708/ and https://freesound.org/people/SpliceSound/sounds/188210/ | CC0 1.0 (public domain), stated on both sounds' pages | No | Five stretches laid over each other, and swelling on every syllable |
+| Children cheering, `hooray` | craigsmith, Freesound, "G29-61-Children Cheering.wav" (no. 438421) | https://freesound.org/people/craigsmith/sounds/438421/ | CC0 1.0 (public domain), stated on the sound's page | No | One stretch, cut out |
 
 Do not ship assets with unknown or incompatible licenses.
 
@@ -60,8 +66,27 @@ Taken on 2026-12-24 from Freesound's preview of the recording (MP3), sped up by 
 | `ow-3` | 2.02 – 2.40 |
 | `ow-4` | 2.425 – 2.82 |
 
+### How the crows were cut
+Taken on 2026-12-28 from Freesound's previews of the recordings (MP3), mixed to one channel at 24 kHz, freed of rumble under 250 Hz, faded at both ends, brought to a peak of 0.9 and packed like the dogs.
+
+| File | Source | From – to, in seconds |
+|---|---|---|
+| `crow-1` | 435506 | 0.17 – 1.79 |
+| `crow-2` | 347040 | 0.08 – 2.66 |
+| `crow-3` | 233167 | 0.55 – 2.19 |
+
 ### How the chant was cut
 Taken on 2026-12-24 from Freesound's preview of the recording (MP3), 126.62 – 164.00 s: both ends are where the monk draws breath, so that it goes round without a jump. Mixed to one channel at 16 kHz, freed of rumble under 85 Hz and of the insects' tones at 1818, 2965, 3222, 3552 and 3782 Hz, faded at both ends, brought to a peak of 0.9 and packed like the dogs. The file is `audio/chant.wav`.
+
+### How the children at school were cut
+Taken on 2026-12-28 from Freesound's previews of the recordings (MP3), mixed to one channel at 16 kHz, freed of rumble under 190 Hz, evened out, kept under a peak of 0.9 and packed like the dogs.
+
+| File | Source | From – to, in seconds |
+|---|---|---|
+| `recess` | 252684 | 8.3 – 33.3; the last two seconds are faded into the first two, so that it goes round |
+| `recital` | 480708 | 2.2 – 10.2, 9.0 – 17.0 and 13.2 – 21.2, over each other with the next |
+| `recital` | 188210 | 5.0 – 13.0 and 13.0 – 21.0. All five swell twice a second, seven syllables to a line, with a breath after 3.5 and 7.5 s: that is how the class moves its books. The words cannot be made out |
+| `hooray` | 438421 | 12.0 – 14.7, faded at both ends |
 
 ## Original assets
 | Asset | Source |
@@ -72,6 +97,6 @@ Taken on 2026-12-24 from Freesound's preview of the recording (MP3), 126.62 – 
 | `src/ui/art/neighborhood.svg`, `src/ui/art/paw.svg` | Drawn for this project |
 | UI icons, dog mascot, faces, keepsakes and the postcard's picture | Drawn in code: `src/ui/components/Icon.tsx`, `DogMascot.tsx`, `SpeakerPortrait.tsx`, `KeepsakeIcon.tsx`, `PostcardPicture.tsx` |
 | All 3D models (player, villagers, dogs, keepsakes, village gate, country houses, tea stall, shop, well, shrine, banyan, bamboo, palms, pond, haystacks, fences, bicycles and other props) | Built in code under `src/game/world/` and `src/game/entities/`; no model files are shipped |
-| Every other sound but the voices of the dogs, the cats, the cattle, the player and the monk; the village's wind and birds; and the tune | Synthesised in code from tones and filtered noise: `src/game/audio/soundCues.ts`, played by `audioEngine.ts` |
+| Every other sound but the voices of the dogs, the cats, the cattle, the cocks, the player, the monk and the children at school; the village's wind and birds; and the tune | Synthesised in code from tones and filtered noise: `src/game/audio/soundCues.ts`, played by `audioEngine.ts` |
 | The band at the feast, `feast` (`audio/feast.wav`) | Composed for this project and synthesised by `scripts/generate-feast-music.mjs`, packed by `scripts/compress-recordings.mjs` |
 | Rice paddies, earth lanes and the rest of the ground | Generated in code: `src/game/world/createPaddies.ts`, `createGround.ts`, `src/game/world/ground/` |

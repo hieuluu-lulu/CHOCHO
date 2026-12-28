@@ -21,6 +21,7 @@ import { mergeColoredParts } from '../../../utils/mergeColoredParts';
 import { createToneRamp } from '../celShading';
 import { FigureCrew } from '../Figure/FigureCrew';
 import { createFigureGeometry } from '../Figure/figureModel';
+import { hugLoad } from '../Figure/raidPoses';
 import { PlayerAnimator } from '../Player/PlayerAnimator';
 import { goalNet } from '../../world/kit/playground';
 import { createFootballGeometry } from './footballModel';
@@ -32,6 +33,8 @@ const DRAW_DISTANCE = 70;
 const SHADOW_DISTANCE = 38;
 /** The field and everybody on it fit into this. */
 const FIELD_RADIUS = 14;
+/** And each of them, on their way home, into this. */
+const KID_RADIUS = 1.8;
 /** How far a dive tips somebody over. */
 const DIVE = 1.05;
 /** A net that has been hit swings for so long, bulging this far for each m/s of the ball. */
@@ -58,13 +61,24 @@ export class FootballView {
   #swinging = false;
   #outlineDistance: number = QUALITY_PRESETS.high.outlineDistance;
   readonly #kicked: number[] = LOOKS.map(() => 0);
+  /** Who has set off for home, as of the last step, and whether Tèo has the ball in his arms. */
+  readonly #left: boolean[] = LOOKS.map(() => false);
+  #picks = false;
+  readonly #floorAt: (x: number, z: number) => number;
   // Reused every frame.
+  readonly #spot = new Vector3();
   readonly #rolled = new Vector3();
   readonly #axis = new Vector3();
   readonly #turn = new Quaternion();
 
-  constructor(football: Football, { x, north, south }: FootballPlacement) {
+  /** `floorAt` is what they walk on once they have left the field. */
+  constructor(
+    football: Football,
+    { x, north, south }: FootballPlacement,
+    floorAt: (x: number, z: number) => number,
+  ) {
     this.#football = football;
+    this.#floorAt = floorAt;
     this.object.name = 'football';
     this.#center = new Vector3(x, 1, (north + south) / 2);
     this.#crew = new FigureCrew(
@@ -102,6 +116,9 @@ export class FootballView {
   /** Advances the animations by one simulation step. */
   step(dt: number): void {
     this.#time += dt;
+    const { night } = this.#football;
+    if (night.picks && !this.#picks) this.#animators[0]?.startStoop();
+    this.#picks = night.picks;
     this.#football.kids.forEach((kid, index) => {
       const animator = this.#animators[index];
       if (!animator) return;
@@ -110,6 +127,10 @@ export class FootballView {
         else animator.startThrow();
       }
       this.#kicked[index] = kid.kicking;
+      // Whoever has their hands free waves to the others: until tomorrow!
+      const leaves = night.isLeaving(index);
+      if (leaves && this.#left[index] !== true && index > 0) animator.startWave();
+      this.#left[index] = leaves;
       animator.step(dt, { horizontalSpeed: kid.speed, grounded: kid.cheering <= 0 });
     });
     const { hit } = this.#football;
@@ -122,23 +143,40 @@ export class FootballView {
   update(alpha: number, camera: Camera): void {
     this.#culler.set(camera);
     const away = Math.max(this.#center.distanceTo(camera.position) - FIELD_RADIUS, 0);
-    this.object.visible = away < DRAW_DISTANCE && this.#culler.sees(this.#center, FIELD_RADIUS);
+    const field = away < DRAW_DISTANCE && this.#culler.sees(this.#center, FIELD_RADIUS);
+    const { night } = this.#football;
+    const nearest = field || night.left ? this.#poseKids(alpha, camera, field) : Infinity;
+    this.object.visible = field || nearest < Infinity;
     if (!this.object.visible) return;
-    this.#crew.setDetail(away < this.#outlineDistance, away < SHADOW_DISTANCE);
-    this.#poseKids(alpha);
+    const detail = night.left ? nearest : away;
+    this.#crew.setDetail(detail < this.#outlineDistance, detail < SHADOW_DISTANCE);
+    this.#ball.visible = !night.picks || !night.isGone(0);
     this.#rollBall(alpha);
-    this.#swingNet();
+    this.#net.visible = field;
+    if (field) this.#swingNet();
   }
 
-  #poseKids(alpha: number): void {
+  /** Returns how far the nearest of those is who can be seen. */
+  #poseKids(alpha: number, camera: Camera, field: boolean): number {
     const { lerp } = MathUtils;
+    const { night } = this.#football;
+    let nearest = Infinity;
     this.#football.kids.forEach((kid, index) => {
       const animator = this.#animators[index];
       if (!animator) return;
-      if (this.#football.deserted) {
+      const x = lerp(kid.previousX, kid.x, alpha);
+      const z = lerp(kid.previousZ, kid.z, alpha);
+      const leaves = night.isLeaving(index);
+      const floor = leaves ? this.#floorAt(x, z) : 0;
+      const away = this.#spot.set(x, floor + 1, z).distanceTo(camera.position);
+      const seen = leaves
+        ? away < DRAW_DISTANCE && this.#culler.sees(this.#spot, KID_RADIUS)
+        : field && !night.isGone(index);
+      if (!seen) {
         this.#crew.hide(index);
         return;
       }
+      nearest = Math.min(nearest, away);
       const { pose } = animator;
       const yaw = lerp(kid.previousFacing, kid.facing, alpha);
       // Both arms up: for a dive, and for joy.
@@ -153,28 +191,25 @@ export class FootballView {
         pose.leftArmSpread = lerp(pose.leftArmSpread, 2.7 + wave, up);
         pose.rightArmSpread = lerp(pose.rightArmSpread, 2.7 - wave, up);
       }
+      if (index === 0 && night.hug > 0) hugLoad(pose, night.hug);
       const hop = joy * Math.abs(Math.sin(this.#time * 7 + index)) * 0.32;
       const tilt = kid.tilt * DIVE;
       // Thrown over sideways, they come off the ground a little.
-      const y = hop + Math.abs(kid.tilt) * 0.18;
+      const y = floor + hop + Math.abs(kid.tilt) * 0.18;
       this.#crew.pose(index, pose);
-      this.#crew.place(
-        index,
-        lerp(kid.previousX, kid.x, alpha),
-        y,
-        lerp(kid.previousZ, kid.z, alpha),
-        yaw,
-        -tilt * Math.cos(yaw),
-      );
+      this.#crew.place(index, x, y, z, yaw, -tilt * Math.cos(yaw));
     });
+    return nearest;
   }
 
   /** It turns as far as it has rolled since the last frame. */
   #rollBall(alpha: number): void {
-    const { ball } = this.#football;
+    const { ball, night } = this.#football;
     const mesh = this.#ball;
     this.#rolled.copy(mesh.position);
-    mesh.position.lerpVectors(ball.previousPosition, ball.position, alpha);
+    const { position } = mesh;
+    position.lerpVectors(ball.previousPosition, ball.position, alpha);
+    if (night.isLeaving(0)) position.y += this.#floorAt(position.x, position.z);
     this.#rolled.subVectors(mesh.position, this.#rolled);
     this.#rolled.y = 0;
     const way = this.#rolled.length();

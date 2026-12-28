@@ -5,10 +5,11 @@ import type { DayTurn } from '../data/day';
 import type { PastimeId } from '../data/pastimes';
 import { PLAYER_CONFIG } from '../data/playerConfig';
 import { SPEAKER_VOICES, type StoryEvent } from '../data/story';
+import { COCK_CROW } from '../data/evening';
 import type { ThirdPersonCamera } from '../game/camera/ThirdPersonCamera';
 import type { Dog } from '../game/entities/Dog/Dog';
 import type { DogState } from '../game/entities/Dog/DogState';
-import { CALLS, CHANT, FEAST_TUNE } from '../game/audio/recordings';
+import { CALLS, CHANT, FEAST_TUNE, SCHOOL_VOICES } from '../game/audio/recordings';
 import type { SoundCue } from '../game/audio/soundCues';
 import { DustPuffs } from '../game/entities/Effects/DustPuffs';
 import type { AnimalBody, AnimalCall } from '../game/entities/Fauna/AnimalBody';
@@ -19,6 +20,7 @@ import type { SandalState } from '../game/entities/Sandals/Sandal';
 import type { Spot } from '../game/navigation/Spot';
 import type { Beat } from '../game/pastimes/tet/drumTune';
 import type { PastimeEvent } from '../game/pastimes/Pastime';
+import type { School } from '../game/school/School';
 import type { EncounterSystem } from '../game/systems/EncounterSystem';
 import type { RideSystem } from '../game/systems/RideSystem';
 import type { SandalSystem } from '../game/systems/SandalSystem';
@@ -27,6 +29,7 @@ import type { StorySystem } from '../game/systems/StorySystem';
 import type { Surf } from '../game/world/Area';
 import type { Surface } from '../game/world/createGround';
 import { createRandom } from '../utils/createRandom';
+import { SchoolSounds } from './SchoolSounds';
 import { SwimStage } from './SwimStage';
 
 /** What of a scene the feel of it is made from. */
@@ -47,6 +50,8 @@ export interface FeelSources {
   readonly devoted: () => boolean;
   /** Where the band plays at the feast; null where there is none. */
   readonly band: Spot | null;
+  /** The village school; null where there is none. */
+  readonly school: School | null;
   /** Whether everybody is in bed, and nobody plays music. */
   readonly hushed: () => boolean;
   /** The sea; null where there is none. */
@@ -102,6 +107,8 @@ const FEEL = {
   /** The drum of the lion troupe is heard all over the hamlet, and fireworks in all the village. */
   parade: { near: 9, far: 62 },
   fireworks: { near: 70, far: 260 },
+  /** A class that is let out is heard at the gate, and across the road. */
+  hooray: { near: 6, far: 48 },
   /** The band at the feast is heard all the way to the landing; close by it is as loud as it gets. */
   band: { every: 0.1, reach: { near: 7, far: 110 } },
   /** A wave is heard across the dune; every other one is a little higher or lower. */
@@ -141,6 +148,7 @@ export class FeelStage {
   readonly #dust: DustPuffs;
   /** Null where there is no sea. */
   readonly #swim: SwimStage | null;
+  readonly #school: SchoolSounds | null;
   readonly #calm: boolean;
   /** Per dog: seconds in its state, and until it barks again. */
   readonly #since = new Map<string, number>();
@@ -179,7 +187,8 @@ export class FeelStage {
     this.#near = sources.lens.near;
     this.object.name = 'feel';
     this.object.add(this.#dust.object);
-    const { surf, player, animator, now, splashing, ride, carried } = sources;
+    const { surf, player, animator, now, splashing, ride, carried, school } = sources;
+    this.#school = school && new SchoolSounds(school, this.#sounds);
     const seated = (): boolean => ride.riding || carried();
     const swimmers = { surf, player, animator, now, splashing, seated };
     this.#swim = surf
@@ -217,6 +226,7 @@ export class FeelStage {
     this.#hearChant(dt);
     this.#hearBand();
     this.#hearSurf();
+    this.#school?.step();
     this.#turnHead();
     this.#widenView(dt);
   }
@@ -272,6 +282,12 @@ export class FeelStage {
       // A calf has a higher voice than a cow, and a kitten than a cat.
       const take = takes[Math.floor(vary * 1000) % takes.length] ?? takes[0];
       this.#sounds.at(take, { x, z }, { key: call, every: 0.12, rate: vary / scale });
+      return;
+    }
+    if (call === 'crow') {
+      // Everybody knows the cock of their neighbour by his voice: the larger, the deeper.
+      const take = CALLS.crow[Math.floor(scale * 1000) % CALLS.crow.length] ?? CALLS.crow[0];
+      this.#sounds.at(take, { x, z }, { rate: 1.3 / scale, reach: COCK_CROW.reach });
       return;
     }
     const rate = (call === 'quack' || call === 'moo' ? 1 / scale : 1) * vary;
@@ -377,7 +393,8 @@ export class FeelStage {
         this.#sounds.near('flutter', { gain: 0.45, rate: rate * 1.25 });
         break;
       case 'beat':
-        this.#sounds.near('drum');
+        // The school's drum is heard all over the hamlet.
+        play('drum', spot ? { reach: FEEL.parade } : undefined);
         break;
       case 'yip':
         this.#sounds.near('yip', { gain: 0.5, rate: rate * 1.3 });
@@ -563,6 +580,9 @@ export class FeelStage {
       case 'boil':
         this.#sounds.near('splash', { gain: 0.8, rate: rate * 0.85 });
         break;
+      case 'cheer':
+        play(SCHOOL_VOICES.cheer, { reach: FEEL.hooray });
+        break;
       case 'snap':
         this.#sounds.near('slap', { rate: rate * 1.2 });
         this.#sounds.near('chime');
@@ -576,6 +596,11 @@ export class FeelStage {
   /** The bicycle's bell was rung. */
   rang(): void {
     this.#sounds.near('bell');
+  }
+
+  /** The player shakes a sleeper by the shoulder, or knocks at a door. */
+  roused(how: 'nudge' | 'knock'): void {
+    this.#sounds.near(how === 'knock' ? 'knock' : 'rustle');
   }
 
   /** A friend who plays along rings theirs, over there. */
@@ -625,7 +650,7 @@ export class FeelStage {
   dayTurned(turn: DayTurn): void {
     switch (turn) {
       case 'morning':
-        this.#sounds.near('crow');
+        this.#sounds.near(CALLS.crow[0], { gain: 0.7 });
         break;
       case 'dinner':
         this.#sounds.near('loudspeaker');

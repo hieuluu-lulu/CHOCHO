@@ -1,6 +1,8 @@
 import { CylinderGeometry } from 'three';
 import { PALETTE } from '../../../data/palette';
 import type { Offset, PropBuilder, WorldBuilder } from '../WorldBuilder';
+import { CLASS_DOOR, CLASS_WINDOW, CLASSROOM } from './classroomLayout';
+import { addOpenClassroom } from './classroomShell';
 import {
   COUNTRY_HOUSE_VERANDA,
   EAVE_UNDERSIDE,
@@ -13,60 +15,82 @@ import { addCountryRoof } from './countryHouseRoof';
 import { addLettering } from './lettering';
 import { tube } from './shapes';
 
-/** Width of one classroom along the row, and depth of the row without its veranda. */
-export const CLASSROOM = { width: 5.4, depth: 5.6 } as const;
+export { CLASSROOM } from './classroomLayout';
 const WALL = '#EFCF7A';
 const TRIM = PALETTE.wallWhite;
-const DOOR = { width: 1.1, height: 2, inset: 1 } as const;
-const WINDOW = { width: 1.15, height: 1.05, sill: 0.95 } as const;
 
 /**
  * Dãy lớp học: a row of classrooms under one tiled roof, washed yellow, with green doors and
  * barred windows behind a veranda. Its front looks towards -Z; the origin is the middle of the
- * row. It blocks as one box; the veranda is a place to stand.
+ * row. What is shut blocks as one box; the veranda is a place to stand. One can go into the room
+ * with the number `open`, whose inside is `addClassroom`.
  */
 export function addSchoolhouse(
   world: WorldBuilder,
-  { rooms, ...origin }: Offset & { readonly rooms: number },
+  { rooms, open, ...origin }: Offset & { readonly rooms: number; readonly open?: number },
 ): void {
   world.place(origin, (prop) => {
-    const width = rooms * CLASSROOM.width;
-    const frame = frameCountryHouse(width, CLASSROOM.depth);
-    prop.solidBox(width, frame.top, CLASSROOM.depth);
-    prop.box(WALL, width, frame.wallHeight, CLASSROOM.depth, {}, 'plaster');
-    prop.box(PALETTE.brick, width + 0.06, 0.42, CLASSROOM.depth + 0.06, {}, 'plaster');
+    const frame = frameCountryHouse(rooms * CLASSROOM.width, CLASSROOM.depth);
+    addShutRooms(prop, frame, 0, open ?? rooms);
+    if (open !== undefined) addShutRooms(prop, frame, open + 1, rooms);
     for (let room = 0; room < rooms; room += 1) {
-      addClassroomFront(prop, frame, (room - (rooms - 1) / 2) * CLASSROOM.width);
+      const middle = (room - (rooms - 1) / 2) * CLASSROOM.width;
+      if (room === open) addOpenClassroom(prop, frame, middle, WALL);
+      else addClassroomFront(prop, frame, middle);
+      const plate = { x: middle + CLASS_DOOR.x, y: 2.32, z: frame.front - 0.02 };
+      prop.box(PALETTE.plasticBlue, 0.5, 0.22, 0.03, plate);
     }
     addArcade(prop, frame, rooms);
     addCountryRoof(prop, frame, WALL, PALETTE.white);
   });
 }
 
-/** A door at the left of the room and two windows beside it, and a tablet with its number. */
+/** The rooms of a row from one number up to another: they are walls and nothing else. */
+function addShutRooms(prop: PropBuilder, frame: CountryHouseFrame, from: number, to: number): void {
+  if (to <= from) return;
+  const wide = (to - from) * CLASSROOM.width;
+  const x = ((from + to) / 2) * CLASSROOM.width - frame.width / 2;
+  prop.solidBox(wide, frame.top, CLASSROOM.depth, { x });
+  prop.box(WALL, wide, frame.wallHeight, CLASSROOM.depth, { x }, 'plaster');
+  prop.box(PALETTE.brick, wide + 0.06, 0.42, CLASSROOM.depth + 0.06, { x }, 'plaster');
+}
+
+/** A door at the left of the room and two windows beside it. */
 function addClassroomFront(prop: PropBuilder, { front }: CountryHouseFrame, middle: number): void {
-  const door = middle + CLASSROOM.width / 2 - DOOR.inset;
+  const door = middle + CLASS_DOOR.x;
   const y = VERANDA_FLOOR;
-  prop.box(TRIM, DOOR.width + 0.2, DOOR.height + 0.1, 0.05, { x: door, y, z: front - 0.01 });
+  prop.box(TRIM, CLASS_DOOR.width + 0.2, CLASS_DOOR.height + 0.1, 0.05, {
+    x: door,
+    y,
+    z: front - 0.01,
+  });
   for (const side of [-1, 1]) {
-    const leaf = { x: door + (side * DOOR.width) / 4, y, z: front - 0.04 };
-    prop.box(PALETTE.shutter, DOOR.width / 2 - 0.03, DOOR.height, 0.05, leaf, 'wood');
+    const leaf = { x: door + (side * CLASS_DOOR.width) / 4, y, z: front - 0.04 };
+    prop.box(PALETTE.shutter, CLASS_DOOR.width / 2 - 0.03, CLASS_DOOR.height, 0.05, leaf, 'wood');
     const panel = { ...leaf, y: y + 0.25, z: front - 0.07 };
-    prop.box(PALETTE.turquoiseDeep, DOOR.width / 2 - 0.2, 0.6, 0.02, panel);
-    prop.box(PALETTE.turquoiseDeep, DOOR.width / 2 - 0.2, 0.7, 0.02, { ...panel, y: y + 1.05 });
+    prop.box(PALETTE.turquoiseDeep, CLASS_DOOR.width / 2 - 0.2, 0.6, 0.02, panel);
+    prop.box(PALETTE.turquoiseDeep, CLASS_DOOR.width / 2 - 0.2, 0.7, 0.02, {
+      ...panel,
+      y: y + 1.05,
+    });
   }
-  prop.box(PALETTE.plasticBlue, 0.5, 0.22, 0.03, { x: door, y: 2.32, z: front - 0.02 });
-  for (const across of [0.35, -1.45]) {
-    const at = { x: middle + across, y: y + WINDOW.sill, z: front - 0.01 };
-    prop.box(TRIM, WINDOW.width + 0.18, WINDOW.height + 0.18, 0.04, { ...at, y: at.y - 0.09 });
-    prop.box(PALETTE.glass, WINDOW.width, WINDOW.height, 0.02, { ...at, z: front - 0.04 });
-    for (let bar = 0; bar < 5; bar += 1) {
-      const x = at.x + ((bar + 0.5) / 5 - 0.5) * WINDOW.width;
-      prop.box(PALETTE.shutter, 0.04, WINDOW.height, 0.03, { x, y: at.y, z: front - 0.06 });
-    }
-    prop.box(PALETTE.shutter, WINDOW.width, 0.05, 0.035, {
+  for (const across of CLASS_WINDOW.at) {
+    const at = { x: middle + across, y: y + CLASS_WINDOW.sill, z: front - 0.01 };
+    prop.box(TRIM, CLASS_WINDOW.width + 0.18, CLASS_WINDOW.height + 0.18, 0.04, {
       ...at,
-      y: at.y + WINDOW.height / 2,
+      y: at.y - 0.09,
+    });
+    prop.box(PALETTE.glass, CLASS_WINDOW.width, CLASS_WINDOW.height, 0.02, {
+      ...at,
+      z: front - 0.04,
+    });
+    for (let bar = 0; bar < 5; bar += 1) {
+      const x = at.x + ((bar + 0.5) / 5 - 0.5) * CLASS_WINDOW.width;
+      prop.box(PALETTE.shutter, 0.04, CLASS_WINDOW.height, 0.03, { x, y: at.y, z: front - 0.06 });
+    }
+    prop.box(PALETTE.shutter, CLASS_WINDOW.width, 0.05, 0.035, {
+      ...at,
+      y: at.y + CLASS_WINDOW.height / 2,
       z: front - 0.06,
     });
   }

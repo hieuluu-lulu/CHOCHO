@@ -127,6 +127,8 @@ export type PastimeEvent =
   | 'fold'
   | 'boil'
   | 'snap'
+  /** The whole class of the village school cheers. */
+  | 'cheer'
   /** It has been done the way it is done: worth remembering. */
   | 'done';
 export type OnPastime = (event: PastimeEvent, id: PastimeId) => void;

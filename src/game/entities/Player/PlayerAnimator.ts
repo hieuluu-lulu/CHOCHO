@@ -14,6 +14,7 @@ import { wishWell, wrapCake } from '../Figure/tetPoses';
 import { cannonball, holdRing, swim } from '../Figure/swimPoses';
 import { emote } from './emotePoses';
 import { paddle } from './paddlePose';
+import { RousingGesture } from './RousingGesture';
 import { SneakGestures } from './SneakGestures';
 import { pluck, PLUCK_DURATION, stoop, STOOP_DURATION } from './workPoses';
 import {
@@ -319,6 +320,7 @@ export class PlayerAnimator {
     wrapping: 0,
   };
   readonly #sneak = new SneakGestures();
+  readonly #rousing = new RousingGesture();
   #gesture = 0;
   /** How much of the left arm belongs to what it carries. */
   #laden = 0;
@@ -400,6 +402,17 @@ export class PlayerAnimator {
   startScold(): void {
     this.#sneak.startScold();
     this.#still();
+  }
+
+  /** Gets somebody out of bed, by the shoulder or from their door. */
+  startRousing(kind: 'nudge' | 'knock'): void {
+    this.#still();
+    this.#rousing.start(kind);
+  }
+
+  /** Whether they are at it. */
+  get rousing(): boolean {
+    return this.#rousing.active;
   }
 
   /** Swings the right leg through a ball. */
@@ -526,6 +539,7 @@ export class PlayerAnimator {
     this.#kick = MathUtils.damp(this.#kick, this.#kickTimer > 0 ? 1 : 0, 30, dt);
     this.#float(dt, player);
     this.#sneak.step(dt, player);
+    this.#rousing.step(dt, speed > EMOTE_STILL);
     if (player.grounded && !this.#wasGrounded) this.#squash = 0.16;
     this.#wasGrounded = player.grounded;
 
@@ -649,6 +663,7 @@ export class PlayerAnimator {
     pose.lean += lerp(0.2, -0.16, through) * this.#kick;
     pose.twist += lerp(0.3, -0.35, through) * this.#kick;
 
+    this.#rousing.pose(pose);
     if (this.#point > 1e-3) pointAhead(pose, this.#point);
     if (this.#stoopTimer > 0) stoop(pose, 1 - this.#stoopTimer / STOOP_DURATION, grounded);
     if (this.#pluckTimer > 0) pluck(pose, 1 - this.#pluckTimer / PLUCK_DURATION, grounded);

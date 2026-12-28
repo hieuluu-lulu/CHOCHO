@@ -159,7 +159,8 @@ export const ANIMAL_CONFIG = {
     clearance: 0.5,
     radius: 0.16,
     cluck: { least: 5, spread: 9 },
-    crow: { least: 28, spread: 40 },
+    /** In the daytime; how the day begins is up to `COCK_CROW`. A crow takes so long. */
+    crow: { least: 50, spread: 70, lasts: 1.9 },
   },
   duck: {
     walkSpeed: 0.55,

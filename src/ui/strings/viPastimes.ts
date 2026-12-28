@@ -135,6 +135,8 @@ export const viPastimes = {
         steady: 'Tùng… tùng… Đánh đều tay nào.',
         hasty: 'Nhanh quá! Đánh chậm và đều thôi.',
         done: 'Tùng tùng tùng! Vào học thôi các bạn ơi!',
+        out: 'Chưa hết giờ mà! Cả lớp tưởng ra chơi, ùa hết ra sân rồi!',
+        in: 'Nghe trống, cả sân tưởng hết giờ chơi, chạy ùa vào lớp!',
       },
       count: '{count}/{total} tiếng',
     },

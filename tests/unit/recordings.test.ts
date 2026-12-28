@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { DOG_PROFILES } from '../../src/data/dogs';
+import { LESSON_STAGES } from '../../src/data/school';
 import { unpackAdpcm } from '../../src/game/audio/adpcm';
 import { AudioSystem } from '../../src/game/audio/AudioSystem';
 import {
@@ -12,16 +13,17 @@ import {
   isRecorded,
   loadRecordings,
   RECORDINGS,
+  SCHOOL_VOICES,
 } from '../../src/game/audio/recordings';
 import { SOUND_CUES } from '../../src/game/audio/soundCues';
 import { FakeAudioEngine } from './fakeAudio';
 
 const NAMES = Object.keys(RECORDINGS).filter(isRecorded);
-/** Cats and cattle, who take longer over what they have to say. */
+/** Cats, cattle and cocks, who take longer over what they have to say. */
 const ANIMALS = Object.values(CALLS).flat();
-const DOGS = NAMES.filter(
-  (name) => name !== CHANT && name !== FEAST_TUNE && !ANIMALS.some((animal) => animal === name),
-);
+const PUPILS = Object.values(SCHOOL_VOICES);
+const OTHERS: readonly string[] = [...ANIMALS, ...PUPILS, CHANT, FEAST_TUNE];
+const DOGS = NAMES.filter((name) => !OTHERS.includes(name));
 
 /** A file as it is shipped. */
 function fileOf(name: string): ArrayBuffer {
@@ -49,7 +51,9 @@ describe('the recordings of the dogs, and of the player crying out', () => {
     const { rate, samples } = unpackAdpcm(fileOf(name));
     expect(rate).toBe(24000);
     expect(samples.length / rate).toBeGreaterThan(0.2);
-    expect(samples.length / rate).toBeLessThan(DOGS.includes(name) ? 1.3 : 1.7);
+    expect(samples.length / rate).toBeLessThan(
+      DOGS.includes(name) ? 1.3 : CALLS.crow.some((crow) => crow === name) ? 2.7 : 1.7,
+    );
     const peak = samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0);
     expect(peak).toBeCloseTo(0.9, 1);
     // No click at either end.
@@ -61,7 +65,7 @@ describe('the recordings of the dogs, and of the player crying out', () => {
     const bytes = DOGS.reduce((sum, name) => sum + fileOf(name).byteLength, 0);
     expect(bytes).toBeLessThan(90_000);
     const calls = ANIMALS.reduce((sum, name) => sum + fileOf(name).byteLength, 0);
-    expect(calls).toBeLessThan(70_000);
+    expect(calls).toBeLessThan(140_000);
   });
 
   it('make a bark the loudest thing there is, without making it a bang', () => {
@@ -116,6 +120,61 @@ describe('the recording of the monk', () => {
     expect(BATCHES).toContainEqual([CHANT]);
     expect(BATCHES).toContainEqual([FEAST_TUNE]);
     expect(BATCHES.flat().sort()).toEqual([...NAMES].sort());
+  });
+});
+
+describe('the recordings of the children at school', () => {
+  const { yard, reading, cheer } = SCHOOL_VOICES;
+  const open = (name: string) => {
+    const { rate, samples } = unpackAdpcm(fileOf(name));
+    const loudness = (from: number, to: number): number => {
+      const part = samples.subarray(Math.round(from * rate), Math.round(to * rate));
+      return Math.sqrt(part.reduce((sum, sample) => sum + sample * sample, 0) / part.length);
+    };
+    return { samples, loudness, length: samples.length / rate };
+  };
+
+  it.each([yard, reading])('%s goes round without a click', (name) => {
+    const { samples, length } = open(name);
+    // From its end to its beginning is no bigger a step than there is within it.
+    let widest = 0;
+    for (let at = 1; at < samples.length; at += 1)
+      widest = Math.max(widest, Math.abs((samples[at] ?? 0) - (samples[at - 1] ?? 0)));
+    expect(Math.abs((samples[0] ?? 1) - (samples.at(-1) ?? 0))).toBeLessThan(widest / 2);
+    expect(samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0)).toBeLessThan(1);
+    expect(length).toBeGreaterThan(7.9);
+  });
+
+  it('is a yard full of children that is as loud at its end as at its beginning', () => {
+    const { loudness, length } = open(yard);
+    expect(length).toBeGreaterThan(20);
+    for (let at = 0; at + 2 < length; at += 2)
+      expect(loudness(at, at + 2), `at ${String(at)} s`).toBeGreaterThan(0.05);
+  });
+
+  it('is a class that draws breath after every line, in time with its books', () => {
+    const { loudness, length } = open(reading);
+    const read = LESSON_STAGES.find(([what]) => what === 'read');
+    expect(length).toBeCloseTo(read?.[1] ?? 0, 2);
+    for (const line of [0, 4]) {
+      expect(loudness(line + 3.55, line + 3.95)).toBeLessThan(0.01);
+      // Louder on a syllable than between two.
+      for (let at = line + 0.25; at < line + 3.5; at += 0.5)
+        expect(loudness(at - 0.08, at + 0.08)).toBeGreaterThan(
+          Math.min(loudness(at + 0.21, at + 0.29), 0.08),
+        );
+    }
+  });
+
+  it('cheers out loud and dies away, and comes with the others of the school', () => {
+    const { loudness, samples, length } = open(cheer);
+    expect(loudness(0.3, 1)).toBeGreaterThan(loudness(length - 0.4, length) * 4);
+    expect(Math.abs(samples[0] ?? 1)).toBeLessThan(0.01);
+    expect(Math.abs(samples.at(-1) ?? 1)).toBeLessThan(0.01);
+    expect(BATCHES).toContainEqual(PUPILS);
+    const bytes = PUPILS.reduce((sum, name) => sum + fileOf(name).byteLength, 0);
+    expect(bytes).toBeLessThan(300_000);
+    for (const name of PUPILS) expect(RECORDINGS[name]).toBeLessThan(RECORDINGS['bark-big-4']);
   });
 });
 

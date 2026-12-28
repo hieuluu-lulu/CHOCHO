@@ -13,10 +13,12 @@ import type { Spot } from '../game/navigation/Spot';
 import { HideAndSeek, type HideFellow } from '../game/pastimes/hiding/HideAndSeek';
 import type { HidePlace } from '../game/pastimes/hiding/HidePlace';
 import type { HideRoom } from '../game/pastimes/hiding/HideTable';
+import type { WaysHome } from '../game/pastimes/group/Homegoers';
 import type { OnPastime } from '../game/pastimes/Pastime';
 import type { CollisionWorld } from '../game/physics/CollisionWorld';
 import type { Hush } from '../game/systems/Hush';
 import { createRandom } from '../utils/createRandom';
+import { floorOf } from './floorOf';
 import type { GameStage } from './GameStage';
 import { MovingPosts } from './MovingPosts';
 
@@ -28,7 +30,6 @@ const CROWDED = 0.6;
 const PUFF = { color: '#F4ECD8', count: 11, size: 0.34 } as const;
 /** Nobody waves at themselves: the player's own figure is told that nobody is about. */
 const NOBODY: Visitor = { x: 1e4, z: 1e4, facing: 0, speed: 0, riding: false };
-const FLOOR = 0.6;
 
 /** Somebody else in the room, and the way they face. */
 export interface HideFigure extends HideFellow {
@@ -41,6 +42,7 @@ export interface HideStageSources {
   /** Everybody in fields and streets; those of the market are picked out here. */
   readonly folk: readonly Folk[];
   readonly hush: Hush;
+  readonly ways: WaysHome | null;
   readonly player: PlayerController;
   readonly name: () => string;
   readonly seat: () => number | null;
@@ -66,13 +68,15 @@ export class HideStage implements GameStage {
   readonly #puffs: DustPuffs;
   readonly #marker = new PointMarker();
   readonly #posts: MovingPosts;
+  readonly #floorAt: (x: number, z: number) => number;
   #open = true;
   #worn = 0;
   #facing = 0;
 
   constructor(sources: HideStageSources) {
     this.#sources = sources;
-    const { place, world, player, hush, folk } = sources;
+    const { place, world, player, hush, ways, folk } = sources;
+    this.#floorAt = floorOf(world);
     const { minX, maxX, minZ, maxZ } = place.bounds;
     this.#crowd = folk.filter(({ placement: { x, z, task } }) => {
       const inside = x > minX && x < maxX && z > minZ && z < maxZ;
@@ -85,7 +89,7 @@ export class HideStage implements GameStage {
       ...{ seat: sources.seat, name: sources.name, room: sources.room, emit: sources.emit },
       ...{ fellows: sources.fellows, onToot: sources.onToot },
       open: () => this.#open,
-      sees: (x, z) => hush.sees(x, z),
+      ...{ hush, ways },
       onPuff: (spot) => {
         this.#puff(spot);
       },
@@ -141,8 +145,8 @@ export class HideStage implements GameStage {
 
   /** Leaves out what the camera cannot see. Call after it has been placed. */
   cull(alpha: number, time: number, camera: Camera): void {
-    this.#kids.update(alpha, time, camera, this.pastime.deserted);
-    const { mark } = this.pastime;
+    const { mark, homegoers } = this.pastime;
+    this.#kids.update(alpha, time, camera, (index) => homegoers.isGone(index));
     // A drop is flat: it shows its face to whoever looks.
     if (mark) this.#facing = Math.atan2(camera.position.x - mark.x, camera.position.z - mark.z);
     this.#marker.update(mark, mark ? this.#floorAt(mark.x, mark.z) : 0, time, this.#facing);
@@ -167,9 +171,6 @@ export class HideStage implements GameStage {
     for (const figure of this.#fellows.values()) figure.dispose();
     this.#tones.dispose();
   }
-
-  readonly #floorAt = (x: number, z: number): number =>
-    this.#sources.world.groundHeight(x, z, 0.1, FLOOR);
 
   #puff({ x, z }: Spot): void {
     this.#puffs.burst(x, this.#floorAt(x, z) + 0.5, z, PUFF.count, PUFF.size);
@@ -198,12 +199,14 @@ export class HideStage implements GameStage {
 
   /** Whoever could be walked through would be no riddle: they are as solid as everybody else. */
   #standInTheWay(fellows: readonly HideFigure[]): void {
-    const { deserted, team } = this.pastime;
+    const { homegoers, team } = this.pastime;
     const { place } = this.#sources;
     for (let index = 0; index < KID_COUNT + SEAT_COUNT; index += 1) {
       const kid = team.kids[index];
       const fellow = fellows[index - KID_COUNT];
-      const stands = kid ? !deserted && kid.mood !== 'running' : (fellow?.guise ?? 0) > 0;
+      const stands = kid
+        ? !homegoers.isGone(index) && kid.mood !== 'running'
+        : (fellow?.guise ?? 0) > 0;
       this.#posts.put(index, kid?.body ?? fellow?.feet ?? place.meeting, stands);
     }
   }

@@ -1,5 +1,6 @@
 import type { VillageHour } from '../../data/evening';
 import { boundsOf, FOLK_CONFIG as CONFIG, type FolkGroup, type FolkTask } from '../../data/folk';
+import { WAKING } from '../../data/waking';
 import { createRandom } from '../../utils/createRandom';
 import { hashString } from '../../utils/hashString';
 import type { Visitor } from '../entities/Fauna/AnimalBody';
@@ -138,6 +139,20 @@ export class FolkSystem {
   /** The player rings the bell of the bicycle: whoever is in front of it makes way. */
   ring(): void {
     this.#clearing.ring();
+  }
+
+  /** Shakes whoever sleeps close to a spot. Returns where they lie; null if nobody does. */
+  rouse(x: number, z: number): Folk | null {
+    let nearest: Folk | null = null;
+    let least: number = WAKING.reach;
+    for (const { people } of this.groups)
+      for (const person of people) {
+        if (person.home || !person.waking) continue;
+        const away = Math.hypot(person.x - x, person.z - z);
+        if (away < least) [nearest, least] = [person, away];
+      }
+    nearest?.waking?.rouse();
+    return nearest;
   }
 
   /** The player waves: whoever is near waves back. */

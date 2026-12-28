@@ -1,13 +1,15 @@
 import { InstancedMesh, PerspectiveCamera } from 'three';
 import { describe, expect, it } from 'vitest';
 import { ANIMAL_CONFIG, type AnimalPlacement } from '../../src/data/animals';
-import { BIRDS_HOME, BIRDS_LINGER } from '../../src/data/evening';
+import { DAY_LENGTH } from '../../src/data/day';
+import { BIRDS_HOME, BIRDS_LINGER, COCK_CROW } from '../../src/data/evening';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import type { AnimalCall, Visitor } from '../../src/game/entities/Fauna/AnimalBody';
 import { duckRoute } from '../../src/game/entities/Fauna/DuckLine';
 import { FaunaView } from '../../src/game/entities/Fauna/FaunaView';
 import { CollisionWorld } from '../../src/game/physics/CollisionWorld';
 import type { Solid } from '../../src/game/physics/Solid';
+import { CockCrow } from '../../src/game/systems/CockCrow';
 import { FaunaSystem } from '../../src/game/systems/FaunaSystem';
 import { NEIGHBORHOOD_ANIMALS } from '../../src/game/world/neighborhood/neighborhoodAnimals';
 import { NEIGHBORHOOD_BOUNDS } from '../../src/game/world/neighborhood/layout';
@@ -116,7 +118,6 @@ describe('hens', () => {
     });
     expect(moved.length).toBeGreaterThan(8);
     expect(calls).toContain('cluck');
-    expect(calls).toContain('crow');
     expect(calls).not.toContain('cackle');
   });
 
@@ -128,6 +129,93 @@ describe('hens', () => {
     const yard = field([YARD]);
     expect(closest(yard, 'chicken', speed, riding)).toBeGreaterThanOrEqual(0.4);
     expect(yard.calls).toContain('cackle');
+  });
+});
+
+describe('a cock', () => {
+  const FLOCK = (x: number): AnimalPlacement => ({
+    kind: 'chicken',
+    range: { minX: x - 3, maxX: x + 3, minZ: -3, maxZ: 3 },
+    count: 3,
+    rooster: true,
+  });
+
+  it('stands still for a crow, with his head back and his wings beating', () => {
+    const { fauna, calls, run } = field([FLOCK(0)]);
+    const [cock] = fauna.of('chicken');
+    if (!cock) throw new Error('No cock');
+    let crows = 0;
+    for (let second = 0; second < 300 && crows < 2; second += 1) {
+      for (let step = 0; step < 60; step += 1) {
+        const before = calls.filter((call) => call === 'crow').length;
+        run(DT);
+        if (calls.filter((call) => call === 'crow').length === before) continue;
+        crows += 1;
+        const { x, z } = cock;
+        run(0.5);
+        expect(cock.wings).toBeGreaterThan(0.5);
+        run(0.8);
+        expect([cock.x, cock.z]).toEqual([x, z]);
+        expect(cock.bow).toBeLessThan(-0.4);
+        run(1.4);
+        expect([cock.bow > -0.2, cock.wings < 0.2]).toEqual([true, true]);
+      }
+    }
+    expect(crows).toBe(2);
+  });
+
+  it('begins while it is dark, is answered by the others, and the morning is full of it', () => {
+    const { fauna } = field([]);
+    expect(fauna.of('chicken')).toHaveLength(0);
+    const world = new CollisionWorld([], { minX: -999, maxX: 999, minZ: -99, maxZ: 99 });
+    const heard: { at: number; x: number; hidden: boolean }[] = [];
+    let time = 940;
+    const flocks = new FaunaSystem(
+      world,
+      [0, 40, 80, 120, 160, 200, 400].map(FLOCK),
+      (call, { x, away }) => {
+        if (call === 'crow') heard.push({ at: time, x, hidden: away });
+      },
+    );
+    // They have been in their coops since the evening.
+    const listener = { ...NOBODY, x: 42, z: 10 };
+    flocks.update(DT, listener, { time: 800, wakeful: false });
+    flocks.update(DT, listener, { time: 940, wakeful: false });
+    heard.length = 0;
+    for (; time < 1140; time += DT)
+      flocks.update(DT, listener, { time: time % DAY_LENGTH, wakeful: false });
+    const [first] = heard;
+    expect(first?.at).toBeGreaterThan(COCK_CROW.from);
+    // The nearest of them, from his coop, long before the sun.
+    expect(first?.at).toBeLessThan(1005);
+    expect(first).toMatchObject({ hidden: true });
+    expect(Math.abs((first?.x ?? 0) - 40)).toBeLessThan(4);
+    const between = (from: number, to: number) =>
+      heard.filter(({ at }) => at >= from && at < to).length;
+    expect(between(1050, 1080)).toBeGreaterThan(between(996, 1026) + 2);
+    expect(between(1050, 1080)).toBeGreaterThan(between(1110, 1140) + 2);
+    // Several of them, and never one right after himself.
+    const voices = heard.filter(({ at }) => at < 1080).map(({ x }) => Math.round(x / 40));
+    expect(new Set(voices).size).toBeGreaterThanOrEqual(4);
+    expect(voices.slice(1).every((voice, index) => voice !== voices[index])).toBe(true);
+  });
+
+  it('is not heard all at once by whoever has slept through the morning', () => {
+    const crowed: number[] = [];
+    const morning = new CockCrow([{ x: 0, z: 0 }]);
+    const crow = (cock: number): void => {
+      crowed.push(cock);
+    };
+    const step = (time: number): void => {
+      morning.step(time, { x: 0, z: 0 }, crow);
+    };
+    step(900);
+    step(2);
+    expect(crowed).toEqual([]);
+    step(990);
+    for (let time = 990; time < 1000; time += DT) step(time);
+    // Alone he answers nobody, and crows all the same.
+    expect(crowed).toEqual([0]);
   });
 });
 

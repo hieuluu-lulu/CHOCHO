@@ -11,6 +11,7 @@ import { RAID_BASKET, RaidBasket } from '../game/entities/Raid/RaidBasket';
 import { RaidCrewView } from '../game/entities/Raid/RaidCrewView';
 import type { Spot } from '../game/navigation/Spot';
 import type { Fellow } from '../game/pastimes/group/Fellow';
+import type { WaysHome } from '../game/pastimes/group/Homegoers';
 import type { OnPastime } from '../game/pastimes/Pastime';
 import { GardenRaid } from '../game/pastimes/raid/GardenRaid';
 import type { RaidPlace } from '../game/pastimes/raid/RaidPlace';
@@ -18,6 +19,7 @@ import type { RaidRoom } from '../game/pastimes/raid/RaidTable';
 import type { CollisionWorld } from '../game/physics/CollisionWorld';
 import type { Hush } from '../game/systems/Hush';
 import { createRandom } from '../utils/createRandom';
+import { floorOf } from './floorOf';
 import type { GameStage } from './GameStage';
 import { MovingPosts } from './MovingPosts';
 
@@ -25,7 +27,6 @@ import { MovingPosts } from './MovingPosts';
 const RAID_SEED = 79;
 /** From farther away than this nobody sees what is ripe, or a line round it. */
 const SIGHT = { drawn: 70, line: 26, shadow: 24 } as const;
-const FLOOR = 0.6;
 /** Before the chest: so far from the hips. What one has in one's arms lies side by side there. */
 const CHEST = { up: 0.27, ahead: 0.27 } as const;
 const ASIDE = [0, -0.11, 0.11] as const;
@@ -40,6 +41,7 @@ export interface RaidStageSources {
   readonly place: RaidPlace;
   readonly world: CollisionWorld;
   readonly hush: Hush;
+  readonly ways: WaysHome | null;
   readonly hour: () => VillageHour | null;
   readonly player: PlayerController;
   readonly animator: PlayerAnimator;
@@ -66,6 +68,7 @@ export class RaidStage implements GameStage {
   readonly #earth: DustPuffs;
   readonly #marker = new PointMarker();
   readonly #posts: MovingPosts;
+  readonly #floorAt: (x: number, z: number) => number;
   readonly #middle: Vector3;
   readonly #at = new Vector3();
   /** What everybody had in their arms a step ago, by whoever has it. */
@@ -73,13 +76,14 @@ export class RaidStage implements GameStage {
 
   constructor(sources: RaidStageSources) {
     this.#sources = sources;
-    const { place, world, hush } = sources;
+    const { place, world, hush, ways } = sources;
+    this.#floorAt = floorOf(world);
     const random = createRandom(RAID_SEED);
     this.pastime = new GardenRaid({
       ...{ place, world, random, open: () => this.#open },
       ...{ seat: sources.seat, name: sources.name, room: sources.room, emit: sources.emit },
       ...{ fellows: sources.fellows, onAlarm: sources.onAlarm },
-      sees: (x, z) => hush.sees(x, z),
+      ...{ hush, ways },
     });
     const { crew } = this.pastime;
     this.#crew = new RaidCrewView(crew, place.bench.height, this.#tones, this.#floorAt, (who) =>
@@ -115,13 +119,14 @@ export class RaidStage implements GameStage {
 
   /** One simulation step, after that of the pastime. */
   step(dt: number): void {
-    const { crew, deserted } = this.pastime;
+    const { crew, homegoers } = this.pastime;
     this.#earth.step(dt);
     this.#crew.step(dt);
     this.#harvest.step(dt);
     [...crew.kids, crew.granny].forEach(({ body, mood }, index) => {
       // Whoever sits on the bed is no more in the way than the bed is.
-      const stands = !deserted && mood !== 'running' && mood !== 'dozing' && mood !== 'waking';
+      const sits = mood === 'dozing' || mood === 'waking';
+      const stands = !homegoers.isGone(index) && mood !== 'running' && !sits;
       this.#posts.put(index, body, stands);
     });
     this.#follow();
@@ -134,7 +139,7 @@ export class RaidStage implements GameStage {
   /** Shows it all, as far as the camera sees it. Call after it has been placed. */
   cull(alpha: number, time: number, camera: Camera): void {
     const { pastime } = this;
-    this.#crew.update(alpha, camera, pastime.deserted);
+    this.#crew.update(alpha, camera, (index) => pastime.homegoers.isGone(index));
     const away = this.#middle.distanceTo(camera.position);
     this.#harvest.object.visible = away < SIGHT.drawn;
     if (this.#harvest.object.visible) {
@@ -174,9 +179,6 @@ export class RaidStage implements GameStage {
     const { hush, hour } = this.#sources;
     return !hush.asleep && !isWithin(PLAY_OVER, hour());
   }
-
-  readonly #floorAt = (x: number, z: number): number =>
-    this.#sources.world.groundHeight(x, z, 0.1, FLOOR);
 
   #isLaden(who: number): boolean {
     return (

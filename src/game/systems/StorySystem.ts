@@ -24,6 +24,7 @@ import type { StoryFlag } from '../../data/storyFlags';
 import { Villager, type VillagerBed, type VillagerPlacement } from '../entities/Villager/Villager';
 import type { VillagerBodies } from '../entities/Villager/VillagerBodies';
 import type { DialogueView } from '../GameplayHud';
+import type { Approach } from '../../data/waking';
 import type { Spot } from '../navigation/Spot';
 import type { Point3 } from '../physics/CollisionWorld';
 import type { ProgressView } from '../ProgressView';
@@ -162,6 +163,8 @@ export class StorySystem {
   #partner: SpeakerId | null = null;
   /** Whether what is being said is only what somebody says who has been called to their door. */
   #waking = false;
+  /** Who has been shaken, or knocked for, and is not awake enough yet to listen. */
+  #roused: Villager | null = null;
   #line: DialogueLine | null = null;
   #view: DialogueView | null = null;
   /** Seconds until somebody can be spoken to again: a second tap on "done" is not a new hello. */
@@ -221,7 +224,12 @@ export class StorySystem {
 
   /** Whether a talk can begin: none is going on, and the last one is a moment ago. */
   get ready(): boolean {
-    return !this.active && this.#rest <= 0;
+    return !this.active && !this.rousing && this.#rest <= 0;
+  }
+
+  /** Whether somebody is being woken up: the talk begins once they listen. */
+  get rousing(): boolean {
+    return this.#roused !== null;
   }
 
   /** What is being said; the same object until the next line. */
@@ -342,9 +350,25 @@ export class StorySystem {
   }
 
   /**
-   * Starts the talk that somebody has to offer now. Returns false unless the story is `ready`.
-   * Whoever is woken up for it, or called on at home, says so first; with nothing new to tell
-   * that is all there is.
+   * Speaks to somebody from where the player stands. Returns how one does that, or null unless
+   * the story is `ready`: a sleeper has to be shaken first, and somebody behind their door called
+   * to it, and only once they are up does the talk begin.
+   */
+  approach(id: SpeakerId, from: Spot): Approach | null {
+    if (!this.ready || this.isAway(id)) return null;
+    const villager = this.villagers.find(({ placement }) => placement.id === id);
+    if (!villager) return null;
+    const { asleep, behindDoor, waking } = villager;
+    if (!(asleep || behindDoor) || waking.listens) return this.talkTo(id) ? 'talk' : null;
+    villager.rouse(from);
+    this.#roused = villager;
+    return behindDoor ? 'knock' : 'nudge';
+  }
+
+  /**
+   * Starts the talk that somebody has to offer now, whether they are awake or not. Returns false
+   * unless the story is `ready`. Whoever was woken up for it, or called on at home, says so first;
+   * with nothing new to tell that is all there is.
    */
   talkTo(id: SpeakerId): boolean {
     if (!this.ready || this.isAway(id)) return false;
@@ -383,6 +407,7 @@ export class StorySystem {
 
   /** Breaks the talk off, e.g. because a dog gives chase. It settles nothing and can be had again. */
   abort(): void {
+    this.#roused = null;
     this.#talk = null;
     this.#partner = null;
     this.#waking = false;
@@ -400,6 +425,7 @@ export class StorySystem {
     this.#rest = Math.max(this.#rest - dt, 0);
     this.#passTime(dt);
     this.#rounds.update(dt, player, this.#life);
+    this.#sleep(dt, player);
     for (const villager of this.villagers)
       if (this.#isAbout(villager) && villager.update(dt, player))
         this.#listener.onGreeting?.(villager.placement.id);
@@ -415,6 +441,21 @@ export class StorySystem {
       this.#progress.mark(rule.flag);
       this.#listener.onFound?.(rule);
     }
+  }
+
+  /** Whoever is in bed sleeps on, unless they have been woken; and whoever is awake now talks. */
+  #sleep(dt: number, player: Point3): void {
+    for (const villager of this.villagers) {
+      if (!villager.asleep && !villager.behindDoor) continue;
+      const { id } = villager.placement;
+      villager.slumber(dt, player, villager === this.#roused || id === this.#partner);
+    }
+    const roused = this.#roused;
+    if (!roused) return;
+    const up = !roused.asleep && !roused.behindDoor;
+    if (!up && !roused.waking.listens) return;
+    this.#roused = null;
+    this.talkTo(roused.placement.id);
   }
 
   /** Starts over, after the progress was erased. */
@@ -436,6 +477,7 @@ export class StorySystem {
         .map(({ placement }) => placement.id)
         .join(',');
     info['story.asleep'] = idsOf(({ asleep }) => asleep);
+    info['story.roused'] = idsOf(({ waking }) => waking.up > 0);
     info['story.home'] = idsOf(({ placement, walking }) => !walking && this.hasLeft(placement.id));
     info['story.walking'] = idsOf(({ walking }) => walking);
     info['story.things'] = this.#things
@@ -455,8 +497,8 @@ export class StorySystem {
     const { clock } = this.#progress;
     const isWakeful = (): boolean => this.restless || this.hold !== 0;
     const isFestive = (): boolean => this.festive;
-    const isActive = (): boolean => this.active;
-    const partnerOf = (): SpeakerId | null => this.#partner;
+    const isActive = (): boolean => this.active || this.rousing;
+    const partnerOf = (): SpeakerId | null => this.#roused?.placement.id ?? this.#partner;
     return {
       get time() {
         return clock.time;

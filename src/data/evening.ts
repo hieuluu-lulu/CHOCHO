@@ -22,8 +22,27 @@ export const GOING_HOME: Readonly<Record<'outdoors' | 'street' | 'late', Hours>>
 export const LANDING_CLOSED: Hours = [676, 1020];
 export const BIRDS_HOME: Hours = [612, 1030];
 
+/**
+ * The cocks crow from well before first light, in seconds since the sunrise of the day before, until
+ * the sun has been up for a while: one every `sparse` seconds at first, and every `dense` at most.
+ */
+export const COCK_CROW = {
+  from: 996,
+  until: 1112,
+  sparse: 8.5,
+  dense: 2.6,
+  /** So many of them take turns, the nearest ones; and they are heard from so far. */
+  choir: 5,
+  reach: { near: 14, far: 170 },
+  /** Whoever loses more seconds than this at once has slept. */
+  leap: 2,
+} as const;
+
 /** By then the last children who play have gone home, and bà Tám has left her bed in the garden. */
 export const PLAY_OVER: Hours = [690, 1020];
+
+/** The ball is taken home sooner: nobody can see it any more. */
+export const BALL_OVER: Hours = [624, 1020];
 
 /** Families are at the table at noon, and from the evening on until they go to bed. */
 export const MEAL_TIMES: readonly Hours[] = [

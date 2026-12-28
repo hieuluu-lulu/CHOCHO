@@ -12,8 +12,10 @@ import type { Folk } from '../../entities/Folk/Folk';
 import type { GameBoard } from '../../GameplayHud';
 import type { Spot } from '../../navigation/Spot';
 import type { CollisionWorld, Point3 } from '../../physics/CollisionWorld';
+import type { Hush } from '../../systems/Hush';
 import { away, type OnPastime, type Pastime, type Performer } from '../Pastime';
 import { BoardKeeper } from '../group/BoardKeeper';
+import { Homegoers, walkerGoesHome, type WaysHome } from '../group/Homegoers';
 import { countSaid } from './hideBoard';
 import { WalkPaths } from '../group/WalkPaths';
 import type { HidePlace } from './HidePlace';
@@ -45,14 +47,17 @@ export interface HideSources {
   readonly fellows: () => readonly HideFellow[];
   /** Whether there are people at the market to hide among. */
   readonly open: () => boolean;
-  /** Whether the player would see it if somebody came or went there. */
-  readonly sees: (x: number, z: number) => boolean;
+  readonly hush: Pick<Hush, 'asleep' | 'blind' | 'sees'>;
+  /** How the children get home; null where no way is laid out. */
+  readonly ways: WaysHome | null;
   readonly emit: OnPastime;
   /** Somebody else has dressed up or shown themselves, or toots, over there. */
   readonly onPuff: (spot: Spot) => void;
   readonly onToot: (spot: Spot) => void;
 }
 
+/** Tells the children at the arch from those of other games: it says who lives where. */
+const HOMES = 7301;
 /** On the way to the pillar where one counts. */
 const WALK = 3;
 
@@ -66,6 +71,8 @@ export class HideAndSeek implements Pastime {
   readonly id = 'hide';
   readonly target = 'hide';
   readonly team: KidTeam;
+  /** The children on their way home. */
+  readonly homegoers: Homegoers;
   readonly #sources: HideSources;
   readonly #own: HideTable;
   readonly #shared: HideTable | null;
@@ -84,8 +91,6 @@ export class HideAndSeek implements Pastime {
   /** How long the player has been away from the market. */
   #gone = 0;
   #counted = false;
-  /** Whether the children have gone home. */
-  #deserted = false;
   readonly #boards = new BoardKeeper();
   readonly #spot = new Vector3();
   readonly #velocity = new Vector3();
@@ -103,6 +108,8 @@ export class HideAndSeek implements Pastime {
       onPuff: sources.onPuff,
       onToot: sources.onToot,
     });
+    const people = this.team.kids.map((kid) => walkerGoesHome(kid));
+    this.homegoers = new Homegoers(people, sources.hush, sources.ways, HOMES);
     const ways = (): WalkPaths => this.#ways;
     this.#seeker = new KidSeeker({
       ...{ place, world, crowd, random },
@@ -216,7 +223,7 @@ export class HideAndSeek implements Pastime {
 
   /** Whether the children have gone home for the night. */
   get deserted(): boolean {
-    return this.#deserted;
+    return this.homegoers.left;
   }
 
   /** What the HUD shows of the game; the same object until something of it changes. */
@@ -232,7 +239,7 @@ export class HideAndSeek implements Pastime {
   }
 
   distanceFrom(player: Point3, riding: boolean): number {
-    if (riding || this.#me || this.#deserted || !this.#sources.open()) return Infinity;
+    if (riding || this.#me || this.deserted || !this.#sources.open()) return Infinity;
     const distance = away(player, this.#sources.place.meeting);
     return distance <= CONFIG.join ? distance : Infinity;
   }
@@ -267,7 +274,7 @@ export class HideAndSeek implements Pastime {
     this.#chooseTable();
     this.#table.step(dt);
     this.#look();
-    this.#closeUp();
+    this.#closeUp(dt);
     // Whoever has counted turns round to the market.
     if (this.#counted && !this.#isCounting) player.face(this.#sources.place.outlook);
     this.#counted = this.#isCounting;
@@ -502,12 +509,10 @@ export class HideAndSeek implements Pastime {
     return out > far || this.#gone > time;
   }
 
-  /** In the evening the market empties, and the children go home behind the player's back. */
-  #closeUp(): void {
-    const { open, sees } = this.#sources;
-    const closed = !open();
+  /** In the evening the market empties, and the children go home as well. */
+  #closeUp(dt: number): void {
+    const closed = !this.#sources.open();
     if (closed && this.#me) this.leave();
-    if (closed === this.#deserted) return;
-    if (!this.team.kids.some(({ body }) => sees(body.x, body.z))) this.#deserted = closed;
+    this.homegoers.step(dt, closed);
   }
 }

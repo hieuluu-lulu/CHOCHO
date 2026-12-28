@@ -378,6 +378,7 @@ describe('telling the story', () => {
       'story.walking': '',
       'story.things': '',
       'story.news': 'ti,na,bac-tu',
+      'story.roused': '',
     });
     story.talkTo('ti');
     story.describe(info);

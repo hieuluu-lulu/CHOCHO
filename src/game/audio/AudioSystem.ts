@@ -10,7 +10,7 @@ import {
   type GainLike,
 } from './audioEngine';
 import { HeldSounds } from './HeldSounds';
-import { FEAST_TUNE, isRecorded, RECORDINGS, type RecordedCue } from './recordings';
+import { CHANT, FEAST_TUNE, isRecorded, RECORDINGS, type RecordedCue } from './recordings';
 import { AMBIENCE, MUSIC, SOUND_CUES, type SoundCue } from './soundCues';
 
 export interface Volumes {
@@ -171,7 +171,8 @@ export class AudioSystem {
       // A band is music: whoever has turned that off does not want to hear it here either.
       const bus = cue === FEAST_TUNE ? music : sfx;
       const { pan = 0, from } = options;
-      if (recording) this.#held.ask(cue, recording, engine, bus, { gain, pan, from });
+      const solo = cue === FEAST_TUNE || cue === CHANT;
+      if (recording) this.#held.ask(cue, recording, engine, bus, { gain, pan, from, solo });
       return;
     }
     this.#sound(cue, sfx, engine.currentTime + 0.01, { ...options, gain });

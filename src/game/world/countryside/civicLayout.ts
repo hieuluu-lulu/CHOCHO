@@ -25,7 +25,8 @@ export const HALL_PAVING: Bounds = area(25.6, -10, 39.6, 1.6);
 /** The ground of the school, from the canal to the way by the lake. */
 export const SCHOOL: Bounds = area(117.8, -25.6, 153.2, ROADSIDE_FENCE);
 /** The long row of classrooms along the back of the yard, and the short one along its east side. */
-export const CLASSROOMS = { x: 132.4, z: -20.4, rooms: 5 } as const;
+/** One can go into the one in the middle. */
+export const CLASSROOMS = { x: 132.4, z: -20.4, rooms: 5, open: 2 } as const;
 export const CLASSROOM_WING = { x: 149.4, z: -7.2, rooms: 2 } as const;
 export const SCHOOL_GATE = { x: 133, half: 2.2 } as const;
 export const SCHOOL_PAVING: Bounds = area(120, -15.6, 144.9, 1.6);

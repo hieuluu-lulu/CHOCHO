@@ -92,6 +92,12 @@ export function createPresence({
     get gesture() {
       return pastimes.gesture;
     },
+    get creeping() {
+      return pastimes.games.creeps;
+    },
+    get armful() {
+      return pastimes.games.laden;
+    },
     get arms() {
       return pastimes.arms;
     },

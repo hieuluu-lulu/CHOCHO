@@ -187,6 +187,18 @@ const MISSIONS = {
     title: 'Trốn tìm giữa chợ',
     hint: 'Ra cổng chợ chơi trốn tìm với Bin, Thơm, Tủn và Còi.',
   },
+  'new-year': {
+    title: 'Ăn Tết Xóm Quẹo',
+    hint: 'Khoanh tay chúc Tết người lớn, gói một cái bánh chưng ở sân đình, lì xì cho lân.',
+  },
+  'garden-raid': {
+    title: 'Hái trộm rau bà Tám',
+    hint: 'Ra đầu vườn rau cạnh đường đê, theo Sún, Mận và Cò lẻn vô vườn.',
+  },
+  'tug-of-war': {
+    title: 'Kéo co sân đình',
+    hint: 'Ra sân đình, rủ tụi nhỏ kéo co một hiệp.',
+  },
   'village-loop': {
     title: 'Đạp xe quanh làng',
     hint: 'Ở cột cờ phía tây cổng làng: đạp một vòng qua đê, lò gạch, cầu tre và xóm Đồng.',
@@ -292,6 +304,28 @@ const LESSONS = {
     touch:
       'Ở cổng chợ, bấm Rủ trốn tìm để chơi với tụi nhỏ, rồi tìm ra đứa nào giả làm người đi chợ.',
   },
+  'wish-new-year': {
+    desktop: 'Lại gần một ông hay một bà, bấm E để khoanh tay chúc Tết. Có lì xì đó!',
+    touch: 'Lại gần một ông hay một bà, bấm Chúc Tết để khoanh tay. Có lì xì đó!',
+  },
+  'wrap-cake': {
+    desktop: 'Ở sân đình, bấm E ngồi xuống chiếu, rồi bấm E từng bước cho xong cái bánh.',
+    touch: 'Ở sân đình, bấm Gói bánh để ngồi xuống chiếu, rồi bấm Gói tiếp cho xong cái bánh.',
+  },
+  'treat-lion': {
+    desktop: 'Theo tiếng trống ngoài đường lớn. Lúc lân đang múa, lại gần bấm E để lì xì.',
+    touch: 'Theo tiếng trống ngoài đường lớn. Lúc lân đang múa, lại gần bấm Lì xì lân.',
+  },
+  'raid-garden': {
+    desktop:
+      'Ở đầu vườn rau, bấm E để theo tụi nhỏ. Đợi bà Tám ngủ gật thì rón rén vô, bấm E nhổ rau rồi ôm ra rổ.',
+    touch:
+      'Ở đầu vườn rau, bấm Rủ hái trộm. Đợi bà Tám ngủ gật thì rón rén vô, bấm Nhổ rồi ôm rau ra rổ.',
+  },
+  'tug-of-war': {
+    desktop: 'Ở sân đình, bấm E để kéo co, rồi bấm E đúng nhịp hò dô ta.',
+    touch: 'Ở sân đình, bấm Rủ kéo co, rồi bấm Kéo! đúng nhịp hò dô ta.',
+  },
   'visit-pagoda': {
     desktop: 'Ở chùa Sen, bấm E để thắp hương ở lư, lạy Phật ba lạy và dâng mâm cúng dường.',
     touch: 'Ở chùa Sen, thắp hương ở lư, lạy Phật ba lạy và dâng mâm cúng dường.',
@@ -342,6 +376,7 @@ const OUTFITS = {
   'best-friend': 'Bạn thân của xóm',
   'lantern-night': 'Đêm hoa đăng',
   'old-days': 'Áo bà ba ngày xưa',
+  'new-year': 'Áo đỏ mùng Một',
 } as const satisfies Record<OutfitId, string>;
 
 interface SecretText {
@@ -515,11 +550,13 @@ export const viProgress = {
       tea: 'Tiền công hái chè',
       delivery: 'Tiền công giao hàng',
       garden: 'Tiền bán rau',
+      lixi: 'Lì xì lấy hên',
     },
     /** Another part of the day begins. */
     day: {
       morning: { title: 'Ò ó o o! Sáng rồi', detail: 'Ngày thứ {day} ở Xóm Quẹo' },
       dusk: { title: 'Chiều xuống rồi', detail: 'Đèn trong làng sắp lên' },
+      fireworks: { title: 'Pháo hoa đêm Tết!', detail: 'Bắn ngoài đồng phía nam, ra đê mà coi' },
       dinner: { title: 'Loa xóm báo giờ cơm', detail: 'Khói bếp lên khắp xóm rồi kìa' },
       night: { title: 'Khuya rồi, cả xóm đi ngủ', detail: 'Có việc gấp thì vào tận nhà mà gọi' },
     },

@@ -26,6 +26,8 @@ export interface DaySources {
   readonly company: () => DayCompany | null;
   /** The ground at a spot over which fireflies may fly; null where none do. */
   readonly landAt: (x: number, z: number) => number | null;
+  /** Whether it is an evening on which everybody stays up for the fireworks. */
+  readonly celebrating: () => boolean;
   /** Told when another part of the day begins, for whoever makes it heard. */
   readonly onTurn: (turn: DayTurn) => void;
 }
@@ -62,9 +64,10 @@ export class DayStage {
     return this.#sources.progress.clock.isNight && !this.wakeful;
   }
 
-  /** Whether the story keeps everybody up, whatever the hour is. */
+  /** Whether the story, or Tết, keeps everybody up, whatever the hour is. */
   get wakeful(): boolean {
-    return this.#hold !== 0 || this.#sources.story.festive;
+    const { story, celebrating } = this.#sources;
+    return this.#hold !== 0 || story.festive || celebrating();
   }
 
   /** One step of play. */
@@ -117,6 +120,7 @@ export class DayStage {
     // The loudspeaker is what everybody hurries for in the first part of the story: not before it.
     if (part === 'evening') return progress.hasFlag('list-pinned') ? 'dinner' : 'dusk';
     // Whoever sleeps through it need not be told.
-    return part === 'night' && !progress.clock.rushing ? 'night' : null;
+    if (part !== 'night' || progress.clock.rushing) return null;
+    return this.#sources.celebrating() ? 'fireworks' : 'night';
   }
 }

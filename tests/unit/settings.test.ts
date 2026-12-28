@@ -113,8 +113,8 @@ describe('the settings', () => {
     progress.reset();
     expect([...items.keys()]).toEqual([SETTINGS_KEY]);
     expect(new SettingsStore(storage).getSnapshot().graphicsQuality).toBe('low');
-    // Nothing about the person who plays: nine values the game itself defines.
-    expect(Object.keys(settings.getSnapshot())).toHaveLength(9);
+    // Nothing about the person who plays: ten values the game itself defines.
+    expect(Object.keys(settings.getSnapshot())).toHaveLength(10);
   });
 });
 
@@ -245,7 +245,9 @@ describe('what makes the settings hold', () => {
     const input = { setLook: vi.fn() };
     const audio = { setVolumes: vi.fn() };
     const quality = { choose: vi.fn() };
-    const stop = wirePreferences({ settings, input, audio, quality });
+    const game = { setTet: vi.fn() };
+    const today = (): Date => new Date(2027, 1, 6);
+    const stop = wirePreferences({ settings, input, audio, quality, game, today });
     expect(input.setLook).toHaveBeenCalledExactlyOnceWith(1, false);
     expect(audio.setVolumes).toHaveBeenCalledExactlyOnceWith({ master: 0.8, music: 0.6, sfx: 0.8 });
     expect(quality.choose).toHaveBeenCalledExactlyOnceWith('auto');

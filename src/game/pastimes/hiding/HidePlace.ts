@@ -1,10 +1,6 @@
 import type { Spot } from '../../navigation/Spot';
 import type { Bounds } from '../../physics/CollisionWorld';
-
-/** Somewhere to stand, and the way one faces there. */
-export interface Stand extends Spot {
-  readonly yaw: number;
-}
+import type { Stand } from '../group/Stand';
 
 /** Where trốn tìm is played: a place full of people. */
 export interface HidePlace {

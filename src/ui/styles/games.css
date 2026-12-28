@@ -1,0 +1,412 @@
+/* A game that is played together: who is in it and how it stands, and the dark of shut eyes. */
+
+.game-panel {
+  position: absolute;
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 1.2rem);
+  left: max(var(--edge), env(safe-area-inset-left));
+  z-index: 3;
+  display: grid;
+  gap: 0.35rem;
+  min-width: 12.5rem;
+  max-width: 16rem;
+  padding: 0.5rem 0.8rem 0.55rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 1rem;
+  background: rgb(253 246 231 / 95%);
+  box-shadow: 0 3px 0 rgb(var(--shade) / 35%);
+  color: var(--ink);
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+
+.game-panel__time {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin: 0;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+
+.game-panel__time strong {
+  color: var(--terracotta-dark);
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-panel__time--short strong {
+  color: var(--brick);
+}
+
+.game-panel__roster {
+  display: grid;
+  gap: 0.22rem;
+  margin: 0;
+  padding: 0.3rem 0 0;
+  border-top: 2px dashed var(--paper-edge);
+  list-style: none;
+}
+
+.game-panel__one {
+  display: grid;
+  grid-template-columns: 4.6rem 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.game-panel__more {
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.game-panel__one--me {
+  font-weight: 800;
+}
+
+.game-panel__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-panel__points {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-panel__role {
+  padding: 0.12rem 0.3rem 0.05rem;
+  border-radius: 0.55rem;
+  background: rgb(var(--shade) / 12%);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.game-panel__role--seeks {
+  background: var(--terracotta-dark);
+  color: #fff8e8;
+}
+
+.game-panel__role--hides {
+  background: #2f6b4f;
+  color: #f4fff2;
+}
+
+.game-panel__role--found {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+}
+
+/* Two hands before the eyes, with the light of the noon at the edges. */
+.count-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 2rem;
+  background: radial-gradient(
+    ellipse at 50% 46%,
+    #24150f 0%,
+    #321d13 46%,
+    #57301b 82%,
+    #8a4d28 100%
+  );
+  color: #ffeecb;
+  text-align: center;
+  animation: curtain-in 0.5s ease-out both;
+}
+
+.count-curtain p {
+  margin: 0;
+}
+
+.count-curtain__said {
+  min-height: 1.2em;
+  font-size: clamp(2.8rem, 9vw, 6.2rem);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.count-curtain__said span {
+  display: inline-block;
+  animation: count-pop 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.count-curtain__before {
+  min-height: 1.4em;
+  font-size: 1.3rem;
+  opacity: 0.55;
+}
+
+.count-curtain__hint {
+  font-size: 1.05rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+@keyframes curtain-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes count-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* Whoever wants to stop in the middle of it still can. */
+.count-curtain ~ .pause-button {
+  z-index: 3;
+}
+
+/*
+ * A phone held sideways: the joystick is right below. The banner says how many have been found, so
+ * that the time will do until the round is over.
+ */
+@media (height < 30rem) {
+  .game-panel {
+    top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 0.9rem);
+    min-width: 0;
+    padding: 0.25rem 0.6rem 0.2rem;
+    font-size: 0.8rem;
+  }
+
+  .game-panel__time strong {
+    font-size: 1.1rem;
+  }
+
+  .game-panel:not(.game-panel--gather) .game-panel__roster {
+    display: none;
+  }
+
+  .game-panel__one {
+    grid-template-columns: 1fr auto;
+    line-height: 1.1;
+  }
+
+  .game-panel__role {
+    display: none;
+  }
+
+  .count-curtain__said {
+    font-size: 3rem;
+  }
+}
+
+/*
+ * Kéo co: a ring that closes on the beat, and beside it the rope that goes from one side to the
+ * other. Both keep below the player, who is in the middle of the picture.
+ */
+.rope-gauge {
+  position: absolute;
+  bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 6.1rem);
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem 1.1rem;
+  align-items: center;
+  justify-items: center;
+  width: min(27rem, 80vw);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.rope-gauge__beat {
+  position: relative;
+  display: grid;
+  grid-row: span 2;
+  width: 5rem;
+  height: 5rem;
+  place-items: center;
+}
+
+.rope-gauge__beat > * {
+  position: absolute;
+}
+
+.rope-gauge__target {
+  inset: 0;
+  border: 5px solid #fff3d6;
+  border-radius: 50%;
+  background: rgb(94 32 18 / 62%);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.rope-gauge__ring {
+  inset: 0;
+  border: 6px solid var(--gold, #ffc94a);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgb(var(--shade) / 55%);
+  animation: rope-ring 1.1s linear both;
+}
+
+/* The same share of the beat as `TUG_CONFIG.call`. */
+@keyframes rope-ring {
+  0% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  62% {
+    border-color: #ffc94a;
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  70% {
+    border-color: #ff6b3d;
+    opacity: 1;
+    transform: scale(1.06);
+  }
+
+  100% {
+    border-color: #ff6b3d;
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+
+.rope-gauge__calls {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  color: #fff8e8;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1;
+  place-items: center;
+}
+
+.rope-gauge__call {
+  grid-area: 1 / 1;
+  opacity: 0;
+  animation: rope-call 0.341s linear both;
+}
+
+.rope-gauge__call:nth-child(2) {
+  animation-delay: 0.341s;
+}
+
+.rope-gauge__call:nth-child(3) {
+  color: #ffd35c;
+  font-size: 2.1rem;
+  text-transform: uppercase;
+  animation-delay: 0.682s;
+  animation-duration: 0.418s;
+}
+
+@keyframes rope-call {
+  0%,
+  92% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Without the ring nobody could tell when to pull: it moves for everybody. */
+@media (prefers-reduced-motion: reduce) {
+  .rope-gauge__ring {
+    animation-duration: 1.1s !important;
+  }
+
+  .rope-gauge__call {
+    animation-duration: 0.341s !important;
+  }
+}
+
+.rope-gauge__effort {
+  min-width: 6.5rem;
+  margin: 0;
+  padding: 0.16rem 0.8rem 0.1rem;
+  border-radius: 1rem;
+  background: rgb(253 246 231 / 94%);
+  color: var(--ink);
+  font-weight: 800;
+  text-align: center;
+}
+
+.rope-gauge__effort span {
+  display: inline-block;
+  animation: count-pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.rope-gauge__effort--great {
+  background: #2f6b4f;
+  color: #f4fff2;
+}
+
+.rope-gauge__effort--poor {
+  color: var(--brick);
+}
+
+.rope-gauge__rope {
+  position: relative;
+  width: 100%;
+  height: 0.85rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.5rem;
+  background: repeating-linear-gradient(115deg, #e9c98a 0 9px, #b98d4f 9px 13px);
+}
+
+/* The lines where it is won, and the one in the middle. */
+.rope-gauge__rope::before {
+  position: absolute;
+  inset: -0.42rem 4%;
+  border: solid #fff8e8;
+  border-width: 0 3px;
+  background: linear-gradient(#fff8e8, #fff8e8) center / 3px 100% no-repeat;
+  content: '';
+}
+
+.rope-gauge__cloth {
+  position: absolute;
+  top: 50%;
+  width: 1.15rem;
+  height: 1.7rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.25rem 0.25rem 0.6rem 0.6rem;
+  background: #e5383b;
+  transform: translate(-50%, -34%);
+  transition: left 0.34s cubic-bezier(0.3, 0.9, 0.4, 1);
+}
+
+.rope-gauge__rope--ahead {
+  box-shadow: 0 0 0 3px rgb(47 107 79 / 75%);
+}
+
+.rope-gauge__rope--behind {
+  box-shadow: 0 0 0 3px rgb(179 58 40 / 75%);
+}
+
+@media (height < 30rem) {
+  .rope-gauge {
+    bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 0.6rem);
+    gap: 0.2rem 0.7rem;
+    width: min(18rem, 44vw);
+    font-size: 0.85rem;
+  }
+
+  .rope-gauge__beat {
+    width: 3.8rem;
+    height: 3.8rem;
+  }
+}

@@ -18,6 +18,12 @@ export const PHRASES = [
   { id: 'haha', emote: 'laugh' },
   { id: 'thanks', emote: 'greet' },
   { id: 'bye', emote: 'wave' },
-] as const satisfies readonly { readonly id: string; readonly emote: EmoteId }[];
+  // Heard and understood all year round, and said at Tết: see `tet.ts`.
+  { id: 'new-year', emote: 'greet', season: 'tet' },
+] as const satisfies readonly {
+  readonly id: string;
+  readonly emote: EmoteId;
+  readonly season?: 'tet';
+}[];
 
 export type PhraseId = (typeof PHRASES)[number]['id'];

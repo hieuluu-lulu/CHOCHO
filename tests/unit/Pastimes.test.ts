@@ -18,6 +18,7 @@ import { CROP_IDS } from '../../src/data/garden';
 import { PUPPY_COATS, PUPPY_NAMES, PUPPY_TRICKS } from '../../src/data/puppy';
 import { OUTFITS } from '../../src/data/outfits';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
+import { CAKE_STEPS, WISHES } from '../../src/data/tet';
 import { Feast } from '../../src/game/pastimes/Feast';
 import type { Cargo } from '../../src/game/pastimes/Cargo';
 import { Ferry } from '../../src/game/pastimes/Ferry';
@@ -734,6 +735,19 @@ describe('what is said of it', () => {
         ...CROP_IDS,
       ],
       produce: ['weigh', 'sold'],
+      raid: [
+        ...['called', 'waiting', 'dozing', 'shutEyes', 'sneak', 'carry', 'handsFull'],
+        ...['watched', 'suspect', 'chased', 'diversion', 'sorry', 'backToBasket', 'dropped'],
+        ...['gotOne', 'guard', 'nabbed', 'nextRound', 'comeBack', 'full', 'timeUp'],
+        ...['raided', 'kept', 'brokenOff'],
+      ],
+      tug: [
+        ...['called', 'waiting', 'ready', 'pull', 'ahead', 'behind', 'nextRound'],
+        ...['won', 'lost', 'draw', 'brokenOff'],
+      ],
+      wish: ['bow', ...Array.from({ length: WISHES }, (_, index) => `told-${String(index + 1)}`)],
+      cake: [...CAKE_STEPS, 'boil', 'made'],
+      lion: ['hold', 'bows', 'thanks', 'broke'],
       litter: ['litter', 'name', ...PUPPY_COATS],
       puppy: [
         ...[

@@ -199,6 +199,21 @@ On a Mac in Chromium.
 - [ ] It works between two real computers, over the internet. (Not tried)
 - [ ] Hiding is neither too easy nor too hard, and the children are fun to play with. (For the owner to say)
 
+## Hái trộm rau, kéo co and Tết: acceptance (2026-12-28, D-270 to D-279)
+On a Mac in Chromium.
+- [x] Something ripe can be carried from the garden to the basket while bà Tám sleeps; whoever runs wakes her; whoever is caught says sorry and starts from the basket. (Unit tests; end-to-end)
+- [x] The rope goes to the side that keeps the beat, and a round ends when it is far enough or the time is up. (Unit tests; end-to-end)
+- [x] Both can be played in a room, where the server keeps the rules, and one is in one game at a time. (Unit tests with two windows)
+- [x] Tết is there on the right days of 2027, 2028 and 2030, and can be had always or never. (Unit tests; end-to-end for the setting)
+- [x] Nothing that is put up for it stands in the way of people, of the lion or of whoever joins in. (Unit tests)
+- [x] An old person gives an envelope once a day, also after the game was closed in between. (Unit tests)
+- [x] A bánh chưng can be wrapped from the first leaf to the pot. (Unit tests; end-to-end)
+- [x] The lion takes an envelope and bows; without money one is told so. (Unit tests; pictures)
+- [x] The village stays up for the fireworks and goes home after them. (Unit tests)
+- [x] The beat of kéo co can be kept over a slow connection: what comes up to 0.35 s late counts in full, and beyond half a second only the first beat is lost. (Unit tests; not tried over the internet)
+- [x] The hands and the cake are seen by whoever wraps it, and the cake on its way into the pot. (Unit tests; pictures from the page itself)
+- [ ] The drum of the lion is not too loud after an hour of it, and the fireworks sound right. (For the owner to say)
+
 ## Device/browser matrix
 What to cover: desktop Chrome, Edge, Firefox and Safari (current stable), Android Chrome on a mid-range device, iOS Safari on a recent iPhone; mouse, trackpad, touch, keyboard and orientation change.
 

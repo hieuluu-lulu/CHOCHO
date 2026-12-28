@@ -3,21 +3,28 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createValueStore } from '../../src/app/gameStore';
 import { PHRASES } from '../../src/data/phrases';
-import type { HideBoard } from '../../src/game/GameplayHud';
+import type { GameBoard } from '../../src/game/GameplayHud';
 import { NO_COMPANY, type CompanyView } from '../../src/net/CompanyView';
-import { HidePanel } from '../../src/ui/components/HidePanel';
+import { GamePanel } from '../../src/ui/components/GamePanel';
+import { RopeGauge } from '../../src/ui/components/RopeGauge';
 import { PhraseBox } from '../../src/ui/components/PhraseBox';
 import { strings } from '../../src/ui/strings';
 
 afterEach(cleanup);
 
-function open({ touch = false, sent = true } = {}) {
+function open({ touch = false, sent = true, festive = true } = {}) {
   const company = createValueStore<CompanyView>({ ...NO_COMPANY, phase: 'together', open: true });
   const onPhrase = vi.fn(() => sent);
   const controls = { setStick: vi.fn(), setSprint: vi.fn(), press: vi.fn(), emote: vi.fn() };
   render(
     <>
-      <PhraseBox source={company} controls={controls} touch={touch} onPhrase={onPhrase} />
+      <PhraseBox
+        source={company}
+        controls={controls}
+        touch={touch}
+        festive={festive}
+        onPhrase={onPhrase}
+      />
       <button type="button">Tạm dừng</button>
     </>,
   );
@@ -51,11 +58,11 @@ describe('talking to strangers in xóm chung', () => {
 
   it('has a key for every line, and shows which', () => {
     const { onPhrase, sheet, key } = open();
-    const caps = '1234567890-=';
+    const caps = '1234567890-=`';
     const codes = '1234567890'
       .split('')
       .map((digit) => `Digit${digit}`)
-      .concat('Minus', 'Equal');
+      .concat('Minus', 'Equal', 'Backquote');
     for (const [index, code] of codes.entries()) {
       key('Enter');
       expect(sheet()?.children[index]?.querySelector('kbd')?.textContent).toBe(caps.charAt(index));
@@ -63,6 +70,20 @@ describe('talking to strangers in xóm chung', () => {
       expect(onPhrase).toHaveBeenLastCalledWith(index);
     }
     expect(onPhrase).toHaveBeenCalledTimes(PHRASES.length);
+  });
+
+  it('has something to say at Tết that it does not say at any other time', () => {
+    const { sheet, key, onPhrase } = open({ festive: false });
+    key('Enter');
+    expect(sheet()?.children).toHaveLength(PHRASES.length - 1);
+    expect(screen.queryByText(strings.village.phrases['new-year'])).toBeNull();
+    key('`', 'Backquote');
+    expect(onPhrase).not.toHaveBeenCalled();
+    cleanup();
+    const festive = open();
+    festive.key('Enter');
+    festive.key('`', 'Backquote');
+    expect(festive.onPhrase).toHaveBeenCalledExactlyOnceWith(PHRASES.length - 1);
   });
 
   it('closes again with Enter, which a button with the keys keeps for itself', () => {
@@ -117,10 +138,9 @@ describe('talking to strangers in xóm chung', () => {
 });
 
 describe('the list of a big game of trốn tìm', () => {
-  const board = (count: number): HideBoard => ({
-    phase: 'seek',
-    seconds: 60,
-    blind: null,
+  const board = (count: number): GameBoard => ({
+    ...{ game: 'hide', phase: 'seek', seconds: 60 },
+    ...{ blind: null, rope: null },
     roster: Array.from({ length: count }, (_, who) => ({
       ...{ who, name: who === 1 ? '' : `Bạn ${String(who)}`, role: 'hides' as const },
       ...{ points: who === 1 ? 0 : who, me: who === 1 },
@@ -128,16 +148,34 @@ describe('the list of a big game of trốn tìm', () => {
   });
 
   it('names everybody while they are few', () => {
-    render(<HidePanel board={board(7)} />);
+    render(<GamePanel board={board(7)} />);
     expect(screen.getAllByRole('listitem')).toHaveLength(7);
   });
 
   it('names the player and whoever leads among many, and counts the rest', () => {
-    render(<HidePanel board={board(16)} />);
+    render(<GamePanel board={board(16)} />);
     const rows = screen.getAllByRole('listitem').map(({ textContent }) => textContent);
     expect(rows).toHaveLength(7);
-    expect(rows[0]).toContain(strings.play.hiding.me);
+    expect(rows[0]).toContain(strings.play.games.me);
     expect(rows[1]).toContain('Bạn 15');
     expect(rows[6]).toBe('và 10 bạn nữa');
+  });
+});
+
+describe('the rope of kéo co', () => {
+  const { efforts, leads } = strings.play.games.tug;
+
+  it('says whose side it is on, and how well the player pulled', () => {
+    const { rerender } = render(<RopeGauge rope={{ beat: 0, lead: 0, effort: null }} />);
+    expect(screen.getByRole('img').getAttribute('aria-label')).toContain(leads.even);
+    expect(screen.getByText(efforts.none)).toBeTruthy();
+    rerender(<RopeGauge rope={{ beat: 3, lead: 0.5, effort: 96 }} />);
+    expect(screen.getByRole('img').getAttribute('aria-label')).toContain(leads.ahead);
+    expect(screen.getByText(efforts.great)).toBeTruthy();
+    // Theirs is always the left side.
+    expect(document.querySelector<HTMLElement>('.rope-gauge__cloth')?.style.left).toBe('27%');
+    rerender(<RopeGauge rope={{ beat: 4, lead: -0.5, effort: 12 }} />);
+    expect(screen.getByRole('img').getAttribute('aria-label')).toContain(leads.behind);
+    expect(screen.getByText(efforts.poor)).toBeTruthy();
   });
 });

@@ -28,8 +28,16 @@ import {
   NAME_LENGTH,
   readCode,
 } from '../../shared/roomCode';
+import {
+  FIRST_RAIDER,
+  GRANNY,
+  RAID_RULES,
+  RIPE_COUNT,
+  type RaidState,
+} from '../../shared/gardenRaid';
 import { FIRST_KID, HIDE_RULES, isKid, type HideState } from '../../shared/hideAndSeek';
 import { reportOf } from '../../shared/report';
+import { FIRST_PULLER, TUG_RULES, type TugState } from '../../shared/tugOfWar';
 import {
   BOAT_COUNT,
   BOAT_TABLE,
@@ -184,6 +192,22 @@ describe('messages', () => {
       { who: 1, role: 'hides', points: 6, toots: 1 },
     ],
   };
+  const raiding: RaidState = {
+    ...{ phase: 'raid', left: 80.25, round: 1, bare: [3, 9], basket: 4, goal: 12 },
+    ...{ caught: FIRST_RAIDER, catches: 1, ending: null },
+    players: [
+      { who: 0, role: 'picks', points: 4, load: [3, 9] },
+      { who: FIRST_RAIDER, role: 'sorry', points: 0, load: [] },
+      { who: GRANNY, role: 'guards', points: 2, load: [] },
+    ],
+  };
+  const tugging: TugState = {
+    ...{ phase: 'pull', left: 20, round: 3, beat: 4, rope: -0.72, before: -0.5, won: null },
+    players: [
+      { who: 15, role: 'pulls', side: 0, points: 3 },
+      { who: FIRST_PULLER + 5, role: 'pulls', side: 1, points: 0 },
+    ],
+  };
   const fromWindows: ClientMessage[] = [
     { type: 'create', protocol: PROTOCOL, name: 'Tí' },
     { type: 'join', protocol: PROTOCOL, code: 'ABCDE', name: 'Na' },
@@ -194,6 +218,10 @@ describe('messages', () => {
     { type: 'lure', dog: 0, x: 1.5, z: -3 },
     { type: 'hide', act: 'call', by: 1, whom: null },
     { type: 'hide', act: 'find', by: 0, whom: FIRST_KID + 2 },
+    { type: 'raid', act: 'pick', by: 1, what: RIPE_COUNT - 1 },
+    { type: 'raid', act: 'catch', by: GRANNY, what: 1 },
+    { type: 'tug', act: 'pull', effort: 100 },
+    { type: 'tug', act: 'change', effort: 0 },
     { type: 'away', away: true },
     { type: 'stroll', protocol: PROTOCOL, name: 'Tí' },
     { type: 'phrase', phrase: 0 },
@@ -213,6 +241,10 @@ describe('messages', () => {
     { type: 'lure', dog: 0, x: 1.5, z: -3 },
     { type: 'hiding', game: null },
     { type: 'hiding', game: hiding },
+    { type: 'raiding', game: null },
+    { type: 'raiding', game: raiding },
+    { type: 'tugging', game: null },
+    { type: 'tugging', game: tugging },
   ];
 
   it('are read as they were written', () => {
@@ -244,6 +276,12 @@ describe('messages', () => {
       '{"type":"hide","act":"win","by":0,"whom":null}',
       '{"type":"hide","act":"find","by":-1,"whom":null}',
       '{"type":"hide","act":"find","by":0,"whom":"Na"}',
+      '{"type":"raid","act":"steal","by":0,"what":0}',
+      '{"type":"raid","act":"pick","by":0}',
+      `{"type":"raid","act":"pick","by":0,"what":${String(GRANNY + 1)}}`,
+      '{"type":"tug","act":"pull","effort":101}',
+      '{"type":"tug","act":"pull","effort":"all"}',
+      '{"type":"tug","act":"let go","effort":0}',
     ])
       expect(readClientMessage(text), text).toBeNull();
     for (const text of [
@@ -257,6 +295,10 @@ describe('messages', () => {
       '{"type":"left","seat":-1}',
       '{"type":"hiding"}',
       '{"type":"hiding","game":{"phase":"seek"}}',
+      JSON.stringify({ type: 'raiding', game: { ...raiding, bare: [RIPE_COUNT] } }),
+      JSON.stringify({ type: 'raiding', game: { ...raiding, players: [{ who: 0 }] } }),
+      JSON.stringify({ type: 'tugging', game: { ...tugging, rope: 99 } }),
+      JSON.stringify({ type: 'tugging', game: { ...tugging, won: 2 } }),
       '{"type":"report","seat":0,"motion":[]}',
       '{"type":"create","protocol":1,"name":"Tí"}',
     ])
@@ -366,6 +408,80 @@ describe('the rooms', () => {
     guest.say({ type: 'leave' });
     hall.tick(HIDE_RULES.gather);
     expect(last(late)).toBeNull();
+  });
+
+  it('keeps the game in the garden, and only who is alone in it thinks for the village', () => {
+    const { hall } = createHall();
+    const host = new FakeWindow(hall).create('Tí').say({ type: 'away', away: false });
+    const guest = new FakeWindow(hall).join(host.welcome.code, 'Na');
+    guest.say({ type: 'away', away: false });
+    const last = (window: FakeWindow): RaidState | null =>
+      window.told.filter((message) => message.type === 'raiding').at(-1)?.game ?? null;
+    const roleOf = (who: number): string | undefined =>
+      last(guest)?.players.find((player) => player.who === who)?.role;
+    host.say({ type: 'raid', act: 'call', by: 0, what: 0 });
+    hall.tick(RAID_RULES.gather);
+    hall.tick(RAID_RULES.doze);
+    expect([last(guest)?.phase, roleOf(0), roleOf(GRANNY)]).toEqual(['raid', 'picks', 'guards']);
+    // Somebody who only looks on does not catch anybody with the hands of bà Tám...
+    guest.say({ type: 'raid', act: 'catch', by: GRANNY, what: 0 });
+    // ...nor when they wait for the next round; and it goes on for whoever is in this one.
+    guest.say({ type: 'raid', act: 'call', by: 1, what: 0 });
+    guest.say({ type: 'raid', act: 'catch', by: GRANNY, what: 0 });
+    expect([roleOf(0), roleOf(1)]).toEqual(['picks', 'waits']);
+    host.say({ type: 'raid', act: 'pick', by: FIRST_RAIDER, what: 5 });
+    host.say({ type: 'raid', act: 'catch', by: GRANNY, what: FIRST_RAIDER });
+    expect([roleOf(FIRST_RAIDER), last(guest)?.bare]).toEqual(['sorry', [5]]);
+    // Nobody can send bà Tám away.
+    host.say({ type: 'raid', act: 'quit', by: GRANNY, what: 0 });
+    expect(last(guest)?.players.map(({ who }) => who)).not.toContain(0);
+  });
+
+  it('believes nobody who catches somebody from the other end of the garden', () => {
+    const { hall } = createHall();
+    const host = new FakeWindow(hall).create('Tí').say({ type: 'away', away: false });
+    const guest = new FakeWindow(hall).join(host.welcome.code, 'Na');
+    guest.say({ type: 'away', away: false });
+    const last = (): RaidState | null =>
+      host.told.filter((message) => message.type === 'raiding').at(-1)?.game ?? null;
+    host.say({ type: 'raid', act: 'call', by: 0, what: 0 });
+    guest.say({ type: 'raid', act: 'call', by: 1, what: 0 });
+    hall.tick(RAID_RULES.gather);
+    hall.tick(RAID_RULES.doze);
+    expect(last()?.players.map(({ role }) => role)).toEqual(['guards', 'picks']);
+    const stand = (window: FakeWindow, x: number): void => {
+      window.say({ type: 'report', report: reportWith({ x }) });
+    };
+    const grab = { type: 'raid', act: 'catch', by: 0, what: 1 } as const;
+    host.say(grab);
+    stand(host, 0);
+    stand(guest, 9);
+    host.say(grab);
+    expect(last()?.catches).toBe(0);
+    stand(guest, 2);
+    host.say(grab);
+    expect([last()?.catches, last()?.caught]).toEqual([1, 1]);
+  });
+
+  it('counts what everybody pulls on the rope', () => {
+    const { hall } = createHall();
+    const host = new FakeWindow(hall).create('Tí').say({ type: 'away', away: false });
+    const guest = new FakeWindow(hall).join(host.welcome.code, 'Na');
+    guest.say({ type: 'away', away: false });
+    const last = (): TugState | null =>
+      guest.told.filter((message) => message.type === 'tugging').at(-1)?.game ?? null;
+    for (const window of [host, guest]) window.say({ type: 'tug', act: 'call', effort: 0 });
+    expect(last()?.players.map(({ side }) => side)).toEqual([0, 1]);
+    hall.tick(TUG_RULES.gather);
+    hall.tick(TUG_RULES.ready);
+    expect(last()).toMatchObject({ phase: 'pull', beat: 0 });
+    host.say({ type: 'tug', act: 'pull', effort: 100 });
+    hall.tick(TUG_RULES.beat);
+    expect(last()?.beat).toBe(1);
+    // Whoever goes leaves the children to it.
+    host.vanish();
+    expect(last()?.players.some(({ who }) => who === 0)).toBe(false);
+    expect(last()?.phase).toBe('pull');
   });
 
   it('has one window at a time keep each dog, and believes nobody else about it', () => {

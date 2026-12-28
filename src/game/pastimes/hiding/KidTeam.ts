@@ -2,8 +2,9 @@ import { FIRST_KID, isKid, KID_COUNT, type HideState } from '../../../../shared/
 import { createRandom } from '../../../utils/createRandom';
 import { GUISES, HIDE_CONFIG as CONFIG } from '../../../data/hiding';
 import type { Spot } from '../../navigation/Spot';
-import type { HidePaths } from './HidePaths';
-import type { HidePlace, Stand } from './HidePlace';
+import type { WalkPaths } from '../group/WalkPaths';
+import type { Stand } from '../group/Stand';
+import type { HidePlace } from './HidePlace';
 import { HidingKid } from './HidingKid';
 
 /** Where a child hides, and as whom. */
@@ -30,7 +31,7 @@ export function chooseHideouts(place: HidePlace, seed: number): readonly Hideout
 
 export interface TeamSources {
   readonly place: HidePlace;
-  readonly paths: () => HidePaths;
+  readonly paths: () => WalkPaths;
   /** A child has dressed up, or has thrown it all off again, here. */
   readonly onPuff: (spot: Spot) => void;
   readonly onToot: (spot: Spot) => void;

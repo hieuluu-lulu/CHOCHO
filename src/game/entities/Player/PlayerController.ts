@@ -47,6 +47,8 @@ export class PlayerController {
   ringed = false;
   /** The pace of somebody who does not want to be noticed: so fast they walk; null at their own. */
   stroll: number | null = null;
+  /** And the pace of somebody who runs with their arms full; null at their own. */
+  haste: number | null = null;
 
   constructor(world: CollisionWorld, spawn: SpawnPoint, config: PlayerConfig = PLAYER_CONFIG) {
     this.#world = world;
@@ -191,7 +193,8 @@ export class PlayerController {
     const wading = this.#grounded && this.#world.isMire(this.position) ? config.wadingSpeed : 1;
     const stroke = (sprint ? swim.sprintSpeed : swim.speed) * (this.ringed ? swim.ringed : 1);
     const walk = this.stroll ?? config.walkSpeed;
-    const speed = swimming ? stroke : (sprint ? config.sprintSpeed : walk) * wading;
+    const run = this.haste ?? config.sprintSpeed;
+    const speed = swimming ? stroke : (sprint ? run : walk) * wading;
 
     const pace = amount > 0 ? config.acceleration : config.deceleration;
     const rate = swimming ? swim.acceleration : pace;

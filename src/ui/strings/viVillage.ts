@@ -14,6 +14,7 @@ const PHRASES: Readonly<Record<PhraseId, string>> = {
   haha: 'Ha ha, vui ghê!',
   thanks: 'Cảm ơn nha!',
   bye: 'Mình về nha, hẹn gặp lại!',
+  'new-year': 'Chúc mừng năm mới!',
 };
 
 /** Vietnamese copy of xóm chung, the village that is open to everybody. */

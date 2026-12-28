@@ -8,6 +8,7 @@ import {
   type GameSettings,
   type QualityLevel,
 } from '../../data/settings';
+import { TET_MODES } from '../../data/tet';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
@@ -156,6 +157,18 @@ export function SettingsScreen({
                 ? fill(text.autoNow, { level: text.qualities[quality].toLowerCase() })
                 : text.qualityNotes[settings.graphicsQuality]}
             </p>
+          </Choice>
+        </Section>
+        <Section title={text.tet}>
+          <Choice
+            label={text.tetWhen}
+            value={settings.tet}
+            options={TET_MODES.map((value) => ({ value, label: text.tetModes[value] }))}
+            onChange={(tet) => {
+              onChange({ tet });
+            }}
+          >
+            <p className="setting__note">{text.tetNotes[settings.tet]}</p>
           </Choice>
         </Section>
         <Section title={text.language}>

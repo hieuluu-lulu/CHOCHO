@@ -3,7 +3,7 @@ import type { Folk } from '../../entities/Folk/Folk';
 import { wrapAngle, yawTowards } from '../../entities/Fauna/AnimalBody';
 import type { Spot } from '../../navigation/Spot';
 import type { CollisionWorld } from '../../physics/CollisionWorld';
-import type { HidePaths } from './HidePaths';
+import type { WalkPaths } from '../group/WalkPaths';
 import type { HidePlace } from './HidePlace';
 import type { HidingKid } from './HidingKid';
 
@@ -17,7 +17,7 @@ export interface Prey extends Spot {
 
 export interface SeekerSources {
   readonly place: HidePlace;
-  readonly paths: HidePaths;
+  readonly paths: WalkPaths;
   readonly world: CollisionWorld;
   /** The people of the market, whom one must not take for a player. */
   readonly crowd: readonly Folk[];

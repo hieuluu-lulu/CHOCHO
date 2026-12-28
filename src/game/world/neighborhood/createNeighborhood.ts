@@ -108,6 +108,7 @@ import { buildBambooRing, buildFront, buildRoad } from './buildPerimeter';
 import { buildPondBlock } from './buildPondBlock';
 import { buildRiverside, FIELD } from './buildRiverside';
 import { buildSouthBlocks } from './buildSouthBlocks';
+import { raiseTet, TET_PLACES } from './buildTet';
 import { buildUtilities } from './buildUtilities';
 import { buildVillageYard } from './buildVillageYard';
 import { isPaved, NEIGHBORHOOD_GROUND, NEIGHBORHOOD_LIT } from './ground';
@@ -509,6 +510,10 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
       berths: RIVER_BERTHS,
       fleet: createFleet(RIVER_TRAFFIC.boats, materials),
       drift: DRIFT,
+    },
+    tet: {
+      places: TET_PLACES,
+      raise: (year) => raiseTet(year, materials),
     },
     leaves: PAGODA_LEAVES,
     encounters: NEIGHBORHOOD_ENCOUNTERS,

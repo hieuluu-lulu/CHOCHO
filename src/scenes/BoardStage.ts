@@ -2,6 +2,7 @@ import { Group, Vector3, type Camera, type Object3D } from 'three';
 import type { Sitting } from '../../shared/boardGame';
 import { FOLK_CONFIG } from '../data/folk';
 import type { OutfitId } from '../data/outfits';
+import type { TableSight } from '../game/camera/TableSight';
 import { BoardView } from '../game/entities/Board/BoardView';
 import { KeeperView } from '../game/entities/Board/KeeperView';
 import { LaidHat } from '../game/entities/Board/LaidHat';
@@ -18,6 +19,11 @@ import { createRandom } from '../utils/createRandom';
 /** Fixes how whoever keeps the board thinks. */
 const BOARD_SEED = 61;
 const CULL_RADIUS = 2.6;
+/**
+ * Whoever plays on a board is looked at from right above, so that one sees all of it past their
+ * head, with the other one across from them.
+ */
+const FROM_ABOVE = { pitch: 1.33, lift: -0.82 } as const;
 
 export interface BoardSources {
   readonly place: BoardPlace;
@@ -29,12 +35,6 @@ export interface BoardSources {
   /** What the player wears: their hat lies beside the stool. */
   readonly outfit: () => OutfitId;
   readonly emit: OnPastime;
-}
-
-/** From where the board is looked at by whoever plays: the middle of it, and the way they face. */
-export interface BoardSight {
-  readonly middle: Vector3;
-  readonly yaw: number;
 }
 
 /**
@@ -53,7 +53,7 @@ export class BoardStage {
   readonly #theirs = new SowingHand();
   readonly #middle: Vector3;
   readonly #culler = new ViewCuller();
-  #sight: BoardSight | null = null;
+  #sight: TableSight | null = null;
   #time = 0;
 
   constructor(sources: BoardSources) {
@@ -99,12 +99,12 @@ export class BoardStage {
   }
 
   /** For the camera, while the player sits here; the same until they sit somewhere else. */
-  get sight(): BoardSight | null {
+  get sight(): TableSight | null {
     const { side } = this.pastime;
     if (side === null) this.#sight = null;
     else {
       const { yaw } = stoolOf(side);
-      if (this.#sight?.yaw !== yaw) this.#sight = { middle: this.#middle, yaw };
+      if (this.#sight?.yaw !== yaw) this.#sight = { middle: this.#middle, yaw, ...FROM_ABOVE };
     }
     return this.#sight;
   }

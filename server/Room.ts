@@ -7,10 +7,13 @@ import {
   type MemberInfo,
   type ServerMessage,
 } from '../shared/protocol.ts';
-import { HideGame, isKid, type HideRequest } from '../shared/hideAndSeek.ts';
+import type { RaidRequest } from '../shared/gardenRaid.ts';
+import type { HideRequest } from '../shared/hideAndSeek.ts';
 import type { Report } from '../shared/report.ts';
+import type { TugRequest } from '../shared/tugOfWar.ts';
 import { DAY_LENGTH, FERRY, KEPT_COUNT } from '../shared/village.ts';
 import { decentName } from './decentName.ts';
+import { VillageGames } from './VillageGames.ts';
 
 /** The way to somebody's window. */
 export interface Link {
@@ -40,12 +43,6 @@ export interface Member {
   /** Counts their reports: not every one is for everybody. */
   told: number;
 }
-
-/**
- * Whoever says that they have found somebody is no farther away from them than this, in meters: as
- * far as somebody is recognised, and a little more for whatever has happened since the last report.
- */
-const FOUND_WITHIN = 10;
 
 /**
  * How often it is told how somebody looks, by how far away from them one is, in meters: every
@@ -100,17 +97,20 @@ export class Room {
   #keepers: readonly number[] = Array.from({ length: KEPT_COUNT }, () => 0);
   /** Since when nobody has been here, in seconds. */
   #emptySince: number;
-  /** Trốn tìm at the market, for whoever wants to play. */
-  readonly #hide: HideGame;
-  #hideTold: HideGame['state'] = null;
+  /** Trốn tìm, hái trộm rau and kéo co, for whoever wants to play. */
+  readonly #games: VillageGames;
 
   constructor(code: string, now: number, { open = false, random = Math.random }: RoomOptions = {}) {
     this.code = code;
     this.open = open;
     this.#emptySince = now;
-    this.#hide = new HideGame({
+    this.#games = new VillageGames({
       random,
       present: () => this.present,
+      reportOf: (seat) => this.#members.get(seat)?.report ?? null,
+      tell: (message) => {
+        this.#tell(message);
+      },
     });
   }
 
@@ -176,8 +176,7 @@ export class Room {
     this.#emptySince = now;
     this.#tell({ type: 'left', seat: member.seat }, member);
     this.#share();
-    this.#hide.quit(member.seat);
-    this.#tellOfHiding();
+    this.#games.quit(member.seat);
   }
 
   /** Their connection broke: the place is kept for a while. */
@@ -187,8 +186,7 @@ export class Room {
     member.lostAt = now;
     this.#tell({ type: 'member', member: infoOf(member) }, member);
     this.#share();
-    this.#hide.quit(member.seat);
-    this.#tellOfHiding();
+    this.#games.quit(member.seat);
   }
 
   setAway(member: Member, away: boolean, now: number): void {
@@ -248,23 +246,22 @@ export class Room {
   }
 
   /** They want something of the game of trốn tìm: for themselves, or for a child of the village. */
-  hide(member: Member, { act, by, whom }: HideRequest): void {
-    const { seat } = member;
-    if (this.#members.get(seat) !== member) return;
-    const game = this.#hide;
-    if (act === 'call') game.call(seat);
-    else if (act === 'quit') game.quit(seat);
-    else if (act === 'toot') game.toot(seat);
-    else if (by === seat ? this.#isInReach(member, whom) : this.#isAloneWithKids(seat, by))
-      game.find(by, whom);
-    this.#tellOfHiding();
+  hide(member: Member, request: HideRequest): void {
+    if (this.#members.get(member.seat) === member) this.#games.hide(member.seat, request);
+  }
+
+  /** The same for hái trộm rau, and for kéo co. */
+  raid(member: Member, request: RaidRequest): void {
+    if (this.#members.get(member.seat) === member) this.#games.raid(member.seat, request);
+  }
+
+  tug(member: Member, request: TugRequest): void {
+    if (this.#members.get(member.seat) === member) this.#games.tug(member.seat, request);
   }
 
   /** Time passes for whatever goes on in this room. */
   tick(dt: number): void {
-    if (!this.#hide.state) return;
-    this.#hide.update(dt);
-    this.#tellOfHiding();
+    this.#games.update(dt);
   }
 
   /** Gives up the places of those who have not come back. */
@@ -276,9 +273,8 @@ export class Room {
       else if (this.open && idle > ASLEEP) {
         this.leave(member, now);
         link?.close();
-      } else if (idle > DROWSY) this.#hide.quit(seat);
+      } else if (idle > DROWSY) this.#games.quit(seat);
     }
-    this.#tellOfHiding();
   }
 
   /** Everybody has to go: the server closes. */
@@ -299,32 +295,8 @@ export class Room {
       if (other !== seat && report)
         link.send(writeMessage({ type: 'report', seat: other, report }));
     }
-    const game = this.#hide.state;
-    if (game) link.send(writeMessage({ type: 'hiding', game: { ...game, left: this.#hide.left } }));
+    for (const message of this.#games.news) link.send(writeMessage(message));
     this.#tell({ type: 'member', member: infoOf(member) }, member);
-  }
-
-  /** Says how the game stands, if anything about it has changed. */
-  #tellOfHiding(): void {
-    const { state } = this.#hide;
-    if (state === this.#hideTold) return;
-    this.#hideTold = state;
-    this.#tell({ type: 'hiding', game: state });
-  }
-
-  /** Whether somebody could have seen whom they point at. Where the children are they know best. */
-  #isInReach({ report }: Member, whom: number | null): boolean {
-    if (whom === null || isKid(whom)) return true;
-    const other = this.#members.get(whom)?.report;
-    if (!report || !other) return false;
-    const [one, two] = [report.motion, other.motion];
-    return Math.hypot(one.x - two.x, one.z - two.z) <= FOUND_WITHIN;
-  }
-
-  /** Where only one of them plays, their window thinks for the child that is after them. */
-  #isAloneWithKids(seat: number, by: number): boolean {
-    const people = this.#hide.state?.players.filter(({ who }) => !isKid(who)) ?? [];
-    return isKid(by) && people.length === 1 && people[0]?.who === seat;
   }
 
   /** What was kept by somebody who does not play right now goes to somebody who does. */

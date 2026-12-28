@@ -13,6 +13,12 @@ export interface SavedJobs {
 
 export const NO_JOBS: SavedJobs = { planted: false, tea: null, parcelFor: '', dented: false };
 
+/** Whom they have wished a good year to, by the number that makes them who they are; on which day. */
+export interface SavedWishes {
+  readonly day: number;
+  readonly to: readonly number[];
+}
+
 /** What the player has on them that is worth something. */
 export interface SavedPurse {
   readonly money: number;
@@ -21,6 +27,8 @@ export interface SavedPurse {
   /** The gift that has been paid for and not been given yet; empty for none. */
   readonly giftId: string;
   readonly jobs: SavedJobs;
+  /** Which old people they have wished a good year to today; none out of season. */
+  readonly wished?: SavedWishes;
 }
 
 export const EMPTY_PURSE: SavedPurse = { money: 0, fish: {}, giftId: '', jobs: NO_JOBS };
@@ -242,6 +250,10 @@ function validate(progress: JsonObject): SaveReading {
       dented: dented === true,
     };
   };
+  const wishes = (value: unknown): Pick<SavedPurse, 'wished'> => {
+    if (!isObject(value) || !isScore(value.day) || !Array.isArray(value.to)) return {};
+    return { wished: { day: value.day, to: value.to.filter(isScore) } };
+  };
   const purse = (value: unknown): SavedPurse => {
     if (!isObject(value)) {
       intact = false;
@@ -254,6 +266,7 @@ function validate(progress: JsonObject): SaveReading {
       fish: scores(value.fish),
       giftId: typeof giftId === 'string' ? giftId : '',
       jobs: jobs(value.jobs),
+      ...wishes(value.wished),
     };
   };
   const clock = (value: unknown): SavedClock => {

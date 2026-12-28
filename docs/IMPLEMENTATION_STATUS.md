@@ -1,6 +1,6 @@
 # Implementation Status
 
-- Current phase: Phase 09 complete, and after it "Hide and seek at the market, and a village for everybody", "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, up to four players by room code, nine pastimes and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
+- Current phase: Phase 09 complete, and after it "Stealing vegetables, tug of war, and Tết", "Hide and seek at the market, and a village for everybody", "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, up to four players by room code, nine pastimes, three games for everybody, Tết in its season, and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
 - Current build status: Passing
 - Last updated: 2026-12-28
 
@@ -15,6 +15,29 @@
 - [x] Phase 08 — Audio/polish
 - [x] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
+
+## Stealing vegetables, tug of war, and Tết (2026-12-28, owner request)
+Not a roadmap phase. The owner was offered these three as the next things to play together, and asked for all of them. Decisions D-270 to D-279.
+- [x] Hái trộm rau in the garden by the dike road: on tiptoe past bà Tám while she nods off, with both arms full back to the basket, and an apology for whoever is caught. In a room one of the players watches the garden instead of her (D-270, D-271)
+- [x] Kéo co in the yard of the communal house, by the beat of a drum: hò, dô, ta (D-272)
+- [x] The three games share one list of players and one referee each, alone as in a room. Room protocol 10: somebody with the version before is asked to load the page anew (D-273)
+- [x] Tết by the lunar calendar, 30 January to 12 February in 2027, or always, or never, as the settings say: apricot trees, lanterns, couplets, a flower market, the pole at the communal house (D-274, D-275)
+- [x] Chúc Tết with folded arms, and a red envelope for it (D-276)
+- [x] Bánh chưng wrapped step by step on the mat, and thrown into the pot (D-277)
+- [x] Múa lân along the dike road, and lì xì for the lion (D-278)
+- [x] Fireworks at night, with the village staying up for them (D-279)
+
+| Check | Result |
+|---|---|
+| Typecheck, lint, format, build | Pass. Scripts are 847 kB gzipped, 793 before |
+| Unit tests, all | 2,337 pass in 130 files, on the final code |
+| End-to-end, Chromium desktop | All 56 pass on the final code, 19 for phones skipped (D-132). In the run before that two failed, both for reasons in the tests themselves: one did not expect the settings to be kept, and in the other the scripted player got caught at the frame of the kitchen door, on `main` as well. Both put right |
+| What Tết costs to draw, 1280×720, high level, Apple M4, headless Chromium | 11 to 23 draw calls and 0.13 to 0.22 million triangles more than without it, at four places along the dike road: at most 303 and 1.45 million. 60 frames a second at three of them, the limit of the screen; at the gate the first reading came while the game was still starting |
+| What the measuring found | It was 0.34 to 0.38 million at first: all 121 lanterns were drawn in full wherever one looked, and the scenery was a single block. Now only what is in view is drawn, and lanterns farther than 13 m away are simpler |
+| Pictures from the page itself | The garden, the rope at 1280×720 and 1280×640, the settings, the mat, the lion taking its envelope, a wish at the market, the fireworks |
+| What the pictures found | Whoever wrapped a cake was looked at from behind the two across from them, so that the cake could not be seen: the camera now looks from beside, and up to the pot as the cake flies. Two of the children at the rope were called Bi and Tí, as the player and a friend of theirs are. The gauge of the rope lay on the button. The lion came too close to whoever stood before it, and the first fireworks were too small. All put right |
+
+Known limits: as with trốn tìm, none of it has been tried between two real computers or by a real group of people. Each window goes by its own date for Tết, so in a room one player may see it and another, with another setting, not. The dogs are not afraid of the fireworks.
 
 ## Hide and seek at the market, and a village for everybody (2026-12-28, owner request)
 Not a roadmap phase. The owner asked for something that makes people play together, like a small society. Decisions D-261 to D-269.

@@ -4,6 +4,7 @@ import type { EmoteId } from '../data/emotes';
 import { ENCOUNTER_CONFIG } from '../data/encounters';
 import { PALETTE } from '../data/palette';
 import { QUALITY_PRESETS, type QualityPreset } from '../data/settings';
+import type { TetSeason } from '../data/tet';
 import { fitVerticalFov } from '../game/camera/fitVerticalFov';
 import { ThirdPersonCamera } from '../game/camera/ThirdPersonCamera';
 import type { CompassView } from '../game/CompassView';
@@ -63,6 +64,7 @@ import { SkyGaze } from './SkyGaze';
 import { SlumberStage } from './SlumberStage';
 import { StoryStage } from './StoryStage';
 import { ROUND_ABOUT, TRADE_PITCH, TradeView, type Counter } from './TradeView';
+import { TetStage } from './TetStage';
 import { TitleStage } from './TitleStage';
 
 const BASE_FOV = 50;
@@ -84,11 +86,8 @@ const PUPPY_CAMERA = { pitch: 0.34, lift: -0.5 } as const;
 const RITE_CAMERA = 0.32;
 /** Whoever sleeps is seen from the foot of the bed, from under the ceiling. */
 const BED_CAMERA = { aside: 0.5, pitch: 0.62, damping: 3, lift: -0.6 } as const;
-/**
- * Whoever plays on a board is looked at from right above, so that one sees all of it past their
- * head, with the other one across from them.
- */
-const BOARD_CAMERA = { pitch: 1.33, damping: 3, rate: 2.8, lift: -0.82 } as const;
+/** So quickly it comes round to what somebody does at a table. */
+const TABLE_CAMERA = { damping: 3, rate: 2.8 } as const;
 /** From here on it is too dark to work in the fields. */
 const DARK = 1.5;
 /** The compass is told every so many steps: fifteen times a second is as fast as it is read. */
@@ -199,6 +198,7 @@ export class AreaScene implements GameScene {
   readonly #company: CompanyStage | null;
   readonly #day: DayStage | null;
   readonly #secrets: SecretStage;
+  readonly #tet: TetStage | null;
   /** In the player's hand on the night by the river. */
   readonly #lantern = new HandLantern();
   readonly #onCompass: ((compass: CompassView) => void) | undefined;
@@ -344,6 +344,7 @@ export class AreaScene implements GameScene {
       talking: () => this.#story.system.active,
       household: this.#household,
       folk: people,
+      tet: () => this.#tet,
       room: options.company ?? null,
       fellows: () => this.#company?.known ?? [],
       basket: () => this.#bicycleView?.basket ?? null,
@@ -358,6 +359,9 @@ export class AreaScene implements GameScene {
       },
       onToot: (spot) => {
         this.#feel.tooted(spot);
+      },
+      onAlarm: (spot) => {
+        this.#feel.alarmed(spot);
       },
     });
     const { back, creel } = this.#pastimes.work;
@@ -392,7 +396,7 @@ export class AreaScene implements GameScene {
             ride,
             story: this.#story.system,
             pastimes: this.#pastimes.system,
-            hiding: this.#pastimes.hide?.pastime ?? null,
+            games: this.#pastimes.games,
             pillion,
             friends: {
               get plight() {
@@ -480,8 +484,20 @@ export class AreaScene implements GameScene {
           story: this.#story.system,
           company: () => this.#company?.day ?? null,
           landAt: area.glowAt,
+          celebrating: () => this.#tet?.wakeful ?? false,
           onTurn: (turn) => {
             this.#feel.dayTurned(turn);
+          },
+        })
+      : null;
+    this.#tet = area.tet
+      ? new TetStage({
+          ...{ tet: area.tet, world, clock: progress.clock, hush },
+          onBeat: (what, spot) => {
+            this.#feel.drummed(what, spot);
+          },
+          onFirework: (spot) => {
+            this.#feel.burst(spot);
           },
         })
       : null;
@@ -512,6 +528,7 @@ export class AreaScene implements GameScene {
     );
     if (this.#leaves) this.scene.add(this.#leaves.object);
     if (this.#day) this.scene.add(this.#day.object);
+    if (this.#tet) this.scene.add(this.#tet.object);
     if (this.#bicycleView) this.scene.add(this.#bicycleView.object);
     if (this.#company) this.scene.add(this.#company.object);
     if (this.#dogOverlay) this.scene.add(this.#dogOverlay.object);
@@ -547,10 +564,13 @@ export class AreaScene implements GameScene {
     } else if (this.#pastimes.watching) {
       this.#watch(dt, this.#pastimes.watching, PUPPY_CAMERA.pitch, ROUND_ABOUT);
     } else if (this.#sinceLook >= TALK_CAMERA.delay) {
-      this.#gaze.step(dt, this.#player.position, this.#pastimes.flying);
+      const busy = actions.moveX !== 0 || actions.moveY !== 0 || this.#pastimes.carrying;
+      const { position } = this.#player;
+      this.#gaze.step(dt, position, this.#pastimes.flying, this.#tet?.spectacle ?? null, busy);
     }
     this.#player.ringed = this.#pastimes.work.load === 'ring';
-    this.#player.stroll = this.#pastimes.hide?.pastime.stroll ?? null;
+    this.#player.stroll = this.#pastimes.games.stroll;
+    this.#player.haste = this.#pastimes.games.haste;
     const gotOff = this.#pastimes.carrying ? this.#goAlong(dt) : this.#move(dt, input);
     this.#bite.step(dt, this.#sinceLook);
     this.#pastimes.step(dt, input, this.#cameraRig.yaw);
@@ -570,15 +590,14 @@ export class AreaScene implements GameScene {
       this.#leavePlay();
       this.#snapCamera();
     } else {
-      const { dealing, watching } = this.#pastimes;
-      const sight = this.#pastimes.board?.sight ?? null;
+      const { dealing, watching, sight } = this.#pastimes;
       this.#cameraRig.closeUp = dealing !== null || watching !== null || sight !== null;
       const lies = this.#pastimes.home?.facing != null;
-      const beside = watching ? PUPPY_CAMERA.lift : sight ? BOARD_CAMERA.lift : 0;
+      const beside = watching ? PUPPY_CAMERA.lift : (sight?.lift ?? 0);
       const low = lies ? BED_CAMERA.lift : beside;
       this.#cameraRig.lift = this.#player.swimming ? SWIM_VIEW : low;
       this.#cameraRig.indoors = this.#houses.holds(this.#player.position);
-      // Whoever plays on a board looks at that, and not at their own back.
+      // Whoever sits at a table looks at that, and not at their own back.
       this.#cameraRig.follow(dt, sight?.middle ?? this.#player.position);
     }
 
@@ -597,6 +616,7 @@ export class AreaScene implements GameScene {
     if (this.#encounters.kind === 'escape' || this.#encounters.kind === 'run')
       this.#pastimes.system.leave();
     this.#day?.step(dt);
+    this.#tet?.step(dt);
     this.#story.step(dt, this.#player.position);
     this.#secrets.step(dt, this.#company?.others ?? [], this.#company?.seat ?? null);
     this.#feel.step(dt);
@@ -666,6 +686,7 @@ export class AreaScene implements GameScene {
     this.#area.cull(this.camera);
     this.#dogViews.cull(this.camera);
     this.#faunaView.update(alpha, time, this.camera);
+    this.#folkView.sight = this.#tet?.spectacle ?? null;
     this.#folkView.update(alpha, time, this.camera, lightAt);
     this.#leaves?.cull(this.camera);
     this.#leaves?.update(alpha);
@@ -674,6 +695,7 @@ export class AreaScene implements GameScene {
     this.#story.cull(this.camera);
     this.#company?.cull(this.camera);
     this.#pastimes.cull(alpha, time, this.camera);
+    this.#tet?.cull(alpha, time, this.camera);
     this.#day?.update(time, this.#character.object.position);
   }
 
@@ -720,6 +742,7 @@ export class AreaScene implements GameScene {
     this.#dusk = dusk;
     this.#area.setDusk(dusk);
     this.#day?.setDusk(dusk);
+    this.#tet?.setDusk(dusk);
     this.#folk.night = dusk > DARK;
     colorAt(this.#haze.color, HAZE_COLORS, dusk);
   }
@@ -760,6 +783,12 @@ export class AreaScene implements GameScene {
     this.#pastimes.setOutlineDistance(quality.outlineDistance);
     this.#folkView.setOutlineDistance(quality.outlineDistance);
     this.#company?.setOutlineDistance(quality.outlineDistance);
+    this.#tet?.setOutlineDistance(quality.outlineDistance);
+  }
+
+  setTet(season: TetSeason): void {
+    if (this.#tet) this.#tet.season = season;
+    this.#progress.festive = season.on && this.#tet !== null;
   }
 
   restart(): void {
@@ -833,6 +862,7 @@ export class AreaScene implements GameScene {
     this.#lantern.dispose();
     this.#title.dispose();
     this.#day?.dispose();
+    this.#tet?.dispose();
     this.#dogOverlay?.dispose();
     disposeObject3D(this.scene);
     this.scene.clear();
@@ -916,7 +946,7 @@ export class AreaScene implements GameScene {
           return pastimes.board?.sitting ?? null;
         },
         get guise() {
-          return pastimes.hide?.guise ?? 0;
+          return pastimes.games.guise;
         },
         get hold() {
           return story.hold;
@@ -926,7 +956,7 @@ export class AreaScene implements GameScene {
         },
       },
       indoors: (spot) => home !== null && isInside(home, spot),
-      hidesFrom: (seat) => pastimes.hide?.hidesFrom(seat) ?? false,
+      hidesFrom: (seat) => pastimes.games.hide?.hidesFrom(seat) ?? false,
       onRing: (spot) => {
         this.#feel.friendRang(spot);
       },
@@ -1051,19 +1081,19 @@ export class AreaScene implements GameScene {
     this.#ride.update(dt, NO_INPUT, this.#cameraRig.yaw);
     this.#player.wait(dt);
     // Left alone, the camera looks where the boat goes, or at the altar one bows to.
-    const { course, devotion, dealing, home, board, hide } = this.#pastimes;
-    const outlook = hide?.pastime.outlook ?? null;
+    const { course, devotion, dealing, home, sight, games } = this.#pastimes;
+    const { outlook } = games;
     if (dealing !== null && this.#sinceLook >= TALK_CAMERA.delay) {
       this.#watch(dt, dealing, TRADE_PITCH);
       return false;
     }
-    if (board?.sight) {
+    if (sight) {
       if (this.#sinceLook < TALK_CAMERA.delay) return false;
       // All the way round if need be: from the other side left would be right.
-      const turn = wrapAngle(board.sight.yaw - this.#cameraRig.yaw);
+      const turn = wrapAngle(sight.yaw - this.#cameraRig.yaw);
       const quarter = MathUtils.clamp(turn, -Math.PI / 2, Math.PI / 2);
-      this.#cameraRig.swingTowards(this.#cameraRig.yaw + quarter, BOARD_CAMERA.rate * dt);
-      this.#cameraRig.tiltTowards(BOARD_CAMERA.pitch, BOARD_CAMERA.damping, dt);
+      this.#cameraRig.swingTowards(this.#cameraRig.yaw + quarter, TABLE_CAMERA.rate * dt);
+      this.#cameraRig.tiltTowards(sight.pitch, TABLE_CAMERA.damping, dt);
       return false;
     }
     if (this.#sinceLook < BICYCLE_CONFIG.cameraDelay) return false;

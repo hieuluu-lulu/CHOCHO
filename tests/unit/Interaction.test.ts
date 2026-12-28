@@ -271,7 +271,7 @@ describe('what the HUD is told', () => {
         ride,
         story: { dialogue: null },
         pastimes: { view: null },
-        hiding: null,
+        games: { board: null },
         pillion: { riding: false },
         friends: { plight: null },
         clock: progress.clock,

@@ -1,4 +1,5 @@
 import type { GameSettings, GraphicsQuality } from '../data/settings';
+import { tetOn, type TetMode, type TetSeason } from '../data/tet';
 
 interface PreferenceTargets {
   readonly settings: {
@@ -10,11 +11,14 @@ interface PreferenceTargets {
     setVolumes(volumes: { master: number; music: number; sfx: number }): void;
   };
   readonly quality: { choose(quality: GraphicsQuality): void };
+  readonly game: { setTet(season: TetSeason): void };
+  /** What day it is for the player. */
+  readonly today: () => Date;
 }
 
 /**
- * Makes the settings hold: applies them to the camera's turning, the three volumes and the
- * picture's quality, now and whenever one changes. What the UI itself shows of them, such as the
+ * Makes the settings hold: applies them to the camera's turning, the three volumes, the
+ * picture's quality and whether it is Tết, now and whenever one changes. What the UI itself shows of them, such as the
  * key hints and the joystick's size, it reads from the settings directly. Returns how to stop.
  */
 export function wirePreferences({
@@ -22,8 +26,11 @@ export function wirePreferences({
   input,
   audio,
   quality,
+  game,
+  today,
 }: PreferenceTargets): () => void {
   let chosen: GraphicsQuality | null = null;
+  let tet: TetMode | null = null;
   const apply = (): void => {
     const current = settings.getSnapshot();
     input.setLook(current.sensitivity, current.invertY);
@@ -36,6 +43,10 @@ export function wirePreferences({
     if (current.graphicsQuality !== chosen) {
       chosen = current.graphicsQuality;
       quality.choose(chosen);
+    }
+    if (current.tet !== tet) {
+      tet = current.tet;
+      game.setTet(tetOn(today(), tet));
     }
   };
   apply();

@@ -30,5 +30,6 @@ export const enVillage: UiStrings['village'] = {
     haha: 'Ha ha, what fun!',
     thanks: 'Thank you!',
     bye: 'I am off home, see you!',
+    'new-year': 'Happy New Year!',
   },
 };

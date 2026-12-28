@@ -14,14 +14,22 @@ const SHOWN = 4;
 /** The keys of the row over the letters, one for each phrase, as they are pressed and as printed. */
 const KEYS = [
   ...['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'],
-  ...['Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'],
+  ...['Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal', 'Backquote'],
 ];
-const CAPS = '1234567890-=';
+const CAPS = '1234567890-=`';
+
+/** Whether there is anybody who says that at this time of the year. */
+function isSaid(index: number, festive: boolean): boolean {
+  const phrase = PHRASES[index];
+  return phrase !== undefined && (festive || !('season' in phrase));
+}
 
 interface PhraseBoxProps {
   readonly source: CompanySource;
   readonly controls: VirtualControls;
   readonly touch: boolean;
+  /** Whether it is Tết: then there is one more thing to say. */
+  readonly festive?: boolean;
   /** Says one of the phrases, by its order in `PHRASES`. False if it was not said. */
   readonly onPhrase: (phrase: number) => boolean;
 }
@@ -31,17 +39,17 @@ interface PhraseBoxProps {
  * ready-made lines that Enter opens, or a button where there are no keys. A key or a press says
  * one of them, and the player makes the gesture that goes with it.
  */
-export function PhraseBox({ source, controls, touch, onPhrase }: PhraseBoxProps) {
+export function PhraseBox({ source, controls, touch, festive = false, onPhrase }: PhraseBoxProps) {
   const { lines } = useCompany(source);
   const [open, setOpen] = useState(false);
 
   const say = useCallback(
     (index: number): void => {
-      const phrase = PHRASES[index];
+      const phrase = isSaid(index, festive) ? PHRASES[index] : undefined;
       if (phrase && onPhrase(index)) controls.emote(phrase.emote);
       setOpen(false);
     },
-    [controls, onPhrase],
+    [controls, festive, onPhrase],
   );
 
   useEffect(() => {
@@ -72,19 +80,21 @@ export function PhraseBox({ source, controls, touch, onPhrase }: PhraseBoxProps)
       <ChatLines lines={lines.slice(-SHOWN)} />
       {open && (
         <div className="phrases" role="group" aria-label={text.talk.label}>
-          {PHRASES.map(({ id }, index) => (
-            <button
-              key={id}
-              type="button"
-              className="phrases__one"
-              onClick={() => {
-                say(index);
-              }}
-            >
-              {!touch && <kbd>{CAPS.charAt(index)}</kbd>}
-              {text.phrases[id]}
-            </button>
-          ))}
+          {PHRASES.map(({ id }, index) =>
+            isSaid(index, festive) ? (
+              <button
+                key={id}
+                type="button"
+                className="phrases__one"
+                onClick={() => {
+                  say(index);
+                }}
+              >
+                {!touch && <kbd>{CAPS.charAt(index)}</kbd>}
+                {text.phrases[id]}
+              </button>
+            ) : null,
+          )}
         </div>
       )}
       {touch ? (

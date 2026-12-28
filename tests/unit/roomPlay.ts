@@ -1,7 +1,9 @@
 import type { Object3D } from 'three';
+import type { RaidRequest, RaidState } from '../../shared/gardenRaid';
 import type { HideRequest, HideState } from '../../shared/hideAndSeek';
 import type { Lure } from '../../shared/protocol';
 import type { Report } from '../../shared/report';
+import type { TugRequest, TugState } from '../../shared/tugOfWar';
 import type { CompassView } from '../../src/game/CompassView';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import type { SoundRequest } from '../../src/game/systems/SoundDirector';
@@ -26,14 +28,21 @@ export function together(seat: number | null = 0) {
     keepers: number[] | null;
     said: Saying | null;
     hide: HideState | null;
+    raid: RaidState | null;
+    tug: TugState | null;
     open: boolean;
     clock: number | null;
-  } = { seat, friends: [], keepers: null, said: null, hide: null, open: false, clock: null };
+  } = {
+    ...{ seat, friends: [], keepers: null, said: null, open: false, clock: null },
+    ...{ hide: null, raid: null, tug: null },
+  };
   /** The dogs that the scene has asked for, and the sandals it told others of. */
   const taken: number[] = [];
   const lures: Lure[] = [];
-  /** What it has asked the server for in a game of trốn tìm. */
+  /** What it has asked the server for in a game of trốn tìm, hái trộm rau or kéo co. */
   const asked: HideRequest[] = [];
+  const raided: RaidRequest[] = [];
+  const tugged: TugRequest[] = [];
   /** Sandals of friends that are yet to be told to the scene. */
   const thrown: Lure[] = [];
   const company: Company = {
@@ -71,6 +80,18 @@ export function together(seat: number | null = 0) {
     askHide: (request) => {
       asked.push(request);
     },
+    get raid() {
+      return room.raid;
+    },
+    askRaid: (request) => {
+      raided.push(request);
+    },
+    get tug() {
+      return room.tug;
+    },
+    askTug: (request) => {
+      tugged.push(request);
+    },
   };
   const compass: CompassView[] = [];
   const progress = new ProgressSystem();
@@ -104,6 +125,8 @@ export function together(seat: number | null = 0) {
     taken,
     lures,
     asked,
+    raided,
+    tugged,
     thrown,
     sounds,
     compass,

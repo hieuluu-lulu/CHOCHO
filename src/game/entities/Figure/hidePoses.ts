@@ -20,6 +20,7 @@ export function countAtPillar(pose: PlayerPose): void {
   pose.rightArmSpread = -0.42;
   pose.lean = 0.2;
   pose.twist = 0;
+  pose.nod = 0;
   pose.bob = 0;
   pose.offsetZ = 0;
 }

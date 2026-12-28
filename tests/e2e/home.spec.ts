@@ -118,10 +118,11 @@ test('whoever plays is asked for a name, goes home at night, and sleeps until th
   await page.keyboard.press('KeyQ');
   await waitForTelemetry(page, 'the end of the talk', (t) => t.dialogue === '');
 
-  // Back to the front room, and into one's own.
+  // Back to the front room, straight through the middle of the kitchen door, and into one's own.
   const toBed: readonly Spot[] = [
     { x: -15.8, z: -7.6 },
     { x: -13.2, z: -8 },
+    { x: -10.6, z: -7.6 },
     { x: -10.8, z: -6.4 },
     { x: -10.9, z: -4.7 },
     { x: -12.6, z: -4.2 },

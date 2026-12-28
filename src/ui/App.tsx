@@ -9,6 +9,7 @@ import type {
   QualitySource,
   SettingsSource,
 } from '../app/gameStore';
+import { tetOn } from '../data/tet';
 import type { OutfitId } from '../data/outfits';
 import { JOYSTICK_SCALES, type GameSettings, type QualityLevel } from '../data/settings';
 import type { GameStatus } from '../game/GameStatus';
@@ -58,9 +59,11 @@ interface ScreenProps extends AppActions {
   /** The room that the page was opened to go into, from the link of an invitation. */
   readonly invite: string | null;
   readonly progress: ProgressSource;
+  /** Whether it is Tết: then there is something more to say. */
+  readonly festive: boolean;
 }
 
-interface AppProps extends ScreenProps {
+interface AppProps extends Omit<ScreenProps, 'festive'> {
   readonly status: GameStatusSource;
   readonly playerName: NameSource;
   readonly settings: SettingsSource;
@@ -96,7 +99,9 @@ export function App({
   // An invitation is for the first visit to the title, not for coming back from the game.
   const [entered, setEntered] = useState(false);
   if (status.phase === 'running' && !entered) setEntered(true);
-  const screenProps = { ...props, onRename, invite: entered ? null : invite };
+  const [today] = useState(() => new Date());
+  const festive = tetOn(today, preferences.settings.tet).on;
+  const screenProps = { ...props, onRename, festive, invite: entered ? null : invite };
   return (
     <PlayerNameContext value={player}>
       <div data-phase={status.phase}>{renderScreen(status, preferences, screenProps)}</div>
@@ -138,6 +143,7 @@ function renderScreen(
       return (
         <Hud
           touch={touch}
+          festive={props.festive}
           hints={settings.controlHints}
           joystickScale={JOYSTICK_SCALES[settings.joystickSize]}
           controls={props.controls}

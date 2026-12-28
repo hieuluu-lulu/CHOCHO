@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { FIRST_KID, HIDE_RULES, isKid } from '../../shared/hideAndSeek';
-import type { HideRole } from '../../shared/hideAndSeek';
 import { MARKET_HIDING as place } from '../../src/game/world/neighborhood/marketHiding';
 import { twoWindows, type GameWindow } from './twoWindows';
 
@@ -12,8 +11,8 @@ const SPAWN = { x: x + 0.1, y: 0, z: z + 0.2, yaw: 0 };
 
 const ask = ({ scene }: GameWindow, name: string): unknown => scene.debugInfo()[name];
 const phase = (window: GameWindow): string => String(ask(window, 'hide.phase'));
-const roleOf = (window: GameWindow, who: number): HideRole | undefined =>
-  window.hud().hiding?.roster.find((one) => one.who === who)?.role;
+const roleOf = (window: GameWindow, who: number): string | undefined =>
+  window.hud().game?.roster.find((one) => one.who === who)?.role;
 const cues = (window: GameWindow, from: number): string[] =>
   window.sounds.slice(from).map(({ cue }) => cue);
 
@@ -31,10 +30,10 @@ describe('trốn tìm in a room', () => {
 
     // Whoever called first counts; the children hide along with Na, in the same places.
     expect([roleOf(ti, 0), roleOf(ti, 1)]).toEqual(['seeks', 'hides']);
-    expect(ti.hud().hiding?.blind).toBe(5);
-    expect(na.hud().hiding?.blind).toBeNull();
+    expect(ti.hud().game?.blind).toBe(5);
+    expect(na.hud().game?.blind).toBeNull();
     expect(na.hud().prompt?.action).toBe('disguise');
-    expect(ti.hud().hiding?.roster.filter(({ who }) => isKid(who)).length).toBeGreaterThan(0);
+    expect(ti.hud().game?.roster.filter(({ who }) => isKid(who)).length).toBeGreaterThan(0);
     run(1, {}, na.towards(65, -4.6));
     run(1 / 60, {}, PRESS);
     expect(Number(ask(na, 'hide.guise'))).toBeGreaterThan(0);
@@ -61,7 +60,7 @@ describe('trốn tìm in a room', () => {
     run(0.5);
     expect(cues(na, blown)).toContain('toot');
     expect(cues(ti, heard)).toContain('toot');
-    expect(ti.hud().hiding?.roster.find(({ who }) => who === 1)?.points).toBe(1);
+    expect(ti.hud().game?.roster.find(({ who }) => who === 1)?.points).toBe(1);
 
     // Up to Na, and a finger at her.
     const [nx, nz] = [na.read('x'), na.read('z')];
@@ -83,7 +82,7 @@ describe('trốn tìm in a room', () => {
     run(0.4);
     expect(ask(ti, 'friend1.guise')).toBe(0);
     expect(ask(ti, 'friend1.nameless')).toBe(false);
-    expect(ti.hud().hiding?.roster.find(({ me }) => me)?.points).toBe(HIDE_RULES.points.found);
+    expect(ti.hud().game?.roster.find(({ me }) => me)?.points).toBe(HIDE_RULES.points.found);
     dispose();
   }, 60_000);
 
@@ -99,7 +98,7 @@ describe('trốn tìm in a room', () => {
     seeker.scene.respawnPlayer();
     until('the round is off', () => phase(other) === 'gather', 2);
     expect(other.hud().pastime?.line).toBe('brokenOff');
-    expect(seeker.hud().hiding).toBeNull();
+    expect(seeker.hud().game).toBeNull();
     other.scene.respawnPlayer();
     until('nobody plays', () => ti.room.hide === null && na.room.hide === null, 2);
     dispose();

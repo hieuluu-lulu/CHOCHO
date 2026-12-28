@@ -1,5 +1,6 @@
 import type { WebGLRenderer } from 'three';
 import { QUALITY_PRESETS, type QualityPreset } from '../data/settings';
+import type { TetSeason } from '../data/tet';
 import type { DebugInfo, GameScene } from '../scenes/GameScene';
 import { AssetLoadError, type LoadedAssets } from './assets/assetTypes';
 import type { AssetManager } from './assets/AssetManager';
@@ -54,6 +55,7 @@ export class Game {
   #paused = false;
   #contextLost = false;
   #quality: QualityPreset = QUALITY_PRESETS.high;
+  #tet: TetSeason | null = null;
 
   constructor(deps: GameDependencies) {
     this.#deps = deps;
@@ -99,6 +101,7 @@ export class Game {
 
       this.#scene = this.#deps.createScene(assets);
       this.#scene.setQuality(this.#quality);
+      if (this.#tet) this.#scene.setTet(this.#tet);
       this.#scene.present('title');
       this.#applyViewport();
       this.#loading.advance(1);
@@ -160,6 +163,14 @@ export class Game {
     this.#quality = quality;
     this.#scene?.setQuality(quality);
     this.#applyViewport();
+  }
+
+  /** It is Tết from now on, or not any more. */
+  setTet(season: TetSeason): void {
+    this.#tet = season;
+    this.#scene?.setTet(season);
+    // Whoever changes it in the menu sees it behind that.
+    if (this.#scene && !this.#loading.active) this.#drawSafely();
   }
 
   dispose(): void {

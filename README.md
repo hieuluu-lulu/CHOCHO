@@ -102,6 +102,15 @@ Press "Xóm chung" on the title and you are in a village with whoever else is pl
 ### Trốn tìm at the market
 Talk to the children just inside the arch of the market, alone or with others, in a room or in xóm chung. Whoever hides dresses up as one of the people of the market and stands still among them; whoever seeks counts with their eyes shut, and then has two minutes to point at the right ones. A wrong guess costs six seconds.
 
+### Hái trộm rau in the garden
+Three children wait at the corner of the garden by the dike road, west of the village gate. While bà Tám nods off, sneak in, pick what is ripe (three things fill your arms) and run out to the basket with it. Walk and she hardly hears you; run and she wakes up. Whoever is caught says sorry and goes back to the basket. With others, one of you watches the garden instead of her.
+
+### Kéo co at the communal house
+Take up the rope in the yard across from the gate and press interact right on "ta" of "hò dô ta". The better you all keep the beat, the harder your side pulls.
+
+### Tết
+From 23 tháng Chạp to mùng 7 the village celebrates; "Tết xóm Quẹo" in the settings has it all year, or never. Wish old people a good year and they give you a red envelope, once a day each. Sit down on the mat in the yard of the communal house to wrap a bánh chưng. The lion dances along the dike road all day and takes an envelope from you, too. As soon as it is dark there are fireworks over the fields in the south.
+
 The dike road runs on past the hamlet: west to a meadow with a football field and the river, where Bông leads a round of the field, and east to the market, where little Ú has the biggest bark of all. Right across from the gate lies the yard of the communal house, and three hamlets where the people of the market live stand along the south side. A signpost at the gate points both ways. The road itself is safe everywhere.
 
 The game opens in the hamlet, on the dike road in front of the village gate. `?scene=practice` opens the small walled yard that the tests of the dogs' behaviour and of walking into walls use.

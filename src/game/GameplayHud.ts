@@ -1,4 +1,6 @@
+import type { RaidPhase, RaidRole } from '../../shared/gardenRaid';
 import type { HidePhase, HideRole } from '../../shared/hideAndSeek';
+import type { TugPhase, TugRole } from '../../shared/tugOfWar';
 import type { RunId } from '../data/collectibles';
 import type { DayPart } from '../data/day';
 import type { PastimeAction, PastimeId } from '../data/pastimes';
@@ -39,7 +41,7 @@ export interface GameplayHud {
   /** What the player is doing besides: fishing, crossing the river, flying a kite. */
   readonly pastime: PastimeView | null;
   /** The game of trốn tìm that the player is in; null outside of one. */
-  readonly hiding: HideBoard | null;
+  readonly game: GameBoard | null;
   /** Whether the player sits behind a friend, on the rack of their bicycle. */
   readonly pillion: boolean;
   /** What a dog is up to with a friend who plays along; null while they are left alone. */
@@ -71,17 +73,32 @@ export interface PastimeView {
   readonly other: PastimeAction | null;
 }
 
-/** How a game of trốn tìm stands, for everybody in it. */
-export interface HideBoard {
-  readonly phase: HidePhase;
+/** The rope of kéo co, as the player pulls on it: everything from their side. */
+export interface RopeView {
+  /** Beats that are over: with every one of them the hand on the drum goes round again. */
+  readonly beat: number;
+  /** How far the rope is on the player's side, from -1 to 1: there it is won. */
+  readonly lead: number;
+  /** How well the last pull was timed, of 100; null while there was none. */
+  readonly effort: number | null;
+}
+
+/** How a game stands that people play together, for everybody in it. */
+export interface GameBoard {
+  readonly game: 'hide' | 'raid' | 'tug';
+  readonly phase: HidePhase | RaidPhase | TugPhase;
   /** Until that is over. */
   readonly seconds: number;
-  /** What the player says aloud who counts with their eyes shut; null while they are open. */
+  /**
+   * With the eyes shut: how far whoever counts has got, up to a hundred, in fives; null while they
+   * are open.
+   */
   readonly blind: number | null;
+  readonly rope: RopeView | null;
   readonly roster: readonly {
     readonly who: number;
     readonly name: string;
-    readonly role: HideRole;
+    readonly role: HideRole | RaidRole | TugRole;
     readonly points: number;
     /** The player of this window. */
     readonly me: boolean;
@@ -211,7 +228,7 @@ export const EMPTY_HUD: GameplayHud = {
   riding: false,
   dialogue: null,
   pastime: null,
-  hiding: null,
+  game: null,
   pillion: false,
   plight: null,
   time: null,

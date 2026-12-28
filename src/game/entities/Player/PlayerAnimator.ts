@@ -6,11 +6,15 @@ import { atBoard, idleSowing, type Sowing } from '../Figure/boardPoses';
 import { holdOut, restingArms, type Arms } from '../Figure/dealPoses';
 import { countAtPillar, pointAhead } from '../Figure/hidePoses';
 import { holdInPrayer, kneelInPrayer, reachInPrayer, standInPrayer } from '../Figure/prayerPoses';
+import { foldArms, hideEyes } from '../Figure/raidPoses';
+import { haul, topple } from '../Figure/ropePoses';
 import { coverUp, scramble } from '../Figure/tugPoses';
 import { lie } from '../Figure/sleepPoses';
+import { wishWell, wrapCake } from '../Figure/tetPoses';
 import { cannonball, holdRing, swim } from '../Figure/swimPoses';
 import { emote } from './emotePoses';
 import { paddle } from './paddlePose';
+import { SneakGestures } from './SneakGestures';
 import { pluck, PLUCK_DURATION, stoop, STOOP_DURATION } from './workPoses';
 import {
   FOOT_FORWARD,
@@ -34,8 +38,18 @@ import {
  */
 export type Posture =
   'perched' | 'angling' | 'dining' | 'paddling' | 'playing' | 'pillion' | 'lying' | DevoutPosture;
-/** With the whole body: at the pagoda, and with the face to a pillar, counting. */
-export type DevoutPosture = 'praying' | 'kneeling' | 'offering' | 'reaching' | 'counting';
+/**
+ * With the whole body: at the pagoda, and with the face to a pillar, counting. `dozing`: on the edge
+ * of bà Tám's bed, with both hands over the eyes. `sorry`: with folded arms. `hauling`: on a rope;
+ * and `toppled`, once there is nobody left who holds on to its other end. `wishing`: a bow with
+ * folded arms, for somebody old; and `wrapping` cakes, on a mat.
+ */
+export type DevoutPosture = (typeof DEVOUT_POSTURES)[number];
+
+const DEVOUT_POSTURES = [
+  ...(['praying', 'kneeling', 'offering', 'reaching', 'counting'] as const),
+  ...(['dozing', 'sorry', 'hauling', 'toppled', 'wishing', 'wrapping'] as const),
+] as const;
 
 /** What the animation is derived from; a `PlayerController` provides the first two. */
 export interface PlayerMotion {
@@ -60,6 +74,9 @@ export interface PlayerMotion {
   readonly plunging?: boolean;
   /** With a swim ring round the waist. */
   readonly ringed?: boolean;
+  /** On tiptoe, where nobody is to hear them; and with both arms round what they carry off. */
+  readonly creeping?: boolean;
+  readonly armful?: boolean;
 }
 
 /** Joint angles in radians and offsets in meters. Limbs swing forward for positive angles. */
@@ -107,8 +124,19 @@ const DEVOUT: Readonly<Record<DevoutPosture, (pose: PlayerPose, share: number) =
   offering: holdInPrayer,
   reaching: reachInPrayer,
   counting: countAtPillar,
+  dozing: (pose, share) => {
+    hideEyes(pose, DAY_BED, share);
+  },
+  sorry: (pose) => {
+    foldArms(pose);
+  },
+  hauling: haul,
+  toppled: topple,
+  wishing: wishWell,
+  wrapping: wrapCake,
 };
-const DEVOUT_POSTURES = ['praying', 'kneeling', 'offering', 'reaching', 'counting'] as const;
+/** The edge of a day bed, behind whoever stands before it. */
+const DAY_BED = { height: 0.42, behind: 0.3 } as const;
 const DEVOUT_DAMPING = 7;
 const BLEND_DAMPING = 14;
 const LANDING_DAMPING = 11;
@@ -177,6 +205,7 @@ const DEVOUT_JOINTS = [
   'rightArmSpread',
   'lean',
   'twist',
+  'nod',
   'bob',
   'offsetZ',
 ] as const satisfies readonly (keyof PlayerPose)[];
@@ -282,7 +311,14 @@ export class PlayerAnimator {
     offering: 0,
     reaching: 0,
     counting: 0,
+    dozing: 0,
+    sorry: 0,
+    hauling: 0,
+    toppled: 0,
+    wishing: 0,
+    wrapping: 0,
   };
+  readonly #sneak = new SneakGestures();
   #gesture = 0;
   /** How much of the left arm belongs to what it carries. */
   #laden = 0;
@@ -357,6 +393,12 @@ export class PlayerAnimator {
   /** An arm goes out at somebody: there they are! */
   startPoint(): void {
     this.#pointTimer = POINT_DURATION;
+    this.#still();
+  }
+
+  /** Tells somebody off: a finger wags, and the other fist is on the hip. */
+  startScold(): void {
+    this.#sneak.startScold();
     this.#still();
   }
 
@@ -483,6 +525,7 @@ export class PlayerAnimator {
     this.#pluckTimer = Math.max(this.#pluckTimer - dt, 0);
     this.#kick = MathUtils.damp(this.#kick, this.#kickTimer > 0 ? 1 : 0, 30, dt);
     this.#float(dt, player);
+    this.#sneak.step(dt, player);
     if (player.grounded && !this.#wasGrounded) this.#squash = 0.16;
     this.#wasGrounded = player.grounded;
 
@@ -571,6 +614,7 @@ export class PlayerAnimator {
     if (this.#pillion > 1e-3) this.#holdOn(effort);
     if (this.#perch > 1e-3) this.#dangle();
     if (this.#lying > 1e-3) lie(pose, this.#time, this.#lying);
+    this.#sneak.pose(pose, this.#stride);
     this.#pray();
     holdOut(pose, this.#arms);
     if (this.#plunge > 1e-3) cannonball(pose, this.#plunge);

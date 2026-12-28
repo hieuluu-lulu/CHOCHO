@@ -7,6 +7,7 @@ import {
   SETTINGS_LIMITS,
   type GameSettings,
 } from '../../data/settings';
+import { TET_MODES } from '../../data/tet';
 import type { KeyValueStorage } from '../save/SaveStore';
 
 export { SETTINGS_KEY };
@@ -94,6 +95,7 @@ function sanitize(value: Readonly<Record<string, unknown>>): GameSettings {
     controlHints:
       typeof value.controlHints === 'boolean' ? value.controlHints : fallback.controlHints,
     joystickSize: oneOf(value.joystickSize, JOYSTICK_SIZES, fallback.joystickSize),
+    tet: oneOf(value.tet, TET_MODES, fallback.tet),
   };
 }
 

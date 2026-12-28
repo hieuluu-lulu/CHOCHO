@@ -21,7 +21,7 @@ const PROFILE = [
 ] as const;
 
 /** Rổ tre: a basket of split bamboo, its weave a chequer of light and dark. */
-function basket(radius: number, height: number, sides = 14): BufferGeometry {
+export function basket(radius: number, height: number, sides = 14): BufferGeometry {
   const body = turned(
     PROFILE.map(([out, up]) => [out * radius, up * height] as const),
     sides,
@@ -34,7 +34,7 @@ function basket(radius: number, height: number, sides = 14): BufferGeometry {
   });
 }
 
-const rim = (radius: number, height: number): BufferGeometry =>
+export const basketRim = (radius: number, height: number): BufferGeometry =>
   new TorusGeometry(radius, 0.018, 4, 14).rotateX(Math.PI / 2).translate(0, height, 0);
 
 /** Baskets put into one another, and some turned over beside them, ready for the market. */
@@ -53,7 +53,7 @@ export function addBasketStack(
         yaw: random() * 6,
       };
       prop.shape(basket(radius, height), index % 2 ? PALETTE.straw : PALETTE.bambooOld, at);
-      prop.shape(rim(radius, height), PALETTE.strawShade, at);
+      prop.shape(basketRim(radius, height), PALETTE.strawShade, at);
     }
     prop.solidCylinder(radius, Math.min(height + (count - 1) * step, 1.1));
   });

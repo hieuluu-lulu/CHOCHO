@@ -97,6 +97,8 @@ export class ProgressSystem implements ChallengeLedger {
   readonly #best = new Map<ChallengeId, number>();
   readonly #outfits = new Set<OutfitId>();
   #worn: OutfitId = DEFAULT_OUTFIT;
+  /** Whether it is Tết, which some missions are for. */
+  #festive = false;
   #toldHealth: SaveHealth = 'ok';
   #view: ProgressView;
 
@@ -127,6 +129,13 @@ export class ProgressSystem implements ChallengeLedger {
 
   get outfit(): OutfitId {
     return this.#worn;
+  }
+
+  /** It is Tết, or it is over: what can only be done now is told of, or put away until next year. */
+  set festive(festive: boolean) {
+    if (festive === this.#festive) return;
+    this.#festive = festive;
+    this.#publish();
   }
 
   hasKeepsake(id: KeepsakeId): boolean {
@@ -330,6 +339,11 @@ export class ProgressSystem implements ChallengeLedger {
     return id === DEFAULT_OUTFIT || this.#outfits.has(id);
   }
 
+  /** Out of season nobody is told of what cannot be done, unless they have done it. */
+  #isListed({ id, season }: MissionDefinition): boolean {
+    return season === undefined || this.#festive || this.#completed.has(id);
+  }
+
   #stateOf({ id, requires }: MissionDefinition): MissionState {
     if (this.#completed.has(id)) return 'completed';
     const needed: readonly string[] = typeof requires === 'string' ? [requires] : (requires ?? []);
@@ -374,7 +388,8 @@ export class ProgressSystem implements ChallengeLedger {
       this.#secrets.size * SECRET_CONFIG.score;
     for (const best of this.#best.values()) score += best;
     let objective: Objective | null = null;
-    const missions = this.#missions.map((mission): MissionView => {
+    const listed = this.#missions.filter((mission) => this.#isListed(mission));
+    const missions = listed.map((mission): MissionView => {
       const { id, reward, goal } = mission;
       const state = this.#stateOf(mission);
       const { done, total } = this.#progressOf(mission);

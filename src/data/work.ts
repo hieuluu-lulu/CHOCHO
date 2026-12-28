@@ -60,8 +60,11 @@ export const FISH_TRADE_CONFIG = {
   thanks: 5,
 } as const;
 
-/** Every job there is, as the UI names them; `garden` is what was grown at home and sold. */
-export const WORK_IDS = ['fish', 'planting', 'tea', 'delivery', 'garden'] as const;
+/**
+ * Every job there is, as the UI names them; `garden` is what was grown at home and sold, and `lixi`
+ * no job at all: a red envelope from somebody old, at Tết.
+ */
+export const WORK_IDS = ['fish', 'planting', 'tea', 'delivery', 'garden', 'lixi'] as const;
 export type WorkId = (typeof WORK_IDS)[number];
 
 export const PLANTING_WAGE = {

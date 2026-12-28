@@ -60,8 +60,17 @@ See the map in `layout.ts`. Vàng guards the yard at the crossroads, Mực leads
 - **Layout:** right across the dike road from the village, a little to the right as one comes out of the gate (D-254). A gate in a wall that one can look over, an incense burner, the hall on its platform at the back; to the west the banyan and under it the chalk board of ô ăn quan, to the east the festival flag and the stele. 30 by 26 m, paved.
 - **Critical path:** village gate → road → gate of the yard → steps of the hall.
 - **People:** cô Hạnh inside the gate; Bin at the board by day.
+- **Kéo co (D-272):** the rope lies in the north-east of the yard, with a drum beside it and children who wait for more to pull.
 - **Encounters:** none. No dog lives here.
 - **Narrative beats:** Chapter 4 brings a parcel from bác Tư's shop to cô Hạnh; three hats lie on the steps of the hall, by the urn and under the banyan, and the ball has rolled out of the gate, over the ditch and along the verge of the road. Chapter 5 asks cô Hạnh for a clue, and Part Two for a lantern.
+
+## At Tết (from 23 tháng Chạp to mùng 7, D-274 to D-279)
+All of it is data in `buildTet.ts`, and none of it is there for the rest of the year.
+- **Along the road:** two banners, red lanterns across the dike road, along its southern edge, over the main lane and in the market; at night there is light in them. Couplets and apricot trees at the gate of the hamlet.
+- **In the yard of the communal house:** the pole (cây nêu) by the steps; west of them the mat where bánh chưng are wrapped, with three free places, and the pot on its fire, which somebody sees to all night.
+- **Before the market:** the flower market on both sides of the arch, with two who sell there.
+- **On the road between the yard and the market:** the lion troupe, from morning until evening. It stops to dance at four places on the way there and again on the way back: before the yard, at the gate of the hamlet, at x = 32 and before the market.
+- **Over the fields south of xóm Dưới:** fireworks, from the first dark on for two minutes. The dike road has the best view.
 
 ## Xóm Bến, xóm Dưới and xóm Chùa, where the people live (south of the road)
 - **Why:** the market and the fields were full of people, and there was hardly a house for them (D-257).
@@ -91,7 +100,7 @@ See the map in `layout.ts`. Vàng guards the yard at the crossroads, Mực leads
 - **Animals:** four buffaloes with egrets on their backs in the pasture, ducks that file across the way of xóm Đồng, hens in the yards. Cows with their calf graze below the dyke, and two more by the way in the north-east.
 - **Pastimes:** sitting on a buffalo and flying a kite in the pasture; a corner of a paddy beside the footpath, just behind the hamlet, that is still to be planted.
 
-- **The garden (D-196):** west of the footpath behind the hamlet, beds of vegetables to either side of a way with furrows to walk in between, an arbour of gourds and a hut. Nobody is chased there and nobody pays there; it is to look at and to walk through.
+- **The garden (D-196):** west of the footpath behind the hamlet, beds of vegetables to either side of a way with furrows to walk in between, an arbour of gourds and a hut. Nobody pays there. Bà Tám has her bamboo bed among the beds, and three children wait at the corner by the dike road for whoever comes along to pick something behind her back (hái trộm rau, D-270); outside the fence nobody is chased.
 
 ## Vườn cò, the egrets' garden (far north)
 - **Estimated play time:** 3 minutes.

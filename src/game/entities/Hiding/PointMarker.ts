@@ -2,7 +2,7 @@ import { Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, type Object3D } f
 import { PALETTE } from '../../../data/palette';
 import type { Spot } from '../../navigation/Spot';
 
-/** So high over the ground its middle hangs: over the hat of a grown-up. */
+/** So high over the ground its middle hangs, if nothing else is said: over the hat of a grown-up. */
 const HEIGHT = 1.98;
 /** The dark rim round it is so much larger. */
 const RIM = 0.045;
@@ -20,7 +20,7 @@ function dropShape(more: number): ShapeGeometry {
   return new ShapeGeometry(drop, 12);
 }
 
-/** Hangs over whoever the player would point at, and bobs: a drop with its tip down. */
+/** Hangs over whatever the player would point at or pick, and bobs: a drop with its tip down. */
 export class PointMarker {
   readonly #group = new Group();
 
@@ -43,10 +43,16 @@ export class PointMarker {
   }
 
   /** Over this spot, or nowhere; `facing` is the yaw towards whoever looks. */
-  update(spot: Spot | null, floor: number, time: number, facing: number): void {
+  update(
+    spot: Spot | null,
+    floor: number,
+    time: number,
+    facing: number,
+    height: number = HEIGHT,
+  ): void {
     this.#group.visible = spot !== null;
     if (!spot) return;
-    this.#group.position.set(spot.x, floor + HEIGHT + Math.abs(Math.sin(time * 5)) * 0.1, spot.z);
+    this.#group.position.set(spot.x, floor + height + Math.abs(Math.sin(time * 5)) * 0.1, spot.z);
     this.#group.rotation.y = facing;
   }
 }

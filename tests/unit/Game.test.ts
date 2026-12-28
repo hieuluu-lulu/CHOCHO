@@ -42,6 +42,7 @@ function setup(overrides: Partial<GameDependencies> = {}) {
     restart: vi.fn(),
     present: vi.fn(),
     setQuality: vi.fn(),
+    setTet: vi.fn(),
     debugInfo: () => ({ x: 1 }),
     dispose: vi.fn(),
   } satisfies GameScene;

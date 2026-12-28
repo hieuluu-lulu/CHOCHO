@@ -1,6 +1,8 @@
+import type { RaidRequest, RaidState } from '../../shared/gardenRaid';
 import type { HideRequest, HideState } from '../../shared/hideAndSeek';
 import type { Lure } from '../../shared/protocol';
 import type { Report } from '../../shared/report';
+import type { TugRequest, TugState } from '../../shared/tugOfWar';
 import type { RemoteTrack } from './RemoteTrack';
 
 /** Something that somebody said to the room. Another `id` for every time. */
@@ -36,10 +38,14 @@ export interface Company {
   readonly keepers: readonly number[] | null;
   /** What the player said last in this room; null as long as that is nothing. */
   readonly said: Saying | null;
-  /** The game of trốn tìm that is played in this room; null for none. */
+  /** The games that are played in this room, each null for none; the server keeps them. */
   readonly hide: HideState | null;
-  /** Asks the server for something in that game. */
+  readonly raid: RaidState | null;
+  readonly tug: TugState | null;
+  /** Asks the server for something in one of them. */
   askHide(request: HideRequest): void;
+  askRaid(request: RaidRequest): void;
+  askTug(request: TugRequest): void;
   /** Tells the others how the player looks now, and what becomes of what this window keeps. */
   report(report: Report): void;
   /** Asks to keep a dog that somebody else keeps. If it is to be had, `keepers` will say so. */

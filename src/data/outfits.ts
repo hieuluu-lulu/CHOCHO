@@ -89,6 +89,17 @@ export const OUTFITS = [
     },
   },
   {
+    id: 'new-year',
+    mission: 'new-year',
+    colors: {
+      shirt: '#D5202A',
+      shorts: '#F6C343',
+      sandal: '#8E1414',
+      straw: '#F6C343',
+      strawShade: '#D5202A',
+    },
+  },
+  {
     id: 'old-days',
     mission: 'old-list-long',
     colors: {

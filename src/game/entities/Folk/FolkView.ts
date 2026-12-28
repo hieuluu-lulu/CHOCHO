@@ -1,6 +1,7 @@
 import { Group, MathUtils, Vector3, type Camera, type Color } from 'three';
 import { createFolkLook, FOLK_CONFIG as CONFIG } from '../../../data/folk';
 import { QUALITY_PRESETS } from '../../../data/settings';
+import type { Spot } from '../../navigation/Spot';
 import { ViewCuller } from '../../rendering/ViewCuller';
 import type { FolkSystem } from '../../systems/FolkSystem';
 import type { Surf } from '../../world/Area';
@@ -11,6 +12,7 @@ import { AFLOAT } from './bathing';
 import type { Folk } from './Folk';
 import { createFolkGeometry } from './folkModel';
 import { createFolkPose, poseFolk } from './folkPoses';
+import { lookUp } from './lookUp';
 import { pourOf, SPRINKLER } from './watering';
 import { WaterSpray } from './WaterSpray';
 
@@ -22,6 +24,8 @@ const SPRAY = { reach: 34, floor: 0.16 } as const;
 /** Shows the crowd: every group is one crew, two draw calls, and is left out when out of sight. */
 export class FolkView {
   readonly object = new Group();
+  /** What there is to see in the sky, over there; null while there is nothing. */
+  sight: Spot | null = null;
   readonly #folk: FolkSystem;
   /** The sea that some of them bathe in. */
   readonly #surf: Surf | null;
@@ -104,6 +108,8 @@ export class FolkView {
         crew.place(number, x, hidden ? OUT_OF_SIGHT : y, z, yaw);
         const deep = this.#waterOver(person, x, y, z, time) / (scales[number] ?? 1);
         poseFolk(person, this.#pose, time, deep);
+        const { sight } = this;
+        if (sight) lookUp(person, this.#pose, sight.x, sight.z, 1);
         crew.pose(number, this.#pose);
         if (away < SPRAY.reach && !hidden) this.#sprinkle(crew, number, person, y);
       });

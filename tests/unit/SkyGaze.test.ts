@@ -14,9 +14,14 @@ function setup() {
   const rig = new ThirdPersonCamera(camera, new CollisionWorld([], bounds));
   rig.snapTo(EYE, 0);
   const gaze = new SkyGaze(rig);
-  const watch = (seconds: number, flying: Vector3 | null): void => {
+  const watch = (
+    seconds: number,
+    flying: Vector3 | null,
+    show: Vector3 | null = null,
+    busy = false,
+  ): void => {
     for (let step = 0; step < seconds / DT; step += 1) {
-      gaze.step(DT, EYE, flying);
+      gaze.step(DT, EYE, flying, show, busy);
       rig.follow(DT, EYE);
       rig.apply(1);
     }
@@ -55,6 +60,23 @@ describe('looking at what flies', () => {
     const own = rig.pitch;
     watch(2, null);
     expect(rig.pitch).toBeCloseTo(own);
+  });
+
+  it('looks up at fireworks only for whoever stands still, and not from far away', () => {
+    const show = new Vector3(20, 26, 72);
+    const walking = setup();
+    walking.watch(5, null, show, true);
+    expect(walking.rig.pitch).toBeCloseTo(CAMERA_CONFIG.initialPitch);
+    const standing = setup();
+    standing.watch(1, null, show);
+    expect(standing.rig.pitch).toBeCloseTo(CAMERA_CONFIG.initialPitch);
+    standing.watch(6, null, show);
+    const seen = show.clone().project(standing.camera);
+    expect(Math.abs(seen.x)).toBeLessThan(0.8);
+    expect(Math.abs(seen.y)).toBeLessThan(0.9);
+    const away = setup();
+    away.watch(6, null, new Vector3(20, 26, 400));
+    expect(away.rig.pitch).toBeCloseTo(CAMERA_CONFIG.initialPitch);
   });
 
   it('does not lift its eyes for a kite in the hand', () => {

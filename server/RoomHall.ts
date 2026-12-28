@@ -159,6 +159,12 @@ export class RoomHall {
       case 'hide':
         seat?.room.hide(seat.member, message);
         return;
+      case 'raid':
+        seat?.room.raid(seat.member, message);
+        return;
+      case 'tug':
+        seat?.room.tug(seat.member, message);
+        return;
       case 'away':
         seat?.room.setAway(seat.member, message.away, now);
         return;

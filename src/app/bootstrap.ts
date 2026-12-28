@@ -133,7 +133,7 @@ export function bootstrap(): void {
       quality.frame(seconds);
     },
   });
-  wirePreferences({ settings, input, audio, quality });
+  wirePreferences({ settings, input, audio, quality, game, today: () => new Date() });
   wireSounds({ audio, uiRoot, hud, status: store });
   wireRoom({ room, status: store, saves });
 

@@ -1,4 +1,5 @@
 import type { Object3D } from 'three';
+import type { HideRequest, HideState } from '../../shared/hideAndSeek';
 import type { Lure } from '../../shared/protocol';
 import type { Report } from '../../shared/report';
 import type { CompassView } from '../../src/game/CompassView';
@@ -24,15 +25,26 @@ export function together(seat: number | null = 0) {
     friends: Friend[];
     keepers: number[] | null;
     said: Saying | null;
-  } = { seat, friends: [], keepers: null, said: null };
+    hide: HideState | null;
+    open: boolean;
+    clock: number | null;
+  } = { seat, friends: [], keepers: null, said: null, hide: null, open: false, clock: null };
   /** The dogs that the scene has asked for, and the sandals it told others of. */
   const taken: number[] = [];
   const lures: Lure[] = [];
+  /** What it has asked the server for in a game of trốn tìm. */
+  const asked: HideRequest[] = [];
   /** Sandals of friends that are yet to be told to the scene. */
   const thrown: Lure[] = [];
   const company: Company = {
     get seat() {
       return room.seat;
+    },
+    get open() {
+      return room.open;
+    },
+    get clock() {
+      return room.clock;
     },
     get friends() {
       return room.friends;
@@ -52,6 +64,12 @@ export function together(seat: number | null = 0) {
     nextLure: () => thrown.shift() ?? null,
     get said() {
       return room.said;
+    },
+    get hide() {
+      return room.hide;
+    },
+    askHide: (request) => {
+      asked.push(request);
     },
   };
   const compass: CompassView[] = [];
@@ -85,6 +103,7 @@ export function together(seat: number | null = 0) {
     told,
     taken,
     lures,
+    asked,
     thrown,
     sounds,
     compass,

@@ -27,6 +27,8 @@ import type { TogetherActions } from './screens/TogetherScreen';
 interface AppActions extends TogetherActions {
   /** Enters the game from the title, with whatever progress there is. */
   readonly onPlay: () => void;
+  /** Goes into xóm chung, and into the game as soon as that worked. */
+  readonly onStroll: () => void;
   /** Erases all progress and enters the game. */
   readonly onNewGame: () => void;
   readonly onPause: () => void;
@@ -34,6 +36,7 @@ interface AppActions extends TogetherActions {
   readonly onRespawn: () => void;
   /** Says something to the friends in the room. False if it was not said. */
   readonly onSay: (text: string) => boolean;
+  readonly onPhrase: (phrase: number) => boolean;
   /** Leaves the game for the title. */
   readonly onTitle: () => void;
   readonly onWear: (id: OutfitId) => void;
@@ -121,6 +124,7 @@ function renderScreen(
           company={props.company}
           invite={props.invite}
           onPlay={props.onPlay}
+          onStroll={props.onStroll}
           onCreateRoom={props.onCreateRoom}
           onJoinRoom={props.onJoinRoom}
           onLeaveRoom={props.onLeaveRoom}
@@ -142,6 +146,7 @@ function renderScreen(
           company={props.company}
           onPause={props.onPause}
           onSay={props.onSay}
+          onPhrase={props.onPhrase}
         />
       );
     case 'paused':

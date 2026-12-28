@@ -187,6 +187,18 @@ On a PC in Chromium (D-132).
 - [ ] The evening walk is neither too early nor too slow. (For the owner to say)
 - [ ] Cats and cows look and sound right. (For the owner to say)
 
+## Trốn tìm and xóm chung: acceptance (2026-12-28, D-261 to D-269)
+On a Mac in Chromium.
+- [x] Trốn tìm can be played alone with the children, in a room and in xóm chung: gathering, counting, seeking, the end of a round and another one. (Unit tests of the rules, of the play and of two windows; end-to-end alone)
+- [x] Whoever hides looks like somebody of the market, for every window, and is found by pointing. (Unit tests; pictures)
+- [x] "Xóm chung" leads from the title into a village without a code, two windows meet there, and a ready-made line said in one is read in the other. (End-to-end)
+- [x] Nothing can be written there, rude names are replaced, and the server refuses what the game does not offer. (Unit tests)
+- [x] Sixteen find room at the gate, each with a shirt of their own, and nobody walks through the player's house. (Unit tests; pictures with 15 others)
+- [x] Whoever cannot reach the server is told so, and can try again or go back. (Unit tests)
+- [x] The village's list and sheet of lines leave the touch controls free on a phone in landscape. (Pictures in emulation)
+- [ ] It works between two real computers, over the internet. (Not tried)
+- [ ] Hiding is neither too easy nor too hard, and the children are fun to play with. (For the owner to say)
+
 ## Device/browser matrix
 What to cover: desktop Chrome, Edge, Firefox and Safari (current stable), Android Chrome on a mid-range device, iOS Safari on a recent iPhone; mouse, trackpad, touch, keyboard and orientation change.
 

@@ -87,6 +87,65 @@ function dance(pose: Pose, time: number, amount: number): void {
   pose.bob += (Math.abs(Math.cos(beat)) * 0.07 - 0.03) * amount;
 }
 
+/** Rón rén: bent low on tiptoe, the hands like paws, with a look to either side. */
+function sneak(pose: Pose, time: number, amount: number): void {
+  const step = Math.sin(time * 6.5);
+  raise(pose, 'left', 1.05 + 0.3 * step, 1.5, -0.05, amount);
+  raise(pose, 'right', 1.05 - 0.3 * step, 1.5, -0.05, amount);
+  knees(pose, 0.85 + 0.3 * step, 0.85 - 0.3 * step, amount);
+  pose.leftLeg = lerp(pose.leftLeg, 0.5 + 0.22 * step, amount);
+  pose.rightLeg = lerp(pose.rightLeg, 0.5 - 0.22 * step, amount);
+  pose.lean = lerp(pose.lean, 0.34, amount);
+  pose.headYaw += 0.7 * Math.sin(time * 2.6) * amount;
+  pose.nod += 0.18 * amount;
+}
+
+/** Ú oà: the face down in both hands, as high as short arms get, thrown open, and in them again. */
+function peek(pose: Pose, share: number, amount: number): void {
+  const open = smoothstep(share, 0.42, 0.52) - smoothstep(share, 0.86, 0.98);
+  const [arm, elbow, spread] = [
+    lerp(2.2, 1.2, open),
+    lerp(0.08, 1.3, open),
+    lerp(-0.27, 1.0, open),
+  ];
+  arms(pose, arm, elbow, spread, amount);
+  knees(pose, 0.3 * (1 - open), 0.3 * (1 - open), amount);
+  pose.lean = lerp(pose.lean, lerp(0.2, -0.05, open), amount);
+  pose.nod = lerp(pose.nod, lerp(-0.62, 0.16, open), amount);
+  pose.bob += 0.05 * Math.sin(open * Math.PI) * amount;
+}
+
+/** Lại đây: an arm held out, and the hand drawn in again and again; the other on the hip. */
+function beckon(pose: Pose, time: number, amount: number): void {
+  const draw = 0.5 - 0.5 * Math.cos(time * Math.PI * 3.2);
+  raise(pose, 'right', lerp(1.7, 1.45, draw), lerp(0.1, 1.95, draw), 0.16, amount);
+  raise(pose, 'left', -0.3, 1.5, 0.75, amount);
+  pose.twist = lerp(pose.twist, 0.16, amount);
+  pose.lean = lerp(pose.lean, 0.1 - 0.12 * draw, amount);
+  pose.nod += 0.14 * draw * amount;
+}
+
+/** Đợi với: one arm high up and waving, the other held out, on one leg and the other. */
+function halt(pose: Pose, time: number, amount: number): void {
+  const hop = Math.abs(Math.sin(time * Math.PI * 2.2));
+  raise(pose, 'right', 0.1, 0.25, 1.95 + 0.38 * Math.sin(time * 15), amount);
+  raise(pose, 'left', 1.5, 0.12, 0.1, amount);
+  knees(pose, 0.55 * (1 - hop), 0.2 * (1 - hop), amount);
+  pose.lean = lerp(pose.lean, 0.18, amount);
+  pose.bob += (hop * 0.1 - 0.02) * amount;
+}
+
+/** Thôi để khi khác: the head goes to and fro, and so does a hand before the chest. */
+function refuse(pose: Pose, time: number, amount: number): void {
+  const swing = Math.sin(time * 9);
+  raise(pose, 'right', 1.15, 1.35, 0.12 + 0.34 * swing, amount);
+  raise(pose, 'left', -0.05, 0.3, 0.16, amount);
+  pose.headYaw = lerp(pose.headYaw, 0.5 * Math.sin(time * 9 + 0.6), amount);
+  pose.nod = lerp(pose.nod, -0.12, amount);
+  pose.lean = lerp(pose.lean, -0.09, amount);
+  pose.twist = lerp(pose.twist, 0.08 * swing, amount);
+}
+
 /**
  * Lays what the player shows off over whatever else they do. `time` has gone by since it began,
  * of the `duration` that it lasts, and `amount` of it shows, from 0 to 1.
@@ -113,5 +172,20 @@ export function emote(
       return;
     case 'dance':
       dance(pose, time, amount);
+      return;
+    case 'sneak':
+      sneak(pose, time, amount);
+      return;
+    case 'peek':
+      peek(pose, time / duration, amount);
+      return;
+    case 'beckon':
+      beckon(pose, time, amount);
+      return;
+    case 'halt':
+      halt(pose, time, amount);
+      return;
+    case 'refuse':
+      refuse(pose, time, amount);
   }
 }

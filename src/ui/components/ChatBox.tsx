@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type KeyboardEvent, type SyntheticEvent } 
 import { SAYING_LENGTH } from '../../../shared/saying';
 import type { CompanySource } from '../../app/gameStore';
 import { useCompany } from '../hooks/useGameStatus';
-import { fill, strings } from '../strings';
+import { strings } from '../strings';
+import { ChatLines } from './ChatLines';
 import { Keys } from './Keys';
 
 const text = strings.together.chat;
@@ -82,13 +83,7 @@ export function ChatBox({ source, onSay }: ChatBoxProps) {
 
   return (
     <section className={writing ? 'chat chat--writing' : 'chat'} aria-label={text.label}>
-      <ol className="chat__lines" role="log">
-        {shown.map(({ id, name, text: said, me }) => (
-          <li key={id} className={me ? 'chat__line chat__line--me' : 'chat__line'}>
-            <b>{fill(text.said, { name })}</b> {said}
-          </li>
-        ))}
-      </ol>
+      <ChatLines lines={shown} />
       {writing ? (
         <form className="chat__form" onSubmit={send}>
           <input

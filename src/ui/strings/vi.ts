@@ -3,6 +3,7 @@ import { viPastimes } from './viPastimes';
 import { viProgress } from './viProgress';
 import { viStory } from './viStory';
 import { viTogether } from './viTogether';
+import { viVillage } from './viVillage';
 
 /**
  * Something to read, found by the id the game reports: the hamlet's board as a list of rules, a
@@ -244,6 +245,15 @@ export const vi = {
       sowLeft: 'Rải trái',
       sowRight: 'Rải phải',
       playAgain: 'Ván nữa',
+      callHide: 'Rủ trốn tìm',
+      joinHide: 'Chơi chung',
+      startHide: 'Bắt đầu',
+      againHide: 'Ván nữa',
+      leaveHide: 'Nghỉ chơi',
+      disguise: 'Hóa trang',
+      nextGuise: 'Đổi bộ',
+      toot: 'Thổi tò he',
+      point: 'Chỉ mặt',
     },
     /** What the keys do, for the corner of the screen. */
     kit: { throw: 'Ném dép', sandals: '×{count}', dismount: 'Xuống xe', bell: 'Chuông' },
@@ -384,12 +394,43 @@ export const vi = {
       sowLeft: 'Rải sang trái',
       sowRight: 'Rải sang phải',
       playAgain: 'Chơi ván nữa',
+      callHide: 'Rủ tụi nhỏ chơi trốn tìm',
+      joinHide: 'Vào chơi trốn tìm chung',
+      startHide: 'Đủ người rồi, bắt đầu!',
+      againHide: 'Chơi ván nữa',
+      leaveHide: 'Nghỉ chơi',
+      disguise: 'Hóa trang thành người đi chợ',
+      nextGuise: 'Đổi bộ khác',
+      toot: 'Thổi tò he trêu người tìm (+1)',
+      point: 'Chỉ mặt: “Thấy rồi nha!”',
     },
     /** When a basket is swapped for another: what is paid on top, or handed back. */
     change: { more: 'bù {amount}', less: 'thối lại {amount}' },
     /** An amount of money, with its thousands already apart. */
     money: '{amount}\u00a0đ',
     /** The part of the day beside the sun or the moon, and which day it is. */
+    /** The game of trốn tìm: its parts, who does what in it, and how one counts. */
+    hiding: {
+      label: 'Trốn tìm: ai đang chơi',
+      phases: { gather: 'Chờ vào ván', count: 'Đang đếm', seek: 'Còn lại' },
+      seconds: '{seconds} giây',
+      me: 'Mình',
+      points: '{points} điểm',
+      more: 'và {count} bạn nữa',
+      roles: {
+        waits: 'Đợi ván',
+        ready: 'Sẵn sàng',
+        seeks: 'Đi tìm',
+        hides: 'Đang trốn',
+        found: 'Bị thấy',
+      },
+      counts: [
+        ...['Năm', 'Mười', 'Mười lăm', 'Hai mươi', 'Hai lăm', 'Ba mươi', 'Ba lăm'],
+        ...['Bốn mươi', 'Bốn lăm', 'Năm mươi', 'Năm lăm', 'Sáu mươi', 'Sáu lăm'],
+        ...['Bảy mươi', 'Bảy lăm', 'Tám mươi', 'Tám lăm', 'Chín mươi', 'Chín lăm', 'Một trăm'],
+      ],
+      ready: 'Úp mặt vô cột, đếm tới một trăm rồi đi tìm!',
+    },
     time: {
       morning: 'Sáng',
       noon: 'Trưa',
@@ -456,6 +497,7 @@ export const vi = {
   story: viStory,
   menu: viMenu,
   together: viTogether,
+  village: viVillage,
   recovering: {
     title: 'Đang khôi phục đồ họa…',
     body: 'Trình duyệt vừa ngắt kết nối với card đồ họa. Nếu chờ quá lâu, hãy tải lại trang.',

@@ -1,3 +1,4 @@
+import type { HideRequest, HideState } from '../../shared/hideAndSeek';
 import type { Lure } from '../../shared/protocol';
 import type { Report } from '../../shared/report';
 import type { RemoteTrack } from './RemoteTrack';
@@ -22,6 +23,10 @@ export interface Friend {
 export interface Company {
   /** The place of the player of this window; null while they are in no room. */
   readonly seat: number | null;
+  /** Whether it is xóm chung, where strangers meet: then the story and the home are not shared. */
+  readonly open: boolean;
+  /** The time of the day in xóm chung, in seconds since sunrise; null anywhere else. */
+  readonly clock: number | null;
   /** Everybody else. A new list when somebody comes or goes. */
   readonly friends: readonly Friend[];
   /**
@@ -31,6 +36,10 @@ export interface Company {
   readonly keepers: readonly number[] | null;
   /** What the player said last in this room; null as long as that is nothing. */
   readonly said: Saying | null;
+  /** The game of trốn tìm that is played in this room; null for none. */
+  readonly hide: HideState | null;
+  /** Asks the server for something in that game. */
+  askHide(request: HideRequest): void;
   /** Tells the others how the player looks now, and what becomes of what this window keeps. */
   report(report: Report): void;
   /** Asks to keep a dog that somebody else keeps. If it is to be had, `keepers` will say so. */

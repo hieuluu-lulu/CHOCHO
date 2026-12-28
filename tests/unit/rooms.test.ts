@@ -28,6 +28,7 @@ import {
   NAME_LENGTH,
   readCode,
 } from '../../shared/roomCode';
+import { FIRST_KID, HIDE_RULES, isKid, type HideState } from '../../shared/hideAndSeek';
 import { reportOf } from '../../shared/report';
 import {
   BOAT_COUNT,
@@ -37,6 +38,7 @@ import {
   FERRY,
   FERRY_TABLE,
   KEPT_COUNT,
+  PHRASE_COUNT,
   SANDAL_COUNT,
   SANDAL_TABLE,
 } from '../../shared/village';
@@ -174,6 +176,14 @@ describe('messages', () => {
     ferry: ferryWith({ trip: 3, crossing: 1, gone: 0.5 }),
   };
   const keepers = Array.from({ length: KEPT_COUNT }, () => 0);
+  const hiding: HideState = {
+    ...{ phase: 'seek', left: 61.5, round: 2, seed: 7, caught: FIRST_KID, ending: null, safe: [] },
+    players: [
+      { who: 0, role: 'seeks', points: 2, toots: 0 },
+      { who: FIRST_KID, role: 'found', points: 0, toots: 0 },
+      { who: 1, role: 'hides', points: 6, toots: 1 },
+    ],
+  };
   const fromWindows: ClientMessage[] = [
     { type: 'create', protocol: PROTOCOL, name: 'Tí' },
     { type: 'join', protocol: PROTOCOL, code: 'ABCDE', name: 'Na' },
@@ -182,17 +192,27 @@ describe('messages', () => {
     { type: 'report', report: reportWith() },
     { type: 'take', dog: 6 },
     { type: 'lure', dog: 0, x: 1.5, z: -3 },
+    { type: 'hide', act: 'call', by: 1, whom: null },
+    { type: 'hide', act: 'find', by: 0, whom: FIRST_KID + 2 },
     { type: 'away', away: true },
+    { type: 'stroll', protocol: PROTOCOL, name: 'Tí' },
+    { type: 'phrase', phrase: 0 },
     { type: 'leave' },
   ];
+  const friends = { open: false, clock: null };
+  const open = { open: true, clock: 12.5 };
   const fromServer: ServerMessage[] = [
-    { type: 'welcome', code: 'ABCDE', token: 't', seat: 1, members: [member], keepers },
+    { type: 'welcome', code: 'ABCDE', token: 't', seat: 1, members: [member], keepers, ...friends },
+    { type: 'welcome', code: 'ABCDE', token: 't', seat: 15, members: [member], keepers, ...open },
+    { type: 'phrased', seat: 15, phrase: PHRASE_COUNT - 1 },
     { type: 'refused', reason: 'full' },
     { type: 'member', member },
     { type: 'left', seat: 3 },
     { type: 'report', seat: 0, report: reportWith({}, kept) },
     { type: 'keepers', keepers },
     { type: 'lure', dog: 0, x: 1.5, z: -3 },
+    { type: 'hiding', game: null },
+    { type: 'hiding', game: hiding },
   ];
 
   it('are read as they were written', () => {
@@ -221,6 +241,9 @@ describe('messages', () => {
       `{"type":"take","dog":${String(DOG_COUNT)}}`,
       '{"type":"lure","dog":1,"x":"here","z":0}',
       '{"type":"away","away":"yes"}',
+      '{"type":"hide","act":"win","by":0,"whom":null}',
+      '{"type":"hide","act":"find","by":-1,"whom":null}',
+      '{"type":"hide","act":"find","by":0,"whom":"Na"}',
     ])
       expect(readClientMessage(text), text).toBeNull();
     for (const text of [
@@ -232,6 +255,8 @@ describe('messages', () => {
       '{"type":"refused","reason":"because"}',
       '{"type":"member","member":null}',
       '{"type":"left","seat":-1}',
+      '{"type":"hiding"}',
+      '{"type":"hiding","game":{"phase":"seek"}}',
       '{"type":"report","seat":0,"motion":[]}',
       '{"type":"create","protocol":1,"name":"Tí"}',
     ])
@@ -289,6 +314,58 @@ describe('the rooms', () => {
     guest.say({ type: 'report', report });
     guest.say({ type: 'leave' });
     expect(host.news()).toEqual([{ type: 'left', seat: 1 }]);
+  });
+
+  it('keeps a game of trốn tìm, and believes nobody who points from the other end of the village', () => {
+    const { hall } = createHall();
+    const host = new FakeWindow(hall).create('Tí').say({ type: 'away', away: false });
+    const { code } = host.welcome;
+    const guest = new FakeWindow(hall).join(code, 'Na').say({ type: 'away', away: false });
+    const last = (window: FakeWindow): HideState | null => {
+      const told = window.told.filter((message) => message.type === 'hiding').at(-1);
+      if (!told) throw new Error('Told nothing of the game');
+      return told.game;
+    };
+    const roleOf = (who: number): string | undefined =>
+      last(guest)?.players.find((player) => player.who === who)?.role;
+    host.say({ type: 'hide', act: 'call', by: 0, whom: null });
+    expect(last(guest)).toMatchObject({ phase: 'gather', players: [{ who: 0, role: 'ready' }] });
+    // Whoever is meant, one can only speak for oneself.
+    guest.say({ type: 'hide', act: 'call', by: 0, whom: null });
+    expect(last(host)?.players.map(({ who }) => who)).toEqual([0, 1]);
+    hall.tick(HIDE_RULES.gather);
+    expect(last(guest)?.phase).toBe('count');
+    expect(last(guest)?.players.filter(({ who }) => isKid(who)).length).toBeGreaterThan(0);
+    hall.tick(HIDE_RULES.count.people);
+    expect([last(guest)?.phase, roleOf(0), roleOf(1)]).toEqual(['seek', 'seeks', 'hides']);
+
+    const stand = (window: FakeWindow, x: number): void => {
+      window.say({ type: 'report', report: reportWith({ x }) });
+    };
+    const point = { type: 'hide', act: 'find', by: 0, whom: 1 } as const;
+    host.say(point);
+    expect(roleOf(1), 'nobody knows where they are').toBe('hides');
+    stand(host, 0);
+    stand(guest, 40);
+    host.say(point);
+    expect(roleOf(1), 'too far away').toBe('hides');
+    // Nor does whoever hides find anybody, nor a child for them while others play.
+    guest.say({ type: 'hide', act: 'find', by: 1, whom: 0 });
+    guest.say({ type: 'hide', act: 'find', by: FIRST_KID, whom: 1 });
+    expect(roleOf(1)).toBe('hides');
+    stand(guest, 2);
+    host.say(point);
+    expect(roleOf(1)).toBe('found');
+
+    // Whoever comes later hears of it, with the time that is left by then.
+    hall.tick(10);
+    const late = new FakeWindow(hall).join(code, 'Bi');
+    expect(last(late)?.left).toBeCloseTo(HIDE_RULES.seek.person - 10, 1);
+    host.vanish();
+    expect(last(guest)?.players.some(({ who }) => who === 0)).toBe(false);
+    guest.say({ type: 'leave' });
+    hall.tick(HIDE_RULES.gather);
+    expect(last(late)).toBeNull();
   });
 
   it('has one window at a time keep each dog, and believes nobody else about it', () => {

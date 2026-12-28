@@ -1,6 +1,7 @@
+import { readHideRequest, readHideState, type HideRequest, type HideState } from './hideAndSeek.ts';
 import { readReport, writeReport, type Report } from './report.ts';
 import { cleanSaying } from './saying.ts';
-import { DOG_COUNT, KEPT_COUNT } from './village.ts';
+import { DAY_LENGTH, DOG_COUNT, KEPT_COUNT, PHRASE_COUNT, SEAT_COUNT } from './village.ts';
 
 /**
  * What a window of the game and the server of the rooms say to each other. Both ends read with
@@ -9,11 +10,12 @@ import { DOG_COUNT, KEPT_COUNT } from './village.ts';
  */
 
 /** Goes up whenever the messages change, so that an old page and a new server notice. */
-export const PROTOCOL = 8;
+export const PROTOCOL = 9;
 /** Where the server of the game answers. */
 export const ROOM_PATH = '/room';
-/** How many can be in a room. */
+/** How many can be in a room of friends, who pass its code on; and in xóm chung, among strangers. */
 export const ROOM_CAPACITY = 4;
+export const VILLAGE_CAPACITY = SEAT_COUNT;
 /** Reports of a player's motion in a second. */
 export const REPORT_RATE = 20;
 /** For how long the place of somebody whose connection broke is kept, in seconds. */
@@ -52,6 +54,8 @@ export type ClientMessage =
       readonly code: string;
       readonly name: string;
     }
+  /** Into xóm chung, wherever most people are and there is room for one more. */
+  | { readonly type: 'stroll'; readonly protocol: number; readonly name: string }
   /** Back after a broken connection, to the place that `token` proves to be theirs. */
   | {
       readonly type: 'resume';
@@ -64,8 +68,12 @@ export type ClientMessage =
   /** Asks to keep a dog from now on, which nobody is busy with. */
   | { readonly type: 'take'; readonly dog: number }
   | Lure
-  /** Something to tell everybody in the room. */
+  /** Something to tell everybody in the room, in one's own words: among friends only. */
   | { readonly type: 'say'; readonly text: string }
+  /** One of the things that can be said anywhere, by its order in `PHRASES`. */
+  | { readonly type: 'phrase'; readonly phrase: number }
+  /** Something about the game of trốn tìm, which the server keeps. */
+  | ({ readonly type: 'hide' } & HideRequest)
   | { readonly type: 'away'; readonly away: boolean }
   | { readonly type: 'leave' };
 
@@ -78,6 +86,9 @@ export type ServerMessage =
       readonly seat: number;
       readonly members: readonly MemberInfo[];
       readonly keepers: readonly number[];
+      /** Whether it is xóm chung. If so, the time of the day there, in seconds since sunrise. */
+      readonly open: boolean;
+      readonly clock: number | null;
     }
   | { readonly type: 'refused'; readonly reason: Refusal }
   /** Somebody came, or something about them changed. */
@@ -88,6 +99,9 @@ export type ServerMessage =
   | { readonly type: 'keepers'; readonly keepers: readonly number[] }
   /** Whoever has this place says something. */
   | { readonly type: 'said'; readonly seat: number; readonly text: string }
+  | { readonly type: 'phrased'; readonly seat: number; readonly phrase: number }
+  /** How that game stands; null once nobody plays it. */
+  | { readonly type: 'hiding'; readonly game: HideState | null }
   | Lure;
 
 export function writeMessage(message: ClientMessage | ServerMessage): string {
@@ -108,10 +122,16 @@ function parse(text: string): Fields | null {
 }
 
 const isSeat = (value: unknown): value is number =>
-  Number.isInteger(value) && (value as number) >= 0 && (value as number) < ROOM_CAPACITY;
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) < SEAT_COUNT;
+
+const isPhrase = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) < PHRASE_COUNT;
 
 const isDog = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= 0 && (value as number) < DOG_COUNT;
+
+const isHour = (value: unknown): value is number =>
+  Number.isFinite(value) && (value as number) >= 0 && (value as number) < DAY_LENGTH;
 
 function readKeepers(sent: unknown): readonly number[] | null {
   return Array.isArray(sent) && sent.length === KEPT_COUNT && sent.every(isSeat) ? sent : null;
@@ -133,6 +153,7 @@ export function readClientMessage(text: string): ClientMessage | null {
   const { type, protocol, code, name, token, away } = sent;
   switch (type) {
     case 'create':
+    case 'stroll':
       if (typeof protocol !== 'number' || typeof name !== 'string') return null;
       return { type, protocol, name };
     case 'join':
@@ -154,6 +175,12 @@ export function readClientMessage(text: string): ClientMessage | null {
     case 'say': {
       const text = readSaying(sent.text);
       return text === null ? null : { type, text };
+    }
+    case 'phrase':
+      return isPhrase(sent.phrase) ? { type, phrase: sent.phrase } : null;
+    case 'hide': {
+      const request = readHideRequest(sent);
+      return request && { type, ...request };
     }
     case 'away':
       return typeof away === 'boolean' ? { type, away } : null;
@@ -182,7 +209,9 @@ export function readServerMessage(text: string): ServerMessage | null {
       const members = sent.members.map(readMember).filter((member) => member !== null);
       const keepers = readKeepers(sent.keepers);
       if (members.length !== sent.members.length || !keepers) return null;
-      return { type, code, token, seat, members, keepers };
+      const { open, clock } = sent;
+      if (typeof open !== 'boolean' || !(clock === null || isHour(clock))) return null;
+      return { type, code, token, seat, members, keepers, open, clock };
     }
     case 'refused': {
       const reason = REFUSALS.find((known) => known === sent.reason);
@@ -205,6 +234,12 @@ export function readServerMessage(text: string): ServerMessage | null {
     case 'said': {
       const text = readSaying(sent.text);
       return isSeat(seat) && text !== null ? { type, seat, text } : null;
+    }
+    case 'phrased':
+      return isSeat(seat) && isPhrase(sent.phrase) ? { type, seat, phrase: sent.phrase } : null;
+    case 'hiding': {
+      const game = readHideState(sent.game);
+      return game || sent.game === null ? { type, game } : null;
     }
     case 'lure':
       return readLure(sent);

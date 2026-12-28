@@ -288,7 +288,8 @@
     font-size: 0.85rem;
   }
 
-  .company__room {
+  .company:not(.company--village) .company__room,
+  .company--village .company__friends {
     display: none;
   }
 
@@ -417,4 +418,121 @@
   color: var(--brick);
   font-size: 0.9rem;
   font-weight: 700;
+}
+
+.panel .invite__caption {
+  margin: 0 0 0.35rem;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+/* Xóm chung: a sheet of ready-made lines, over the last things that were said. */
+.phrases {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  width: 100%;
+  margin-bottom: 0.4rem;
+  padding: 0.55rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 1.1rem;
+  background: rgb(245 233 210 / 96%);
+  box-shadow: 0 4px 0 rgb(var(--shade) / 35%);
+  pointer-events: auto;
+}
+
+.phrases__one {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.3rem 0.7rem 0.2rem;
+  border: 2px solid var(--paper-edge);
+  border-radius: 0.8rem;
+  background: #fffdf6;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: left;
+  cursor: pointer;
+}
+
+.phrases__one:hover {
+  border-color: var(--paper-edge-dark);
+}
+
+.phrases__one:active {
+  background: var(--paper-shade);
+}
+
+.phrases__one:focus-visible,
+.chat__talk:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.phrases__one kbd {
+  flex: none;
+}
+
+.chat[data-open='true'] {
+  width: min(27rem, calc(100% - 2rem));
+}
+
+.chat__talk {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.25rem 0.95rem 0.15rem 0.75rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 999px;
+  background: rgb(245 233 210 / 94%);
+  box-shadow: 0 3px 0 rgb(var(--shade) / 35%);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  pointer-events: auto;
+}
+
+/* With a thumb on either side: over the joystick, and what was said over that. */
+.chat--touch {
+  bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 168px);
+  width: min(17rem, calc(100% - 2rem));
+}
+
+.chat--touch .chat__line {
+  font-size: 0.85rem;
+}
+
+/* A phone held sideways has room for that beside the joystick only. */
+@media (height < 30rem) {
+  .chat--touch {
+    bottom: max(0.5rem, env(safe-area-inset-bottom));
+    left: calc(max(0.25rem, env(safe-area-inset-left)) + 176px);
+    width: min(17rem, calc(100% - 30rem));
+    min-width: 11rem;
+  }
+
+  .chat--touch .chat__line:not(:last-child) {
+    display: none;
+  }
+
+  .chat--touch[data-open='true'] {
+    width: min(26rem, calc(100% - 24rem));
+  }
+
+  .chat--touch .phrases {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.25rem;
+    padding: 0.35rem;
+  }
+
+  .chat--touch .phrases__one {
+    padding: 0.15rem 0.45rem 0.05rem;
+    font-size: 0.82rem;
+  }
 }

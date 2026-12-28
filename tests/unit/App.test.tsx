@@ -16,6 +16,7 @@ import { SettingsStore } from '../../src/game/settings/SettingsStore';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import { NO_COMPANY, type CompanyView } from '../../src/net/CompanyView';
 import { App } from '../../src/ui/App';
+import { strings } from '../../src/ui/strings';
 import { ErrorBoundary } from '../../src/ui/components/ErrorBoundary';
 
 let coarsePointer = false;
@@ -44,6 +45,8 @@ function renderApp(
     onResume: vi.fn(),
     onRespawn: vi.fn(),
     onSay: vi.fn(() => true),
+    onPhrase: vi.fn(() => true),
+    onStroll: vi.fn(),
     onErase: vi.fn(),
     onRetry: vi.fn(),
     onReload: vi.fn(),
@@ -59,7 +62,7 @@ function renderApp(
       company.set({ ...NO_COMPANY, ...view });
     });
   };
-  const controls = { setStick: vi.fn(), setSprint: vi.fn(), press: vi.fn() };
+  const controls = { setStick: vi.fn(), setSprint: vi.fn(), press: vi.fn(), emote: vi.fn() };
   const hud = createHudStore();
   const compass = createCompassStore();
   const progress = new ProgressSystem();
@@ -1308,6 +1311,67 @@ describe('playing together', () => {
     });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('button', { name: 'Chơi cùng bạn' })).toBeTruthy();
+  });
+
+  it('goes into xóm chung with one press, and into nothing at all without a name', () => {
+    const { onStroll, onLeaveRoom, meet } = renderApp({ phase: 'title' }, { playerName: 'Tí' });
+    fireEvent.click(screen.getByRole('button', { name: 'Xóm chung' }));
+    expect(onStroll).toHaveBeenCalledOnce();
+    expect(screen.getByRole('dialog', { name: 'Xóm chung' }).textContent).toContain('16 người');
+    // Nobody answers: it says so, and can be tried again.
+    meet({ phase: 'knocking' });
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Vào xóm' }).disabled).toBe(true);
+    meet({ problem: 'unreachable' });
+    expect(screen.getByRole('alert').textContent).not.toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Vào xóm' }));
+    expect(onStroll).toHaveBeenCalledTimes(2);
+    // Whoever goes back while it is still being tried does not end up there later.
+    meet({ phase: 'knocking' });
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(onLeaveRoom).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    cleanup();
+
+    const nameless = renderApp({ phase: 'title' }, { playerName: '' });
+    fireEvent.click(screen.getByRole('button', { name: 'Xóm chung' }));
+    expect(nameless.onStroll).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Tèo' } });
+    fireEvent.submit(screen.getByRole('textbox'));
+    expect(nameless.onStroll).toHaveBeenCalledOnce();
+  });
+
+  it('lists the nearest of xóm chung only, and has ready-made lines instead of a line to write', () => {
+    const { store, compass, meet, onPhrase, controls } = renderApp({ phase: 'running' });
+    const members = Array.from({ length: 9 }, (_, seat) => ({
+      ...{ seat, name: seat === 0 ? 'Tí' : `Bạn ${String(seat)}`, away: false, me: seat === 0 },
+    }));
+    meet({ ...room, open: true, members });
+    act(() => {
+      compass.setCompass({
+        ...compass.getSnapshot(),
+        friends: [
+          { seat: 4, bearing: 0, distance: 30 },
+          { seat: 7, bearing: 1, distance: 12 },
+        ],
+      });
+    });
+    expect(screen.getByText('Xóm chung: 9 người')).toBeTruthy();
+    const listed = screen.getByRole('list', { name: strings.together.members });
+    expect([...listed.children].map(({ textContent }) => textContent)).toEqual([
+      expect.stringContaining('Bạn 7'),
+      expect.stringContaining('Bạn 4'),
+    ]);
+    // There is no line to write on: Enter opens the sheet, and a number says one of them.
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(screen.queryByRole('textbox')).toBeNull();
+    fireEvent.keyDown(document.body, { key: '2', code: 'Digit2' });
+    expect(onPhrase).toHaveBeenCalledWith(1);
+    expect(controls.emote).toHaveBeenCalledWith('sneak');
+    act(() => {
+      store.setStatus({ phase: 'paused' });
+    });
+    expect(screen.getByText('Rủ bạn bè vào đúng xóm này')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Rời xóm, về màn hình chính' })).toBeTruthy();
   });
 
   it('shows the code while playing and in the pause menu, whose way out leaves the room', () => {

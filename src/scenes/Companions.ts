@@ -96,6 +96,15 @@ export class Companion implements Rack, FerryGuest, RiverGuest {
     return { x: puppyX, z: puppyZ };
   }
 
+  /** As whom they go in a game of trốn tìm; 0 as themselves. And the way they face. */
+  get guise(): number {
+    return this.moment.motion.guise;
+  }
+
+  get yaw(): number {
+    return this.moment.motion.facing;
+  }
+
   /** The game of ô ăn quan that they sit at. */
   get sitting(): Sitting | null {
     return this.moment.board;

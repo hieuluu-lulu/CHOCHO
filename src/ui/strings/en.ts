@@ -3,6 +3,7 @@ import { enPastimes } from './enPastimes';
 import { enProgress } from './enProgress';
 import { enStory } from './enStory';
 import { enTogether } from './enTogether';
+import { enVillage } from './enVillage';
 import type { UiStrings } from './vi';
 
 /**
@@ -116,6 +117,15 @@ export const en: UiStrings = {
       sowLeft: 'Sow left',
       sowRight: 'Sow right',
       playAgain: 'Once more',
+      callHide: 'Hide and seek',
+      joinHide: 'Join in',
+      startHide: 'Start',
+      againHide: 'Once more',
+      leaveHide: 'Stop playing',
+      disguise: 'Dress up',
+      nextGuise: 'Other outfit',
+      toot: 'Toot',
+      point: 'Point',
     },
     kit: { throw: 'Throw sandal', sandals: '×{count}', dismount: 'Get off', bell: 'Bell' },
     compass: {
@@ -253,9 +263,40 @@ export const en: UiStrings = {
       sowLeft: 'Sow to the left',
       sowRight: 'Sow to the right',
       playAgain: 'Play another game',
+      callHide: 'Ask the kids for a game of hide and seek',
+      joinHide: 'Join the game of hide and seek',
+      startHide: "That's everybody, let's start!",
+      againHide: 'Play another round',
+      leaveHide: 'Stop playing',
+      disguise: 'Dress up as somebody at the market',
+      nextGuise: 'Try another outfit',
+      toot: 'Toot to tease the seeker (+1)',
+      point: 'Point: “Found you!”',
     },
     change: { more: '{amount} more', less: '{amount} back' },
     money: '{amount}\u00a0đ',
+    hiding: {
+      label: 'Hide and seek: who is in it',
+      phases: { gather: 'Next round in', count: 'Counting', seek: 'Time left' },
+      seconds: '{seconds} s',
+      me: 'You',
+      points: '{points} points',
+      more: 'and {count} more',
+      roles: {
+        waits: 'Next round',
+        ready: 'Ready',
+        seeks: 'Seeking',
+        hides: 'Hiding',
+        found: 'Found',
+      },
+      counts: [
+        ...['Five', 'Ten', 'Fifteen', 'Twenty', 'Twenty-five', 'Thirty', 'Thirty-five'],
+        ...['Forty', 'Forty-five', 'Fifty', 'Fifty-five', 'Sixty', 'Sixty-five'],
+        ...['Seventy', 'Seventy-five', 'Eighty', 'Eighty-five', 'Ninety', 'Ninety-five'],
+        'A hundred',
+      ],
+      ready: 'Face to the pillar, count to a hundred, then go and look!',
+    },
     time: {
       morning: 'Morning',
       noon: 'Noon',
@@ -432,6 +473,7 @@ export const en: UiStrings = {
   story: enStory,
   menu: enMenu,
   together: enTogether,
+  village: enVillage,
   recovering: {
     title: 'Restoring the graphics…',
     body: 'The browser lost its connection to the graphics card. If this takes too long, reload the page.',

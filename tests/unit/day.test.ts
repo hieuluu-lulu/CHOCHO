@@ -241,16 +241,28 @@ describe('the day in the village', () => {
   });
 
   it('goes by the clock of the room, and by the darkest evening of all in it', () => {
-    const follower = living(100, { told: 640, hold: 0 });
+    const follower = living(100, { told: 640, hold: 0, open: false });
     follower.run(DT);
     expect(follower.progress.clock.time).toBe(640);
-    const keeper = living(100, { told: null, hold: 2 });
+    const keeper = living(100, { told: null, hold: 2, open: false });
     keeper.run(3);
     expect(keeper.progress.clock.time).toBeGreaterThan(DAY_CONFIG.sunset);
   });
 
+  it('goes by the clock of xóm chung, but for an evening of the player’s own story', () => {
+    const { progress, story, run } = living(100, { told: 640, hold: 0, open: true });
+    run(DT);
+    expect(progress.clock.time).toBe(640);
+    story.hold = 2;
+    run(20);
+    expect(progress.clock.time).toBe(DAY_CONFIG.held[2]);
+    story.hold = 0;
+    run(DT);
+    expect(progress.clock.time).toBe(640);
+  });
+
   it('lets the morning come although friends still speak of last night', () => {
-    const company: { told: null; hold: Hold } = { told: null, hold: 2 };
+    const company: { told: null; hold: Hold; open: boolean } = { told: null, hold: 2, open: false };
     const { progress, run } = living(DAY_CONFIG.held[2], company);
     run(5);
     const held = progress.clock.time;

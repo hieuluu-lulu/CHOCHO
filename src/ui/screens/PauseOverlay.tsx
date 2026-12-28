@@ -53,7 +53,8 @@ export function PauseOverlay({
 }: PauseOverlayProps) {
   const progress = useProgress(source);
   const { encounter } = useGameplayHud(hud);
-  const { code } = useCompany(company);
+  const { code, open: isVillage } = useCompany(company);
+  const wayOut = isVillage ? strings.village.leave : text.toTitleFromRoom;
   const [sheet, setSheet] = useState<Sheet>('menu');
   // The hints stay as they were when the dialog opened. The two lists differ in height, so swapping
   // them on the first press of another device moved the buttons away from under that very press.
@@ -99,6 +100,7 @@ export function PauseOverlay({
   };
   return (
     <Dialog role="dialog" tone="pause" title={strings.paused.title}>
+      {isVillage && <p className="invite__caption">{strings.village.invite}</p>}
       {code !== null && <InvitePanel code={code} small />}
       <div className="button-row">
         <button type="button" className="button" data-sound="confirm" onClick={onResume} autoFocus>
@@ -128,7 +130,7 @@ export function PauseOverlay({
           onClick={leave('title', onTitle)}
         >
           <Icon name="back" />
-          {code === null ? text.toTitle : text.toTitleFromRoom}
+          {code === null ? text.toTitle : wayOut}
         </button>
       </div>
       <ControlHints

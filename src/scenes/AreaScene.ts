@@ -25,6 +25,7 @@ import { HandLantern } from '../game/entities/Story/HandLantern';
 import type { GameplayHud } from '../game/GameplayHud';
 import type { PlayerActions } from '../game/input/PlayerActions';
 import type { Spot } from '../game/navigation/Spot';
+import { isInside } from '../game/pastimes/HomePlaces';
 import { DogAISystem } from '../game/systems/DogAISystem';
 import { EncounterSystem } from '../game/systems/EncounterSystem';
 import { ExplorationSystem } from '../game/systems/ExplorationSystem';
@@ -281,11 +282,9 @@ export class AreaScene implements GameScene {
     const roads = area.homeward?.roads ?? null;
     this.#folk = new FolkSystem(world, area.folk, onKnock, hush, roads, this.#evening.doors);
     this.#folkView = new FolkView(this.#folk, area.surf);
+    const people = this.#folk.groups.flatMap((group) => group.people);
     this.#houses = new OpenHouses([...(area.house ? [area.house] : []), ...area.neighbours]);
-    this.#tradeView = new TradeView(
-      world,
-      this.#folk.groups.flatMap(({ people }) => people),
-    );
+    this.#tradeView = new TradeView(world, people);
     this.#leaves = area.leaves
       ? new LeafStage({
           ground: area.leaves,
@@ -344,6 +343,9 @@ export class AreaScene implements GameScene {
       isFriendNear: (x, z) => this.#company?.isNear(x, z) ?? false,
       talking: () => this.#story.system.active,
       household: this.#household,
+      folk: people,
+      room: options.company ?? null,
+      fellows: () => this.#company?.known ?? [],
       basket: () => this.#bicycleView?.basket ?? null,
       onEvent: (event, id, spot) => {
         this.#feel.pursued(event, id, spot);
@@ -353,6 +355,9 @@ export class AreaScene implements GameScene {
       },
       onOar: (spot) => {
         this.#feel.rowed(spot);
+      },
+      onToot: (spot) => {
+        this.#feel.tooted(spot);
       },
     });
     const { back, creel } = this.#pastimes.work;
@@ -387,6 +392,7 @@ export class AreaScene implements GameScene {
             ride,
             story: this.#story.system,
             pastimes: this.#pastimes.system,
+            hiding: this.#pastimes.hide?.pastime ?? null,
             pillion,
             friends: {
               get plight() {
@@ -544,6 +550,7 @@ export class AreaScene implements GameScene {
       this.#gaze.step(dt, this.#player.position, this.#pastimes.flying);
     }
     this.#player.ringed = this.#pastimes.work.load === 'ring';
+    this.#player.stroll = this.#pastimes.hide?.pastime.stroll ?? null;
     const gotOff = this.#pastimes.carrying ? this.#goAlong(dt) : this.#move(dt, input);
     this.#bite.step(dt, this.#sinceLook);
     this.#pastimes.step(dt, input, this.#cameraRig.yaw);
@@ -624,7 +631,7 @@ export class AreaScene implements GameScene {
       object.position.copy(rack.position);
       object.rotation.copy(rack.rotation);
     }
-    object.visible = title || this.#cameraRig.hasRoomForTarget;
+    object.visible = title || (this.#cameraRig.hasRoomForTarget && !this.#pastimes.disguised);
     this.#character.wear(this.#progress.outfit, this.#company?.team);
     // Off with hat and sandals, for whoever goes to bed; and with the hat to see a board.
     const { home, board } = this.#pastimes;
@@ -682,7 +689,7 @@ export class AreaScene implements GameScene {
         return sandals.worn;
       },
       get seat() {
-        return company()?.seat ?? null;
+        return company()?.open === true ? null : (company()?.seat ?? null);
       },
       get restless() {
         return story.restless;
@@ -690,8 +697,11 @@ export class AreaScene implements GameScene {
       get keeps() {
         return (company()?.day.told ?? null) === null;
       },
+      get rests() {
+        return company()?.open ?? false;
+      },
       get others() {
-        return company()?.present ?? [];
+        return company()?.open === true ? [] : (company()?.present ?? []);
       },
     };
   }
@@ -835,6 +845,7 @@ export class AreaScene implements GameScene {
     const [pastimes, secrets] = [this.#pastimes, this.#secrets];
     const story = this.#story.system;
     const hasLantern = (): boolean => this.#hasLantern;
+    const { home } = this.#area;
     return new CompanyStage({
       company,
       world: this.#area.world,
@@ -904,6 +915,9 @@ export class AreaScene implements GameScene {
         get sitting() {
           return pastimes.board?.sitting ?? null;
         },
+        get guise() {
+          return pastimes.hide?.guise ?? 0;
+        },
         get hold() {
           return story.hold;
         },
@@ -911,6 +925,8 @@ export class AreaScene implements GameScene {
           return progress.clock.time;
         },
       },
+      indoors: (spot) => home !== null && isInside(home, spot),
+      hidesFrom: (seat) => pastimes.hide?.hidesFrom(seat) ?? false,
       onRing: (spot) => {
         this.#feel.friendRang(spot);
       },
@@ -1035,7 +1051,8 @@ export class AreaScene implements GameScene {
     this.#ride.update(dt, NO_INPUT, this.#cameraRig.yaw);
     this.#player.wait(dt);
     // Left alone, the camera looks where the boat goes, or at the altar one bows to.
-    const { course, devotion, dealing, home, board } = this.#pastimes;
+    const { course, devotion, dealing, home, board, hide } = this.#pastimes;
+    const outlook = hide?.pastime.outlook ?? null;
     if (dealing !== null && this.#sinceLook >= TALK_CAMERA.delay) {
       this.#watch(dt, dealing, TRADE_PITCH);
       return false;
@@ -1051,7 +1068,8 @@ export class AreaScene implements GameScene {
     }
     if (this.#sinceLook < BICYCLE_CONFIG.cameraDelay) return false;
     const bed = home?.facing ?? null;
-    if (bed !== null) {
+    if (outlook !== null) this.#cameraRig.swingTowards(outlook, TALK_CAMERA.rate * dt);
+    else if (bed !== null) {
       this.#cameraRig.swingTowards(bed + Math.PI + BED_CAMERA.aside, TALK_CAMERA.rate * dt);
       this.#cameraRig.tiltTowards(BED_CAMERA.pitch, BED_CAMERA.damping, dt);
     } else if (course !== null)

@@ -81,6 +81,8 @@ export class FriendView {
   #bells: number | null = null;
   #sinceBell = NEVER;
   #time = 0;
+  /** Whether they hide from whoever looks: then nothing says who they are. */
+  nameless = false;
 
   constructor(name: string, team: Team) {
     this.#team = team;
@@ -180,7 +182,21 @@ export class FriendView {
     if (this.#bicycleView.object.visible) this.#bicycleView.update(1, time, this.#sinceBell);
     this.#puppy.update(motion, seconds);
     this.#puppy.goAlong(motion, object.position, riding ? this.#bicycleView.basket : null);
+    this.#disguise(motion.guise > 0);
     return rang;
+  }
+
+  /**
+   * In trốn tìm they go as somebody of the market, who is drawn elsewhere: nothing of themselves
+   * is seen then, nor what they say, and least of all their name.
+   */
+  #disguise(disguised: boolean): void {
+    this.#character.object.visible = !disguised;
+    const told = !disguised && !this.nameless;
+    if (this.#tag.object) this.#tag.object.visible = told;
+    if (this.#bubble.object) this.#bubble.object.visible &&= told;
+    if (!disguised) return;
+    for (const { object } of [this.#gift, this.#lantern, this.#puppy]) object.visible = false;
   }
 
   /** They sit behind somebody whose bicycle is drawn like this. Call after `update`. */

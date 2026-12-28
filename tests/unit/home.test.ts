@@ -43,12 +43,20 @@ interface Room {
   seat: number | null;
   restless: boolean;
   keeps: boolean;
+  rests: boolean;
   others: { seat: number; asleep: boolean }[];
 }
 
 /** Somebody beside the bed, at an hour of the day; `room` is who else there is. */
 function atHome(time: number, room: Partial<Room> = {}) {
-  const household: Room = { seat: null, restless: false, keeps: true, others: [], ...room };
+  const household: Room = {
+    seat: null,
+    restless: false,
+    keeps: true,
+    rests: false,
+    others: [],
+    ...room,
+  };
   const clock = new DayClock();
   clock.restore({ day: 1, time });
   const events: PastimeEvent[] = [];
@@ -163,6 +171,16 @@ describe('going to bed among friends', () => {
     wait(DT);
     expect([sleep.active, clock.day]).toEqual([false, 2]);
     expect(events).toEqual(['lie', 'wake']);
+  });
+
+  it('is only a rest in xóm chung, where one day goes on for all of them', () => {
+    const { clock, sleep, child, wait } = atHome(NIGHT, { keeps: false, rests: true });
+    sleep.interact(child);
+    wait(LAIN + 3);
+    expect([sleep.line, sleep.action, clock.rushing]).toEqual(['rest', 'getUp', false]);
+    sleep.interact(child);
+    wait(0.5);
+    expect([sleep.active, clock.day]).toEqual([false, 1]);
   });
 
   it('has a place for each of four: two on the bed, side by side, and two on the mat', () => {

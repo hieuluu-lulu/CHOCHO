@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { EMOTE_STILL, EMOTE_TIME, EMOTES, type EmoteId } from '../../src/data/emotes';
+import {
+  EMOTE_STILL,
+  EMOTE_TIME,
+  EMOTES,
+  SPOKEN_EMOTES,
+  type EmoteId,
+} from '../../src/data/emotes';
 import {
   createPose,
   PlayerAnimator,
@@ -11,7 +17,8 @@ import { reportWith } from './fakeRoom';
 import { DT, together } from './roomPlay';
 
 const STILL: PlayerMotion = { horizontalSpeed: 0, grounded: true };
-const SHOWN = EMOTES.filter((id) => id !== 'wave');
+const ALL: readonly EmoteId[] = [...EMOTES, ...SPOKEN_EMOTES];
+const SHOWN = ALL.filter((id) => id !== 'wave');
 const JOINTS = Object.keys(createPose()) as (keyof PlayerPose)[];
 
 function animate() {
@@ -124,7 +131,7 @@ describe('showing off and talking, in the hamlet', () => {
     expect(spread(game)).toBeLessThan(1);
   });
 
-  it.each(EMOTES)('does %s alone as well, in no room at all', (emote: EmoteId) => {
+  it.each(ALL)('does %s alone as well, in no room at all', (emote: EmoteId) => {
     const { run, scene } = together(null);
     run(0.3);
     expect(scene.debugInfo()).toMatchObject({ waving: false, emoting: false });

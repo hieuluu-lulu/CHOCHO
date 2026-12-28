@@ -1,3 +1,4 @@
+import type { HidePhase, HideRole } from '../../shared/hideAndSeek';
 import type { RunId } from '../data/collectibles';
 import type { DayPart } from '../data/day';
 import type { PastimeAction, PastimeId } from '../data/pastimes';
@@ -37,6 +38,8 @@ export interface GameplayHud {
   readonly dialogue: DialogueView | null;
   /** What the player is doing besides: fishing, crossing the river, flying a kite. */
   readonly pastime: PastimeView | null;
+  /** The game of trốn tìm that the player is in; null outside of one. */
+  readonly hiding: HideBoard | null;
   /** Whether the player sits behind a friend, on the rack of their bicycle. */
   readonly pillion: boolean;
   /** What a dog is up to with a friend who plays along; null while they are left alone. */
@@ -66,6 +69,23 @@ export interface PastimeView {
   readonly gauge: number | null;
   /** What the button that throws sandals does meanwhile; null when it does nothing. */
   readonly other: PastimeAction | null;
+}
+
+/** How a game of trốn tìm stands, for everybody in it. */
+export interface HideBoard {
+  readonly phase: HidePhase;
+  /** Until that is over. */
+  readonly seconds: number;
+  /** What the player says aloud who counts with their eyes shut; null while they are open. */
+  readonly blind: number | null;
+  readonly roster: readonly {
+    readonly who: number;
+    readonly name: string;
+    readonly role: HideRole;
+    readonly points: number;
+    /** The player of this window. */
+    readonly me: boolean;
+  }[];
 }
 
 /** One line of a talk. The words are the UI's, found by `line`. */
@@ -191,6 +211,7 @@ export const EMPTY_HUD: GameplayHud = {
   riding: false,
   dialogue: null,
   pastime: null,
+  hiding: null,
   pillion: false,
   plight: null,
   time: null,

@@ -13,6 +13,8 @@ import type { Companion, Companions } from './Companions';
  * their shorts are the ones within its reach.
  */
 const CLAIM = { nearer: 3, reach: 30, every: 1, behind: 4 } as const;
+/** What dogs are up to with strangers is news as far as one can see it, in meters. */
+const HEARD_OF = 45;
 
 /** Shares the dogs of the village with everybody else in the room. */
 export class PackKeeper implements DogKeeping {
@@ -75,7 +77,7 @@ export class PackKeeper implements DogKeeping {
       this.#sinceAsked[index] = since;
       if (this.isMine(index)) return;
       const keeper = this.keeperOf(index);
-      if (keeper) plight = worse(plight, dog, keeper);
+      if (keeper && this.#concerns(keeper, player)) plight = worse(plight, dog, keeper);
       if (!dog.canBeTeased || since < CLAIM.every) return;
       const { x, z } = dog.body.position;
       const mine = Math.hypot(player.x - x, player.z - z) - (pillion ? CLAIM.behind : 0);
@@ -87,6 +89,11 @@ export class PackKeeper implements DogKeeping {
       if (mine + CLAIM.nearer < theirs) this.take(index);
     });
     this.#tell(plight);
+  }
+
+  /** Of friends one hears wherever they are. */
+  #concerns({ feet }: Companion, player: Point3): boolean {
+    return !this.#company.open || Math.hypot(feet.x - player.x, feet.z - player.z) < HEARD_OF;
   }
 
   /** The same news stays the same object, so that nobody hears of it twice. */

@@ -1,18 +1,17 @@
-import { useEffect, useId, useState, type SyntheticEvent } from 'react';
+import { useId, useState, type SyntheticEvent } from 'react';
 import { ROOM_CAPACITY } from '../../../shared/protocol';
 import { cleanName, CODE_LENGTH, NAME_LENGTH, readCode } from '../../../shared/roomCode';
 import type { CompanySource } from '../../app/gameStore';
 import { Dialog } from '../components/Dialog';
 import { Icon } from '../components/Icon';
 import { InvitePanel } from '../components/InvitePanel';
+import { Knocking } from '../components/Knocking';
 import { MemberList } from '../components/MemberList';
 import { usePlayerName } from '../hooks/playerName';
 import { useCompany } from '../hooks/useGameStatus';
 import { fill, strings } from '../strings';
 
 const text = strings.together;
-/** Going in takes a moment. After so many milliseconds it is said why it takes longer. */
-const LONG_WAIT = 7000;
 
 export interface TogetherActions {
   /** Opens a room, under this name. */
@@ -188,25 +187,7 @@ function Entrance({ busy, trouble, invite, onCreateRoom, onJoinRoom }: EntranceP
       <p id={troubleId} className="entrance__trouble" role="alert">
         {busy ? null : complaint}
       </p>
-      {busy && <Knocking />}
+      {busy && <Knocking label={text.knocking} />}
     </form>
-  );
-}
-
-/** Said for as long as the player is on the way into a room. */
-function Knocking() {
-  const [isLong, setIsLong] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsLong(true);
-    }, LONG_WAIT);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, []);
-  return (
-    <p className="entrance__busy" role="status">
-      {isLong ? text.waking : text.knocking}
-    </p>
   );
 }

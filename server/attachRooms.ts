@@ -9,6 +9,8 @@ import { RoomHall } from './RoomHall.ts';
 /** How often unused rooms are looked for, and how often every window is asked if it is there. */
 const SWEEP_INTERVAL = 5000;
 const PING_INTERVAL = 10_000;
+/** How finely the server measures the time of the games that it keeps. */
+const TICK_INTERVAL = 200;
 
 export interface RoomsOptions {
   /** Pages from elsewhere that may come in too, as `https://game.example`. */
@@ -94,9 +96,16 @@ export function attachRooms(host: EventEmitter, { origins = [] }: RoomsOptions =
       if (socket.readyState === socket.OPEN) socket.ping();
     }
   }, PING_INTERVAL);
+  let before = performance.now();
+  const ticking = setInterval(() => {
+    const now = performance.now();
+    hall.tick((now - before) / 1000);
+    before = now;
+  }, TICK_INTERVAL);
   // Rooms are no reason to keep a server going.
   sweeping.unref();
   pinging.unref();
+  ticking.unref();
 
   let stopped = false;
   const stop = (): void => {
@@ -104,6 +113,7 @@ export function attachRooms(host: EventEmitter, { origins = [] }: RoomsOptions =
     stopped = true;
     clearInterval(sweeping);
     clearInterval(pinging);
+    clearInterval(ticking);
     host.off('upgrade', onUpgrade);
     hall.close();
     for (const socket of sockets.clients) socket.terminate();

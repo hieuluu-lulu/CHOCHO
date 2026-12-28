@@ -6,6 +6,7 @@ import {
   writeMessage,
 } from '../../shared/protocol';
 import { cleanSaying, SAYING_LENGTH, SAYINGS } from '../../shared/saying';
+import { SEAT_COUNT } from '../../shared/village';
 import { RoomClient } from '../../src/net/RoomClient';
 import { createHall, FakeWindow } from './fakeRoom';
 import { createWires } from './fakeWires';
@@ -33,7 +34,9 @@ describe('what somebody says to the room', () => {
     });
     expect(readClientMessage(JSON.stringify({ type: 'say', text: '  ' }))).toBeNull();
     expect(readClientMessage(JSON.stringify({ type: 'say', text: 7 }))).toBeNull();
-    expect(readServerMessage(JSON.stringify({ type: 'said', seat: 9, text: 'chào' }))).toBeNull();
+    expect(
+      readServerMessage(JSON.stringify({ type: 'said', seat: SEAT_COUNT, text: 'chào' })),
+    ).toBeNull();
     expect(readServerMessage(JSON.stringify({ type: 'said', seat: 1 }))).toBeNull();
   });
 });

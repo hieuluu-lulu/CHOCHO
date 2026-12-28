@@ -13,7 +13,7 @@ The rooms (D-165) are served by Vite itself, so that nothing has to be set up to
 npm run dev                 # two windows on one machine: http://localhost:5173
 npm run dev -- --host       # friends in the same network, at the address that Vite prints
 ```
-`npm run preview` serves them as well. A static host has no rooms: there "Chơi cùng bạn" says that it finds no server, and everything else works.
+`npm run preview` serves them as well. A static host has no rooms: there "Chơi cùng bạn" and "Xóm chung" say that they find no server, and everything else works.
 
 ### Over the internet (D-223)
 The game stays on its static host, such as Vercel, and the rooms run by themselves on any host that keeps one Node process going behind HTTPS:
@@ -29,6 +29,8 @@ ROOMS_ORIGINS=https://game.example npm run rooms
 | Game, when it is built | `VITE_ROOMS_PATIENCE` | For how many seconds to ask rooms that do not answer. 75 with `VITE_ROOMS_URL`, otherwise none; `netlify.toml` says 40 |
 
 It has to be **one** process: rooms live in its memory. Vercel's own functions do not fit, although they speak WebSocket: they may put two friends on two instances, and close every connection after some minutes.
+
+Xóm chung (D-265) runs in the same process and needs no variable. People can only meet there while it is up: a free plan that puts the server to sleep makes the first one wait until it wakes, and find nobody. For a village that is always open the server has to be on a plan that never sleeps. Sixteen people standing together took 3 % of a core of an Apple M4, 119 MiB of memory and just under 1 MiB a second of outgoing traffic, about 3.4 GB an hour; less than a fifth of that when they are spread over the village. Look at what a host charges for traffic before inviting many.
 
 A restart of the server closes all rooms; nobody loses progress, which is saved in their own browser. What follows is from the documentation of both hosts in December 2026. The entry for Netlify was tried on its local runtime, and neither host with a real deploy.
 

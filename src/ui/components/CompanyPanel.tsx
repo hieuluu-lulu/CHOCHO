@@ -1,5 +1,6 @@
 import type { CompanySource, CompassSource } from '../../app/gameStore';
 import type { FriendPlight } from '../../game/GameplayHud';
+import type { CompanyMember } from '../../net/CompanyView';
 import { useCompany, useCompass } from '../hooks/useGameStatus';
 import { fill, strings } from '../strings';
 import { MemberList } from './MemberList';
@@ -20,7 +21,7 @@ interface CompanyPanelProps {
  * plays alone.
  */
 export function CompanyPanel({ source, compass, plight }: CompanyPanelProps) {
-  const { phase, code, members, news, problem } = useCompany(source);
+  const { phase, code, open, members, news, problem } = useCompany(source);
   if (phase === 'alone' || phase === 'knocking') {
     return problem === 'lost' ? (
       <aside className="company">
@@ -32,10 +33,16 @@ export function CompanyPanel({ source, compass, plight }: CompanyPanelProps) {
   }
   const friends = members.filter(({ me }) => !me);
   return (
-    <aside className="company">
-      <p className="company__room">{fill(text.room, { code: code ?? '' })}</p>
+    <aside className={open ? 'company company--village' : 'company'}>
+      <p className="company__room">
+        {open
+          ? fill(strings.village.people, { count: members.length })
+          : fill(text.room, { code: code ?? '' })}
+      </p>
       {friends.length === 0 ? (
-        <p className="company__waiting">{text.waiting}</p>
+        <p className="company__waiting">{open ? strings.village.lonely : text.waiting}</p>
+      ) : open ? (
+        <Neighbours members={friends} source={compass} />
       ) : (
         <MemberList
           label={text.members}
@@ -63,6 +70,26 @@ export function CompanyPanel({ source, compass, plight }: CompanyPanelProps) {
         )}
       </div>
     </aside>
+  );
+}
+
+/** Of the people of xóm chung only those who are on the compass, the nearest: there may be many. */
+function Neighbours({
+  members,
+  source,
+}: {
+  readonly members: readonly CompanyMember[];
+  readonly source: CompassSource;
+}) {
+  const near = [...useCompass(source).friends].sort((one, two) => one.distance - two.distance);
+  return (
+    <MemberList
+      label={text.members}
+      className="company__friends"
+      members={near.flatMap(({ seat }) => members.find((member) => member.seat === seat) ?? [])}
+      name={({ name }) => name}
+      note={({ seat, away }) => (away ? text.away : <FriendDistance seat={seat} source={source} />)}
+    />
   );
 }
 

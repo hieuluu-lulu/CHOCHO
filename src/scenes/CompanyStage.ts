@@ -17,7 +17,7 @@ import type { FriendPlight } from '../game/GameplayHud';
 import type { Spot } from '../game/navigation/Spot';
 import type { FerryCompany } from '../game/pastimes/Ferry';
 import { rackIn, seatIn } from '../game/pastimes/BoatLift';
-import type { CollisionWorld } from '../game/physics/CollisionWorld';
+import type { CollisionWorld, Point3 } from '../game/physics/CollisionWorld';
 import type { DogKeeping } from '../game/systems/DogAISystem';
 import type { PillionSystem } from '../game/systems/PillionSystem';
 import type { Company, Friend } from '../net/Company';
@@ -41,6 +41,10 @@ export interface CompanySources extends ReportSources {
   readonly rack: Object3D | null;
   /** The player as they are drawn: what they say hangs over them. */
   readonly figure: Object3D;
+  /** Whether somebody there is in the player's house: among strangers everybody has their own. */
+  readonly indoors: (spot: Point3) => boolean;
+  /** Whether whoever has this place hides from the player, who must not be told where. */
+  readonly hidesFrom: (seat: number) => boolean;
   /** A friend rings the bell of their bicycle, here. */
   readonly onRing: (spot: Spot) => void;
   /** A friend of this name has found something of the story. */
@@ -53,6 +57,12 @@ const STEP_UP = 0.3;
 const BUBBLE_HEIGHT = 1.52;
 /** So far away a friend may still make out a boat, or whoever is in it. */
 const NOTICED = 60;
+/** Of strangers only the nearest few are on the compass, and names are read from this close. */
+const ON_COMPASS = 5;
+const NAMED = 40;
+/** What somebody is aboard of: nothing, the ferry, or else a boat of the river, by its number. */
+const ON_LAND = 0;
+const ON_FERRY = -1;
 
 /**
  * The others in the room, in a scene. Before a step it says where they are, so that dogs, the
@@ -76,6 +86,7 @@ export class CompanyStage {
   readonly #finds = new WeakMap<Friend, number>();
   readonly #berth = new Vector3();
   readonly #rack = new Vector3();
+  readonly #known: Companion[] = [];
   /** What the ferry is told; used again for every step. */
   readonly #crossing: { seat: number; guests: Companion[]; told: FerryCompany['told'] } = {
     seat: 0,
@@ -88,7 +99,11 @@ export class CompanyStage {
     told: null,
   };
   /** And the clock of the village. */
-  readonly #day: { told: number | null; hold: Hold } = { told: null, hold: 0 };
+  readonly #day: { told: number | null; hold: Hold; open: boolean } = {
+    told: null,
+    hold: 0,
+    open: false,
+  };
   #sinceReport = Infinity;
   /** The simulation time that was drawn last. */
   #time = 0;
@@ -110,6 +125,11 @@ export class CompanyStage {
   /** The player's own place in the room; null outside of one. */
   get seat(): number | null {
     return this.#sources.company.seat;
+  }
+
+  /** Whether those others are strangers: the story, the house and the bed are each one's own then. */
+  get open(): boolean {
+    return this.#sources.company.open;
   }
 
   /** What tells the player from the others in this room; null outside of one. */
@@ -150,17 +170,34 @@ export class CompanyStage {
     return this.#crossing.guests;
   }
 
+  /** Everybody else of whom it is known where they are, also from a menu. */
+  get known(): readonly Companion[] {
+    return this.#known;
+  }
+
   /** What the others have to say about the time of the day. */
   get day(): DayCompany {
     return this.#day;
   }
 
-  /** Where everybody else is, for the compass. The list is reused. */
+  /**
+   * Where everybody else is who does not hide, for the compass; of strangers only the nearest. The
+   * list is reused.
+   */
   get spots(): readonly FriendSpot[] {
-    this.#spots.length = 0;
-    for (const [{ seat, track }, { position }] of this.#views)
-      if (track.known) this.#spots.push({ seat, x: position.x, z: position.z });
-    return this.#spots;
+    const { hidesFrom, player } = this.#sources;
+    const spots = this.#spots;
+    spots.length = 0;
+    for (const [{ seat, track }, { position, object }] of this.#views)
+      if (track.known && object.visible && !hidesFrom(seat))
+        spots.push({ seat, x: position.x, z: position.z });
+    if (!this.open || spots.length <= ON_COMPASS) return spots;
+    const { x, z } = player.position;
+    const away = (spot: FriendSpot): number => Math.hypot(spot.x - x, spot.z - z);
+    spots.sort((one, two) => away(one) - away(two));
+    spots.length = ON_COMPASS;
+    // By their places, so that two who are as near as each other do not take turns in the list.
+    return spots.sort((one, two) => one.seat - two.seat);
   }
 
   /** Whether a friend is so near to a spot that they would see what happens there. */
@@ -182,14 +219,12 @@ export class CompanyStage {
   /** Moves a player who has just been put at the spawn aside, so that all find room there. */
   spread(): void {
     const { company, player, world } = this.#sources;
-    const side = company.seat === null ? 0 : seatOf(company.seat).side;
-    if (side === 0) return;
+    if (company.seat === null) return;
+    const { side, back } = seatOf(company.seat);
+    if (side === 0 && back === 0) return;
     const { x, y, z } = player.position;
-    const spot = new Vector3(
-      x + Math.cos(player.facing) * side,
-      0,
-      z - Math.sin(player.facing) * side,
-    );
+    const [sin, cos] = [Math.sin(player.facing), Math.cos(player.facing)];
+    const spot = new Vector3(x + cos * side + sin * back, 0, z - sin * side + cos * back);
     const { radius } = PLAYER_CONFIG;
     spot.y = world.groundHeight(spot.x, spot.z, radius, y + STEP_UP);
     player.placeAt(spot, player.facing);
@@ -203,9 +238,13 @@ export class CompanyStage {
     pillion.racks = this.#companions.all;
     this.#pack.step(dt, dogs, player.position, pillion.riding);
     this.#crossing.guests.length = 0;
+    this.#known.length = 0;
     if (seat !== null)
-      for (const one of this.#companions.all)
-        if (one.known && !one.friend.away) this.#crossing.guests.push(one);
+      for (const one of this.#companions.all) {
+        if (!one.known) continue;
+        this.#known.push(one);
+        if (!one.friend.away) this.#crossing.guests.push(one);
+      }
     this.#shareFerry(seat);
     this.#shareRiver(seat);
     this.#shareDay();
@@ -236,7 +275,7 @@ export class CompanyStage {
    * the last two steps. Call it when the player's own bicycle has been posed.
    */
   interpolate(time: number, alpha: number): void {
-    const { company, world, onRing } = this.#sources;
+    const { company, world, player, indoors, onRing } = this.#sources;
     const seconds = Math.max(time - this.#time, 0);
     this.#time = time;
     this.#bubble.hear(company.said);
@@ -246,12 +285,15 @@ export class CompanyStage {
       const { track } = friend;
       view.hear(friend.said);
       track.advance(seconds);
-      view.object.visible = track.known;
-      if (!track.known) continue;
       const { motion } = track;
+      view.object.visible = track.known && !(company.open && indoors(motion));
+      if (!track.known) continue;
       const { radius } = PLAYER_CONFIG;
       const ground = world.groundHeight(motion.x, motion.z, radius, motion.y + STEP_UP);
       view.away = friend.away;
+      const { x, z } = player.position;
+      const far = company.open && Math.hypot(motion.x - x, motion.z - z) > NAMED;
+      view.nameless = far || this.#sources.hidesFrom(friend.seat);
       if (view.update(track.shown, track.silent, ground, time, seconds)) onRing(view.position);
     }
     // Once all bicycles and the boat are where they are drawn, whoever sits on them follows.
@@ -309,6 +351,8 @@ export class CompanyStage {
       info[`${key}.lift`] = motion.lift;
       info[`${key}.waves`] = motion.waves;
       info[`${key}.lantern`] = motion.lantern;
+      info[`${key}.guise`] = motion.guise;
+      info[`${key}.nameless`] = view.nameless;
       info[`${key}.rightArmSpread`] = motion.rightArmSpread;
       info[`${key}.leftArmSpread`] = motion.leftArmSpread;
     }
@@ -324,6 +368,7 @@ export class CompanyStage {
 
   /** Whatever friends have found since the last step. What they had before one met them is theirs. */
   #hearOfFinds(): void {
+    if (this.open) return;
     for (const { friend, known, moment } of this.#companions.all) {
       if (!known) continue;
       const { finds } = moment.motion;
@@ -346,13 +391,20 @@ export class CompanyStage {
     }
     const crossing = this.#crossing;
     const moment = this.#pack.keeperOf(FERRY)?.moment;
-    crossing.seat = seat;
+    crossing.seat = this.#placeOf(seat, ON_FERRY);
     crossing.told = moment?.hasFerry === true ? moment.ferry : null;
     ferry.company = crossing;
   }
 
-  /** One window keeps the time for all: the one that keeps the ferry. */
+  /** One window keeps the time for all: the one that keeps the ferry. In xóm chung the server does. */
   #shareDay(): void {
+    const { clock, open } = this.#sources.company;
+    this.#day.open = open;
+    if (open) {
+      this.#day.told = clock;
+      this.#day.hold = 0;
+      return;
+    }
     const keeper = this.#pack.keeperOf(FERRY);
     this.#day.told = keeper?.known === true ? timeAt(keeper.moment.motion.clock) : null;
     let darkest = 0;
@@ -363,11 +415,28 @@ export class CompanyStage {
   /** The same for the boats of the river, which are kept along with the ferry. */
   #shareRiver(seat: number | null): void {
     const { river, lift } = this.#sources;
-    if (lift) lift.seat = seat ?? 0;
+    if (lift) lift.seat = seat === null ? 0 : this.#placeOf(seat, (lift.index ?? -1) + 1);
     if (!river) return;
     const moment = this.#pack.keeperOf(FERRY)?.moment;
     this.#afloat.told = moment?.hasBoats === true ? moment.boats : null;
     river.company = seat === null ? null : this.#afloat;
+  }
+
+  /**
+   * Which place aboard is whose. Each of a few friends keeps their own; in xóm chung, where seats
+   * go up to sixteen, whoever is aboard takes the next one, and moves up when somebody else comes.
+   */
+  #placeOf(seat: number, vessel: number): number {
+    const { company, ferry, lift } = this.#sources;
+    if (!company.open) return seat;
+    if (vessel === ON_LAND) return 0;
+    const own = ferry?.active === true ? ON_FERRY : (lift?.index ?? -1) + 1;
+    let place = company.seat !== null && company.seat < seat && own === vessel ? 1 : 0;
+    for (const { seat: other, moment } of this.#known) {
+      const { afloat, lift: boat } = moment.motion;
+      if (other < seat && (afloat === 1 ? ON_FERRY : boat) === vessel) place += 1;
+    }
+    return place;
   }
 
   /** Puts a friend onto the bicycle, or the boat, that takes them along. */
@@ -376,23 +445,30 @@ export class CompanyStage {
     const boat = motion.lift === 0 ? undefined : boats[motion.lift - 1];
     const rack = motion.aboard === 0 ? null : this.rackOf(motion.aboard - 1);
     if (rack) view.sitOn(rack);
-    else if (boat)
+    else if (boat) {
+      const place = this.#placeOf(seat, motion.lift);
       view.sitIn(
-        seatIn(boat, seat, this.#berth, alpha),
-        rackIn(boat, seat, this.#rack, alpha),
+        seatIn(boat, place, this.#berth, alpha),
+        rackIn(boat, place, this.#rack, alpha),
         boat.yaw,
         motion,
       );
-    else if (ferry && motion.afloat === 1)
+    } else if (ferry && motion.afloat === 1) {
+      const place = this.#placeOf(seat, ON_FERRY);
       view.board(
-        ferry.berthOf(seat, this.#berth, alpha),
-        ferry.rackOf(seat, this.#rack, alpha),
+        ferry.berthOf(place, this.#berth, alpha),
+        ferry.rackOf(place, this.#rack, alpha),
         ferry.headingAt(alpha),
         motion,
       );
+    }
   }
 
-  /** Makes a figure for whoever has come, and takes away that of whoever has gone. */
+  /**
+   * Makes a figure for whoever has come, and takes away that of whoever has gone. A figure takes a
+   * good part of a frame to make: of those who are there when one comes into xóm chung, or who come
+   * at once, one is made with each frame.
+   */
   #seat(friends: readonly Friend[]): void {
     for (const [friend, view] of this.#views) {
       if (friends.includes(friend)) continue;
@@ -406,6 +482,7 @@ export class CompanyStage {
       const view = new FriendView(friend.name, seatOf(friend.seat));
       this.#views.set(friend, view);
       this.object.add(view.object);
+      if (this.open) return;
     }
   }
 }

@@ -40,12 +40,20 @@
 
 .title__menu {
   display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 0.6rem;
 }
 
 .title__menu .button {
+  grid-column: 1 / -1;
   min-height: 48px;
   font-size: 1.08rem;
+}
+
+/* The settings and the credits share a row: nobody comes for them. */
+.title__menu .button:nth-last-child(-n + 2) {
+  grid-column: auto;
+  padding-inline: 0.5rem;
 }
 
 /* The one press that plays is the largest thing on the menu. */
@@ -136,16 +144,9 @@
     font-size: 2.3rem;
   }
 
-  .title__menu {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .title__menu .title__primary {
-    grid-column: 1 / -1;
-  }
-
   /* Two to a row: nothing in them may break into a second line. */
   .title__menu .button:not(.title__primary) {
+    grid-column: auto;
     gap: 0.35rem;
     padding-inline: 0.5rem;
     font-size: 1rem;
@@ -192,7 +193,6 @@
   }
 
   .title__menu {
-    grid-template-columns: 1fr 1fr;
     gap: 0.4rem;
   }
 
@@ -202,8 +202,11 @@
     font-size: 0.95rem;
   }
 
+  .title__menu .button:not(.title__primary) {
+    grid-column: auto;
+  }
+
   .title__menu .title__primary {
-    grid-column: 1 / -1;
     min-height: 46px;
     font-size: 1.15rem;
   }

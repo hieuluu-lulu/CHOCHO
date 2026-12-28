@@ -1,0 +1,143 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createValueStore } from '../../src/app/gameStore';
+import { PHRASES } from '../../src/data/phrases';
+import type { HideBoard } from '../../src/game/GameplayHud';
+import { NO_COMPANY, type CompanyView } from '../../src/net/CompanyView';
+import { HidePanel } from '../../src/ui/components/HidePanel';
+import { PhraseBox } from '../../src/ui/components/PhraseBox';
+import { strings } from '../../src/ui/strings';
+
+afterEach(cleanup);
+
+function open({ touch = false, sent = true } = {}) {
+  const company = createValueStore<CompanyView>({ ...NO_COMPANY, phase: 'together', open: true });
+  const onPhrase = vi.fn(() => sent);
+  const controls = { setStick: vi.fn(), setSprint: vi.fn(), press: vi.fn(), emote: vi.fn() };
+  render(
+    <>
+      <PhraseBox source={company} controls={controls} touch={touch} onPhrase={onPhrase} />
+      <button type="button">Tạm dừng</button>
+    </>,
+  );
+  const sheet = (): HTMLElement | null => screen.queryByRole('group');
+  /** A key, wherever the keys go right now. True if the game may have it as well. */
+  const key = (name: string, code = name, more: KeyboardEventInit = {}): boolean => {
+    const heard = vi.fn();
+    window.addEventListener('keydown', heard);
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: name, code, ...more });
+    window.removeEventListener('keydown', heard);
+    return heard.mock.calls.length > 0;
+  };
+  return { company, onPhrase, controls, sheet, key };
+}
+
+describe('talking to strangers in xóm chung', () => {
+  it('opens a sheet of lines with Enter, and says one with its key and its gesture', () => {
+    const { onPhrase, controls, sheet, key } = open();
+    // With the sheet away the numbers are the gestures of the game.
+    expect(key('1', 'Digit1')).toBe(true);
+    expect(onPhrase).not.toHaveBeenCalled();
+
+    expect(key('Enter')).toBe(false);
+    expect(sheet()?.children).toHaveLength(PHRASES.length);
+    expect(key('w', 'KeyW')).toBe(true);
+    expect(key('5', 'Digit5')).toBe(false);
+    expect(onPhrase).toHaveBeenCalledExactlyOnceWith(4);
+    expect(controls.emote).toHaveBeenCalledExactlyOnceWith('beckon');
+    expect(sheet()).toBeNull();
+  });
+
+  it('has a key for every line, and shows which', () => {
+    const { onPhrase, sheet, key } = open();
+    const caps = '1234567890-=';
+    const codes = '1234567890'
+      .split('')
+      .map((digit) => `Digit${digit}`)
+      .concat('Minus', 'Equal');
+    for (const [index, code] of codes.entries()) {
+      key('Enter');
+      expect(sheet()?.children[index]?.querySelector('kbd')?.textContent).toBe(caps.charAt(index));
+      key(caps.charAt(index), code);
+      expect(onPhrase).toHaveBeenLastCalledWith(index);
+    }
+    expect(onPhrase).toHaveBeenCalledTimes(PHRASES.length);
+  });
+
+  it('closes again with Enter, which a button with the keys keeps for itself', () => {
+    const { sheet, key } = open();
+    key('Enter');
+    key('Enter', 'Enter', { repeat: true });
+    expect(sheet()).not.toBeNull();
+    key('Enter');
+    expect(sheet()).toBeNull();
+    screen.getByRole('button', { name: 'Tạm dừng' }).focus();
+    expect(key('Enter')).toBe(true);
+    expect(sheet()).toBeNull();
+  });
+
+  it('makes no gesture for what could not be said', () => {
+    const { onPhrase, controls, key } = open({ sent: false });
+    key('Enter');
+    key('1', 'Digit1');
+    expect(onPhrase).toHaveBeenCalledOnce();
+    expect(controls.emote).not.toHaveBeenCalled();
+  });
+
+  it('has a button on a touch screen, and lines to press without keys on them', () => {
+    const { onPhrase, controls, sheet } = open({ touch: true });
+    fireEvent.click(screen.getByRole('button', { name: strings.village.talk.button }));
+    expect(sheet()?.querySelector('kbd')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: strings.village.phrases.wait }));
+    expect(onPhrase).toHaveBeenCalledExactlyOnceWith(5);
+    expect(controls.emote).toHaveBeenCalledExactlyOnceWith('halt');
+    expect(sheet()).toBeNull();
+  });
+
+  it('shows what was said last', () => {
+    const { company } = open();
+    act(() => {
+      company.set({
+        ...company.getSnapshot(),
+        lines: [1, 2, 3, 4, 5].map((id) => ({
+          id,
+          seat: 1,
+          name: 'Na',
+          text: `câu ${String(id)}`,
+          me: false,
+        })),
+      });
+    });
+    const log = screen.getByRole('log');
+    expect(log.children).toHaveLength(4);
+    expect(log.textContent).not.toContain('câu 1');
+    expect(log.textContent).toContain('câu 5');
+  });
+});
+
+describe('the list of a big game of trốn tìm', () => {
+  const board = (count: number): HideBoard => ({
+    phase: 'seek',
+    seconds: 60,
+    blind: null,
+    roster: Array.from({ length: count }, (_, who) => ({
+      ...{ who, name: who === 1 ? '' : `Bạn ${String(who)}`, role: 'hides' as const },
+      ...{ points: who === 1 ? 0 : who, me: who === 1 },
+    })),
+  });
+
+  it('names everybody while they are few', () => {
+    render(<HidePanel board={board(7)} />);
+    expect(screen.getAllByRole('listitem')).toHaveLength(7);
+  });
+
+  it('names the player and whoever leads among many, and counts the rest', () => {
+    render(<HidePanel board={board(16)} />);
+    const rows = screen.getAllByRole('listitem').map(({ textContent }) => textContent);
+    expect(rows).toHaveLength(7);
+    expect(rows[0]).toContain(strings.play.hiding.me);
+    expect(rows[1]).toContain('Bạn 15');
+    expect(rows[6]).toBe('và 10 bạn nữa');
+  });
+});

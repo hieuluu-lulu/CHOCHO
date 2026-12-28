@@ -230,6 +230,10 @@ export const enProgress: UiStrings['progress'] = {
       title: 'Football with Tèo and Bờm',
       hint: 'Go to the field by the river and score a goal against Bờm.',
     },
+    'hide-and-seek': {
+      title: 'Hide and seek at the market',
+      hint: 'Play hide and seek with Bin, Thơm, Tủn and Còi at the market gate.',
+    },
     'village-loop': {
       title: 'Riding round the village',
       hint: 'From the pennants west of the gate: over the dyke, by the kiln, the bridge and xóm Đồng.',
@@ -345,6 +349,12 @@ export const enProgress: UiStrings['progress'] = {
     'play-football': {
       desktop: 'On the field press E to play. Run into the ball to dribble, press E to shoot.',
       touch: 'On the field press Play. Run into the ball to dribble, press Kick to shoot.',
+    },
+    'hide-and-seek': {
+      desktop:
+        'At the market gate press E to play hide and seek with the kids. Who only pretends to be shopping?',
+      touch:
+        'At the market gate press Hide and seek to play with the kids. Who only pretends to be shopping?',
     },
     'visit-pagoda': {
       desktop:

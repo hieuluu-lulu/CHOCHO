@@ -8,9 +8,11 @@ import {
   type MemberInfo,
   type ServerMessage,
 } from '../../shared/protocol';
+import type { HideRequest, HideState } from '../../shared/hideAndSeek';
 import type { Report } from '../../shared/report';
 import { Allowance } from '../../shared/Allowance';
 import { cleanSaying, SAYINGS } from '../../shared/saying';
+import { DAY_LENGTH } from '../../shared/village';
 import type { Company, Friend, Saying } from './Company';
 import {
   NO_COMPANY,
@@ -60,6 +62,10 @@ interface Place {
   readonly code: string;
   readonly token: string;
   readonly seat: number;
+  readonly open: boolean;
+  /** In xóm chung: what time it was there, and when that was here, in milliseconds. */
+  readonly clock: number | null;
+  readonly since: number;
 }
 
 interface Companion extends Friend {
@@ -84,6 +90,7 @@ interface Errand {
 export class RoomClient implements Company {
   readonly #open: OpenWire;
   readonly #patience: number;
+  readonly #phrases: readonly string[];
   readonly #listeners = new Set<() => void>();
   readonly #companions = new Map<number, Companion>();
   #friends: readonly Friend[] = [];
@@ -100,16 +107,21 @@ export class RoomClient implements Company {
   readonly #lures: Lure[] = [];
   #lines: readonly ChatLine[] = [];
   #said: Saying | null = null;
+  #hide: HideState | null = null;
   #sayings = new Allowance(OWN_SAYINGS.rate, OWN_SAYINGS.burst, 0);
   #timer: ReturnType<typeof setTimeout> | undefined;
   #retries = 0;
   /** When the connection broke, in milliseconds; null while it holds. */
   #brokenAt: number | null = null;
 
-  /** For `patience` milliseconds a server that does not answer is asked again, before giving up. */
-  constructor(open: OpenWire, patience = 0) {
+  /**
+   * For `patience` milliseconds a server that does not answer is asked again, before giving up.
+   * `phrases` are the words for what can be said anywhere, by their order in `PHRASES`.
+   */
+  constructor(open: OpenWire, patience = 0, phrases: readonly string[] = []) {
     this.#open = open;
     this.#patience = patience;
+    this.#phrases = phrases;
   }
 
   readonly getSnapshot = (): CompanyView => this.#view;
@@ -125,6 +137,17 @@ export class RoomClient implements Company {
     return this.#place?.seat ?? null;
   }
 
+  get open(): boolean {
+    return this.#place?.open ?? false;
+  }
+
+  /** It goes on by itself, also while the connection is broken. */
+  get clock(): number | null {
+    const place = this.#place;
+    if (place?.clock == null) return null;
+    return (place.clock + Math.max(Date.now() - place.since, 0) / 1000) % DAY_LENGTH;
+  }
+
   get friends(): readonly Friend[] {
     return this.#friends;
   }
@@ -138,6 +161,11 @@ export class RoomClient implements Company {
     return this.#said;
   }
 
+  /** While the connection is broken nobody knows how the game goes. */
+  get hide(): HideState | null {
+    return this.#brokenAt === null ? this.#hide : null;
+  }
+
   /** Opens a room. Resolves with whether the player is in it, and never rejects. */
   create(name: string): Promise<boolean> {
     return this.#knock({ type: 'create', protocol: PROTOCOL, name });
@@ -146,6 +174,11 @@ export class RoomClient implements Company {
   /** Goes into the room with this code. Resolves with whether the player is in it. */
   join(code: string, name: string): Promise<boolean> {
     return this.#knock({ type: 'join', protocol: PROTOCOL, code, name });
+  }
+
+  /** Goes into xóm chung, to whoever is there. Resolves with whether the player is in it. */
+  stroll(name: string): Promise<boolean> {
+    return this.#knock({ type: 'stroll', protocol: PROTOCOL, name });
   }
 
   /** Out of the room, or no longer on the way into one. */
@@ -177,6 +210,10 @@ export class RoomClient implements Company {
     this.#send({ type: 'lure', dog, x, z });
   }
 
+  askHide(request: HideRequest): void {
+    this.#send({ type: 'hide', ...request });
+  }
+
   nextLure(): Lure | null {
     return this.#lures.shift() ?? null;
   }
@@ -190,6 +227,17 @@ export class RoomClient implements Company {
     if (!text || !this.#me || !this.#wire?.ready) return false;
     if (!this.#sayings.take(Date.now() / 1000)) return false;
     this.#send({ type: 'say', text });
+    this.#said = this.#note(this.#me, text, true);
+    this.#publish();
+    return true;
+  }
+
+  /** Says one of the things that can be said anywhere. False if it was not said. */
+  phrase(phrase: number): boolean {
+    const text = this.#phrases[phrase];
+    if (!text || !this.#me || !this.#wire?.ready) return false;
+    if (!this.#sayings.take(Date.now() / 1000)) return false;
+    this.#send({ type: 'phrase', phrase });
     this.#said = this.#note(this.#me, text, true);
     this.#publish();
     return true;
@@ -243,9 +291,11 @@ export class RoomClient implements Company {
     switch (message.type) {
       case 'welcome': {
         this.#stopWaiting();
-        const { code, token, seat } = message;
-        this.#place = { code, token, seat };
+        const { code, token, seat, open, clock } = message;
+        this.#place = { code, token, seat, open, clock, since: Date.now() };
         this.#keepers = message.keepers;
+        // Whoever comes into the middle of a game is told of it next.
+        this.#hide = null;
         this.#brokenAt = null;
         this.#retries = 0;
         for (const known of [...this.#companions.keys()]) {
@@ -282,13 +332,15 @@ export class RoomClient implements Company {
       case 'keepers':
         this.#keepers = message.keepers;
         return;
-      case 'said': {
-        const friend = this.#companions.get(message.seat);
-        if (!friend) return;
-        friend.said = this.#note(friend, message.text, false);
-        this.#publish();
+      case 'said':
+        this.#listen(message.seat, message.text);
         return;
-      }
+      case 'phrased':
+        this.#listen(message.seat, this.#phrases[message.phrase]);
+        return;
+      case 'hiding':
+        this.#hide = message.game;
+        return;
       case 'lure':
         if (this.#lures.length < LURE_LIMIT) this.#lures.push(message);
     }
@@ -303,6 +355,14 @@ export class RoomClient implements Company {
     const known = this.#companions.get(seat);
     if (known?.name === name) known.away = away;
     else this.#companions.set(seat, { seat, name, away, track: new RemoteTrack(), said: null });
+  }
+
+  /** Somebody else says something. */
+  #listen(seat: number, text: string | undefined): void {
+    const friend = this.#companions.get(seat);
+    if (!friend || !text) return;
+    friend.said = this.#note(friend, text, false);
+    this.#publish();
   }
 
   /** Writes down what somebody said, for the UI, and returns it for the scene. */
@@ -349,6 +409,7 @@ export class RoomClient implements Company {
     this.#me = null;
     this.#news = null;
     this.#keepers = null;
+    this.#hide = null;
     this.#lures.length = 0;
     this.#lines = [];
     this.#said = null;
@@ -378,6 +439,7 @@ export class RoomClient implements Company {
     this.#view = {
       phase: this.#brokenAt === null ? 'together' : 'astray',
       code: this.#place.code,
+      open: this.#place.open,
       members,
       problem: null,
       news: this.#news,

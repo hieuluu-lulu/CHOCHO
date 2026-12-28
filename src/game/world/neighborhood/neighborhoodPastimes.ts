@@ -13,6 +13,7 @@ import { POND_FISHING } from './buildPondBlock';
 import { FERRYMAN, FIELD, FISHING_JETTY, LANDING } from './buildRiverside';
 import { GAME_BOARD } from './buildCommunalYard';
 import { GIFT_SPOTS } from './giftStalls';
+import { MARKET_HIDING } from './marketHiding';
 import { FACING, MEADOW } from './layout';
 import { DELIVERY_PLACES, FISH_BUYERS, PRODUCE_BUYERS, WAGES_SPOT } from './workPlaces';
 
@@ -109,4 +110,5 @@ export const NEIGHBORHOOD_PASTIMES: Omit<AreaPastimes, 'boat' | 'tea'> = {
     inland: COAST.plan.foot + 6,
   },
   board: GAME_BOARD,
+  hiding: MARKET_HIDING,
 };

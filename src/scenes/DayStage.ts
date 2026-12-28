@@ -15,6 +15,8 @@ export interface DayCompany {
   readonly told: number | null;
   /** The darkest that the story of any of them wants. */
   readonly hold: Hold;
+  /** Whether they are strangers: an evening of the player's own story is then for them alone. */
+  readonly open: boolean;
 }
 
 export interface DaySources {
@@ -74,7 +76,8 @@ export class DayStage {
     this.#hold = others && others.hold > hold ? others.hold : hold;
     this.#wanted = this.#hold === hold || clock.day !== this.#day ? 0 : this.#wanted + dt;
     this.#day = clock.day;
-    if (others && others.told !== null) clock.follow(dt, others.told);
+    const apart = others?.open === true && hold !== 0;
+    if (others && others.told !== null && !apart) clock.follow(dt, others.told);
     else clock.step(dt, this.#wanted > HEARSAY ? this.#hold : hold);
     if (clock.part === this.#part) return;
     this.#part = clock.part;

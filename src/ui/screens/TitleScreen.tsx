@@ -13,6 +13,7 @@ import { Journal } from './Journal';
 import { NameScreen } from './NameScreen';
 import { SettingsScreen } from './SettingsScreen';
 import { TogetherScreen, type TogetherActions } from './TogetherScreen';
+import { VillageScreen } from './VillageScreen';
 
 interface TitleScreenProps extends TogetherActions {
   readonly touch: boolean;
@@ -24,6 +25,8 @@ interface TitleScreenProps extends TogetherActions {
   readonly invite: string | null;
   /** Enters the game, with whatever progress there is. */
   readonly onPlay: () => void;
+  /** Goes into xóm chung under the player's name, and into the game as soon as that worked. */
+  readonly onStroll: () => void;
   /** Erases the progress and enters the game. */
   readonly onNewGame: () => void;
   readonly onWear: (id: OutfitId) => void;
@@ -31,9 +34,21 @@ interface TitleScreenProps extends TogetherActions {
   readonly onErase: () => void;
 }
 
-/** `name` and `new-name` ask who plays, before the first game and before a new one. */
+/**
+ * `name`, `new-name` and `village-name` ask who plays: before the first game, before a new one and
+ * before the way into xóm chung.
+ */
 type Sheet =
-  'menu' | 'name' | 'new-name' | 'together' | 'collection' | 'settings' | 'credits' | 'new-game';
+  | 'menu'
+  | 'name'
+  | 'new-name'
+  | 'village-name'
+  | 'village'
+  | 'together'
+  | 'collection'
+  | 'settings'
+  | 'credits'
+  | 'new-game';
 
 const text = strings.menu.title;
 
@@ -49,6 +64,7 @@ export function TitleScreen({
   company,
   invite,
   onPlay,
+  onStroll,
   onCreateRoom,
   onJoinRoom,
   onLeaveRoom,
@@ -65,7 +81,22 @@ export function TitleScreen({
     setSheet(next);
   };
   const toMenu = open('menu');
+  const stroll = (): void => {
+    setSheet('village');
+    onStroll();
+  };
   switch (sheet) {
+    case 'village-name':
+      return <NameScreen onDone={stroll} onClose={toMenu} />;
+    case 'village':
+      return (
+        <VillageScreen
+          company={company}
+          onStroll={onStroll}
+          onLeaveRoom={onLeaveRoom}
+          onClose={toMenu}
+        />
+      );
     case 'name':
     case 'new-name':
       return <NameScreen onDone={sheet === 'name' ? onPlay : onNewGame} onClose={toMenu} />;
@@ -164,6 +195,15 @@ export function TitleScreen({
               </button>
             </>
           )}
+          <button
+            type="button"
+            className="button button--secondary"
+            data-sound="confirm"
+            onClick={name === '' ? open('village-name') : stroll}
+          >
+            <Icon name="village" />
+            {strings.village.open}
+          </button>
           <button type="button" className="button button--secondary" onClick={open('together')}>
             <Icon name="friends" />
             {strings.together.open}

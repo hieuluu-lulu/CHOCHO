@@ -33,6 +33,8 @@ export const PASTIME_IDS = [
   'puppy',
   /** Ô ăn quan, by the communal house. */
   'mandarin',
+  /** Trốn tìm, among the people of the market. */
+  'hide',
 ] as const;
 export type PastimeId = (typeof PASTIME_IDS)[number];
 
@@ -121,6 +123,20 @@ export type PastimeAction =
   | 'sowLeft'
   | 'sowRight'
   | 'playAgain'
+  /**
+   * Trốn tìm: asks the children for a game, joins one, begins it without waiting any longer, plays
+   * another round or no more. Whoever hides dresses up, as somebody else after that, and toots;
+   * whoever seeks points at somebody.
+   */
+  | 'callHide'
+  | 'joinHide'
+  | 'startHide'
+  | 'againHide'
+  | 'leaveHide'
+  | 'disguise'
+  | 'nextGuise'
+  | 'toot'
+  | 'point'
   /** What a day in the paddy has earned is paid by whoever it belongs to. */
   | 'wages';
 
@@ -161,6 +177,9 @@ export const FERRY_CONFIG = {
     { aside: 0.3, along: 0, bicycle: 0.2 },
     { aside: -0.3, along: 0.72, bicycle: -0.02 },
     { aside: 0.3, along: 0.72, bicycle: 0.38 },
+    // In xóm chung more of them may come along: these stand in the middle, and it is a squeeze.
+    { aside: 0, along: -0.44, bicycle: -0.38 },
+    { aside: 0, along: 0.36, bicycle: 0.1 },
   ],
   ashore: { passenger: 0.8, bicycle: 1.9 },
   /** The others sit on a bench this far behind the middle, and this far to either side of it. */

@@ -3,8 +3,10 @@ import type { UiStrings } from './vi';
 /** English copy of playing together; the counterpart of `viTogether`. */
 export const enTogether: UiStrings['together'] = {
   open: 'Play with friends',
-  intro: 'Bring friends to Xóm Quẹo, up to {count} of you. Everybody sees each other there.',
+  intro: 'Bring friends to Xóm Quẹo, as many of you as you like. Everybody sees each other there.',
   own: 'You share the dogs, and can ride on one bicycle. What one finds for the story counts for all.',
+  direct:
+    'Everybody connects directly to whoever opened the room, so the two sides can learn each other’s IP address.',
   name: 'Your name',
   create: 'Open a room',
   or: 'or go into one',
@@ -12,14 +14,16 @@ export const enTogether: UiStrings['together'] = {
   join: 'Go in',
   badCode: 'A room code has {count} letters and digits.',
   knocking: 'Going in…',
-  waking: 'The server is asleep and has to wake up. That can take a minute…',
+  searching: 'Looking for a way between the two computers. A little longer…',
   back: 'Back',
   problems: {
     'no-room': 'There is no room with this code. Have another look at it.',
     full: 'This room is full.',
     outdated: 'This page is an old version. Reload it, then go in again.',
-    busy: 'The server is busy. Wait a moment, then try again.',
-    unreachable: 'The room server does not answer. Check the connection, then try again.',
+    busy: 'There is no place free. Wait a moment, then try again.',
+    unreachable: 'Nobody can be reached. Check the connection, then try again.',
+    blocked:
+      'The room is there, but the two computers cannot connect. A network may be in the way: try another one, or open the room yourself.',
     lost: 'The connection to the room is lost.',
   },
   lobby: 'Your room',

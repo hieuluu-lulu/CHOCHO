@@ -81,7 +81,7 @@ interface PartMesh {
  */
 export class FaunaView {
   readonly object = new Group();
-  readonly #fauna: FaunaSystem;
+  readonly #fauna: Pick<FaunaSystem, 'of'>;
   readonly #material = createPeltMaterial();
   readonly #parts = new Map<AnimalKind, readonly PartMesh[]>();
   readonly #coats = new Map<AnimalKind, readonly Color[]>();
@@ -95,7 +95,7 @@ export class FaunaView {
   readonly #turn = new Quaternion();
   readonly #angles = new Euler(0, 0, 0, 'YXZ');
 
-  constructor(fauna: FaunaSystem) {
+  constructor(fauna: Pick<FaunaSystem, 'of'>) {
     this.#fauna = fauna;
     this.object.name = 'fauna';
     for (const kind of KINDS) {
@@ -138,7 +138,7 @@ export class FaunaView {
         this.#position.x -= Math.sin(yaw) * ahead;
         this.#position.y -= (body.sit * REST.sit.drop + body.lie * REST.lie.drop) * body.scale;
         this.#position.z -= Math.cos(yaw) * ahead;
-        this.#angles.set(body.sit * REST.sit.pitch, yaw, body.bank, 'YXZ');
+        this.#angles.set(body.sit * REST.sit.pitch + body.pitch, yaw, body.bank, 'YXZ');
         this.#turn.setFromEuler(this.#angles);
         this.#size.setScalar(body.scale);
         this.#root.compose(this.#position, this.#turn, this.#size);
@@ -241,7 +241,8 @@ export class FaunaView {
         const rest =
           body.sit * (front ? sit.fore : sit.hind[0]) +
           body.lie * (front ? lie.fore[0] : lie.hind[0]);
-        angles.set(trail + swing * (1 - body.wings) + rest, 0, 0);
+        const paw = number === 0 ? body.paw : 0;
+        angles.set(trail + swing * (1 - body.wings) + rest + paw, 0, 0);
         return;
       }
       case 'wing': {

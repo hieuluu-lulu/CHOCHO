@@ -5,6 +5,7 @@ import type { RunId } from '../data/collectibles';
 import type { DayPart } from '../data/day';
 import type { PastimeAction, PastimeId } from '../data/pastimes';
 import type { Emotion, SpeakerId } from '../data/story';
+import type { Word } from '../data/words';
 import type { Objective, ProgressNews } from './ProgressView';
 
 /**
@@ -48,6 +49,10 @@ export interface GameplayHud {
   readonly plight: FriendPlight | null;
   /** The part of the day, and which day it is; null where the day stands still. */
   readonly time: { readonly part: DayPart; readonly day: number } | null;
+  /** What somebody calls out to the player in passing; the same object for as long as it is said. */
+  readonly word: Word | null;
+  /** How full the player still is, from 0 to 1 in steps; null while there is no need to say so. */
+  readonly hunger: number | null;
 }
 
 /** A dog is after a friend, or has them by the shorts. */
@@ -232,6 +237,8 @@ export const EMPTY_HUD: GameplayHud = {
   pillion: false,
   plight: null,
   time: null,
+  word: null,
+  hunger: null,
 };
 
 /** Whether an outcome is a win for the player. */

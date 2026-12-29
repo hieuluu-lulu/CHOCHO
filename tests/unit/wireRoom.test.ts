@@ -42,7 +42,7 @@ function setup() {
     const room = new RoomClient(wires.open);
     const saves = new SaveStore(storage);
     const progress = new ProgressSystem({ store: saves });
-    const stop = wireRoom({ room, status, saves });
+    const stop = wireRoom({ room, status, saves, progress });
     return { status, room, saves, progress, stop };
   };
   return { storage, openWindow };

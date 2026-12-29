@@ -1,6 +1,7 @@
 import type { FolkHold, FolkTask } from '../../../data/folk';
 import type { SpeakerId } from '../../../data/story';
 import type { Spot } from '../../navigation/Spot';
+import type { HouseModelId } from '../kit/house/models';
 
 /** Whoever of the story has a house in the hamlet that one can go into, besides the player. */
 export type NeighbourId = Extract<
@@ -52,6 +53,7 @@ export interface KinPlan {
  * origin, its door in the middle of the front, towards -Z.
  */
 export interface HousePlan {
+  readonly model: HouseModelId;
   readonly width: number;
   readonly depth: number;
   /** Walls from the front to the back, and how far back the doorway of each is. */
@@ -107,6 +109,7 @@ export const NA_DESK = { x: -3.39, z: -0.2 } as const;
 export const HOUSE_PLANS: Readonly<Record<NeighbourId, HousePlan>> = {
   // His mother cooks; his grandmother has her place at the table all day.
   ti: {
+    model: 'chu-l',
     width: 6.6,
     depth: 4,
     walls: [{ x: 1, door: -0.32 }],
@@ -141,6 +144,7 @@ export const HOUSE_PLANS: Readonly<Record<NeighbourId, HousePlan>> = {
   },
   // Her mother, and a little brother who has the use of her desk as long as she is out.
   na: {
+    model: 'gian',
     width: 7.6,
     depth: 4.6,
     walls: [{ x: -1, door: -0.3 }],
@@ -174,6 +178,7 @@ export const HOUSE_PLANS: Readonly<Record<NeighbourId, HousePlan>> = {
     ],
   },
   'bac-tu': {
+    model: 'ruong',
     width: 6.6,
     depth: 4.6,
     walls: [{ x: -1, door: -0.3 }],
@@ -196,6 +201,7 @@ export const HOUSE_PLANS: Readonly<Record<NeighbourId, HousePlan>> = {
   },
   // Her old mother at the tea table, and a niece who goes to school from here.
   'co-hanh': {
+    model: 'chu-l',
     width: 9,
     depth: 4.6,
     walls: [
@@ -246,6 +252,7 @@ export const HOUSE_PLANS: Readonly<Record<NeighbourId, HousePlan>> = {
   },
   // His wife and his son, who sits among the spare parts.
   'chu-bay': {
+    model: 'bang',
     width: 8.5,
     depth: 4.6,
     walls: [
@@ -283,6 +290,7 @@ export const HOUSE_PLANS: Readonly<Record<NeighbourId, HousePlan>> = {
   },
   // Her daughter, and the grandchild who sleeps beside her.
   'ba-sau': {
+    model: 'la',
     width: 8.6,
     depth: 4.6,
     walls: [

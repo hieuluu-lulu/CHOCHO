@@ -1,13 +1,12 @@
-import type { BufferGeometry } from 'three';
 import { PALETTE } from '../../../data/palette';
 import { CELLS } from '../foliage/atlas';
 import { addClump } from '../foliage/clump';
 import type { Offset, PropBuilder, WorldBuilder } from '../WorldBuilder';
 import { addBlossom } from './blossom';
 import { createPitchedRoof } from './countryParts';
-import { Facets } from './facets';
-import { shaded, wrap } from './loft';
-import { corrugated, tube, type Point } from './shapes';
+import { wrap } from './loft';
+import { corrugated, tube } from './shapes';
+import { createWashing } from './washing';
 
 const DECK = 0.95;
 const WALL = 2.1;
@@ -77,7 +76,7 @@ export function addStiltHouse(
     const colors = ['#D8432F', '#F8F3E6', '#4C82C4', '#F2B632', '#E86F9A', '#2F9E8F'];
     for (let piece = 0; piece < 4; piece += 1)
       prop.shape(
-        washing((piece + seed) % 3, piece + seed),
+        createWashing((piece + seed) % 3, piece + seed),
         colors[(piece + seed) % colors.length] ?? PALETTE.wallWhite,
         { x: (piece - 1.5) * (width / 4.6), y: line, z: edge + 0.3 },
       );
@@ -143,64 +142,4 @@ function addOpenings(prop: PropBuilder, width: number, front: number): void {
     addClump(prop, PALETTE.leafLight, 0.17, at, { bunches: 7 });
     addBlossom(prop, across === 0 ? '#EF6F92' : '#F2B632', 0.18, at, 3);
   }
-}
-
-/** Half the outline of what hangs on the line, from `[half its width, drop below the line]`. */
-const CLOTHES = [
-  // A shirt with short sleeves, a towel, a pair of trousers.
-  [
-    [0.1, 0],
-    [0.3, 0.05],
-    [0.34, 0.2],
-    [0.2, 0.2],
-    [0.19, 0.52],
-    [0, 0.54],
-  ],
-  [
-    [0.2, 0],
-    [0.21, 0.2],
-    [0.2, 0.42],
-    [0.21, 0.6],
-    [0, 0.58],
-  ],
-  [
-    [0.18, 0],
-    [0.2, 0.16],
-    [0.21, 0.6],
-    [0.06, 0.61],
-    [0.02, 0.22],
-    [0, 0.2],
-  ],
-] as const;
-
-/** One piece of washing, hung from the origin, with a fold down its middle and the wind in it. */
-function washing(kind: number, seed: number): BufferGeometry {
-  const half = CLOTHES[kind] ?? CLOTHES[0];
-  const cloth = new Facets();
-  const blow = (x: number, down: number): Point => [
-    x,
-    -down,
-    Math.sin(x * 9 + seed * 1.7) * 0.05 * (down + 0.1) + down * 0.12 * Math.sin(seed * 2.3),
-  ];
-  for (const side of [-1, 1]) {
-    half.slice(1).forEach(([x, down], index) => {
-      const [beforeX, before] = half[index] ?? [x, down];
-      const [inner, outer] = [Math.min(before, 0.5), Math.min(down, 0.5)];
-      for (const inside of [-9, 9]) {
-        // Trousers stay open between the legs; everything else is filled to its middle.
-        const seam = kind === 2 ? 0.1 : 0;
-        cloth.quad(
-          blow(side * beforeX, before),
-          blow(side * x, down),
-          blow(side * Math.min(seam, x), outer),
-          blow(side * Math.min(seam, beforeX), inner),
-          [0, -0.3, inside],
-        );
-      }
-    });
-  }
-  return shaded(
-    cloth.build(),
-    ({ x, y }) => 1.02 - Math.abs(Math.sin(x * 9 + seed)) * 0.16 + y * 0.1,
-  );
 }

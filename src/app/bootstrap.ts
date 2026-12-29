@@ -20,10 +20,12 @@ import { language, strings } from '../ui/strings';
 import { ErrorBoundary } from '../ui/components/ErrorBoundary';
 import { invitedTo } from '../ui/inviteLink';
 import { createRandom } from '../utils/createRandom';
+import { PeerRooms } from '../net/PeerRooms';
+import { createPeerSwitchboard } from '../net/peerSwitchboard';
 import { RoomClient } from '../net/RoomClient';
 import { createCompassStore, createGameStore, createHudStore } from './gameStore';
 import { createNameStore } from './playerName';
-import { openRoomSocket, ROOM_PATIENCE, wireRoom } from './wireRoom';
+import { wireRoom } from './wireRoom';
 import { wirePreferences } from './wirePreferences';
 import { wireSounds } from './wireSounds';
 
@@ -57,9 +59,9 @@ export function bootstrap(): void {
   const progress = practice
     ? new ProgressSystem({ missions: [] })
     : new ProgressSystem({ store: saves });
+  const rooms = new PeerRooms(createPeerSwitchboard(import.meta.env.VITE_EXCHANGE));
   const room = new RoomClient(
-    openRoomSocket,
-    ROOM_PATIENCE,
+    rooms.open,
     PHRASES.map(({ id }) => strings.village.phrases[id]),
   );
   const settings = new SettingsStore(storage);
@@ -135,7 +137,10 @@ export function bootstrap(): void {
   });
   wirePreferences({ settings, input, audio, quality, game, today: () => new Date() });
   wireSounds({ audio, uiRoot, hud, status: store });
-  wireRoom({ room, status: store, saves });
+  wireRoom({ room, status: store, saves, progress });
+  progress.puppy.onNaming(() => {
+    game.pause({ naming: true });
+  });
 
   const reload = (): void => {
     window.location.reload();
@@ -197,6 +202,9 @@ export function bootstrap(): void {
     onPhrase: (phrase) => room.phrase(phrase),
     onWear: (id) => {
       progress.wear(id);
+    },
+    onRenamePuppy: (name) => {
+      progress.puppy.rename(name);
     },
     onErase: () => {
       progress.reset();

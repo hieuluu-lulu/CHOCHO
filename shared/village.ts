@@ -7,8 +7,11 @@ import { across, createTable, line, step, turn, upwards, type Row } from './tabl
  * or caught, by something that happened a moment ago somewhere else.
  */
 
-/** So many places there are in xóm chung, the village that is open to everybody. */
-export const SEAT_COUNT = 16;
+/**
+ * So many places there are in a room. It is no number that anybody should ever come up against:
+ * when a xóm chung is full, the next one opens. The children of the games have those after it.
+ */
+export const SEAT_COUNT = 64;
 /** A day in the village, in seconds of play: from one sunrise to the next. */
 export const DAY_LENGTH = 1080;
 /** The dogs of the village, by their order in it. */
@@ -27,6 +30,10 @@ export const FIND_COUNT = 21;
 export const HOME_LOOKS = 5 ** 5;
 /** And so are the beds in its yard, with what grows in each; see `gardenCode`. */
 export const GARDEN_LOOKS = 16 ** 6;
+/** The patches in the fields that are their own; see `farmCode`. As many as a double can tell. */
+export const FARM_LOOKS = 7 ** 18;
+/** What somebody can have in their hands for their work: a hoe, a broom and the like. */
+export const TOOL_COUNT = 6;
 /** And which puppy somebody has, how big it is and what it is called; see `puppyCode`. */
 export const PUPPY_LOOKS = 1 + 4 * 4 * 8;
 /** As whom one can go in a game of trốn tìm; see `GUISES`. */

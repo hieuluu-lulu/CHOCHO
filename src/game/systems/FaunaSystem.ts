@@ -55,6 +55,11 @@ interface Leaver {
 export class FaunaSystem {
   /** The buffaloes themselves, for whoever climbs onto one. */
   readonly buffaloes: readonly Buffalo[];
+  /** They and the cattle, for whoever waves a red cloth at one. */
+  readonly grazers: readonly Buffalo[];
+  /** The cats and the hens, for whoever is good to them. */
+  readonly cats: readonly Cat[];
+  readonly hens: readonly Hen[];
   /** Every animal there is, for whatever must pass beside them. */
   readonly bystanders: readonly Bystander[];
   readonly #movers: readonly Leaver[];
@@ -75,6 +80,8 @@ export class FaunaSystem {
     const random = createRandom(FAUNA_SEED);
     const movers: Mover[] = [];
     const buffaloes: Buffalo[] = [];
+    const cattle: Buffalo[] = [];
+    const [cats, hens]: [Cat[], Hen[]] = [[], []];
     const bodies: Record<AnimalKind, AnimalBody[]> = {
       buffalo: [],
       chicken: [],
@@ -109,7 +116,8 @@ export class FaunaSystem {
     for (const placement of placements)
       if (placement.kind === 'buffalo') buffaloes.push(...drive(placement, random));
     const luck = createRandom(YARD_SEED);
-    for (const placement of placements) if (placement.kind === 'cow') drive(placement, luck);
+    for (const placement of placements)
+      if (placement.kind === 'cow') cattle.push(...drive(placement, luck));
     const trees = placements.flatMap((each) =>
       each.kind === 'roost' ? each.perches.map(([x, y, z]) => ({ x, y, z })) : [],
     );
@@ -120,6 +128,7 @@ export class FaunaSystem {
           const coat = rooster ? COATS : Math.floor(random() * COATS);
           const hen = new Hen(placement.range, world, random, call, rooster, coat);
           if (rooster) cocks.push(hen);
+          hens.push(hen);
           bodies.chicken.push(hen.body);
           movers.push({
             bodies: [hen.body],
@@ -149,6 +158,7 @@ export class FaunaSystem {
         movers.push(leaving(skein, true));
       } else if (placement.kind === 'cat') {
         const cat = new Cat(placement, world, luck, call);
+        cats.push(cat);
         bodies.cat.push(cat.body);
         movers.push({
           bodies: [cat.body],
@@ -159,6 +169,9 @@ export class FaunaSystem {
       }
     }
     this.buffaloes = buffaloes;
+    this.grazers = [...buffaloes, ...cattle];
+    this.cats = cats;
+    this.hens = hens;
     const kinds: readonly AnimalKind[] = ['buffalo', 'chicken', 'duck', 'egret', 'cow', 'cat'];
     this.bystanders = kinds.flatMap((kind) =>
       bodies[kind].map((body) => {

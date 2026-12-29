@@ -173,6 +173,21 @@ describe('Game', () => {
     expect(scene.present).toHaveBeenCalledTimes(2);
   });
 
+  it('pauses only for a name, and says so for as long as that takes', async () => {
+    const context = setup();
+    const { game, statuses } = context;
+    await boot(context);
+    game.pause({ naming: true });
+    expect(statuses.at(-1)).toEqual({ phase: 'paused', naming: true });
+    // The tab is hidden meanwhile.
+    game.pause();
+    expect(statuses.at(-1)).toEqual({ phase: 'paused', naming: true });
+    game.resume();
+    expect(statuses.at(-1)).toEqual({ phase: 'running' });
+    game.pause();
+    expect(statuses.at(-1)).toEqual({ phase: 'paused' });
+  });
+
   it('leaves the game for the title, giving up what was going on, and comes back', async () => {
     const context = setup();
     const { game, scheduler, statuses, scene, input } = context;

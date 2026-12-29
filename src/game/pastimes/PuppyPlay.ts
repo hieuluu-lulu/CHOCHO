@@ -28,8 +28,9 @@ export interface FriendsPuppy extends Spot {
 }
 
 /** What one does with a puppy, in the order in which it comes to mind. */
-type Choice = 'pet' | PuppyTrickId | 'stay' | 'come';
-type Note = 'petted' | 'puzzled' | 'learned' | 'good' | 'fed' | 'unfed' | 'stays' | 'comes';
+type Choice = 'pet' | PuppyTrickId | 'stay' | 'come' | 'rename';
+type Note =
+  'renamed' | 'petted' | 'puzzled' | 'learned' | 'good' | 'fed' | 'unfed' | 'stays' | 'comes';
 
 /** Where the bowl is, and where the puppy sleeps. */
 export interface PuppyPlaces {
@@ -67,6 +68,8 @@ export class PuppyPlay implements Pastime {
   #note: Note | null = null;
   #noted = '';
   #told = 0;
+  /** What it was called when the player went to think of another name; null if they have not. */
+  #former: string | null = null;
 
   constructor(
     places: PuppyPlaces,
@@ -109,6 +112,7 @@ export class PuppyPlay implements Pastime {
 
   /** The other key does what one has thought of. */
   get other(): PastimeAction | null {
+    if (this.#choice === 'rename') return 'renamePuppy';
     return this.active ? 'doTrick' : null;
   }
 
@@ -150,6 +154,7 @@ export class PuppyPlay implements Pastime {
       const choices = this.#choices(player.position);
       this.#choice = choices[(choices.indexOf(this.#choice) + 1) % choices.length] ?? 'pet';
       this.#told = 0;
+      this.#former = null;
       this.#emit('ask', this.id);
       return;
     }
@@ -193,6 +198,10 @@ export class PuppyPlay implements Pastime {
         this.#emit('yip', this.id);
         this.leave();
         return;
+      case 'rename':
+        this.#former = this.#puppy.name;
+        this.#puppy.askName();
+        return;
       case 'sit':
       case 'paw':
       case 'lie':
@@ -215,10 +224,12 @@ export class PuppyPlay implements Pastime {
     // Of two that sit there the nearer one is meant.
     this.#close = mate <= CONFIG.near && !(this.#guest && away(position, this.#guest) < mate);
     if (this.active && (!about || away(position, this.#from) > CONFIG.stray)) this.leave();
+    if (this.#former !== null && this.#former !== this.#puppy.name) this.#answer();
   }
 
   leave(): void {
     this.#choice = null;
+    this.#former = null;
     this.#mate.attends = false;
   }
 
@@ -234,7 +245,8 @@ export class PuppyPlay implements Pastime {
   /** The trick that is being taught; null for whatever it knows, and for whatever is none. */
   get #lesson(): PuppyTrickId | null {
     const choice = this.#choice;
-    if (choice === null || choice === 'pet' || choice === 'stay' || choice === 'come') return null;
+    if (choice === null || choice === 'pet' || choice === 'rename') return null;
+    if (choice === 'stay' || choice === 'come') return null;
     return this.#puppy.knows(choice) ? null : choice;
   }
 
@@ -242,7 +254,15 @@ export class PuppyPlay implements Pastime {
   #choices(player: Point3): readonly Choice[] {
     const home = away(player, this.#places.nest) <= CONFIG.home;
     const send: readonly Choice[] = home ? [this.#puppy.along ? 'stay' : 'come'] : [];
-    return ['pet', ...this.#puppy.tricks, ...send];
+    return ['pet', ...this.#puppy.tricks, ...send, 'rename'];
+  }
+
+  /** It hears its new name for the first time, and likes it. */
+  #answer(): void {
+    this.#former = null;
+    this.#mate.perform('happy', CONFIG.happy);
+    this.#tell('renamed');
+    this.#emit('yip', this.id);
   }
 
   #feed(player: Performer): void {

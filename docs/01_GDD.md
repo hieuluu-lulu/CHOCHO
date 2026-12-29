@@ -153,8 +153,17 @@ Five things to come back for, alone or with friends. None is needed for the stor
 - **Talk.** Friends in a room write each other short lines, which hang over the head of whoever says them, and make six gestures: wave, clap, cheer, a child's greeting with crossed arms, laugh, dance.
 - **A home to furnish.** Sixteen things for five spots in the room, from a calendar for 20,000 đ to a television for 180,000 đ, bought with what the odd jobs pay. Friends come in and see it.
 - **A garden.** Six beds in the front yard. Water spinach, tomatoes and pumpkins grow over one, two and three nights if they were watered by day, and are sold at the market. A bed that was forgotten waits.
-- **A puppy.** One of a litter of four, with a name of its own. It comes along on foot, in the basket of the bicycle and in the boat, eats once a day, grows up within a week and learns six tricks. A hungry one learns nothing new, and that is all that happens to it.
+- **A puppy.** One of a litter of four, with a name from a list or whatever its owner likes to call it. It comes along on foot, in the basket of the bicycle and in the boat, eats once a day, grows up within a week and learns six tricks. A hungry one learns nothing new, and that is all that happens to it.
 - **Ô ăn quan.** The old game with pebbles, on a chalk board under the banyan of the đình, against a friend or against Bin, who plays a little easier for whoever has lost.
+
+### Everyday life (D-296 to D-302)
+- **Being told off.** Crops are somebody's living. Whoever tramples them, chases hens or makes a nuisance of themselves is shouted at by whoever sees it, then from closer by, and the third time mother hears of it. Saying sorry settles it. Nobody is hit, caught or fined.
+- **A field of one's own.** Six patches each of vegetables, rice and tea, dug, planted, looked after once a day and sold at the market.
+- **Dinner.** Playing makes hungry. With an empty belly one only walks, until one has eaten at home with mother.
+- **Buffaloes and cows.** Waved at with a red cloth, one of them comes. Run, climb or jump into the water, or fly into the grass. The animal is never touched.
+- **Leaves of the banyan.** With the second broom of the pagoda one helps the novice sweep the court.
+- **Chance.** A hat on the wind, oranges on the loose, a tàu hũ seller, a shower with a rainbow after it. One at a time, every few minutes, and none has to be answered.
+- **Kindness.** Cats to be stroked and hens to be fed.
 
 ## 12. NPCs and world life
 410 people without a name fill the market, the fields and the lanes, and walk home in the evening. Cats doze on verandas, cows and buffaloes graze, hens and ducks go about; none of them is ever a target (D-136, D-255). Ambient residents may walk short loops, sit, sweep, or chat. Keep them non-interactive initially and use simple low-cost animation. A resident may react with a comic gesture when a chase passes, but must not encourage harming animals.

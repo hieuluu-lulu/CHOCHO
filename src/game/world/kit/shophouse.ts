@@ -92,15 +92,15 @@ export function addShophouse(
     prop.box(PALETTE.woodDark, inner, 0.05, RECESS, { ...open, y: SHOP - 0.06 });
     if (floors > 1) prop.box(wall, width, top - SHOP, depth, { y: SHOP }, 'plaster');
 
-    // Pilasters up both sides, and a band at every floor.
+    // Pilasters up both sides, and a band at every floor; they end where the side walls begin.
     for (const side of [-1, 1]) {
       const x = side * (width / 2 - 0.1);
-      prop.box(trim, 0.2, top, 0.14, { x, z: front - 0.05 }, 'plaster');
+      prop.box(trim, 0.2, top, 0.12, { x, z: front - 0.06 }, 'plaster');
       prop.box(PALETTE.concrete, 0.24, 0.5, 0.18, { x, z: front - 0.05 }, 'plaster');
     }
     for (let floor = 1; floor <= floors; floor += 1) {
       const y = SHOP + (floor - 1) * FLOOR - 0.06;
-      prop.box(trim, width, 0.16, 0.26, { y, z: front - 0.07 }, 'plaster');
+      prop.box(trim, width, 0.16, 0.2, { y, z: front - 0.1 }, 'plaster');
     }
     addSign(prop, name, width, front, board);
     addCanvas(prop, {

@@ -28,7 +28,7 @@ const { kid: KID } = CONFIG;
 /** Something this near to her is left where it is, as long as she is awake. */
 const TOO_NEAR = 8;
 const JOY = 2.4;
-/** What the server has not answered yet is said again after so long. */
+/** What the room has not answered yet is said again after so long. */
 const SAY_AGAIN = 0.5;
 
 /** One of the children of the village who come along: in on tiptoe, and out again as fast as can be. */

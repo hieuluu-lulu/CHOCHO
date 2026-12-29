@@ -3,7 +3,9 @@ import type { UiStrings } from './vi';
 /** English copy of xóm chung; the counterpart of `viVillage`. */
 export const enVillage: UiStrings['village'] = {
   open: 'Open village',
-  intro: 'You share the village with everybody who plays right now, up to {count} of you. No code.',
+  intro: 'You share the village with everybody who plays right now, however many you are. No code.',
+  direct:
+    'Everybody connects directly to one of the players, who keeps the village, so the two sides can learn each other’s IP address.',
   manners: 'Here everybody talks in ready-made lines. To write your own, meet friends in a room.',
   entering: 'On the way there…',
   again: 'Go there',

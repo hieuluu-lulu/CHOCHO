@@ -52,9 +52,10 @@ export function buildFeast(world: WorldBuilder): void {
     });
     addCountryHouse(world, {
       ...FEAST_HOUSE,
+      model: 'ruong',
       yaw: FACING.south,
       width: 11,
-      wall: '#F1CE77',
+      wall: '#F6E3B4',
       annex: 'left',
     });
     addAltarTable(world, { ...FEAST_ALTAR, ...ALTAR_TABLE, yaw: FACING.south });

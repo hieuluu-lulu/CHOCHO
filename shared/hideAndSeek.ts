@@ -3,8 +3,8 @@ import { isWhole, oneOf, type Fields } from './reading.ts';
 /**
  * Trốn tìm at the market: the rules, and whoever sees to it that they are kept. One counts at the
  * tree with their eyes shut, the others mix with the people of the market. Whoever is found helps
- * to look for the rest. For a room the server keeps the game, for somebody alone their own window
- * does; neither knows what the market looks like.
+ * to look for the rest. The window that keeps a room has its game, and the window of somebody alone
+ * has their own; neither knows what the market looks like.
  */
 
 /**
@@ -305,7 +305,7 @@ export class HideGame {
   }
 }
 
-/** What a window asks of a game that the server keeps. */
+/** What a window asks of a game that the room keeps. */
 export const HIDE_ACTS = ['call', 'quit', 'toot', 'find'] as const;
 export type HideAct = (typeof HIDE_ACTS)[number];
 export interface HideRequest {
@@ -341,7 +341,7 @@ function readPlayer(sent: unknown): HidePlayer | null {
   return { who, role, points, toots };
 }
 
-/** Reads what the server has sent; null for anything else. */
+/** Reads what the room has sent; null for anything else. */
 export function readHideState(sent: unknown): HideState | null {
   if (typeof sent !== 'object' || sent === null) return null;
   const { left, round, seed, players, caught, safe, ...rest } = sent as Fields;

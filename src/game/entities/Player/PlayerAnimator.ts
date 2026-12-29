@@ -16,6 +16,7 @@ import { emote } from './emotePoses';
 import { paddle } from './paddlePose';
 import { RousingGesture } from './RousingGesture';
 import { SneakGestures } from './SneakGestures';
+import { WorkGesture, type Labour } from './WorkGesture';
 import { pluck, PLUCK_DURATION, stoop, STOOP_DURATION } from './workPoses';
 import {
   FOOT_FORWARD,
@@ -78,6 +79,8 @@ export interface PlayerMotion {
   /** On tiptoe, where nobody is to hear them; and with both arms round what they carry off. */
   readonly creeping?: boolean;
   readonly armful?: boolean;
+  /** With a broom in both hands: the clock by which it goes; null without one. */
+  readonly sweeping?: number | null;
 }
 
 /** Joint angles in radians and offsets in meters. Limbs swing forward for positive angles. */
@@ -270,6 +273,8 @@ export class PlayerAnimator {
   /** What they show off, for how long they have, and how much of it shows. */
   #emote: Exclude<EmoteId, 'wave'> = 'clap';
   #emoteTime = Infinity;
+  /** How far on it was when it was last to be seen: whoever stops halfway fades out from there. */
+  #emoteShown = 0;
   #emoteAmount = 0;
   #startleTimer = 0;
   #startle = 0;
@@ -321,6 +326,7 @@ export class PlayerAnimator {
   };
   readonly #sneak = new SneakGestures();
   readonly #rousing = new RousingGesture();
+  readonly #work = new WorkGesture();
   #gesture = 0;
   /** How much of the left arm belongs to what it carries. */
   #laden = 0;
@@ -433,6 +439,12 @@ export class PlayerAnimator {
     this.#still();
   }
 
+  /** At work with a tool, or waving a cloth, for so many seconds. */
+  startLabour(what: Labour, seconds: number): void {
+    this.#work.start(what, seconds);
+    this.#still();
+  }
+
   /** Takes a mouthful: the chopsticks go up from the bowl. */
   startBite(): void {
     this.#biteTimer = BITE_DURATION;
@@ -489,6 +501,7 @@ export class PlayerAnimator {
     if (busy || (player.posture ?? null) !== null || (player.afloat ?? null) !== null)
       this.#emoteTime = Infinity;
     else this.#emoteTime += dt;
+    if (this.emoting) this.#emoteShown = this.#emoteTime;
     this.#emoteAmount = MathUtils.damp(this.#emoteAmount, this.emoting ? 1 : 0, 12, dt);
     this.#startleTimer = Math.max(this.#startleTimer - dt, 0);
     this.#throwTimer = Math.max(this.#throwTimer - dt, 0);
@@ -540,6 +553,7 @@ export class PlayerAnimator {
     this.#float(dt, player);
     this.#sneak.step(dt, player);
     this.#rousing.step(dt, speed > EMOTE_STILL);
+    this.#work.step(dt, player.sweeping ?? null);
     if (player.grounded && !this.#wasGrounded) this.#squash = 0.16;
     this.#wasGrounded = player.grounded;
 
@@ -641,7 +655,7 @@ export class PlayerAnimator {
     pose.rightArmSpread = lerp(pose.rightArmSpread, waveSpread, this.#wave);
     if (this.#emoteAmount > 1e-3) {
       const duration = EMOTE_TIME[this.#emote];
-      emote(pose, this.#emote, Math.min(this.#emoteTime, duration), duration, this.#emoteAmount);
+      emote(pose, this.#emote, this.#emoteShown, duration, this.#emoteAmount);
     }
 
     // Throws overarm: the hand comes from behind the head and follows through.
@@ -664,6 +678,7 @@ export class PlayerAnimator {
     pose.twist += lerp(0.3, -0.35, through) * this.#kick;
 
     this.#rousing.pose(pose);
+    this.#work.pose(pose, this.#devout);
     if (this.#point > 1e-3) pointAhead(pose, this.#point);
     if (this.#stoopTimer > 0) stoop(pose, 1 - this.#stoopTimer / STOOP_DURATION, grounded);
     if (this.#pluckTimer > 0) pluck(pose, 1 - this.#pluckTimer / PLUCK_DURATION, grounded);

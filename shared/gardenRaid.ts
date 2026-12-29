@@ -3,8 +3,8 @@ import { isFields, isWhole, oneOf, readAll, type Fields } from './reading.ts';
 /**
  * Hái trộm rau: the rules, and whoever sees to it that they are kept. Somebody watches over the
  * vegetables of bà Tám with their eyes shut for a moment too long; the others sneak in, pick what
- * they can carry and run out to the basket by the road with it. For a room the server keeps the
- * game, for somebody alone their own window does; neither knows what the garden looks like.
+ * they can carry and run out to the basket by the road with it. The window that keeps a room has its
+ * game, and the window of somebody alone has their own; neither knows what the garden looks like.
  */
 
 /** From here on a number is one of the village: the children who come along, and bà Tám herself. */
@@ -311,7 +311,7 @@ export class RaidGame {
   }
 }
 
-/** What a window asks of a game that the server keeps. */
+/** What a window asks of a game that the room keeps. */
 export const RAID_ACTS = ['call', 'quit', 'pick', 'unload', 'catch'] as const;
 export type RaidAct = (typeof RAID_ACTS)[number];
 export interface RaidRequest {
@@ -351,7 +351,7 @@ function readPlayer(sent: unknown): RaidPlayer | null {
   return { who, role, points, load };
 }
 
-/** Reads what the server has sent; null for anything else. */
+/** Reads what the room has sent; null for anything else. */
 export function readRaidState(sent: unknown): RaidState | null {
   if (!isFields(sent)) return null;
   const { left, round, bare, basket, goal, caught, catches } = sent;

@@ -86,6 +86,11 @@ export class Companion implements Rack, FerryGuest, RiverGuest {
     return this.moment.motion.garden;
   }
 
+  /** And their patches in the fields. */
+  get farm(): number {
+    return this.moment.motion.farm;
+  }
+
   /** Their puppy, as one number, and where it is. */
   get puppy(): number {
     return this.moment.motion.puppy;
@@ -94,6 +99,11 @@ export class Companion implements Rack, FerryGuest, RiverGuest {
   get puppySpot(): Spot {
     const { puppyX, puppyZ } = this.moment.motion;
     return { x: puppyX, z: puppyZ };
+  }
+
+  /** What they call it, where that is no name on the list. */
+  get puppyName(): string {
+    return this.friend.puppy;
   }
 
   /** As whom they go in a game of trốn tìm; 0 as themselves. And the way they face. */

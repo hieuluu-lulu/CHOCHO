@@ -25,6 +25,14 @@ export const enMenu: UiStrings['menu'] = {
     back: 'Back',
     someone: 'Kiddo',
   },
+  puppyName: {
+    title: 'Another name for {name}',
+    intro: 'Whoever plays with you reads it too when they come closer.',
+    label: 'New name',
+    ideasLabel: 'Ideas for a puppy’s name',
+    done: 'Call it that',
+    back: 'No, keep the old one',
+  },
   paused: {
     settings: 'Settings',
     toTitleFromRoom: 'Leave the room, to the main menu',

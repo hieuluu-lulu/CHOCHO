@@ -11,8 +11,11 @@ export type GameStatus =
   /** Everything is loaded; the main menu is shown over the idle world. */
   | { readonly phase: 'title' }
   | { readonly phase: 'running' }
-  /** The tab was hidden; the player has to resume explicitly. */
-  | { readonly phase: 'paused' }
+  /**
+   * The player, or a hidden tab, stopped the game; it goes on when they say so. `naming`: only for
+   * as long as they think of another name for their puppy.
+   */
+  | { readonly phase: 'paused'; readonly naming?: boolean }
   /** The GPU context was lost; the browser is expected to restore it. */
   | { readonly phase: 'recovering' }
   | { readonly phase: 'error'; readonly failure: GameFailure };

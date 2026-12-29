@@ -1,6 +1,6 @@
 # Implementation Status
 
-- Current phase: Phase 09 complete, and after it "A school with children in it", "Stealing vegetables, tug of war, and Tết", "Hide and seek at the market, and a village for everybody", "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, up to four players by room code, nine pastimes, three games for everybody, Tết in its season, and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
+- Current phase: Phase 09 complete, and after it "Everyday life", "A studio to judge the game in", "Six kinds of houses", "Playing together without a server", "A school with children in it", "Stealing vegetables, tug of war, and Tết", "Hide and seek at the market, and a village for everybody", "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, friends by room code and a village for everybody, nine pastimes, three games for everybody, Tết in its season, and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
 - Current build status: Passing
 - Last updated: 2026-12-28
 
@@ -15,6 +15,70 @@
 - [x] Phase 08 — Audio/polish
 - [x] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
+
+## Everyday life: told off, a field of one's own, dinner, buffaloes, leaves and chance (2026-12-28, owner request)
+Not a roadmap phase. The owner asked that whoever makes mischief in the fields is told off, that one can grow vegetables, tea and rice like the villagers, that one goes home to eat when tired from playing, that teased buffaloes and cows charge, for more to do and more that happens by chance, and for a broom at the pagoda. Decisions D-296 to D-302.
+- [x] Trampled crops, chased hens, crashes, sandals among people and dogs teased again and again: whoever sees it shouts, comes closer the second time, and tells mother the third time; saying sorry settles it (D-296)
+- [x] Six patches each of vegetables, rice and tea to dig, plant, look after, bring in and sell, with boards that bear the player's name; friends see them (D-297)
+- [x] Hunger, and dinner at home with mother (D-298)
+- [x] Buffaloes and cows that charge at a red cloth (D-299)
+- [x] A broom for the leaves of the banyan (D-300)
+- [x] By chance: a hat on the wind, oranges on the loose, a tàu hũ seller, a shower with a rainbow (D-301)
+- [x] Cats to stroke and hens to feed (D-302)
+- [x] Friends see the tool in one's hands (room protocol 11)
+- [x] Bug found on the way: hens that came by whoever stood still counted as chased, and in the end mother heard of it. Now only running or riding at them does
+
+| Check, for everything of 2026-12-28 together (Apple M4, macOS) | Result |
+|---|---|
+| Typecheck, lint, format, build | Pass |
+| Unit tests | 2,802 pass in 149 files |
+| End-to-end, the project's own configuration with four workers | Of 237 in three profiles 157 passed, 69 were skipped and 11 failed. None of the 11 was a fault of the game. Four need connections from window to window, which Playwright's WebKit does not have, not even within one empty page; they are skipped there now. Two looked for a button of ô ăn quan by a name that phones have not shown since that game was made. Five ran out of time or read too early, with up to eight windows of the game open at once; tests with several windows take turns now. The three files with all of the 11 were run again the same way: 31 passed, 14 skipped, none failed. The whole suite was not run a second time |
+| Frames, `npm run measure`, 1280×720, headless Chromium | 60 a second, the limit of the screen, at every level, at the hamlet and the market; 2560×1440 too. On an emulated Pixel 7 with a processor four times slower 60.0 at the low level and 59.4 at the medium one |
+| At most to draw at the high level, against `main` measured the same way | Hamlet 268 draw calls and 1.29 million triangles, `main` 268 and 1.26. Market 276 and 1.47, `main` 275 and 1.44 |
+| What the measuring found | One's own plots were drawn from 85 m away, with shadows: 23 draw calls. They are drawn from 55 m now, and cast shadows from 28 m |
+| First visit | 2.5 MB, of which scripts 934 kB. PeerJS and the studio are not among them |
+
+Known limits: how often something happens, how long a belly lasts and how soon people lose patience were set by reckoning and by scripts, not by a person playing. The crops, the hunger, the scolding and what happens by chance are each player's own in a room.
+
+## A studio to judge the game in, and twenty-three gestures more (2026-12-28, owner request)
+Not a roadmap phase. The owner asked for every asset in one place to click on and comment on, for the flows of work, missions and things, for a map from above with all of it marked, for a hidden login before it, for the motions of the characters, and for more poses and actions. Decisions D-291 to D-294.
+- [x] `/studio/`: a login, and behind it Tài sản, Chuyển động, Luồng, Bản đồ and Góp ý (D-291, D-292)
+- [x] About 450 models in nineteen groups, each to be turned round, lit by day, evening and night, and set beside the child of the game; and about 160 motions, to be slowed down, stopped and wound back
+- [x] Verdicts, notes and pins, which come out as text, and on the development server also as a file (D-293)
+- [x] Twenty-three gestures behind G, on four sheets, seen by friends as well (D-294)
+- [x] Bug: the root of a curled tail was torn out of the dog's back whenever it lowered its tail, as it does when it flees. A few points of the root had been taken for the tip
+- [x] Bug: whoever lay down on their back kept a hat on that went into the ground
+
+## Six kinds of houses, put together from modules (2026-12-28, owner request)
+Not a roadmap phase. The owner found that the houses repeat themselves. Decision D-295.
+- [x] Twenty-six modules and six models, spread over the hamlets, the islet and the backdrop so that no two neighbours are alike
+- [x] Yards, doors, rooms and the dogs' ways are where they were; the open houses can be walked into as before
+- [x] Shops side by side differ in the colour of their walls
+
+Known limit: the neighbourhood is at 1.49 of the 1.5 million triangles that its test allows.
+
+## Playing together without a server, and a name of one's own for the puppy (2026-12-28, owner request)
+Not a roadmap phase. "Xóm chung" and "Chơi cùng bạn" found no server at the address where the owner plays. The owner asked for PeerJS, for a game that is all in the client, for no limit on how many take part, and for pets that can be renamed. Decisions D-287 to D-290.
+- [x] The window that opens a room keeps it, the others are connected to it directly, and whoever plays alone loads nothing of it (D-287)
+- [x] When the keeper leaves, another one goes on with the room under the same code (D-287)
+- [x] 64 places in a room, and the next xóm chung opens by itself (D-288)
+- [x] Room protocol 11 (D-289)
+- [x] Any name for the puppy, beside it or in the journal (D-290)
+- [x] The rooms server, its address and what was prepared for Render and Netlify are gone
+- [x] Bug: a guest who was only slow to connect was hung up on. Of 60 who came one after the other two or three were lost; now all 60 stay
+- [x] Bug: after the keeper had left, the others asked once more for somebody who was gone, and lost two seconds with it
+
+| Check | Result |
+|---|---|
+| Unit tests of rooms, wires, crowd, company, dialogs and puppy | Pass |
+| End-to-end, Chromium desktop, with an exchange on the same computer | `together.spec.ts`, `villageGames.spec.ts`, and those of the garden and the puppy in `home.spec.ts` pass. The emulated Android phone passes as well. Playwright's WebKit has no connections from window to window, so Safari was not tried |
+| Three windows of one computer over the public exchange of PeerJS | The room is open after 1.1 s, the guests are in after 1.4 and 1.7 s, and a wrong code is told after 1.1 s. Nobody but the exchange is asked for anything |
+| The keeper closes the window, over the public exchange | About 2 s after they notice it, the others are together again. Until then they read "Mất kết nối, đang nối lại…" |
+| Upload of the keeper, everybody standing close together, guests that only send and receive | 8 guests 500 KiB a second, 16 guests 435, 30 guests 470, 60 guests 670 |
+| Download of the keeper, the same | 77, 127, 209 and 390 KiB a second |
+| Main thread of the keeper, Apple M4, headless Chromium, 1280×720 | 26 % alone, 29 with 8 guests, 33 with 16, 36 with 30, 43 with 60, always at 60 frames a second |
+
+Known limits: it was not tried between two computers, so nobody knows yet how it does through two routers. There is no relay: where a network lets no window through, the game says so, and these two cannot play together. The exchange is a free one of somebody else's. The guests of the measurement drew no picture; what 60 friends in sight cost the graphics was not measured.
 
 ## A school with children in it, and two evenings put right (2026-12-28, owner request)
 Not a roadmap phase. The owner found the school empty, and two bugs on the way. Decisions D-280 to D-286.
@@ -156,7 +220,7 @@ Not a roadmap phase. The owner asked why the player has no name and cannot go ho
 - [x] At night everybody sleeps: the crowd, the people of the story behind the doors of their own houses, mother in the hammock, the dogs where they live; stalls, jobs, feast, football and ferry are closed, and the feast's band is silent (D-219, D-221, D-222)
 - [x] Whoever has something to tell can be woken by a knock, so that the story never waits for the morning (D-220)
 - [x] Save version 5 with a migration; room protocol 7
-- [x] Rooms that run by themselves, for a game on a host that only hands out files (D-223). The owner had put it on Vercel, where "Chơi cùng bạn" found no server. The owner chose Netlify, which runs game and rooms at one address
+- [x] Rooms that run by themselves, for a game on a host that only hands out files (D-223). The owner had put it on Vercel, where "Chơi cùng bạn" found no server. The owner chose Netlify, which runs game and rooms at one address. Superseded by D-287
 
 | Check | Result |
 |---|---|
@@ -1089,14 +1153,13 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - WebKit multi-touch is tested with synthetic pointer events, because Playwright offers no real ones.
 - Mouse capture is verified in Chromium and Firefox. Playwright's WebKit does not grant it, so desktop Safari is only verified with the drag fallback.
 - Pausing on a hidden tab is still tested by overriding `document.hidden`; automated Chromium never reports a hidden page.
-- At the medium and high level the hamlet and the market took up to 198 draw calls in the last full measurement (village life), over the 150 that `docs/02_TDD.md` aims for in the initial zone; the spots measured since take 152 at most. The frame rate does not suffer on this laptop; a weaker one was not tried, and "auto" or the low level (107) is what it has.
+- At the medium and high level the hamlet and the market take up to 276 draw calls in the last full measurement (everyday life, 2026-12-28), over the 150 that `docs/02_TDD.md` aims for in the initial zone. The frame rate does not suffer on this laptop; a weaker one was not tried, and "auto" or the low level (200) is what it has.
 - Village life, and the people and places added after it, were played by scripts and looked at in screenshots, not played by a person. Whether it is fun, whether the slopes, the bite of a fish and the pull of a kite feel right, and whether three dogs along the way are too many or too few, is for the owner to say.
 - A boat that was called takes the player to the other side and not to a landing of their choice. A bicycle that was left farther than 9 m from the landing stays behind.
-- The kite cannot be steered to the side, the rice does not grow: it is planted anew on every visit. Pastimes keep no records.
+- The kite cannot be steered to the side, and the plot that is planted for wages does not grow: it is planted anew on every visit. The player's own paddy does (D-297). Pastimes keep no records.
 - Buffaloes carry a rider where they want to go.
 - Wayside dogs do not leave their ground, and nothing happens if one catches a slow rider but the fright known from the hamlet.
 - There is no map to look at; with a country this wide it may be missed.
-- Waving has no effect on anybody; it is what interact does with nothing in reach.
 - Leaving the play area respawns the player without a message; feedback comes with the later UI phases.
 - The land slopes, but solids do not: there are no ramps in buildings, only steps. Dogs of the hamlet, the market and the meadow live on level ground.
 - Cel shading and the contour are used on the character only, not on the scenery.
@@ -1108,16 +1171,16 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 - There is one house in the hamlet: in a room everybody sees that of whoever has the first place. Visiting somebody means joining their room (D-227).
 - Two puppies may sit in the same spot when two players start at the same time. They do not play with each other, and the dogs of the village take no notice of them.
 - There is one board for ô ăn quan. Bin's strength, the prices of the furniture and the pace of garden and puppy were set by simulation, not by people playing.
-- It was tried in several windows of one computer, not between two computers and not over the internet, for which no rooms are hosted yet (D-223). A window that is covered completely is paused by the browser, and its player stands still for the others.
-- How many people a room's server can carry was not measured; it is made for a handful of friends.
+- It was tried in several windows of one computer, over the public exchange too, but not between two computers (D-287). A window that is covered completely is paused by the browser, and its player stands still for the others.
+- Whoever keeps a room carries its traffic: 500 to 670 KiB a second of upload when everybody stands together (D-287). A slow line makes it slow for all.
 
 ## Blockers
 - None.
 
 ## Next phase readiness
 Phases 01 to 09 pass their gates, and everything the owner asked for since is in. Next is **the owner's turn to play it with a friend**. After that there are three ways on, all the owner's to order:
-- **More to do together**: hide and seek, things that happen by surprise.
-- **Friends over the internet.** The server is ready (`npm run rooms`). Needed: the owner's Netlify account, connected to this repository (`docs/07_DEPLOYMENT.md`).
+- **More to do together.** What happens by chance (D-301) is each player's own so far.
+- **Friends over the internet.** Nothing has to be set up any more (D-287). Needed: a try between two computers in two homes, see `docs/07_DEPLOYMENT.md` for what may stand in the way.
 - **Phase 10, the release.**
 
 What a release still needs besides, and is not code:

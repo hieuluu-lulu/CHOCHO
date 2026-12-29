@@ -152,6 +152,11 @@
   font-size: 0.9rem;
 }
 
+.panel .fine-print {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
 .members {
   display: grid;
   gap: 0.3rem;
@@ -192,6 +197,8 @@
 }
 
 .lobby__members {
+  max-height: 11rem;
+  overflow-y: auto;
   justify-content: center;
   margin-bottom: 1.2rem;
   font-size: 1.1rem;

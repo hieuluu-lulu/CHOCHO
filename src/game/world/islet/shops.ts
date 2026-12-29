@@ -105,15 +105,16 @@ const ROWS: readonly Row[] = [
   },
 ];
 
+/** In such an order that no house looks like the next one in its row. */
 const WALLS = [
   '#F1CE77',
-  '#BFD8C2',
-  '#F2B8A0',
   '#B7D3DE',
-  '#F7E7C4',
-  '#E5A98C',
-  '#A9CDBB',
   '#F0D9A8',
+  '#E5A98C',
+  '#BFD8C2',
+  '#F7E7C4',
+  '#F2B8A0',
+  '#A9CDBB',
 ];
 const TRIMS = ['#F7F1E3', '#F7F1E3', '#C96A3B', '#F7F1E3', '#4D9A91', '#F7F1E3'];
 const AWNINGS = ['#D8432F', '#2F9E8F', '#E89A2E', '#3F7FB5', '#C9486E', '#5B8C3E'];
@@ -156,7 +157,7 @@ export const SHOPS: readonly Shop[] = ROWS.flatMap(({ side, from, to, signs }, o
       width: width - 0.04,
       depth: SHOP_DEPTH,
       floors: pick(FLOORS, 1),
-      wall: pick(WALLS, 3),
+      wall: pick(WALLS, 1),
       trim: pick(TRIMS, 1),
       awning: pick(AWNINGS, 5),
       board: pick(BOARDS, 1),

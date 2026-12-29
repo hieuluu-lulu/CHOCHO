@@ -69,7 +69,10 @@ export function createTable<Field extends string>(
     write: (row) =>
       fields.map((field) => {
         const value = row[field];
-        const told = rules[field].blend === 'turn' ? wrapAngle(value) : value;
+        const { blend } = rules[field];
+        // Whole numbers go as they are: the largest of them would not survive being rounded.
+        if (blend === 'step') return value;
+        const told = blend === 'turn' ? wrapAngle(value) : value;
         return Math.round(told * DIGITS) / DIGITS;
       }),
     read(sent) {

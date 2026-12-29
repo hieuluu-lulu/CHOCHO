@@ -1,14 +1,16 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
-import { rooms } from './server/roomsPlugin.ts';
+import { studioDesk } from './tooling/studioDesk.ts';
 
 export default defineConfig({
-  plugins: [react(), rooms()],
+  plugins: [react(), studioDesk()],
   build: {
     target: 'es2022',
     // three.js alone is ~700 kB minified; warn only when we grow past that baseline.
     chunkSizeWarningLimit: 900,
     rolldownOptions: {
+      // The game, and the workshop at /studio/, which shares its models but is no part of it.
+      input: { main: 'index.html', studio: 'studio/index.html' },
       output: {
         codeSplitting: {
           groups: [

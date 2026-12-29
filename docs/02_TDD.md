@@ -10,7 +10,7 @@
 - ESLint + Prettier
 - GLTF/GLB assets loaded through GLTFLoader
 - LocalStorage for settings and save data
-- `ws` for the server of the rooms (D-165); the game played alone needs no server
+- PeerJS for playing together, from window to window (D-287). It is fetched when it is first needed; there is no server
 
 Pin compatible versions in package.json and commit the lockfile. Do not use floating CDN scripts in production.
 
@@ -58,27 +58,30 @@ src/
     dogs.ts
     missions.ts
     collectibles.ts
-  net/            the client of a room; knows `shared/` and nothing of the game
+  net/            a room, whoever is in it and whoever keeps it; knows `shared/` and PeerJS and nothing of the game
   utils/
-shared/           what a window and the server say to each other
-server/           rooms and places; knows `shared/` only
-netlify/          hands `server/` to Netlify
+  studio/         a page of its own at /studio/: looks at the game, and nothing of the game knows it
+shared/           what the windows of a room say to each other
+tooling/          what only the development server does
 tests/
 ```
 
-### Playing together (trial, D-165, D-166)
+### Playing together (D-165, D-166, D-287)
 ```text
- window A                         server                        window B
+ window A                         window that keeps the room    window B
  own player  --- 20 reports/s --> room by code  --- passed on --> RemoteTrack, 0.12 s late
  dogs it keeps ------------------> who keeps what ------------->  mirrored dogs
  river and ferry, if it keeps them                              mirrored boats
 ```
 - `src/net/RoomClient.ts` holds the connection and comes back to its place after a break; `Company` is what the scene sees of it. `CompanyStage` draws the friends, `ReportWriter` tells of the player, `PackKeeper` and `RiverStage` take over or follow what is shared.
-- The server names a keeper for each dog and for the river, and another one as soon as that window pauses or leaves. It does not simulate anything.
+- The window that opens a room keeps it: `PeerRooms` is what `RoomClient` takes for its connection. It opens a `HostedRoom` under the number of the code, or calls the window that has one. `RoomHall` and `Room` are the rules, `peerSwitchboard.ts` is the only file that knows PeerJS, and the tests have a `Switchboard` of their own.
+- When the keeper leaves, every other window finds its connection broken and asks for its place again. The first of them to get the number goes on with the room, and the rest come back in to it (`#resume`).
+- The room names a keeper for each dog and for the river, which need not be the window that keeps the room, and another one as soon as that window pauses or leaves. It does not simulate anything.
+- How often somebody is told of somebody else depends on how near they are and on how many there are (`crowd.ts`, D-288).
 - Messages carry a protocol number (`PROTOCOL` in `shared/protocol.ts`). Raise it whenever `shared/` changes; an old page is told to reload.
 - A report also counts how often the player has waved and says what of the story they have found themselves in this visit, a bit for each thing. Whoever is looking for the same thing marks it as found (D-208). Progress itself is never sent.
 - The time of the day is told by whoever keeps the river, as an angle, so that midnight is no jump. A report says how dark the player's story wants the evening and whether they lie in bed: the darkest of all holds, and the night passes once everybody sleeps (D-218).
-- What is sent is a name, the motion of the player, what friends see of their home, garden and puppy, and the lines they write to each other. Nothing is written down on the server. A line is cleaned to plain text on both ends (`shared/plainLine.ts`, D-224).
+- What is sent is a name, the motion of the player, what friends see of their home, garden and puppy, and the lines they write to each other. Nothing is written down anywhere. A line is cleaned to plain text on both ends (`shared/plainLine.ts`, D-224).
 - The house in the hamlet is one for all: it is that of whoever has the first place in the room (`Guest` in `HomeStage`), and the others look on (D-227, D-232).
 - A game of ô ăn quan is told as its history, a digit for each move, by those who sit at the board; every window plays it through by itself (`shared/boardGame.ts`, merge rule in `Mandarin.ts`, D-241).
 
@@ -289,7 +292,7 @@ Targets (measure, do not assume):
 ## 16. Security and privacy
 - No secrets in client bundle.
 - No accounts or personal data in initial version.
-- Rooms: the server reads every message by its type and size, limits how many each window sends, and gives each place a token of its own; a code is no secret, so whoever has it can come in.
+- Rooms: the window that keeps one reads every message by its type and size, limits how many each window sends, and gives each place a token of its own; what comes from it is read just as strictly; a code is no secret, so whoever has it can come in.
 - Validate local save before use.
 - If leaderboard/backend is later added, design rate limits, moderation, privacy notice and server-side validation separately.
 

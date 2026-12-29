@@ -113,6 +113,24 @@ describe('a puppy of one’s own', () => {
     expect([puppy.name, changes()]).toEqual(['Đậu', 1]);
   });
 
+  it('can be called something else at any time, from the list or not', () => {
+    const { puppy, changes } = litter();
+    expect(puppy.rename('Bông')).toBe(false);
+    puppy.adopt('inky', 'dau');
+    expect([puppy.rename('  Bông   Xù '), puppy.name, puppy.ownName]).toEqual([
+      ...[true, 'Bông Xù', 'Bông Xù'],
+    ]);
+    // Friends are told the number of a name on the list, and any other one in words.
+    expect(puppy.code).toBe(puppyCode({ coat: 'inky', stage: 0, name: 'dau' }));
+    const back = new Puppy(() => 1);
+    back.restore(puppy.save());
+    expect(back.name).toBe('Bông Xù');
+    for (const none of ['', '  ', '\u200B', 'Bông Xù']) expect(puppy.rename(none)).toBe(false);
+    expect([puppy.rename('Cốm'), puppy.name, puppy.ownName]).toEqual([true, 'Cốm', '']);
+    expect(puppy.look?.name).toBe('com');
+    expect(changes()).toBe(3);
+  });
+
   it('grows overnight after a day on which it was fed, and is only hungry otherwise', () => {
     const { clock, puppy, raise } = litter();
     puppy.adopt('golden', 'khoai');
@@ -174,7 +192,7 @@ describe('a puppy of one’s own', () => {
     puppy.send(false);
     const saved = puppy.save();
     expect(saved).toEqual({
-      ...{ coatId: 'patched', nameId: 'nep', meals: 4, fedOn: 4 },
+      ...{ coatId: 'patched', nameId: 'nep', ownName: '', meals: 4, fedOn: 4 },
       ...{ along: false, practice: { sit: 1 } },
     });
     const back = new Puppy(() => clock.day);
@@ -183,7 +201,7 @@ describe('a puppy of one’s own', () => {
       ...[puppy.look, false, false, 1],
     ]);
     back.restore({
-      ...{ coatId: 'patched', nameId: 'nep', meals: 4, fedOn: 4, along: true },
+      ...{ coatId: 'patched', nameId: 'nep', ownName: '', meals: 4, fedOn: 4, along: true },
       practice: { sit: 99, fetch: 3 },
     });
     expect([back.practised('sit'), back.save()?.practice]).toEqual([
@@ -356,6 +374,34 @@ describe('playing with it', () => {
     expect([play.active, mate.attends]).toEqual([false, false]);
   });
 
+  it('asks for another name, and it likes the one that it gets', () => {
+    const { play, stand, mate, child, events, puppy, choose } = playing();
+    let asked = 0;
+    puppy.onNaming(() => (asked += 1));
+    stand({ x: 0, z: 0 });
+    play.interact(child);
+    choose('rename');
+    expect([play.other, play.count, play.subject]).toEqual(['renamePuppy', null, 'Khoai']);
+    play.interactOther(child);
+    expect([asked, play.active]).toEqual([1, true]);
+    play.update(DT, child);
+    expect([play.line, mate.done]).toEqual(['rename', []]);
+    // While the player types the game stands still; then it hears its name.
+    puppy.rename('Bông');
+    play.update(DT, child);
+    expect([play.line, play.subject, mate.done]).toEqual(['renamed', 'Bông', ['happy']]);
+    expect(events.at(-1)).toBe('yip');
+    play.update(DT, child);
+    expect(mate.done).toHaveLength(1);
+    // Whoever has thought better of it hears nothing of a name that comes from elsewhere.
+    choose('rename');
+    play.interactOther(child);
+    play.interact(child);
+    puppy.rename('Mít');
+    play.update(DT, child);
+    expect(mate.done).toHaveLength(1);
+  });
+
   it('teaches it a trick, counting how often it was practised', () => {
     const { play, stand, mate, child, events, puppy, choose } = playing();
     stand({ x: 0, z: 0 });
@@ -394,9 +440,9 @@ describe('playing with it', () => {
       play.leave();
       return lines;
     };
-    expect(offered()).toEqual(['pet', 'sit', 'paw']);
+    expect(offered()).toEqual(['pet', 'sit', 'paw', 'rename']);
     raise(9);
-    expect(offered()).toEqual(['pet', ...PUPPY_TRICKS.map(({ id }) => id)]);
+    expect(offered()).toEqual(['pet', ...PUPPY_TRICKS.map(({ id }) => id), 'rename']);
     puppy.feed();
     stand({ x: 0, z: 0 });
     play.interact(child);

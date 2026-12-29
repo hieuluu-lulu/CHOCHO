@@ -17,7 +17,7 @@ export function Knocking({ label }: { readonly label: string }) {
   }, []);
   return (
     <p className="entrance__busy" role="status">
-      {isLong ? strings.together.waking : label}
+      {isLong ? strings.together.searching : label}
     </p>
   );
 }

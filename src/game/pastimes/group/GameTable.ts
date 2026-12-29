@@ -1,4 +1,4 @@
-/** Whoever keeps a game: this window for somebody alone, the server for a room. */
+/** Whoever keeps a game: this window for somebody alone, the one that keeps the room for the others. */
 export interface GameTable<State, Request> {
   /** Null while nobody plays; another object whenever anything but the time has changed. */
   readonly state: State | null;
@@ -43,7 +43,7 @@ export class OwnTable<State, Request> implements GameTable<State, Request> {
   }
 }
 
-/** The game of a room, as the server tells of it; between two of its messages the time runs on. */
+/** The game of a room, as the room tells of it; between two of its messages the time runs on. */
 export class RoomTable<State extends { readonly left: number }, Request> implements GameTable<
   State,
   Request

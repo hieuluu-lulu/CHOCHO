@@ -250,10 +250,10 @@ test('ô ăn quan is played under the banyan with whoever keeps the board', asyn
     { x: -30.2, z: 15.2 },
   ];
   await walkUpTo(page, mover, way, (t) => t.prompt === 'sitDown');
-  await mover.interact('Chơi ô ăn quan');
+  await mover.interact('Ngồi chơi');
   await waitForTelemetry(page, 'one’s turn', (t) => t.prompt === 'sowLeft');
   await expect(page.locator('.banner')).toContainText('Mình 0 – 0 Bin');
-  await mover.interact('Rải sang trái');
+  await mover.interact('Rải trái');
   await waitForTelemetry(page, 'stones fall', (t) => t['board.busy'] === true);
   // Whoever keeps the board thinks, and answers.
   const isMine = (t: Telemetry): boolean => t.prompt === 'sowLeft';

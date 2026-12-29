@@ -6,6 +6,8 @@ import { fill, strings } from '../strings';
 import { MemberList } from './MemberList';
 
 const text = strings.together;
+/** Of more friends than this only the nearest are listed, as in xóm chung. */
+const LISTED = 8;
 
 interface CompanyPanelProps {
   readonly source: CompanySource;
@@ -41,7 +43,7 @@ export function CompanyPanel({ source, compass, plight }: CompanyPanelProps) {
       </p>
       {friends.length === 0 ? (
         <p className="company__waiting">{open ? strings.village.lonely : text.waiting}</p>
-      ) : open ? (
+      ) : open || friends.length > LISTED ? (
         <Neighbours members={friends} source={compass} />
       ) : (
         <MemberList
@@ -73,7 +75,7 @@ export function CompanyPanel({ source, compass, plight }: CompanyPanelProps) {
   );
 }
 
-/** Of the people of xóm chung only those who are on the compass, the nearest: there may be many. */
+/** Of a crowd only those who are on the compass, the nearest. */
 function Neighbours({
   members,
   source,

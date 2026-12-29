@@ -13,13 +13,16 @@ const TILE_END = { half: 0.12, drop: 0.085, corners: 5 } as const;
 
 /**
  * The round ends of the lowest row of tiles, hanging along an eave from one end to the other, to
- * be seen from outside: away from the middle of the prop.
+ * be seen from outside: away from the `heart` of the roof, the middle of the prop unless told.
  */
 export function addTileEnds(
   prop: PropBuilder,
   from: Point,
   to: Point,
-  color = PALETTE.roofTerracotta,
+  {
+    color = PALETTE.roofTerracotta,
+    heart = [0, 0, 0],
+  }: { readonly color?: string; readonly heart?: Point } = {},
 ): void {
   const [start, end] = [new Vector3(...from), new Vector3(...to)];
   const length = start.distanceTo(end);
@@ -27,7 +30,7 @@ export function addTileEnds(
   const along = end.clone().sub(start).normalize();
   const middle = start.clone().lerp(end, 0.5);
   const out = new Vector3(-along.z, 0, along.x);
-  if (out.dot(middle) < 0) out.negate();
+  if (out.dot(middle.clone().sub(new Vector3(...heart))) < 0) out.negate();
   const behind = middle.clone().addScaledVector(out, -20).toArray() as Point;
   const facets = new Facets();
   for (let index = 0; index < count; index += 1) {

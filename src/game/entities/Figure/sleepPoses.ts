@@ -54,6 +54,10 @@ export function rubEye(pose: PlayerPose, time: number, share: number): void {
   pose.headYaw = lerp(pose.headYaw, -0.1, share);
 }
 
+/** Whether somebody lies on their back, where no hat stays on. Not so upside down in the air. */
+export const liesOnBack = ({ tilt, bob }: Pick<PlayerPose, 'tilt' | 'bob'>): boolean =>
+  tilt > 1.1 && bob < -0.15;
+
 /** On their back with both hands on the belly, which goes up and down. `share` of it, 0 to 1. */
 export function lie(pose: PlayerPose, time: number, share: number): void {
   const { lerp } = MathUtils;

@@ -28,6 +28,8 @@ export interface PuppyFriend {
   /** Which puppy they have, as one number, and where it is; see `puppyCode`. */
   readonly puppy: number;
   readonly puppySpot: { readonly x: number; readonly z: number };
+  /** What they call it, if that is none of the names on the list; else empty. */
+  readonly puppyName: string;
 }
 
 export interface PuppySources {
@@ -230,9 +232,9 @@ export class PuppyStage {
   /** The puppies of friends, by their names. */
   #friends(): readonly FriendsPuppy[] {
     this.#others.length = 0;
-    for (const { puppy, puppySpot } of this.#sources.friends()) {
+    for (const { puppy, puppySpot, puppyName: own } of this.#sources.friends()) {
       const look = puppyFrom(puppy);
-      if (look) this.#others.push({ name: puppyName(look.name), ...puppySpot });
+      if (look) this.#others.push({ name: own || puppyName(look.name), ...puppySpot });
     }
     return this.#others;
   }

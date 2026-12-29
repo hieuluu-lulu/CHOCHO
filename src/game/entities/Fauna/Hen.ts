@@ -1,5 +1,7 @@
 import { MathUtils } from 'three';
 import { ANIMAL_CONFIG } from '../../../data/animals';
+import { PETTING_CONFIG } from '../../../data/petting';
+import type { Spot } from '../../navigation/Spot';
 import type { Bounds, CollisionWorld } from '../../physics/CollisionWorld';
 import { AnimalBody, wait, wrapAngle, yawTowards, type OnCall, type Visitor } from './AnimalBody';
 
@@ -28,6 +30,9 @@ export class Hen {
   #untilCall: number;
   /** Seconds that are left of a crow. */
   #crowing = 0;
+  /** Grain on the ground, and for how much longer. */
+  #grain: Spot | null = null;
+  #feast = 0;
 
   constructor(
     range: Bounds,
@@ -61,6 +66,13 @@ export class Hen {
     return this.#state === 'dash';
   }
 
+  /** Somebody has strewn grain over there. */
+  feed(grain: Spot, seconds: number): void {
+    this.#grain = grain;
+    this.#feast = seconds;
+    if (this.#state !== 'dash') [this.#state, this.#rest] = ['peck', this.#random() * 0.5];
+  }
+
   /** Ò ó o! He stands still for it, stretches his neck and beats his wings. */
   crow(): void {
     if (this.#state === 'dash') return;
@@ -78,7 +90,10 @@ export class Hen {
     this.#speak(dt);
     const away = body.distanceTo(visitor.x, visitor.z);
     const { walk, run, ride } = CONFIG.startle;
-    const startle = visitor.riding && visitor.speed > 2 ? ride : visitor.speed > 4 ? run : walk;
+    this.#feast = Math.max(this.#feast - dt, 0);
+    const feasts = this.#feast > 0;
+    const calm = feasts ? PETTING_CONFIG.hens.bold : walk;
+    const startle = visitor.riding && visitor.speed > 2 ? ride : visitor.speed > 4 ? run : calm;
     if (away < startle && this.#state !== 'dash') this.#scatter(visitor);
 
     let moved = 0;
@@ -91,12 +106,13 @@ export class Hen {
       const distance = Math.hypot(dx, dz);
       if (distance < 0.1) {
         this.#state = 'peck';
-        this.#rest = dashing ? 0.8 : wait(CONFIG.peck, this.#random);
+        this.#rest = dashing ? 0.8 : feasts ? 1.4 : wait(CONFIG.peck, this.#random);
       } else {
         const yaw = yawTowards(dx, dz);
         body.turn(yaw, CONFIG.turnRate * (dashing ? 3 : 1) * dt);
         const ahead = dashing ? 1 : Math.max(Math.cos(wrapAngle(yaw - body.yaw)), 0);
-        moved = Math.min((dashing ? CONFIG.runSpeed : CONFIG.strutSpeed) * ahead * dt, distance);
+        const strut = feasts ? PETTING_CONFIG.hens.hurry : CONFIG.strutSpeed;
+        moved = Math.min((dashing ? CONFIG.runSpeed : strut) * ahead * dt, distance);
         body.x += (dx / distance) * moved;
         body.z += (dz / distance) * moved;
       }
@@ -133,9 +149,25 @@ export class Hen {
   /** A few steps on, to where there is something to scratch for. */
   #stroll(): void {
     this.#rest = 0.5;
+    if (this.#feast > 0 && this.#grain) {
+      this.#gather(this.#grain);
+      return;
+    }
     const angle = this.#random() * Math.PI * 2;
     const reach = CONFIG.stroll * (0.3 + this.#random() * 0.7);
     if (this.#head(Math.cos(angle) * reach, Math.sin(angle) * reach)) this.#state = 'strut';
+  }
+
+  /** To a grain of its own, among the others. */
+  #gather({ x, z }: Spot): void {
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      const angle = this.#random() * Math.PI * 2;
+      const out = PETTING_CONFIG.hens.spread * (0.35 + this.#random() * 0.8);
+      const [toX, toZ] = [x + Math.cos(angle) * out, z + Math.sin(angle) * out];
+      if (!this.#head(toX - this.body.x, toZ - this.body.z)) continue;
+      this.#state = 'strut';
+      return;
+    }
   }
 
   /** Out of the way: sideways of whoever comes fast, straight away from whoever only walks up. */

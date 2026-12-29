@@ -1,49 +1,32 @@
 # 07 — DEPLOYMENT AND RELEASE
 
 ## Hosting
-Static hosting is sufficient for the single-player client:
-- Cloudflare Pages, or
-- GitHub Pages.
+The game is files and nothing else. Any static host will do: Vercel, where the owner has it, Cloudflare Pages or GitHub Pages. If GitHub Pages is used, configure Vite `base` correctly for the repository path.
 
-No backend is required for the game played alone. If GitHub Pages is used, configure Vite `base` correctly for the repository path.
+There is no backend, no account and no variable to set. Playing together needs none either.
 
-## Playing together
-The rooms (D-165) are served by Vite itself, so that nothing has to be set up to try them:
-```bash
-npm run dev                 # two windows on one machine: http://localhost:5173
-npm run dev -- --host       # friends in the same network, at the address that Vite prints
-```
-`npm run preview` serves them as well. A static host has no rooms: there "Chơi cùng bạn" and "Xóm chung" say that they find no server, and everything else works.
+## Playing together (D-287, D-288)
+The windows of those who play talk to each other directly, with [PeerJS](https://peerjs.com) over WebRTC:
+- Whoever opens a room keeps it: the rules run in their window, and the others are connected to that window.
+- Windows find each other at the public exchange of PeerJS, which hears who wants to talk to which number (`choc-cho-` and the code of the room) and nothing of what is said. Two public STUN servers, of Google and of Cloudflare, tell a window under which address it is seen from outside.
+- "Xóm chung" is a room whose code everybody knows. Whoever comes first keeps it.
+- When the keeper leaves, one of the others goes on with the room under the same code within seconds, and the rest come back into it.
+- Whoever plays alone loads nothing of this and asks nobody.
 
-### Over the internet (D-223)
-The game stays on its static host, such as Vercel, and the rooms run by themselves on any host that keeps one Node process going behind HTTPS:
-```bash
-ROOMS_ORIGINS=https://game.example npm run rooms
-```
+To try it, open two windows side by side, at `npm run dev`, at `npm run preview` or at the published address. A window that is covered completely is paused by the browser.
 
-| Where | Variable | Value |
+### What this cannot do
+| Limit | What happens | What would mend it |
 |---|---|---|
-| Rooms | `ROOMS_ORIGINS` | The address of the game, without a path. Several are divided by commas. Pages from elsewhere are refused, and without any the server does not start |
-| Rooms | `PORT` | Set by most hosts. 8080 if it is missing |
-| Game, when it is built | `VITE_ROOMS_URL` | The address of the rooms. It takes effect with the next build |
-| Game, when it is built | `VITE_ROOMS_PATIENCE` | For how many seconds to ask rooms that do not answer. 75 with `VITE_ROOMS_URL`, otherwise none; `netlify.toml` says 40 |
+| **No relay.** Some networks let no window through to another: offices, some mobile networks, two strict routers | The game says that there is no way through, and what to try. | A TURN server, `iceServers` in `src/net/peerSwitchboard.ts`. It passes all traffic on, so it costs money |
+| **The exchange is somebody else's**, free, and promises nothing | While it is down nobody new finds the others. Those who are connected play on | An exchange of one's own: `npx peerjs --port 9000 --path /signals` on any host that keeps a process going, and `VITE_EXCHANGE=https://…/signals` when the game is built |
+| **The keeper carries the room**: everything goes through their line and their computer | The more there are the less often each hears of those who are far away (`src/net/crowd.ts`), so that it does not grow with every guest: measured with everybody standing together, 8 guests take 500 KiB a second of the keeper's upload, 30 take 470 and 60 take 670, which is 5.5 Mbit. A keeper with a slow line makes it slow for all | Nothing without a server |
+| **Addresses are known to each other.** Windows that are connected directly know each other's IP address | It is said in the game before one goes in | A relay |
+| The keeper's window could cheat | It is a game without prizes. What it says is read as strictly as anything else that comes over the wire | |
 
-It has to be **one** process: rooms live in its memory. Vercel's own functions do not fit, although they speak WebSocket: they may put two friends on two instances, and close every connection after some minutes.
-
-Xóm chung (D-265) runs in the same process and needs no variable. People can only meet there while it is up: a free plan that puts the server to sleep makes the first one wait until it wakes, and find nobody. For a village that is always open the server has to be on a plan that never sleeps. Sixteen people standing together took 3 % of a core of an Apple M4, 119 MiB of memory and just under 1 MiB a second of outgoing traffic, about 3.4 GB an hour; less than a fifth of that when they are spread over the village. Look at what a host charges for traffic before inviting many.
-
-A restart of the server closes all rooms; nobody loses progress, which is saved in their own browser. What follows is from the documentation of both hosts in December 2026. The entry for Netlify was tried on its local runtime, and neither host with a real deploy.
-
-**Netlify, the owner's choice: game and rooms at one address.** Connect this repository; `netlify.toml` and `netlify/server/index.ts` say the rest, and no variable has to be set. It uses [Netlify Server](https://docs.netlify.com/build/server/), in Early Access until January 7, 2027.
-- The entry asks for one instance, which is what the rooms need, and all that the free plan runs.
-- The free plan has 300 credits a month: 15 for each production deploy, 3 for each hour that the server runs. **When they are used up the whole site is paused** until the next month.
-- A connection is closed after 30 minutes, and the game mends it by itself.
-- The servers are in Ohio and Frankfurt only, which is far from Viet Nam.
-
-**Render: the rooms alone**, with the game on Vercel or anywhere else. It has servers in Singapore.
-1. New, Web Service, and this repository. Region Singapore, build command `npm ci --omit=dev`, start command `npm run rooms`, environment variable `ROOMS_ORIGINS`.
-2. At the game's host set `VITE_ROOMS_URL` to the address that Render shows, and deploy again.
-3. A free service sleeps after 15 minutes without anybody and needs about a minute to wake up. The game keeps asking for 75 seconds and says so.
+| Variable | When | Value |
+|---|---|---|
+| `VITE_EXCHANGE` | The game is built | Where windows ask for each other, if not at the public exchange of PeerJS: `https://exchange.example/signals`. The browser tests have one of their own (`playwright.config.ts`) |
 
 ## Build
 ```bash
@@ -65,7 +48,7 @@ npm run preview
 - Test mobile landscape and safe areas.
 - Test save version migration.
 - Check console/network for 404s and errors.
-- Add privacy note: initial game stores progress/settings locally and does not require an account.
+- Add privacy note: initial game stores progress/settings locally and does not require an account. Whoever plays with others is connected to them directly, so that they could learn each other's IP address.
 - Tag release and retain previous deploy for rollback.
 
 ## Future backend boundary

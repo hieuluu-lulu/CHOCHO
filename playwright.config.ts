@@ -3,6 +3,14 @@ import { SETTINGS_KEY } from './src/data/settings';
 
 const PORT = 4173;
 const baseURL = `http://localhost:${String(PORT)}`;
+/**
+ * Where the windows of a test ask for each other: an exchange of their own on this machine, and
+ * not the public one of PeerJS. Its address is built into the game, so that this build has a
+ * folder of its own and is never the one that is published.
+ */
+const EXCHANGE = { port: 4170, path: '/signals' } as const;
+const exchangeURL = `http://localhost:${String(EXCHANGE.port)}${EXCHANGE.path}`;
+const OUT_DIR = 'dist-e2e';
 
 /** Settings of which only this one is not as the game begins with. */
 const NO_TET = {
@@ -34,10 +42,19 @@ export default defineConfig({
     { name: 'mobile-chromium', use: { ...devices['Pixel 7 landscape'], channel: 'chromium' } },
     { name: 'mobile-webkit', use: { ...devices['iPhone 15 landscape'] } },
   ],
-  webServer: {
-    command: `npm run build && npm run preview -- --port ${String(PORT)} --strictPort`,
-    url: baseURL,
-    reuseExistingServer: false,
-    timeout: 60_000,
-  },
+  webServer: [
+    {
+      command: `npx peerjs --port ${String(EXCHANGE.port)} --path ${EXCHANGE.path}`,
+      url: exchangeURL,
+      reuseExistingServer: false,
+      timeout: 30_000,
+    },
+    {
+      command: `npx vite build --outDir ${OUT_DIR} && npx vite preview --outDir ${OUT_DIR} --port ${String(PORT)} --strictPort`,
+      env: { VITE_EXCHANGE: exchangeURL },
+      url: baseURL,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+  ],
 });

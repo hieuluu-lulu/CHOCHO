@@ -19,16 +19,16 @@
     "test:browsers": "playwright test --config playwright.browsers.config.ts",
     "assets:generate": "node scripts/generate-textures.mjs && node scripts/generate-foliage.mjs",
     "measure": "node scripts/measure-performance.mjs",
+    "studio:password": "node scripts/studio-password.mjs",
     "build": "vite build",
-    "preview": "vite preview",
-    "rooms": "node server/standalone.ts"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@fontsource-variable/baloo-2": "5.3.1",
+    "peerjs": "1.5.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "three": "0.188.0",
-    "ws": "8.23.4"
+    "three": "0.188.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -39,13 +39,13 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@types/three": "0.188.0",
-    "@types/ws": "8.18.2",
     "@vitejs/plugin-react": "6.3.1",
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.1",
     "jsdom": "31.3.0",
+    "peer": "1.0.2",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",

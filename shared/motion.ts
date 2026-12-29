@@ -2,6 +2,7 @@ import { across, createTable, line, step, turn, upwards, type Row } from './tabl
 import {
   BOAT_COUNT,
   FIND_COUNT,
+  FARM_LOOKS,
   GARDEN_LOOKS,
   GUISE_COUNT,
   HOME_LOOKS,
@@ -9,6 +10,7 @@ import {
   PUPPY_DOING_COUNT,
   PUPPY_LOOKS,
   SEAT_COUNT,
+  TOOL_COUNT,
 } from './village.ts';
 
 /**
@@ -112,6 +114,10 @@ const TABLE = createTable({
   home: step(HOME_LOOKS - 1),
   /** And how the vegetable beds in their yard look. */
   garden: step(GARDEN_LOOKS - 1),
+  /** And their patches in the fields. */
+  farm: step(FARM_LOOKS - 1),
+  /** What they work with, or wave, by its order among the tools, and one more; 0: nothing. */
+  tool: step(TOOL_COUNT),
   /** Dressed up for trốn tìm: as which of the people of the market; 0 as themselves. */
   guise: step(GUISE_COUNT),
   /** Their puppy, 0 for none; where it is, and what it does. */
@@ -144,7 +150,8 @@ const TABLE = createTable({
   twist: joint,
   headYaw: joint,
   nod: joint,
-  tilt: joint,
+  /** Once round, head over heels, is as if they had never left the ground. */
+  tilt: turn,
   bob: joint,
   offsetZ: joint,
   squash: joint,

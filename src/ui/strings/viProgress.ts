@@ -577,6 +577,8 @@ export const viProgress = {
     together: 'Cùng bạn',
     records: 'Kỷ lục',
     outfits: 'Trang phục',
+    puppy: 'Thú cưng',
+    renamePuppy: 'Đổi tên',
     state: { locked: 'Chưa mở', active: 'Đang làm', completed: 'Đã xong' },
     lockedMission: 'Làm xong nhiệm vụ trước để mở.',
     notFound: 'Chưa tìm thấy',

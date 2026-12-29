@@ -15,7 +15,7 @@ A humorous, low-poly, third-person 3D browser sandbox set in a fictional Vietnam
 Requires Node.js 22.22+, 24.15+ or 26+.
 ```bash
 npm install
-npm run dev              # add "-- --host" to let friends in the same network play along
+npm run dev
 npm run typecheck
 npm run lint
 npm run format:check
@@ -44,7 +44,8 @@ On macOS the suite keeps the display awake while it runs: Playwright's WebKit ta
 | Interact | E: talks to somebody in reach, teases a dog, reads the notice board, sets off a run at its post, gets on the bicycle or behind a friend, rings its bell, calls for a boat and gets into it, buys, sells and hands over, otherwise waves | The button says which: Nói, Chọc, Đọc, Đóng, Xuất phát, Lên xe, Chuông, Gọi or Chào |
 | In a talk | E for the next line, Q to skip to the end | Tiếp or Xong, and Bỏ qua, in the box |
 | Throw a sandal | F; at a stall it asks for the next basket | Ném, with the number left |
-| With friends: write, gestures | Enter to write and to send, Esc to put the line away; 1 to 6 | none |
+| With friends: write | Enter to write and to send, Esc to put the line away | none |
+| Gestures | 1 to 6; and G for twenty-three more, by the number of the sheet and then its own, or by a click | The button with the figure opens the same sheets |
 | Back to safe spawn | R, or the pause menu | Pause menu |
 | Pause | Esc, or the pause button | Pause button |
 
@@ -73,7 +74,13 @@ The village is wide enough to cycle for a while. North of the hamlet a way leads
 
 There is more to do than teasing dogs, all of it with interact: sit down and fish at the pond, the lotus lake or the river (pull when the float goes under), play football two against two by the river, fly a kite (run to lift it, then tug; F winds it in), beat the school's drum (in the middle of a lesson, if you want to see a whole class run out by mistake), plant a corner of a paddy, sit on a buffalo's back, be a guest at a family's feast across the river (buy a basket for the altar at a stall called BÁNH TRÁI on the way; the compass leads you there), burn incense, bow and leave an offering at the pagoda, where a monk chants, and bathe in the sea: walk in and swim, borrow a swim ring on the beach and hang in it, or jump off the jetty. Hens, ducks and egrets make way for you, and cats come to have a look at whoever stands still.
 
-The home behind the gate has a board with your name on it, and the small house on the compass always points there. It is yours to furnish: at five spots (wall, low cupboard, bed, floor and ceiling) press E for the next thing and F to buy it. In the front yard are six vegetable beds: E shows the next seed and F sows it, water each bed once a day, and what is ripe goes into the basket and is sold to the greens sellers at the market. Before the house lies a litter of four puppies, and one of them is yours if you like: it comes along wherever you go, eats once a day, grows up and learns tricks. And under the banyan of the communal house, across the dike road and a little to the right of the village gate, Bin sits by a chalk board and waits for somebody to play ô ăn quan with: A and D choose a square, E sows to the left, F to the right.
+The home behind the gate has a board with your name on it, and the small house on the compass always points there. It is yours to furnish: at five spots (wall, low cupboard, bed, floor and ceiling) press E for the next thing and F to buy it. In the front yard are six vegetable beds: E shows the next seed and F sows it, water each bed once a day, and what is ripe goes into the basket and is sold to the greens sellers at the market. Before the house lies a litter of four puppies, and one of them is yours if you like: it comes along wherever you go, eats once a day, grows up and learns tricks. It has a name from the start, and any other one that you give it, beside it or in the journal. And under the banyan of the communal house, across the dike road and a little to the right of the village gate, Bin sits by a chalk board and waits for somebody to play ô ăn quan with: A and D choose a square, E sows to the left, F to the right.
+
+Three more fields are yours, each with a board that has your name on it: a bed in the garden by the dike road, a corner of a paddy and a row of tea at the foot of the tea hill. Press interact at a patch to dig, plant, look after it once a day and bring it in; it is sold where the vegetables are. Everybody else's fields are to be walked around: whoever tramples them, or chases hens, crashes about and keeps teasing, is told off, and the third time your mother hears of it. Stand near whoever is cross and press interact to say sorry.
+
+Playing makes hungry. When the bowl under the time is empty you cannot run any more, and the compass leads home: sit down at the table in the kitchen, and mother eats with you. A bowl of tàu hũ helps for a while.
+
+Wave a red cloth at a grown buffalo or cow, from a few steps off, and it comes: run out of its pasture, climb onto something or jump into the water. At the pagoda a second broom leans on the banyan for whoever helps to sweep the leaves onto the heap. Cats like to be stroked and hens to be fed. And now and then something happens by itself: a hat flies off, oranges roll away, a seller of tàu hũ comes by, or it rains with the sun out.
 
 A basket for the feast costs 30,000 to 60,000 đ, and money is earned: sell the fish you have caught to a fish seller at the landing, in the market or on the cồn; plant the plot behind the hamlet and fetch your wages from the farmer; pick tea into a basket from the stall CÂN CHÈ; or take a parcel from GỬI HÀNG by the village gate to whoever waits for it, with something on top if you are quick and no dog gets at the box. What you have shows under the score.
 
@@ -85,8 +92,8 @@ Twenty hidden missions are not named anywhere. The journal has a riddle for each
 
 Progress is saved in this browser only, as ids and numbers. "Xóa tiến trình" in the settings erases it.
 
-## Playing together (trial)
-Up to four can walk about in the same village. Press "Chơi cùng bạn" on the title, give yourself a name and open a new room; friends open the link that you copy, or type the code. To try it alone, open the link in a second window and put the two side by side: a window that is covered completely pauses, as the browser wants it.
+## Playing together
+Any number of friends can walk about in the same village. Press "Chơi cùng bạn" on the title, give yourself a name and open a new room; friends open the link that you copy, or type the code. To try it alone, open the link in a second window and put the two side by side: a window that is covered completely pauses, as the browser wants it.
 
 You see each other walk, wave, ride and row, in shirts with numbers of your own, and the compass points to everybody. Stand beside a friend on a bicycle and press interact to get on behind them; jump gets you off. You tease the same dogs, and one that catches the bicycle holds on to whoever sits behind. You cross the river in the same boats.
 
@@ -94,10 +101,12 @@ Press Enter to write a line to the others, and 1 to 6 to wave, clap, cheer, gree
 
 You live through the same day, and it is morning as soon as everybody has gone to bed. In the story you look for things together: whoever finds a page, a corner of the photograph or a carving has found it for everybody who is looking for it too. Seven of the hidden missions can only be done by two.
 
-The rest of the missions, records and keepsakes stay your own, and so do the crowd, the football game and the leaves: each window has its own. A friend's fishing rod, bowl and kite are not shown yet. The link works on your own computer, and in your network if the game was started with `npm run dev -- --host`; for the internet the rooms need a small server of their own (`npm run rooms`), see `docs/07_DEPLOYMENT.md`.
+The rest of the missions, records and keepsakes stay your own, and so do the crowd, the football game and the leaves: each window has its own. A friend's fishing rod, bowl and kite are not shown yet.
 
-### Xóm chung, the village for everybody (trial)
-Press "Xóm chung" on the title and you are in a village with whoever else is playing, up to 16 of you, without a code. Press Enter there and a number to say one of twelve ready-made lines, with a gesture to it; there is no free writing among strangers. Your house, your story and your things stay your own. The pause menu has a code with which friends come into the very same village. It needs the rooms server as well, and as long as nobody else is playing it is empty.
+There is no server: your windows talk to each other directly, over the internet too ([PeerJS](https://peerjs.com)). The room lives in the window of whoever opened it, and when they leave one of the others goes on with it. Some networks, in offices for example, let no window through to another; the game says so then. `docs/07_DEPLOYMENT.md` has the details. On two computers in one house that both run `npm run dev`, or on the published page, the code is all that is needed.
+
+### Xóm chung, the village for everybody
+Press "Xóm chung" on the title and you are in a village with whoever else is playing, without a code. It has room for 64, and the next one opens by itself. Press Enter there and a number to say one of twelve ready-made lines, with a gesture to it; there is no free writing among strangers. Your house, your story and your things stay your own. The pause menu has a code with which friends come into the very same village. As long as nobody else is playing it is empty.
 
 ### Trốn tìm at the market
 Talk to the children just inside the arch of the market, alone or with others, in a room or in xóm chung. Whoever hides dresses up as one of the people of the market and stands still among them; whoever seeks counts with their eyes shut, and then has two minutes to point at the right ones. A wrong guess costs six seconds.
@@ -116,6 +125,18 @@ The dike road runs on past the hamlet: west to a meadow with a football field an
 The game opens in the hamlet, on the dike road in front of the village gate. `?scene=practice` opens the small walled yard that the tests of the dogs' behaviour and of walking into walls use.
 
 Add `?debug` to the URL for live values such as FPS, position, draw calls and the state of each dog. It also draws what the dogs know into the world: their waypoints, the radii at which they notice and react, and the route they are on.
+
+## The studio
+`/studio/` is a second page, for whoever judges how the game looks and moves. No page links to it, and it asks for a name and a password; `npm run studio:password` sets others. It has five rooms, all in Vietnamese:
+- **Tài sản:** every model of the game by itself, to be turned round, seen by day and by night, and beside the child of the game for its size.
+- **Chuyển động:** every motion of people, dogs and animals, to be slowed down, stopped and wound back, and made by whoever one likes.
+- **Luồng:** the missions, the jobs and where every thing comes from and goes to, as diagrams.
+- **Bản đồ:** the country from above, with all of that marked on it.
+- **Góp ý:** what has been said so far, as text to be sent on.
+
+Everything in the first four can be marked as good or as to be mended, with a note, and models and motions also with pins on the very spot. With `npm run dev` it is written into `docs/review/reviews.json` as well, which is not committed.
+
+The login only keeps visitors out: the game has no server, so whoever reads the source gets past it. Put nothing secret in there.
 
 ## Documentation
 - `docs/01_GDD.md` — game vision, loops, mechanics, world, progression.

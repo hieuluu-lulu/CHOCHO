@@ -10,8 +10,7 @@
     "vite.config.ts",
     "playwright.config.ts",
     "playwright.browsers.config.ts",
-    "server",
-    "netlify",
-    "tests"
+    "tests",
+    "tooling"
   ]
 }

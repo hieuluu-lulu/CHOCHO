@@ -7,7 +7,7 @@ import {
   Vector3,
   type BufferGeometry,
 } from 'three';
-import { FEAST_DISHES, type FeastDish } from '../../../data/feast';
+import { BOWL_DISHES, type BowlDish } from '../../../data/feast';
 import { FIGURE_LOOKS } from '../../../data/figureLooks';
 import { PALETTE } from '../../../data/palette';
 import { mergeColoredParts } from '../../../utils/mergeColoredParts';
@@ -18,13 +18,14 @@ import { Hands } from '../Figure/Hands';
 import type { PlayerPose } from '../Player/PlayerAnimator';
 
 /** What a helping of each dish looks like in a bowl of rice. */
-const HELPINGS: Readonly<Record<FeastDish, readonly [string, string]>> = {
+const HELPINGS: Readonly<Record<BowlDish, readonly [string, string]>> = {
   chicken: ['#E8B94A', '#F3DDA0'],
   rolls: ['#C9792E', '#E0A050'],
   pork: ['#9A4A26', '#E9C9A0'],
   soup: ['#7FB04A', '#CFE3A0'],
   rice: ['#E2572B', '#EA6A36'],
   salad: ['#CFE08A', '#E2572B'],
+  tofu: ['#FFFBEF', '#C98A3A'],
 };
 const BOWL = { radius: 0.105, height: 0.075 } as const;
 const STICKS = 0.3;
@@ -34,21 +35,32 @@ const FLIGHT = { count: 3, apart: 0.16, arc: 0.42 } as const;
 const RING = 0.36;
 const UP = new Vector3(0, 1, 0);
 
+/** Whoever eats, as far as anybody can see. */
+export type Diner = Readonly<
+  Pick<Feast, 'active' | 'spot' | 'dish' | 'dishes' | 'gauge' | 'chewing' | 'served' | 'phase'>
+>;
+
 /** Shows the player at the feast: the bowl and chopsticks in their hands, and what gets there. */
 export class FeastView {
   readonly object = new Group();
-  readonly #feast: Feast;
-  readonly #hands = new Hands(FIGURE_LOOKS.player.scale);
+  readonly #feast: Diner;
+  readonly #hands: Hands;
   readonly #bowl: Mesh;
   readonly #sticks: Mesh;
-  readonly #helpings: Readonly<Record<FeastDish, Mesh>>;
-  readonly #morsels: Readonly<Record<FeastDish, readonly Mesh[]>>;
+  readonly #helpings: Readonly<Record<BowlDish, Mesh>>;
+  readonly #morsels: Readonly<Record<BowlDish, readonly Mesh[]>>;
   readonly #from = new Vector3();
   readonly #to = new Vector3();
   readonly #fist = new Vector3();
 
-  constructor(feast: Feast) {
+  /** `scale` is that of whoever eats, with chopsticks or a spoon. */
+  constructor(
+    feast: Diner,
+    scale: number = FIGURE_LOOKS.player.scale,
+    eatsWith: 'sticks' | 'spoon' = 'sticks',
+  ) {
     this.#feast = feast;
+    this.#hands = new Hands(scale);
     this.object.name = 'feast';
     this.object.visible = false;
     const material = new MeshLambertMaterial({ vertexColors: true });
@@ -59,7 +71,7 @@ export class FeastView {
     };
     this.#bowl = show(createBowl());
     this.#bowl.castShadow = true;
-    this.#sticks = show(createSticks());
+    this.#sticks = show(eatsWith === 'spoon' ? createSpoon() : createSticks());
     this.#helpings = eachDish((dish) => show(createHelping(HELPINGS[dish])));
     this.#morsels = eachDish((dish) => {
       const morsel = mergeColoredParts([
@@ -85,7 +97,7 @@ export class FeastView {
     bowl.position.y += 0.05;
 
     const { dish, gauge, chewing, served } = feast;
-    for (const each of FEAST_DISHES) {
+    for (const each of BOWL_DISHES) {
       const helping = this.#helpings[each];
       helping.visible = each === dish && gauge > 0;
       helping.position.copy(bowl.position);
@@ -120,12 +132,12 @@ export class FeastView {
 
   /** One morsel after another, from the dish on the table over an arc into the bowl. */
   #serve(served: number): void {
-    const { spot, dish } = this.#feast;
+    const { spot, dish, dishes } = this.#feast;
     if (!spot) return;
-    const index = FEAST_DISHES.indexOf(dish);
-    const angle = (index / FEAST_DISHES.length) * Math.PI * 2;
-    const reach = index === 0 ? 0 : RING;
+    const index = dishes.indexOf(dish);
+    const angle = (index / dishes.length) * Math.PI * 2;
     const { table } = spot;
+    const reach = index === 0 ? 0 : (table.ring ?? RING);
     this.#from.set(
       table.x + Math.sin(angle) * reach,
       table.y + 0.12,
@@ -144,8 +156,8 @@ export class FeastView {
   }
 }
 
-function eachDish<T>(make: (dish: FeastDish) => T): Readonly<Record<FeastDish, T>> {
-  return Object.fromEntries(FEAST_DISHES.map((dish) => [dish, make(dish)])) as Record<FeastDish, T>;
+function eachDish<T>(make: (dish: BowlDish) => T): Readonly<Record<BowlDish, T>> {
+  return Object.fromEntries(BOWL_DISHES.map((dish) => [dish, make(dish)])) as Record<BowlDish, T>;
 }
 
 function createBowl(): BufferGeometry {
@@ -181,6 +193,14 @@ function createSticks(): BufferGeometry {
       color: PALETTE.woodDark,
     })),
   );
+}
+
+function createSpoon(): BufferGeometry {
+  const bowl = STICKS * 0.72;
+  return mergeColoredParts([
+    { geometry: tube([0, -0.05, 0], [0, bowl - 0.03, 0], 0.007, 5), color: PALETTE.steel },
+    { geometry: lump(0.026, 0.036, 0.01), color: PALETTE.steel, y: bowl },
+  ]);
 }
 
 /** Rice up to the rim, and pieces of a dish on it. */

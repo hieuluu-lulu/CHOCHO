@@ -8,8 +8,8 @@ import {
 } from '../../shared/protocol';
 import { reportOf, type Report } from '../../shared/report';
 import { DOG_TABLE, FERRY_TABLE, type DogRow, type FerryRow } from '../../shared/village';
-import type { Link } from '../../server/Room';
-import { RoomHall, type HallOptions, type Visitor } from '../../server/RoomHall';
+import type { Link } from '../../src/net/Room';
+import { RoomHall, type HallOptions, type Visitor } from '../../src/net/RoomHall';
 
 export function motionWith(changes: Partial<Motion> = {}): Motion {
   return { ...createMotion(), ...changes };

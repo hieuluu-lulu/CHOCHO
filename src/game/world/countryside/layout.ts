@@ -187,6 +187,8 @@ export const COUNTRY_RISES: readonly Rise[] = [
  */
 export const PLANTING_PLOT: Bounds = area(7.4, -60.8, 12.4, -57);
 export const PLANTING_CLEARING: Bounds = area(3.6, -61.6, 13, -56.2);
+/** And closer to the path a corner that is the player's own. */
+export const OWN_PADDY_CLEARING: Bounds = area(4.3, -55.6, 11.4, -51);
 
 /** The fields, cut into plots. Each is drawn by itself, so that what is far off is left out. */
 export const COUNTRY_FIELDS: readonly (Bounds & {

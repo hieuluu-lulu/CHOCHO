@@ -51,6 +51,7 @@ export function poseFolk(folk: Folk, pose: FolkPose, time = 0, water = 0): void 
   pose.twist = pose.twist * (1 - folk.heed) + folk.twist;
   holdOut(pose, folk.arms, IN_RIGHT_HAND.includes(folk.hold) ? 'left' : 'both');
   if (folk.dismay > 0.01) deplore(folk, pose);
+  if (folk.anger > 0.01) threaten(folk, pose);
   // Nobody waves in the middle of a stroke.
   if (folk.wave > 0.01 && !(task === 'swim' && folk.pace > 0.3)) {
     if (folk.placement.robe === 'monk') bow(folk, pose);
@@ -66,6 +67,35 @@ function deplore({ dismay, clock }: Folk, pose: FolkPose): void {
   pose.leftArm = lerp(pose.leftArm, 0.62, dismay);
   pose.leftElbow = lerp(pose.leftElbow, 1.25 + sin(clock * 3.2) * 0.12, dismay);
   pose.leftArmSpread = lerp(pose.leftArmSpread, 0.62, dismay);
+}
+
+/**
+ * Hey, you there! A fist is shaken over the head, the body goes along with every word of it, and a
+ * foot stamps. Whoever holds something in the right hand shakes the left one.
+ */
+function threaten({ anger, clock, hold, seated }: Folk, pose: FolkPose): void {
+  const shake = sin(clock * 15);
+  // In bursts, as one talks: a few words, a breath, and on with it.
+  const words = 0.55 + 0.45 * smoothstep(sin(clock * 3.1), -0.5, 0.3);
+  const free = IN_RIGHT_HAND.includes(hold) ? 'left' : 'right';
+  const to = (part: keyof FolkPose, goal: number): void => {
+    pose[part] = lerp(pose[part], goal, anger);
+  };
+  to('lean', 0.16 + shake * 0.03 * words);
+  to('nod', 0.05 + shake * 0.07 * words);
+  to(`${free}Arm`, 2.3 + shake * 0.26 * words);
+  to(`${free}Elbow`, 0.62 - shake * 0.42 * words);
+  to(`${free}ArmSpread`, 0.86);
+  if (hold === 'none') {
+    // The other fist is on the hip.
+    to('leftArm', -0.42);
+    to('leftElbow', 1.72);
+    to('leftArmSpread', 0.72);
+  }
+  if (seated) return;
+  const stamp = max(sin(clock * 6.2), 0) ** 3 * words;
+  pose.leftLeg += stamp * 0.42 * anger;
+  pose.leftKnee += stamp * 0.8 * anger;
 }
 
 /** Held against the body with both arms, whatever the legs do. */

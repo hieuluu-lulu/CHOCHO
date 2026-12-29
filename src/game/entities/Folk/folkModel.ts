@@ -18,6 +18,7 @@ import { bindParts, limb, type FigureBoneName, type FigurePart } from '../Figure
 import { turned } from '../Figure/figureShapes';
 import { HAND_DROP, THIGH_LENGTH, UPPER_ARM_LENGTH } from '../Player/playerRig';
 import { createBroom } from './broom';
+import { createSeedlings, createSickle } from './handTools';
 import { createSaltRake } from './raking';
 import { createWateringCan } from './watering';
 
@@ -487,27 +488,9 @@ function held(look: FolkLook): FigurePart[] {
     case 'none':
       return [];
     case 'seedlings':
-      return inHand('left-forearm', [
-        ...[-0.4, -0.15, 0.12, 0.38].map((lean, index) => ({
-          geometry: new ConeGeometry(0.03, 0.3, 4).rotateZ(lean).rotateX(-1.5),
-          color: index % 2 ? PALETTE.riceYoung : '#7DB84A',
-          x: lean * 0.16,
-          z: -0.16,
-        })),
-        { geometry: lump(0.05, 0.05, 0.06), color: PALETTE.bund, z: -0.02 },
-      ]);
+      return inHand('left-forearm', createSeedlings());
     case 'sickle':
-      return inHand('right-forearm', [
-        { geometry: tube([0, 0, 0.06], [0, 0, -0.12], 0.018, 5), color: PALETTE.woodDark },
-        {
-          geometry: new TorusGeometry(0.11, 0.012, 4, 8, Math.PI * 0.85)
-            .rotateX(Math.PI / 2)
-            .scale(1, 1.4, 1),
-          color: PALETTE.steel,
-          x: -0.09,
-          z: -0.13,
-        },
-      ]);
+      return inHand('right-forearm', createSickle());
     case 'sheaf':
       return limb('torso', sheaf(0.12, -0.27));
     case 'pole':

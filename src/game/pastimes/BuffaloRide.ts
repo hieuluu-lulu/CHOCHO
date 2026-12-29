@@ -104,6 +104,8 @@ export class BuffaloRide implements Pastime {
     let nearest: Buffalo | null = null;
     let closest: number = CONFIG.reach;
     for (const buffalo of this.#herd) {
+      // Nobody climbs onto one that is beside itself.
+      if (buffalo.charge) continue;
       const distance = away(player, buffalo.body);
       if (distance <= closest) [nearest, closest] = [buffalo, distance];
     }

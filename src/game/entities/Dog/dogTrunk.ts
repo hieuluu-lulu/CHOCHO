@@ -179,10 +179,11 @@ export function tail({ colors, tail: kind, fluff }: DogLook): DogPart[] {
       }),
       color: WHITE,
       fur: 1.5,
-      // All of the curl goes with the second bone, also where it comes down again.
+      // All of the curl goes with the second bone, also where it comes down again: well before the
+      // stem, and not as low as the root of it, whose front is no part of the curl.
       bend: {
         to: 'tail2',
-        share: (at) => (at.z < top[2] - 0.05 ? 1 : share(at)),
+        share: (at) => (at.z < top[2] - 0.07 && at.y > top[1] * 0.45 ? 1 : share(at)),
       },
     },
   ];

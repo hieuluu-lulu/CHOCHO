@@ -23,32 +23,15 @@ import {
   type CompanyProblem,
   type CompanyView,
 } from './CompanyView';
+import { decentName } from './decentName';
 import { RemoteTrack } from './RemoteTrack';
+import type { OpenWire, Wire, WireProblem } from './Wire';
 
-/** A connection to the server. */
-export interface Wire {
-  /** Whether something can be sent. */
-  readonly ready: boolean;
-  /** Bytes that are still waiting to be sent. */
-  readonly backlog: number;
-  send(text: string): void;
-  close(): void;
-}
-
-/** What a connection tells of itself: it stands, something came, and it is no more. */
-export interface WireEvents {
-  readonly opened: () => void;
-  readonly received: (text: string) => void;
-  readonly closed: () => void;
-}
-
-/** Starts to connect. It may throw where that is not possible at all. */
-export type OpenWire = (events: WireEvents) => Wire;
-
-/** For how long to wait for the server's answer, in milliseconds. */
-const ANSWER_TIME = 6000;
-/** So long after a server did not answer it is asked again, by whoever has the patience. */
-const KNOCK_PAUSE = 3000;
+/**
+ * For how long to wait for an answer, in milliseconds: somebody may have to be looked for, and be
+ * called in vain, before there is one.
+ */
+const ANSWER_TIME = 45_000;
 /** Tries to mend a connection are this far apart, and a little further each time. */
 const RETRY = { first: 400, factor: 1.7, longest: 5000 } as const;
 /** With this many bytes unsent, a report is left out: the next one says it all again. */
@@ -57,7 +40,7 @@ const BACKLOG_LIMIT = 16 * 1024;
 const LURE_LIMIT = 8;
 /** So many of the last things that were said are kept for the UI. */
 const LINES_KEPT = 30;
-/** A little less than the server lets through, so that nothing said here is lost on the way. */
+/** A little less than the room lets through, so that nothing said here is lost on the way. */
 const OWN_SAYINGS = { rate: SAYINGS.rate * 0.8, burst: SAYINGS.burst - 1 } as const;
 
 /** How the games of the room stand, each null while nobody plays it. */
@@ -77,25 +60,23 @@ interface Place {
 interface Companion extends Friend {
   name: string;
   away: boolean;
+  puppy: string;
   said: Saying | null;
 }
 
-/** On the way into a room: what is asked of the server, and who waits to hear how it went. */
+/** On the way into a room: who waits to hear how it went. */
 interface Errand {
-  readonly message: ClientMessage;
   readonly done: (inside: boolean) => void;
-  /** When it was begun, in milliseconds. */
-  readonly since: number;
 }
 
 /**
  * This window's end of a room: gets into one, says who is there, passes the player's reports on
  * and takes in those of the others. When the connection breaks it is mended for as long as the
- * server keeps the place; after that the player goes on alone. The game never waits for it.
+ * room keeps the place; after that the player goes on alone. The game never waits for it. Who
+ * keeps the room is another player: what comes from there is read as carefully as anything else.
  */
 export class RoomClient implements Company {
   readonly #open: OpenWire;
-  readonly #patience: number;
   readonly #phrases: readonly string[];
   readonly #listeners = new Set<() => void>();
   readonly #companions = new Map<number, Companion>();
@@ -108,6 +89,8 @@ export class RoomClient implements Company {
   #place: Place | null = null;
   #me: MemberInfo | null = null;
   #away = true;
+  /** What the player calls their puppy, if that is a name of their own. */
+  #puppy = '';
   #news: CompanyNews | null = null;
   #keepers: readonly number[] | null = null;
   readonly #lures: Lure[] = [];
@@ -120,13 +103,9 @@ export class RoomClient implements Company {
   /** When the connection broke, in milliseconds; null while it holds. */
   #brokenAt: number | null = null;
 
-  /**
-   * For `patience` milliseconds a server that does not answer is asked again, before giving up.
-   * `phrases` are the words for what can be said anywhere, by their order in `PHRASES`.
-   */
-  constructor(open: OpenWire, patience = 0, phrases: readonly string[] = []) {
+  /** `phrases` are the words for what can be said anywhere, by their order in `PHRASES`. */
+  constructor(open: OpenWire, phrases: readonly string[] = []) {
     this.#open = open;
-    this.#patience = patience;
     this.#phrases = phrases;
   }
 
@@ -211,6 +190,13 @@ export class RoomClient implements Company {
     this.#publish();
   }
 
+  /** Tells the others what the player calls their puppy; empty for a name that they know. */
+  callPuppy(name: string): void {
+    if (name === this.#puppy) return;
+    this.#puppy = name;
+    this.#send({ type: 'puppy', name });
+  }
+
   report(report: Report): void {
     if (!this.#place || !this.#wire || this.#wire.backlog > BACKLOG_LIMIT) return;
     this.#send({ type: 'report', report });
@@ -268,7 +254,7 @@ export class RoomClient implements Company {
   #knock(message: ClientMessage): Promise<boolean> {
     if (this.#view.phase !== 'alone') this.leave();
     return new Promise((done) => {
-      this.#errand = { message, done, since: Date.now() };
+      this.#errand = { done };
       this.#view = { ...NO_COMPANY, phase: 'knocking' };
       this.#announce();
       this.#connect(message);
@@ -298,9 +284,9 @@ export class RoomClient implements Company {
               this.#receive(message);
             });
         },
-        closed: () => {
+        closed: (problem) => {
           heard(() => {
-            this.#broke();
+            this.#broke(problem);
           });
         },
       });
@@ -321,11 +307,13 @@ export class RoomClient implements Company {
         this.#brokenAt = null;
         this.#retries = 0;
         for (const known of [...this.#companions.keys()]) {
-          if (!message.members.some((member) => member.seat === known))
+          // Places are given out anew when another window goes on with the room.
+          if (known === seat || !message.members.some((member) => member.seat === known))
             this.#companions.delete(known);
         }
         for (const member of message.members) this.#meet(member);
         this.#send({ type: 'away', away: this.#away });
+        if (this.#puppy !== this.#me?.puppy) this.#send({ type: 'puppy', name: this.#puppy });
         this.#publish();
         this.#finish(true);
         return;
@@ -355,7 +343,8 @@ export class RoomClient implements Company {
         this.#keepers = message.keepers;
         return;
       case 'said':
-        this.#listen(message.seat, message.text);
+        // Among strangers nobody says anything in their own words, whatever their window tells.
+        if (!this.open) this.#listen(message.seat, message.text);
         return;
       case 'phrased':
         this.#listen(message.seat, this.#phrases[message.phrase]);
@@ -375,14 +364,21 @@ export class RoomClient implements Company {
   }
 
   #meet(member: MemberInfo): void {
-    const { seat, name, away } = member;
+    const { seat, away } = member;
+    const name = this.open ? decentName(member.name) : member.name;
+    const puppy = this.open && decentName(member.puppy) !== member.puppy ? '' : member.puppy;
     if (seat === this.#place?.seat) {
       this.#me = { ...member, away: this.#away };
       return;
     }
     const known = this.#companions.get(seat);
-    if (known?.name === name) known.away = away;
-    else this.#companions.set(seat, { seat, name, away, track: new RemoteTrack(), said: null });
+    if (known?.name === name) {
+      known.away = away;
+      known.puppy = puppy;
+      return;
+    }
+    const track = new RemoteTrack();
+    this.#companions.set(seat, { seat, name, away, puppy, track, said: null });
   }
 
   /** Somebody else says something. */
@@ -394,7 +390,7 @@ export class RoomClient implements Company {
   }
 
   /** Writes down what somebody said, for the UI, and returns it for the scene. */
-  #note({ seat, name }: MemberInfo | Friend, text: string, me: boolean): Saying {
+  #note({ seat, name }: Pick<MemberInfo, 'seat' | 'name'>, text: string, me: boolean): Saying {
     const id = (this.#lines.at(-1)?.id ?? 0) + 1;
     this.#lines = [...this.#lines.slice(1 - LINES_KEPT), { id, seat, name, text, me }];
     return { id, text };
@@ -405,15 +401,10 @@ export class RoomClient implements Company {
   }
 
   /** The connection is no more, or never was. */
-  #broke(): void {
+  #broke(problem: WireProblem = 'unreachable'): void {
     this.#hangUp();
     if (!this.#place) {
-      const errand = this.#errand;
-      if (!errand || Date.now() - errand.since >= this.#patience) this.#end('unreachable');
-      else
-        this.#wait(KNOCK_PAUSE, () => {
-          this.#connect(errand.message);
-        });
+      this.#end(problem);
       return;
     }
     const { code, token } = this.#place;

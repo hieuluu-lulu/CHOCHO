@@ -42,6 +42,20 @@ export const PASTIME_IDS = [
   'wish',
   'cake',
   'lion',
+  /** Khoanh tay xin lỗi, to whoever tells one off; and one's own rows of greens, rice and tea. */
+  'sorry',
+  'farm',
+  /** Cơm nhà, at the family's table; a herd that is teased and gives chase; a broom at the pagoda. */
+  'meal',
+  'herd',
+  'sweep',
+  /** What comes along by chance: a hat on the wind, runaway oranges, a bowl of tàu hũ. */
+  'hat',
+  'oranges',
+  'tofu',
+  /** A cat that is stroked, and hens that are fed. */
+  'cat',
+  'hens',
 ] as const;
 export type PastimeId = (typeof PASTIME_IDS)[number];
 
@@ -113,7 +127,7 @@ export type PastimeAction =
   /**
    * Has a look at the litter, sees another one, takes it in; tries another name on it, and calls
    * it that. It is fed, played with, and somebody else's is petted; while one plays one thinks of
-   * something else to do with it, and does it.
+   * something else to do with it, and does it, or calls it something else.
    */
   | 'seePuppies'
   | 'nextPuppy'
@@ -125,6 +139,7 @@ export type PastimeAction =
   | 'petPuppy'
   | 'nextTrick'
   | 'doTrick'
+  | 'renamePuppy'
   /** At the board: sits down, sows a square to the left or to the right, and begins again. */
   | 'sitDown'
   | 'sowLeft'
@@ -168,7 +183,29 @@ export type PastimeAction =
   | 'wrapCake'
   | 'treatLion'
   /** What a day in the paddy has earned is paid by whoever it belongs to. */
-  | 'wages';
+  | 'wages'
+  /** Says sorry; and in one's own field: digs, plants, weeds, and cuts what is ripe. */
+  | 'sorry'
+  | 'dig'
+  | 'plantGreens'
+  | 'plantRice'
+  | 'plantTea'
+  | 'weed'
+  | 'reap'
+  /** Sits down to dinner at home; waves a red cloth at a buffalo; takes a broom, and puts it back. */
+  | 'dine'
+  | 'taunt'
+  | 'takeBroom'
+  | 'putBroom'
+  /** Picks up what somebody has lost, and gives it back; buys tàu hũ; strokes a cat, feeds hens. */
+  | 'pickHat'
+  | 'giveHat'
+  | 'pickOrange'
+  | 'giveOranges'
+  | 'buyTofu'
+  | 'spoon'
+  | 'petCat'
+  | 'feedHens';
 
 /** What may hang on the hook, and how often. Fish go into the creel, for as long as there is room. */
 export const CATCHES = [

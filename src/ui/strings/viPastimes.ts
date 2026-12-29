@@ -1,6 +1,7 @@
 import type { PastimeId } from '../../data/pastimes';
+import { viLifePastimes } from './viLife';
 
-interface PastimeText {
+export interface PastimeText {
   readonly title: string;
   /** What is said of it as it goes on, by the line the game reports. */
   readonly lines: Readonly<Record<string, string>>;
@@ -43,7 +44,12 @@ export const viPastimes = {
     spinach: 'rau muống',
     tomato: 'cà chua',
     pumpkin: 'bí đỏ',
+    greens: 'luống rau',
+    rice: 'ruộng lúa',
+    tea: 'chè',
   } as Readonly<Record<string, string>>,
+  /** What a red cloth is waved at. */
+  cattle: { buffalo: 'con trâu', cow: 'con bò' } as Readonly<Record<string, string>>,
   /** Who waits for a parcel. */
   customers: {
     'chu-bay': 'chú Bảy',
@@ -396,6 +402,8 @@ export const viPastimes = {
         bow: '“Cúi chào bà con!”',
         stay: 'Dặn {name} ở nhà đợi.',
         come: 'Rủ {name} đi chơi cùng.',
+        rename: 'Hay là gọi {name} bằng tên khác?',
+        renamed: '“{name}!” Bé vểnh tai, ngoáy đuôi: ưng cái tên mới rồi!',
         petted: '{name} lim dim mắt, sướng quá trời.',
         puzzled: '{name} nghiêng đầu, chưa hiểu gì hết. Làm lại lần nữa coi!',
         learned: '{name} làm được rồi! Từ giờ là biết luôn nha.',
@@ -540,5 +548,39 @@ export const viPastimes = {
         broke: 'Trong túi chưa có đồng nào. Đi chúc Tết người lớn kiếm lì xì đã.',
       },
     },
+    sorry: {
+      title: 'Xin lỗi',
+      lines: {
+        sorry: '“Dạ con xin lỗi, con hổng dám nữa ạ!”',
+      },
+    },
+    farm: {
+      title: 'Ruộng nhà mình',
+      lines: {
+        wild: 'Cỏ mọc um tùm. Cuốc lên thì mới trồng được.',
+        'greens-wild': 'Luống này của mình đó. Cuốc cho tơi đất đã.',
+        'greens-dug': 'Đất tơi rồi. Rải hạt rau cải xuống thôi!',
+        'greens-thirsty': 'Rau khát nước. Tưới đi thì sáng mai mới lớn.',
+        'greens-ripe': 'Rau xanh um rồi, nhổ bỏ rổ mang đi bán!',
+        'greens-in': 'Một rổ rau tươi roi rói! Hàng rau ngoài chợ đang chờ.',
+        'rice-wild': 'Góc ruộng của mình đó. Cuốc cho nhuyễn bùn đã.',
+        'rice-dug': 'Bùn nhuyễn rồi. Cấy mạ xuống, từng bụi một.',
+        'rice-thirsty': 'Cỏ đang tranh ăn với lúa. Nhổ sạch cỏ đi!',
+        'rice-ripe': 'Lúa vàng trĩu bông rồi. Cầm liềm ra gặt thôi!',
+        'rice-in': 'Được một bó lúa mẩy hạt! Mang ra chợ bán nhé.',
+        'tea-wild': 'Khoảnh đất dưới chân đồi là của mình. Cuốc lên trước đã.',
+        'tea-dug': 'Đất tơi rồi. Đặt cây chè con xuống, lấp gốc lại.',
+        'tea-thirsty': 'Đất dưới gốc chè khô rồi. Tưới một bình đi.',
+        'tea-ripe': 'Búp non lên rồi. Hái một tôm hai lá thôi nghen!',
+        'tea-in': 'Một nắm chè búp thơm lừng! Mai mốt cây lại ra búp nữa.',
+        tomorrow: 'Hôm nay xong việc rồi. Qua một đêm nữa là thu hoạch được!',
+        later: 'Hôm nay xong việc rồi. Mai nhớ ra chăm tiếp nhé.',
+        full: 'Rổ đầy rồi. Mang ra hàng rau ngoài chợ bán đã.',
+        guest: 'Ruộng của chủ phòng đó. Mình ngắm thôi, đừng nhổ nha.',
+      },
+      count: 'Trong rổ: {count}',
+      gauge: 'Đang làm',
+    },
+    ...viLifePastimes,
   } as const satisfies Record<PastimeId, PastimeText> as Readonly<Record<PastimeId, PastimeText>>,
 } as const;

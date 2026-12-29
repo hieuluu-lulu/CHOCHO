@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { PROTOCOL, VILLAGE_CAPACITY } from '../../shared/protocol';
+import { PROTOCOL } from '../../shared/protocol';
 import { DAY_LENGTH, PHRASE_COUNT, SEAT_COUNT } from '../../shared/village';
-import { decentName, PLAIN_NAME } from '../../server/decentName';
+import { decentName, PLAIN_NAME } from '../../src/net/decentName';
 import { seatOf } from '../../src/data/company';
 import { PHRASES } from '../../src/data/phrases';
 import { RoomClient } from '../../src/net/RoomClient';
 import { createHall, FakeWindow, reportWith } from './fakeRoom';
 import { createWires } from './fakeWires';
 
-const NAMES = Array.from({ length: VILLAGE_CAPACITY }, (_, index) => `Bạn ${String(index)}`);
+const NAMES = Array.from({ length: SEAT_COUNT }, (_, index) => `Bạn ${String(index)}`);
 
 function village() {
   const { hall, clock, wait } = createHall();
@@ -28,7 +28,7 @@ describe('xóm chung', () => {
     expect(na.welcome.members.map(({ name }) => name)).toEqual(['Tí', 'Na']);
     expect(ti.news()).toContainEqual({
       type: 'member',
-      member: { seat: 1, name: 'Na', away: true },
+      member: { seat: 1, name: 'Na', away: true, puppy: '' },
     });
   });
 
@@ -41,7 +41,7 @@ describe('xóm chung', () => {
     expect(hall.rooms).toBe(2);
   });
 
-  it('has room for sixteen, and opens another one for the next', () => {
+  it('has room for sixty-four, and opens another one for the next', () => {
     const { hall, stroll } = village();
     const everybody = NAMES.map((name) => stroll(name));
     expect(everybody.map(({ welcome }) => welcome.seat)).toEqual(NAMES.map((_, seat) => seat));
@@ -100,11 +100,13 @@ describe('xóm chung', () => {
   });
 
   it('tells those far away less often how somebody looks', () => {
-    const { stroll } = village();
+    const { hall, stroll } = village();
     const [ti, near, inView, beyond] = [stroll('Tí'), stroll('A'), stroll('B'), stroll('C')];
     near.say({ type: 'report', report: reportWith({ x: 10 }) });
     inView.say({ type: 'report', report: reportWith({ x: 50 }) });
     beyond.say({ type: 'report', report: reportWith({ x: 200 }) });
+    ti.say({ type: 'report', report: reportWith() });
+    hall.tick(1);
     for (const window of [near, inView, beyond]) window.news();
     for (let time = 1; time <= 60; time += 1)
       ti.say({ type: 'report', report: reportWith({ time }) });
@@ -152,14 +154,16 @@ describe('the names that strangers read', () => {
   });
 });
 
-describe('sixteen places', () => {
-  it('each have a colour, a number and a spot of their own', () => {
-    const seats = Array.from({ length: SEAT_COUNT }, (_, seat) => seatOf(seat));
-    expect(new Set(seats.map(({ color }) => color)).size).toBe(SEAT_COUNT);
-    expect(new Set(seats.map(({ number }) => number)).size).toBe(SEAT_COUNT);
-    expect(new Set(seats.map(({ side, back }) => `${String(side)} ${String(back)}`)).size).toBe(
-      SEAT_COUNT,
-    );
+describe('sixty-four places', () => {
+  it('each have a number of their own, and the first sixteen a colour and a spot as well', () => {
+    const everybody = Array.from({ length: SEAT_COUNT }, (_, seat) => seatOf(seat));
+    const numbers = everybody.map(({ number }) => number);
+    expect(new Set(numbers).size).toBe(SEAT_COUNT);
+    expect(Math.max(...numbers)).toBeLessThan(100);
+    const seats = everybody.slice(0, 16);
+    expect(new Set(seats.map(({ color }) => color)).size).toBe(16);
+    expect(everybody[16]).toMatchObject({ color: seats[0]?.color, side: seats[0]?.side });
+    expect(new Set(seats.map(({ side, back }) => `${String(side)} ${String(back)}`)).size).toBe(16);
     const parked = seats.map(({ parking }) => parking).sort((one, two) => one - two);
     parked.slice(1).forEach((place, index) => {
       expect(place - (parked[index] ?? 0)).toBeGreaterThan(0.8);
@@ -173,7 +177,7 @@ describe('the window of somebody in xóm chung', () => {
   it('knows where it is, what time it is, and what is said there', async () => {
     const { hall } = createHall();
     const { open } = createWires(hall);
-    const [ti, na] = [new RoomClient(open, 0, words), new RoomClient(open, 0, words)];
+    const [ti, na] = [new RoomClient(open, words), new RoomClient(open, words)];
     expect([ti.open, ti.clock]).toEqual([false, null]);
     expect(await ti.stroll('Tí')).toBe(true);
     expect(await na.stroll('Na')).toBe(true);

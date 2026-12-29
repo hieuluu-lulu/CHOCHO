@@ -11,9 +11,11 @@ import {
   SEAT_CONFIG,
   type PastimeId,
 } from '../../src/data/pastimes';
+import { DINNER } from '../../src/data/appetite';
 import { FEAST_CONFIG, FEAST_DISHES, GIFTS } from '../../src/data/feast';
 import { RITES, WORSHIP_CONFIG } from '../../src/data/worship';
 import { FURNISHING_IDS } from '../../src/data/furnishings';
+import { PLOT_IDS } from '../../src/data/farm';
 import { CROP_IDS } from '../../src/data/garden';
 import { PUPPY_COATS, PUPPY_NAMES, PUPPY_TRICKS } from '../../src/data/puppy';
 import { OUTFITS } from '../../src/data/outfits';
@@ -768,6 +770,21 @@ describe('what is said of it', () => {
       wish: ['bow', ...Array.from({ length: WISHES }, (_, index) => `told-${String(index + 1)}`)],
       cake: [...CAKE_STEPS, 'boil', 'made'],
       lion: ['hold', 'bows', 'thanks', 'broke'],
+      sorry: ['sorry'],
+      farm: [
+        ...['wild', 'tomorrow', 'later', 'full', 'guest'],
+        ...PLOT_IDS.flatMap((plot) =>
+          ['wild', 'dug', 'thirsty', 'ripe', 'in'].map((state) => `${plot}-${state}`),
+        ),
+      ],
+      meal: ['welcome', 'more', 'full', ...DINNER.dishes],
+      herd: ['warning', 'charge', 'outrun', 'safe', 'tired', 'tossed'],
+      sweep: ['sweep', 'done', 'strayed'],
+      hat: ['chase', 'bring', 'back', 'gone'],
+      oranges: ['gather', 'bring', 'back', 'gone'],
+      tofu: ['call', 'wait', 'eat', 'eaten', 'poor'],
+      cat: ['pet', 'purr'],
+      hens: ['strew', 'peck'],
       litter: ['litter', 'name', ...PUPPY_COATS],
       puppy: [
         ...[
@@ -782,6 +799,8 @@ describe('what is said of it', () => {
           'stays',
           'come',
           'comes',
+          'rename',
+          'renamed',
         ],
         ...['puzzled', 'learned', 'good', ...PUPPY_TRICKS.map(({ id }) => id)],
       ],

@@ -132,6 +132,7 @@ import {
 import { NEIGHBORHOOD_SECRETS } from './neighborhoodSecrets';
 import { NEIGHBORHOOD_STORY } from './neighborhoodStory';
 import { NEIGHBORHOOD_WATERS } from './neighborhoodWaters';
+import { createVillageLife } from './villageLife';
 import { TEA_PLACES } from './workPlaces';
 import { SCHOOL_PLAN } from '../countryside/schoolPlan';
 
@@ -517,6 +518,7 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
       places: TET_PLACES,
       raise: (year) => raiseTet(year, materials),
     },
+    life: createVillageLife((x, z) => tea.hedgeAt(x, z) !== null),
     leaves: PAGODA_LEAVES,
     encounters: NEIGHBORHOOD_ENCOUNTERS,
     notices: NEIGHBORHOOD_NOTICES,

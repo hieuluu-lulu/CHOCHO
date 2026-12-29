@@ -22,8 +22,9 @@ interface Guest extends Sleeper, PuppyFriend, Fellow {
   readonly asleep: boolean;
   /** How they have furnished their own home, as one number; see `furnishedCode`. */
   readonly home: number;
-  /** And how the beds in their own yard look; see `gardenCode`. */
+  /** And how the beds in their own yard look; see `gardenCode`. And their patches in the fields. */
   readonly garden: number;
+  readonly farm: number;
 }
 
 /** Everybody who lives through the same day, with what they put down beside the bed. */

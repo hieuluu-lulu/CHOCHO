@@ -21,7 +21,8 @@
     "erasableSyntaxOnly": true,
     "skipLibCheck": true,
     "noEmit": true,
-    // Node reads vite.config.ts, server/ and shared/ as they are, and wants whole file names.
+    // The files in shared/, and those that Vite's own configuration is made of, name each other as
+    // Node wants it, which reads them without a compiler.
     "allowImportingTsExtensions": true
   },
   "include": ["src", "shared"]

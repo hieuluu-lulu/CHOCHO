@@ -106,6 +106,9 @@ function renderApp(
       onWear={(id) => {
         progress.wear(id);
       }}
+      onRenamePuppy={(name) => {
+        progress.puppy.rename(name);
+      }}
       onSettings={(change) => {
         settings.update(change);
       }}
@@ -149,11 +152,12 @@ describe('App', () => {
     act(() => {
       store.setStatus({ phase: 'running' });
     });
-    // The loading screen is gone; the HUD's own announcements have nothing to say yet.
+    // The loading screen is gone; the HUD's own announcements, and the people of the village who
+    // may call something out, have nothing to say yet.
     expect(screen.queryByRole('progressbar')).toBeNull();
     expect(screen.queryByText(/ngoài đời/)).toBeNull();
     const regions = screen.getAllByRole('status');
-    expect(regions).toHaveLength(2);
+    expect(regions).toHaveLength(3);
     for (const region of regions) expect(region.textContent).toBe('');
   });
 
@@ -254,11 +258,22 @@ describe('play HUD', () => {
     expect(badge()?.getAttribute('aria-label')).toBeNull();
     expect(badge()?.querySelector('span[aria-hidden="true"]')?.textContent).toBe('0');
     const regions = screen.getAllByRole('status');
-    expect(regions).toHaveLength(2);
+    expect(regions).toHaveLength(3);
     for (const region of regions) expect(region.textContent).toBe('');
     play({ score: 250 });
     expect(screen.getByText('Điểm: 250')).toBeTruthy();
     expect(badge()?.querySelector('span[aria-hidden="true"]')?.textContent).toBe('250');
+  });
+
+  it('has people call out to the player, and shows a bowl that empties once they are hungry', () => {
+    const { play } = renderApp({ phase: 'running' });
+    expect(document.querySelector('.hunger-badge')).toBeNull();
+    play({ word: { who: 'ba', line: 'greens', tone: 'cross' }, hunger: 0.4 });
+    expect(document.querySelector('.word--cross')?.textContent).toMatch(/^Bà cụ.*rau/);
+    expect(document.querySelector('.hunger-badge')?.textContent).toContain('40');
+    play({ word: null, hunger: null });
+    expect(document.querySelector('.word')).toBeNull();
+    expect(document.querySelector('.hunger-badge')).toBeNull();
   });
 
   it('prompts with the key and what it does to whom', () => {
@@ -806,6 +821,40 @@ describe('progress', () => {
     return app;
   }
 
+  it('gives the puppy another name, from the journal', () => {
+    const { progress } = openJournal();
+    expect(screen.queryByRole('region', { name: 'Thú cưng' })).toBeNull();
+    act(() => {
+      progress.puppy.adopt('inky', 'dau');
+    });
+    expect(screen.getByRole('region', { name: 'Thú cưng' }).textContent).toContain('Đậu');
+    fireEvent.click(screen.getByRole('button', { name: 'Đổi tên' }));
+    screen.getByRole('dialog', { name: 'Đổi tên cho Đậu' });
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Tên mới của bé' });
+    expect([input.value, document.activeElement]).toEqual(['Đậu', input]);
+    const done = screen.getByRole<HTMLButtonElement>('button', { name: 'Gọi vậy nha' });
+    fireEvent.change(input, { target: { value: '  ' } });
+    expect(done.disabled).toBe(true);
+    fireEvent.change(input, { target: { value: 'Bông Xù' } });
+    fireEvent.click(done);
+    // Back in the journal, which knows already.
+    expect(screen.getByRole('region', { name: 'Thú cưng' }).textContent).toContain('Bông Xù');
+    expect(progress.puppy.name).toBe('Bông Xù');
+  });
+
+  it('asks for a name while playing with it, and goes on with the game after that', () => {
+    const { store, progress, onResume } = renderApp({ phase: 'running' });
+    act(() => {
+      progress.puppy.adopt('golden', 'khoai');
+      store.setStatus({ phase: 'paused', naming: true });
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Bưởi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Gọi vậy nha' }));
+    expect([progress.puppy.name, onResume.mock.calls.length]).toEqual(['Bưởi', 1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Thôi, giữ tên cũ' }));
+    expect([progress.puppy.name, onResume.mock.calls.length]).toEqual(['Bưởi', 2]);
+  });
+
   it('lists everything in the journal, and hides the names of what is not found', () => {
     openJournal();
     const dialog = screen.getByRole('dialog', { name: 'Sổ tay Xóm Quẹo' });
@@ -1317,7 +1366,9 @@ describe('playing together', () => {
     const { onStroll, onLeaveRoom, meet } = renderApp({ phase: 'title' }, { playerName: 'Tí' });
     fireEvent.click(screen.getByRole('button', { name: 'Xóm chung' }));
     expect(onStroll).toHaveBeenCalledOnce();
-    expect(screen.getByRole('dialog', { name: 'Xóm chung' }).textContent).toContain('16 người');
+    expect(screen.getByRole('dialog', { name: 'Xóm chung' }).textContent).toMatch(
+      /bao nhiêu người cũng được.*địa chỉ IP/,
+    );
     // Nobody answers: it says so, and can be tried again.
     meet({ phase: 'knocking' });
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Vào xóm' }).disabled).toBe(true);

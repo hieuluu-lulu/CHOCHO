@@ -60,7 +60,7 @@ export const HOME_COMPOUND: CompoundOptions = {
   },
 };
 
-/** B: the corner of the crossroads, behind a low brick wall. Vàng's home. */
+/** B: the corner of the crossroads, behind a low brick wall: the only two floors here. Vàng's home. */
 export const VANG_COMPOUND: CompoundOptions = {
   x: -MAIN,
   z: (CROSS.south + A_NORTH) / 2,
@@ -68,7 +68,7 @@ export const VANG_COMPOUND: CompoundOptions = {
   width: A_NORTH - CROSS.south,
   fence: 'brick',
   gate: { offset: 0, width: 2.4, style: 'tile' },
-  house: { width: 7.4, wall: PALETTE.wallWhite, roof: WEATHERED, yard: 4.2 },
+  house: { model: 'lau', width: 7.4, wall: PALETTE.wallWhite, roof: WEATHERED, yard: 4.2 },
   furnish(world) {
     addBambooBed(world, { x: 2.9, z: 3.1 });
     addClayJar(world, { x: -3.5, z: 3.6 });
@@ -134,7 +134,7 @@ export const COMPOUND_E: CompoundOptions = {
   width: EDGE.east - BLOCK_SPLIT,
   fence: 'hedge',
   gate: { offset: -1.6, width: 2, style: 'tile' },
-  house: { ...friendsHouse('bac-tu'), offset: 0.6, wall: PALETTE.wallMint, yard: 4.4 },
+  house: { ...friendsHouse('bac-tu'), offset: 0.6, wall: PALETTE.wallWhite, yard: 4.4 },
   furnish(world) {
     addClayJar(world, { x: 3.2, z: 3.8 });
     addDryingTray(world, { x: 1.2, z: 2.5, yaw: 0.3, load: 'chili' });
@@ -154,7 +154,10 @@ const COMPOUND_K: CompoundOptions = {
   width: LANE - MAIN,
   fence: 'hedge',
   gate: { offset: 3.5, width: 2.2, style: 'tile' },
-  house: { ...friendsHouse('co-hanh'), offset: 1, wall: PALETTE.limewash, annex: 'left', yard: 3 },
+  house: {
+    ...friendsHouse('co-hanh'),
+    ...{ offset: 1, wall: PALETTE.wallPink, paint: 'brown', annex: 'left', yard: 3 },
+  },
   brick: [-4.6, 5.6],
   furnish(world) {
     addHaystack(world, { x: -6.2, z: 2.3 });

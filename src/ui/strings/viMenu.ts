@@ -50,6 +50,14 @@ export const viMenu = {
     /** For whoever has no name yet. */
     someone: 'Bạn nhỏ',
   },
+  puppyName: {
+    title: 'Đổi tên cho {name}',
+    intro: 'Bạn chơi cùng lại gần cũng sẽ thấy tên này.',
+    label: 'Tên mới của bé',
+    ideasLabel: 'Gợi ý tên cho chó con',
+    done: 'Gọi vậy nha',
+    back: 'Thôi, giữ tên cũ',
+  },
   paused: {
     settings: 'Cài đặt',
     toTitle: 'Về màn hình chính',

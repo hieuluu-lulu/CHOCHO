@@ -1,9 +1,11 @@
 import { DoubleSide, Group, MathUtils, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { FIGURE_LOOKS } from '../../../data/figureLooks';
 import { mergeColoredParts } from '../../../utils/mergeColoredParts';
+import { ORANGE_CONFIG } from '../../../data/chances';
 import type { Exchange, Goods, Passing } from '../../pastimes/Exchange';
 import { GIFT_HANDLE, giftParts } from '../../world/kit/gifts';
 import { LENT_RING, RING_WAIST, swimRingParts } from '../../world/kit/bathing';
+import { createLeafHat, createOrange, ORANGE_PILE } from '../Chances/props';
 import { Hands } from '../Figure/Hands';
 import {
   BASKET_FOOT,
@@ -42,6 +44,8 @@ const GRIPS: Readonly<Record<Goods, Grip>> = {
   dented: { below: 0.1, ahead: 0.1 },
   // Upright, held by its lower half: whoever holds it out looks through it.
   ring: { below: -0.16, ahead: 0.06 },
+  hat: { below: 0.02, ahead: 0.2 },
+  oranges: { below: -0.04, ahead: 0.06 },
   sweets: GIFT_GRIP,
   fruit: GIFT_GRIP,
   flowers: GIFT_GRIP,
@@ -53,6 +57,9 @@ const PARCEL_FOOT = [0, PARCEL.y - PARCEL.height / 2, PARCEL.z] as const;
 /** Where things come from and go to: the hip, and the back; from the hips up, to the right. */
 const HIP = [0.18, -0.02, -0.06] as const;
 const SIDE = [0.27, -0.12, 0.02] as const;
+/** What is held against the chest with both arms; and a hat goes back onto a head, over the mouth. */
+const CHEST = [0, 0.16, -0.32] as const;
+const CROWN = 0.24;
 /** On its way to the back a thing goes round the side of somebody. */
 const ROUND = { aside: 0.36, up: 0.1 } as const;
 /** Behind a table things go out of sight; in the open they are put down beside whoever got them. */
@@ -186,7 +193,8 @@ export class ExchangeView {
       position.lerp(this.#mine.body(spot.set(0, RING_WAIST, 0)), away);
       position.y += Math.sin(away * Math.PI) * OVER_HEAD;
       rotation.x = (1 - away) * UPRIGHT;
-    } else if (goods === 'creel' || goods === 'greens')
+    } else if (goods === 'oranges') position.lerp(this.#mine.body(spot.set(...CHEST)), away);
+    else if (goods === 'creel' || goods === 'greens')
       position.lerp(this.#mine.body(spot.set(...SIDE)), away);
     else if (goods === 'basket' || goods === 'parcel' || goods === 'dented') {
       const [x, y, z] = goods === 'basket' ? BASKET_FOOT : PARCEL_FOOT;
@@ -217,6 +225,12 @@ export class ExchangeView {
     if (isSmall(goods)) {
       position.lerp(theirs.body(spot.set(...HIP)), away);
       scale.setScalar(lerp(1, 0.15, away));
+      return;
+    }
+    if (goods === 'hat') {
+      theirs.mouth(spot);
+      spot.set((spot.x + x) / 2, spot.y + CROWN, (spot.z + z) / 2);
+      position.lerp(spot, away);
       return;
     }
     if (goods === 'ring') {
@@ -272,6 +286,10 @@ export class ExchangeView {
       this.object.add(thing);
     }
     if (goods === 'notes') this.#spread(amount);
+    if (goods === 'oranges')
+      thing.children.forEach((orange, index) => {
+        orange.visible = index < amount;
+      });
     if (goods === 'basket') {
       this.#leaves.visible = amount > 0;
       this.#leaves.position.y = lerp(HEAP.least, HEAP.most, amount) - BASKET_FOOT[1];
@@ -314,6 +332,16 @@ export class ExchangeView {
       }
       case 'ring':
         thing.add(this.#mesh(swimRingParts(LENT_RING)));
+        break;
+      case 'hat':
+        thing.add(this.#mesh(createLeafHat()));
+        break;
+      case 'oranges':
+        for (const [x, y, z] of ORANGE_PILE) {
+          const orange = this.#mesh(createOrange(ORANGE_CONFIG.radius));
+          orange.position.set(x, y, z);
+          thing.add(orange);
+        }
         break;
       case 'sweets':
       case 'fruit':

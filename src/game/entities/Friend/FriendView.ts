@@ -17,7 +17,9 @@ import { GIFTS } from '../../../data/feast';
 import { DEFAULT_OUTFIT, OUTFITS } from '../../../data/outfits';
 import { BicycleView } from '../Bicycle/BicycleView';
 import type { Wearer } from '../Cloth/Tug';
+import { liesOnBack } from '../Figure/sleepPoses';
 import { BackLoad } from '../Player/BackLoad';
+import { HandTools, TOOLS } from '../Player/HandTools';
 import { createPose } from '../Player/PlayerAnimator';
 import { PlayerCharacter } from '../Player/PlayerCharacter';
 import { GiftBasket } from '../Pastimes/GiftBasket';
@@ -71,6 +73,8 @@ export class FriendView {
   readonly #lantern = new HandLantern();
   readonly #back = new BackLoad();
   readonly #tones = createToneRamp();
+  /** Made for whoever takes one up. */
+  #tools: HandTools | null = null;
   readonly #puppy = new FriendPuppy(this.#tones);
   readonly #tag: NameTag;
   readonly #bubble = new SpeechBubble(BUBBLE_LIFT);
@@ -159,12 +163,13 @@ export class FriendView {
     const outfit = OUTFITS[motion.outfit]?.id ?? DEFAULT_OUTFIT;
     this.#character.wear(outfit, this.#team);
     const asleep = motion.asleep === 1;
-    this.#character.setAsleep(asleep);
+    this.#character.setAsleep(asleep, liesOnBack(pose));
     this.#character.setSandals(asleep ? 0 : motion.sandals);
     this.#character.showPatches(motion.patches);
     this.#gift.show(GIFTS[motion.gift - 1] ?? null);
     this.#lantern.object.visible = motion.lantern === 1;
     this.#shoulder(motion.load);
+    this.#equip(motion.tool);
     this.#place(TAG_HEIGHT);
 
     this.#sandals.forEach((sandal, index) => {
@@ -259,6 +264,7 @@ export class FriendView {
     this.#gift.dispose();
     this.#lantern.dispose();
     this.#back.dispose();
+    this.#tools?.dispose();
     this.#tag.dispose();
     this.#bubble.dispose();
     this.#puppy.dispose();
@@ -270,6 +276,15 @@ export class FriendView {
     else if (load === LOAD_NONE) this.#back.show(null);
     else if (load === LOAD_RING) this.#back.show('ring');
     else this.#back.show(load === LOAD_DENTED ? 'dented' : 'parcel');
+  }
+
+  #equip(tool: number): void {
+    if (tool > 0 && !this.#tools) {
+      this.#tools = new HandTools();
+      this.#character.attach('right-forearm', this.#tools.right);
+      this.#character.attach('left-forearm', this.#tools.left);
+    }
+    this.#tools?.show(TOOLS[tool - 1] ?? null, this.#time);
   }
 
   /** What goes with them goes where they are now: their name over them, and what they carry. */

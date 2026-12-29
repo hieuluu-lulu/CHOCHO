@@ -225,6 +225,45 @@ On a Mac in Chromium.
 - [x] The cocks begin in the dark, answer each other, and leave off after sunrise; whoever has slept hears one of them and not all at once. (Unit tests; pictures of one that crows)
 - [ ] The children in the yard, the class that reads and the cocks sound right, and are neither too loud nor too soft. (For the owner to say)
 
+## Playing together without a server, and the puppy's name: acceptance (2026-12-28, D-287 to D-290)
+On a Mac in Chromium.
+- [x] A room can be opened, joined by code and by link, and played in without a server of the game. (Unit tests; end-to-end; by script over the public exchange of PeerJS)
+- [x] A wrong code is told, and one can go on. (Unit tests; end-to-end)
+- [x] Whoever opened the room can leave: the others stay together in it, and somebody new still comes in by the same code. (Unit tests; end-to-end)
+- [x] Nobody is told that a room is full: 64 places, and then the next xóm chung. (Unit tests)
+- [x] 60 guests stay connected, and the keeper's window keeps 60 frames a second. (Measured with guests that draw nothing)
+- [x] Whoever plays alone loads nothing of PeerJS and asks nobody. (End-to-end)
+- [x] The puppy gets another name in the journal, and keeps it after a reload. (Unit tests; end-to-end)
+- [ ] Two computers in two homes find each other. (Not tried)
+- [x] The same on an emulated Android phone in Chromium. (End-to-end)
+- [ ] The same in Safari and on a real phone. (Not tried: Playwright's WebKit has no connections from window to window)
+
+## Everyday life: acceptance (2026-12-28, D-296 to D-302)
+On a Mac in Chromium.
+- [x] A few steps through somebody's vegetables, rice or tea and whoever sees it shouts; the third time mother has something to say at home; saying sorry settles it. (Unit and play tests; pictures)
+- [x] Nobody minds who walks on their own patch, works for wages, plays hái trộm rau, or only stands where hens come by. (Unit and play tests)
+- [x] Vegetables, rice and tea can be grown from weeds to the market, and are still there after a reload. (Unit and play tests; pictures)
+- [x] The belly empties, says so, and with nothing left one walks; the compass leads home, mother sits down at the table as well, and afterwards one runs again. (Unit and play tests; pictures)
+- [x] A buffalo or cow that has seen the red cloth comes, stays in its pasture, and whoever runs gets away; whoever does not flies into the grass. The animal is never touched. (Unit and play tests; pictures)
+- [x] The court of the pagoda can be swept, and the novice says thank you. (Unit and play tests; pictures)
+- [x] Hat, oranges, tàu hũ and shower come by themselves, one at a time, and go by themselves if nobody cares. (Unit and play tests; pictures)
+- [ ] It is as often and as long as is fun: hunger, scolding and chance. (For the owner to say)
+
+## The studio and the gestures: acceptance (2026-12-28, D-291 to D-294)
+- [x] A wrong password is refused, the right one opens the studio, and it stays open after the page is loaded again
+- [x] Every model and every motion in the lists can be made, seen and put away (`studioCatalogue.test.ts`)
+- [x] In the production build all five rooms open without a console error, and a note is still there after the page is loaded again (`studio.spec.ts`, desktop Chromium)
+- [x] Every model and every motion was looked at in pictures
+- [x] A verdict, a note and a pin are kept, and come out as text in "Góp ý"
+- [x] On the development server they reach `docs/review/reviews.json`; another site cannot write there (`studioGate.test.ts`)
+- [x] All twenty-three gestures leave feet and hands on the ground, and not under it
+- [x] G, then two numbers, make the gesture; keys 1 to 6 go on doing what they did
+
+## Houses from modules: acceptance (2026-12-28, D-295)
+- [x] Six models that can be told apart from the road, by day and lit in the evening
+- [x] No two neighbours share a model (`houses.test.ts`)
+- [x] Whoever could be visited before still can: doors, rooms and ways are where they were
+
 ## Device/browser matrix
 What to cover: desktop Chrome, Edge, Firefox and Safari (current stable), Android Chrome on a mid-range device, iOS Safari on a recent iPhone; mouse, trackpad, touch, keyboard and orientation change.
 

@@ -15,11 +15,11 @@ import { addHammock } from '../kit/homeRoom';
 import { addArecaPalm } from '../kit/palms';
 import { addPottedPlant } from '../kit/props';
 import type { WorldBuilder } from '../WorldBuilder';
-import { HOUSE_DEPTH, type CompoundOptions, type FenceKind } from './compounds';
+import { HOUSE_DEPTH, type CompoundOptions, type FenceKind, type HouseLooks } from './compounds';
 import { WEATHERED } from './compoundPlan';
 import { FACING } from './layout';
 
-const { limewash, sunlitCream, wallMint, wallBlue, wallWhite, wallPink } = PALETTE;
+const { limewash, sunlitCream, wallMint, wallBlue, wallWhite, wallPink, earthWall } = PALETTE;
 
 /** What stands in a yard. Each kind has its place, out of the way from the gate to the door. */
 type Thing =
@@ -39,8 +39,8 @@ type Thing =
 
 /** One family's lot: how its house looks, and what they have in their yard. */
 interface Family {
-  readonly wall: string;
-  readonly roof?: string;
+  /** What stands to one side of a house of its kind is on that of the gate; the rest is veranda. */
+  readonly house: Omit<HouseLooks, 'width' | 'depth' | 'side'>;
   readonly fence: FenceKind;
   readonly gate: 'tile' | 'bamboo';
   /** On which side of the middle one goes in, as seen from the lane: the left (+X) or the right. */
@@ -126,12 +126,7 @@ const settle = (lot: Lot, family: Family): CompoundOptions => ({
   width: lot.width,
   fence: family.fence,
   gate: { offset: family.side * GATE.offset, width: GATE.width, style: family.gate },
-  house: {
-    width: lot.house,
-    wall: family.wall,
-    yard: lot.yard,
-    ...(family.roof === undefined ? {} : { roof: family.roof }),
-  },
+  house: { ...family.house, side: family.side, width: lot.house, yard: lot.yard },
   furnish(world) {
     furnish(world, lot, family);
   },
@@ -187,27 +182,33 @@ const move = (lots: readonly Lot[], families: readonly Family[]): readonly Compo
 /** Xóm Bến, by the landing: fishermen and those who load the boats. */
 const BEN = move(alongLane(XOM_BEN, 2.7), [
   {
-    ...{ wall: sunlitCream, fence: 'hedge', gate: 'tile', side: 1 },
+    house: { model: 'gian', wall: sunlitCream },
+    ...{ fence: 'hedge', gate: 'tile', side: 1 },
     things: ['palms', 'jar', 'hammock'],
   },
   {
-    ...{ wall: wallBlue, roof: WEATHERED, fence: 'bamboo', gate: 'bamboo', side: -1 },
+    house: { model: 'la', wall: earthWall },
+    ...{ fence: 'bamboo', gate: 'bamboo', side: -1 },
     things: ['banana', 'jars', 'bicycle'],
   },
   {
-    ...{ wall: limewash, fence: 'bamboo', gate: 'bamboo', side: 1 },
+    house: { model: 'chu-l', wall: limewash, paint: 'blue' },
+    ...{ fence: 'bamboo', gate: 'bamboo', side: 1 },
     things: ['chili', 'palm', 'bed'],
   },
   {
-    ...{ wall: wallMint, roof: WEATHERED, fence: 'brick', gate: 'tile', side: -1 },
+    house: { model: 'bang', wall: wallMint, paint: 'turquoise' },
+    ...{ fence: 'brick', gate: 'tile', side: -1 },
     things: ['palms', 'rice', 'flowers'],
   },
   {
-    ...{ wall: wallPink, fence: 'hedge', gate: 'bamboo', side: 1 },
+    house: { model: 'gian', wall: wallPink, roof: WEATHERED, paint: 'blue' },
+    ...{ fence: 'hedge', gate: 'bamboo', side: 1 },
     things: ['jars', 'hammock', 'palm'],
   },
   {
-    ...{ wall: wallWhite, fence: 'hedge', gate: 'tile', side: -1 },
+    house: { model: 'la', wall: earthWall },
+    ...{ fence: 'hedge', gate: 'bamboo', side: -1 },
     things: ['banana', 'peanut', 'bed'],
   },
 ]);
@@ -215,27 +216,33 @@ const BEN = move(alongLane(XOM_BEN, 2.7), [
 /** Xóm Dưới, right across from the village gate: the families of the market. */
 const DUOI = move(inRows(XOM_DUOI, 2.6), [
   {
-    ...{ wall: limewash, fence: 'hedge', gate: 'tile', side: -1 },
+    house: { model: 'lau', wall: limewash },
+    ...{ fence: 'hedge', gate: 'tile', side: -1 },
     things: ['palms', 'rice', 'flowers'],
   },
   {
-    ...{ wall: wallMint, fence: 'brick', gate: 'tile', side: 1 },
+    house: { model: 'gian', wall: wallMint, paint: 'brown' },
+    ...{ fence: 'brick', gate: 'tile', side: 1 },
     things: ['banana', 'bicycle', 'palm'],
   },
   {
-    ...{ wall: sunlitCream, roof: WEATHERED, fence: 'bamboo', gate: 'bamboo', side: -1 },
+    house: { model: 'chu-l', wall: sunlitCream, roof: WEATHERED, paint: 'red' },
+    ...{ fence: 'bamboo', gate: 'bamboo', side: -1 },
     things: ['jars', 'hammock', 'chili'],
   },
   {
-    ...{ wall: wallBlue, fence: 'bamboo', gate: 'bamboo', side: 1 },
+    house: { model: 'la', wall: earthWall },
+    ...{ fence: 'bamboo', gate: 'bamboo', side: 1 },
     things: ['palms', 'peanut', 'jar'],
   },
   {
-    ...{ wall: wallWhite, roof: WEATHERED, fence: 'hedge', gate: 'tile', side: -1 },
+    house: { model: 'bang', wall: wallPink, paint: 'turquoise' },
+    ...{ fence: 'hedge', gate: 'tile', side: -1 },
     things: ['rice', 'bed', 'palm'],
   },
   {
-    ...{ wall: wallPink, fence: 'hedge', gate: 'bamboo', side: 1 },
+    house: { model: 'ruong', wall: wallWhite, roof: WEATHERED },
+    ...{ fence: 'hedge', gate: 'tile', side: 1 },
     things: ['banana', 'jar', 'hammock'],
   },
 ]);
@@ -243,27 +250,33 @@ const DUOI = move(inRows(XOM_DUOI, 2.6), [
 /** Xóm Chùa, on the road to the pagoda: farmers, with room for a haystack in their yards. */
 const CHUA = move(alongLane(XOM_CHUA, 4.2), [
   {
-    ...{ wall: wallMint, fence: 'hedge', gate: 'tile', side: -1 },
+    house: { model: 'gian', wall: wallMint, paint: 'green' },
+    ...{ fence: 'hedge', gate: 'tile', side: -1 },
     things: ['hay', 'rice', 'palm'],
   },
   {
-    ...{ wall: sunlitCream, fence: 'bamboo', gate: 'bamboo', side: 1 },
+    house: { model: 'la', wall: earthWall },
+    ...{ fence: 'bamboo', gate: 'bamboo', side: 1 },
     things: ['palms', 'jars', 'hammock'],
   },
   {
-    ...{ wall: wallPink, roof: WEATHERED, fence: 'bamboo', gate: 'bamboo', side: -1 },
+    house: { model: 'chu-l', wall: wallPink, roof: WEATHERED, paint: 'brown' },
+    ...{ fence: 'bamboo', gate: 'bamboo', side: -1 },
     things: ['hay', 'chili', 'bed'],
   },
   {
-    ...{ wall: wallWhite, fence: 'hedge', gate: 'tile', side: 1 },
+    house: { model: 'ruong', wall: limewash },
+    ...{ fence: 'hedge', gate: 'tile', side: 1 },
     things: ['banana', 'rice', 'bicycle'],
   },
   {
-    ...{ wall: limewash, roof: WEATHERED, fence: 'brick', gate: 'tile', side: -1 },
+    house: { model: 'bang', wall: sunlitCream, paint: 'green' },
+    ...{ fence: 'brick', gate: 'tile', side: -1 },
     things: ['palms', 'flowers', 'peanut', 'jar'],
   },
   {
-    ...{ wall: wallBlue, fence: 'hedge', gate: 'bamboo', side: 1 },
+    house: { model: 'gian', wall: wallBlue, roof: WEATHERED },
+    ...{ fence: 'hedge', gate: 'bamboo', side: 1 },
     things: ['hay', 'jar', 'palm'],
   },
 ]);

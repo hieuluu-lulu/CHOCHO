@@ -29,6 +29,8 @@ export interface ProgressView {
   readonly outfits: readonly OutfitView[];
   /** The story's chapters, in order. */
   readonly story: readonly ChapterView[];
+  /** What their puppy is called; null while they have none. */
+  readonly puppy: string | null;
   readonly saving: SaveHealth;
 }
 

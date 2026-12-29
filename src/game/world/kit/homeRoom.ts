@@ -12,7 +12,8 @@ const LACQUER = '#6E2A1C';
 export const TEA_TABLE = { width: 0.86, depth: 0.58, top: 0.52 } as const;
 const STOOL = { radius: 0.17, height: 0.3 } as const;
 /** The lamp hangs so high, on a cord from the ridge. */
-const LAMP = { height: 2.35, cord: 0.75 } as const;
+/** Over the floor: how high a bulb hangs, how far from the ceiling at least, and that ceiling. */
+const LAMP = { height: 2.35, cord: 0.38, ceiling: 3.1 } as const;
 
 /**
  * Bàn thờ gia tiên: the altar of the ancestors on a cabinet of dark wood, with incense, candles,
@@ -171,10 +172,13 @@ export function addHammock(world: WorldBuilder, origin: Offset): void {
 }
 
 /** A bulb under an enamelled shade in the middle of the room; at night it lights it. */
-export function addCeilingLamp(world: WorldBuilder, origin: Offset): void {
+export function addCeilingLamp(
+  world: WorldBuilder,
+  { ceiling = LAMP.ceiling, ...origin }: Offset & { readonly ceiling?: number },
+): void {
   world.place(origin, (prop) => {
-    const { height, cord } = LAMP;
-    prop.shape(tube([0, height + 0.12, 0], [0, height + cord, 0], 0.01, 4), PALETTE.rubber);
+    const height = Math.min(LAMP.height, ceiling - LAMP.cord);
+    prop.shape(tube([0, height + 0.12, 0], [0, ceiling, 0], 0.01, 4), PALETTE.rubber);
     prop.shape(new CylinderGeometry(0.04, 0.23, 0.13, 16, 1, true), PALETTE.turquoiseDeep, {
       y: height + 0.08,
     });

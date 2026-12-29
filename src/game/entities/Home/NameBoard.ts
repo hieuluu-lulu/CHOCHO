@@ -50,9 +50,12 @@ export class NameBoard {
   /** Null where there is nothing to draw letters on, as in a test without a browser. */
   readonly #context: CanvasRenderingContext2D | null;
   readonly #texture: CanvasTexture | null;
+  readonly #words: (name: string) => readonly [string, string];
   #name: string | null = null;
 
-  constructor(places: readonly NameBoardPlace[]) {
+  /** `words` is what stands on it for a name: a small line above a large one. */
+  constructor(places: readonly NameBoardPlace[], words = wordsFor) {
+    this.#words = words;
     this.object.name = 'name-board';
     const hung = (make: (place: NameBoardPlace) => BufferGeometry): BufferGeometry =>
       mergeGeometries(places.map((place) => make(place).applyMatrix4(standingAt(place))));
@@ -78,7 +81,7 @@ export class NameBoard {
     if (name === this.#name) return;
     this.#name = name;
     this.#write();
-    const words = wordsFor(name);
+    const words = this.#words(name);
     if (!this.#context || typeof document === 'undefined' || !('fonts' in document)) return;
     // The letters of the page may still be on their way: then it is written once more with them.
     const written = [document.fonts.load(SMALL, words[0]), document.fonts.load(LARGE, words[1])];
@@ -101,7 +104,7 @@ export class NameBoard {
 
   #write(): void {
     if (!this.#context || !this.#texture || this.#name === null) return;
-    const [small, large] = wordsFor(this.#name);
+    const [small, large] = this.#words(this.#name);
     const context = this.#context;
     const { width, height } = SIZE;
     const room = width - 2 * MARGIN;

@@ -87,7 +87,7 @@ export function createPresence({
       return carries === 'standing' ? null : carries;
     },
     get laden() {
-      return pastimes.gift !== null;
+      return pastimes.gift !== null || pastimes.life.holds;
     },
     get gesture() {
       return pastimes.gesture;
@@ -96,7 +96,10 @@ export function createPresence({
       return pastimes.games.creeps;
     },
     get armful() {
-      return pastimes.games.laden;
+      return pastimes.games.laden || pastimes.life.hugs;
+    },
+    get sweeping() {
+      return pastimes.life.sweeping;
     },
     get arms() {
       return pastimes.arms;

@@ -39,6 +39,7 @@ import type { TugPlace } from '../pastimes/tug/TugPlace';
 import type { TetPlaces } from '../pastimes/tet/TetPlaces';
 import type { SchoolPlan } from '../school/SchoolPlan';
 import type { BoardPlace } from '../pastimes/mandarin/boardPlan';
+import type { AreaLife } from './AreaLife';
 import type { OpenHouse } from './OpenHouse';
 import type { PlantingPlaces } from '../pastimes/RicePlanting';
 import type { BathingPlaces } from '../pastimes/RingLending';
@@ -173,6 +174,8 @@ export interface Area {
   readonly school: SchoolPlan | null;
   /** Tết; null where it is not celebrated. */
   readonly tet: AreaTet | null;
+  /** Whose field is whose, where the player has their own, and where the family eats. */
+  readonly life: AreaLife;
   /** Old trees that shed their leaves; null where there are none. */
   readonly leaves: LeafGround | null;
   /** Where the player is safe from a chase, and the routes along which dogs can be followed. */

@@ -36,6 +36,8 @@ export class Cat {
   #sleepy = false;
   #clock: number;
   #untilCall: number;
+  /** For how much longer somebody strokes it, or it sits there thinking of that. */
+  #enjoys = 0;
 
   constructor(placement: CatPlacement, world: CollisionWorld, random: () => number, call: OnCall) {
     this.#placement = placement;
@@ -56,15 +58,28 @@ export class Cat {
     return this.#mood;
   }
 
+  /** Whether it stays where it is, and could be stroked. */
+  get tame(): boolean {
+    return (this.#mood === 'nap' || this.#mood === 'sit') && !this.body.away;
+  }
+
+  /** Somebody strokes it: it stays there for so long, shuts its eyes, and holds its head up to them. */
+  enjoy(seconds: number): void {
+    this.#enjoys = seconds;
+    this.#rest = Math.max(this.#rest, seconds);
+    this.#untilCall = Math.max(this.#untilCall, seconds);
+  }
+
   update(dt: number, visitor: Visitor): void {
     const { body } = this;
     this.#clock += dt;
     this.#untilVisit = Math.max(this.#untilVisit - dt, 0);
+    this.#enjoys = Math.max(this.#enjoys - dt, 0);
     const away = body.distanceTo(visitor.x, visitor.z);
     const { run, ride } = CONFIG.startle;
     const startle = visitor.riding && visitor.speed > 2 ? ride : visitor.speed > 4 ? run : 0;
     if (away < startle && this.#mood !== 'dash') this.#makeOff(visitor);
-    else this.#getCurious(dt, visitor, away);
+    else if (this.#enjoys <= 0) this.#getCurious(dt, visitor, away);
 
     let moved = 0;
     if (this.#mood === 'nap' || this.#mood === 'sit') {
@@ -100,6 +115,14 @@ export class Cat {
     const lick = washing ? 0.62 + Math.sin(this.#clock * 7) * 0.2 : 0;
     body.bow = MathUtils.damp(body.bow, awake ? lick : 1, 5, dt);
     const towards = yawTowards(visitor.x - body.x, visitor.z - body.z);
+    if (this.#enjoys > 0 && this.tame) {
+      // Its head goes along with the hand; lying down it is all eyes shut.
+      const nuzzle = Math.sin(this.#clock * 3.4);
+      body.bow = MathUtils.damp(body.bow, naps ? 0.95 : 0.16 + nuzzle * 0.14, 6, dt);
+      body.look = MathUtils.damp(body.look, nuzzle * 0.3, 6, dt);
+      if (sits) body.turn(towards, CONFIG.turnRate * 0.3 * dt);
+      return;
+    }
     const looks = near
       ? MathUtils.clamp(wrapAngle(towards - body.yaw), -1, 1)
       : Math.sin(this.#clock * 0.8) * 0.5;

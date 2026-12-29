@@ -2,23 +2,19 @@ import { readRaidRequest, readRaidState, type RaidRequest, type RaidState } from
 import { readHideRequest, readHideState, type HideRequest, type HideState } from './hideAndSeek.ts';
 import { isWhole, type Fields } from './reading.ts';
 import { readReport, writeReport, type Report } from './report.ts';
+import { cleanName } from './roomCode.ts';
 import { cleanSaying } from './saying.ts';
 import { readTugRequest, readTugState, type TugRequest, type TugState } from './tugOfWar.ts';
 import { DAY_LENGTH, DOG_COUNT, KEPT_COUNT, PHRASE_COUNT, SEAT_COUNT } from './village.ts';
 
 /**
- * What a window of the game and the server of the rooms say to each other. Both ends read with
+ * What a window of the game and the one that keeps the room say to each other. Both ends read with
  * the functions below, which return null for anything that is not one of these messages: nobody
  * trusts what comes over the wire.
  */
 
-/** Goes up whenever the messages change, so that an old page and a new server notice. */
-export const PROTOCOL = 10;
-/** Where the server of the game answers. */
-export const ROOM_PATH = '/room';
-/** How many can be in a room of friends, who pass its code on; and in xóm chung, among strangers. */
-export const ROOM_CAPACITY = 4;
-export const VILLAGE_CAPACITY = SEAT_COUNT;
+/** Goes up whenever the messages change, so that an old page and a new one notice. */
+export const PROTOCOL = 11;
 /** Reports of a player's motion in a second. */
 export const REPORT_RATE = 20;
 /** For how long the place of somebody whose connection broke is kept, in seconds. */
@@ -27,7 +23,7 @@ export const GRACE_TIME = 30;
 export const MESSAGE_LIMIT = 2560;
 
 /**
- * Why the server turns somebody away: no such room, no free place, a page of another version,
+ * Why somebody is turned away: no such room, no free place, a page of another version,
  * or too much going on.
  */
 export const REFUSALS = ['no-room', 'full', 'outdated', 'busy'] as const;
@@ -39,6 +35,8 @@ export interface MemberInfo {
   readonly name: string;
   /** Not playing right now: in the menu, or their connection broke. */
   readonly away: boolean;
+  /** What they call their puppy in words of their own; empty for none, or for a name on the list. */
+  readonly puppy: string;
 }
 
 /** A sandal has landed here, beside a dog that is after somebody: for whoever keeps that dog. */
@@ -75,11 +73,13 @@ export type ClientMessage =
   | { readonly type: 'say'; readonly text: string }
   /** One of the things that can be said anywhere, by its order in `PHRASES`. */
   | { readonly type: 'phrase'; readonly phrase: number }
-  /** Something about trốn tìm, hái trộm rau or kéo co: the server keeps all three of them. */
+  /** Something about trốn tìm, hái trộm rau or kéo co: the room keeps all three of them. */
   | ({ readonly type: 'hide' } & HideRequest)
   | ({ readonly type: 'raid' } & RaidRequest)
   | ({ readonly type: 'tug' } & TugRequest)
   | { readonly type: 'away'; readonly away: boolean }
+  /** What the player calls their puppy from now on; see `MemberInfo`. */
+  | { readonly type: 'puppy'; readonly name: string }
   | { readonly type: 'leave' };
 
 export type ServerMessage =
@@ -192,6 +192,8 @@ export function readClientMessage(text: string): ClientMessage | null {
     }
     case 'away':
       return typeof away === 'boolean' ? { type, away } : null;
+    case 'puppy':
+      return typeof name === 'string' ? { type, name: cleanName(name) } : null;
     case 'leave':
       return { type };
     default:
@@ -201,9 +203,9 @@ export function readClientMessage(text: string): ClientMessage | null {
 
 function readMember(sent: unknown): MemberInfo | null {
   if (typeof sent !== 'object' || sent === null) return null;
-  const { seat, name, away } = sent as Fields;
+  const { seat, name, away, puppy } = sent as Fields;
   if (!isSeat(seat) || typeof name !== 'string' || typeof away !== 'boolean') return null;
-  return { seat, name, away };
+  return typeof puppy === 'string' ? { seat, name, away, puppy: cleanName(puppy) } : null;
 }
 
 export function readServerMessage(text: string): ServerMessage | null {

@@ -9,7 +9,7 @@ const CORD = '#B5402E';
  * Which way a broom points from the right hand, in the forearm's own coordinates, so that it comes
  * down to the ground in front while both hands are on it: the pose `sweep` and this go together.
  */
-const DOWN = new Vector3(0.488, -0.713, 0.504).normalize();
+export const BROOM_DOWN = new Vector3(0.488, -0.713, 0.504).normalize();
 /** From the right hand to the tips of the twigs, and up to the end of the handle. */
 const [TO_GROUND, ABOVE] = [0.7, 0.4];
 
@@ -18,7 +18,7 @@ const [TO_GROUND, ABOVE] = [0.7, 0.4];
  * that is bound twice and spreads from there. The right hand is at the origin.
  */
 export function createBroom(): ColoredPart[] {
-  const turn = new Quaternion().setFromUnitVectors(new Vector3(0, -1, 0), DOWN);
+  const turn = new Quaternion().setFromUnitVectors(new Vector3(0, -1, 0), BROOM_DOWN);
   const parts: ColoredPart[] = [];
   const add = (geometry: ConeGeometry | CylinderGeometry, color: string): void => {
     parts.push({ geometry: geometry.applyQuaternion(turn), color });

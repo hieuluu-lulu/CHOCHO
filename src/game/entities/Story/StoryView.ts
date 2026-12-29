@@ -15,6 +15,7 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { Spot } from '../../navigation/Spot';
+import { asHint } from '../../rendering/hints';
 import type { FestivalPlacement, StorySystem } from '../../systems/StorySystem';
 import { BODY_ORDER } from '../celShading';
 import { FestivalView } from './FestivalView';
@@ -69,6 +70,7 @@ export class StoryView {
 
     this.#signs = new InstancedMesh(createBubble(), toon, Math.max(story.villagers.length, 1));
     this.#signs.name = 'story-signs';
+    asHint(this.#signs);
     this.#signs.renderOrder = BODY_ORDER;
     this.#signs.frustumCulled = false;
 

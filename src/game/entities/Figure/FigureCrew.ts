@@ -11,6 +11,7 @@ import {
   type BufferGeometry,
   type Color,
   type DataTexture,
+  type Object3D,
   type Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -130,12 +131,12 @@ export class FigureCrew {
     });
   }
 
-  /** Puts somebody at a spot, turned by `yaw`, and tipped to the side by `roll`. */
-  place(index: number, x: number, y: number, z: number, yaw: number, roll = 0): void {
+  /** Puts somebody at a spot, turned by `yaw`, tipped to the side by `roll` and back by `pitch`. */
+  place(index: number, x: number, y: number, z: number, yaw: number, roll = 0, pitch = 0): void {
     const person = this.#people[index];
     if (!person) return;
     person.root.position.set(x, y, z);
-    person.root.rotation.set(0, yaw, roll, 'YXZ');
+    person.root.rotation.set(pitch, yaw, roll, 'YXZ');
     person.root.scale.setScalar(person.scale);
   }
 
@@ -168,6 +169,11 @@ export class FigureCrew {
   /** What is to be read in somebody's face right now; null for nobody. */
   expressionOf(index: number): ExpressionId | null {
     return this.#people[index]?.mind.expression ?? null;
+  }
+
+  /** Hangs something on somebody's bone, to go wherever that goes. */
+  attach(index: number, bone: FigureBoneName, object: Object3D): void {
+    this.#people[index]?.bones[bone].add(object);
   }
 
   /** Where a spot that is given in the coordinates of somebody's bone is in the world, as posed. */

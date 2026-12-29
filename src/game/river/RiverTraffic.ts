@@ -31,6 +31,8 @@ export class RiverTraffic {
   readonly #lookout: Lookout;
   readonly #harbour: Harbour;
   readonly night: NightRest;
+  /** Whether it rains: then nobody rows on out there either. Whoever knows sets it. */
+  pours = false;
   /** From where somebody calls for a boat just now, and where on that landing they stand. */
   readonly #calls = new Map<Landing, Spot>();
   #sinceLook = 0;
@@ -70,9 +72,13 @@ export class RiverTraffic {
     return this.#lookout.blocksFerry;
   }
 
-  /** Whether nobody is taken over the river now, since it is night. */
+  /** Whether nobody is taken over the river now, since it is night or a storm is about. */
   get closed(): boolean {
-    return this.night.closed;
+    return this.night.shut;
+  }
+
+  get stormy(): boolean {
+    return this.night.stormy;
   }
 
   /** In how many seconds a boat could fetch somebody from there; Infinity if none can now. */
@@ -130,7 +136,9 @@ export class RiverTraffic {
         if (waits && boat.waitsFor) this.#goRound(boat);
         const blocker = boat.waitsFor;
         // Whoever lies there for somebody who has called does not run away from them.
-        if (blocker?.moored && !blocker.errand) {
+        // In a storm that goes only for those who bring somebody ashore.
+        const gives = !this.stormy || boat.laden;
+        if (blocker?.moored && !blocker.errand && gives) {
           blocker.stay = Math.min(blocker.stay, CONFIG.stay.crowded);
           this.night.rouse(blocker);
         }
@@ -176,8 +184,10 @@ export class RiverTraffic {
     // Somebody waits for it, or sits in it: whoever rows it puts their back into it.
     if (boat.errand?.fetches) boat.hurry(CONFIG.call.haste);
     if (boat.laden) boat.hurry(lift.brisk);
+    if (this.stormy) boat.hurry(CONFIG.storm.haste);
     const left = boat.toBerth;
-    const wanted = boat.yields ? 0 : Math.min(Math.max(left / approach, slowest), 1);
+    const wanted =
+      boat.yields || this.#heavesTo(boat) ? 0 : Math.min(Math.max(left / approach, slowest), 1);
     const change = (wanted > boat.pace ? gather : brake) * dt;
     boat.pace += Math.min(Math.max(wanted - boat.pace, -change), change);
     boat.row(dt);
@@ -191,8 +201,18 @@ export class RiverTraffic {
       boat.advance(left);
       boat.moor(stay.least + this.#random() * stay.spread);
       this.#putIn(boat);
-      boat.rests = this.closed && !boat.errand && !boat.laden;
+      boat.rests = this.night.keeps(boat);
     } else boat.advance(meters);
+  }
+
+  /**
+   * Whether a boat waits for the rain to stop right where it is, its pole in the mud: none does
+   * that with somebody aboard, just before a landing, on the way of the ferry, or where it is in
+   * the way of somebody who has a passenger.
+   */
+  #heavesTo(boat: Boat): boolean {
+    if (!this.pours || boat.laden || boat.crosses || boat.toBerth < CONFIG.storm.near) return false;
+    return !this.boats.some(({ laden, waitsFor }) => laden && waitsFor === boat);
   }
 
   /** Sends the nearest boat to whoever calls, unless one lies there or is on its way already. */
@@ -289,7 +309,7 @@ export class RiverTraffic {
    * Whoever has waited for a while looks for a way past those who lie still, and leaves its round
    * for it if it has to: or else three who wait for each other would wait forever. The longer it
    * takes, the closer it slips past them. Whoever has somebody aboard does so sooner, and always
-   * for the way to where they want to go.
+   * for the way to where they want to go. Only whoever has waited very long comes round in a loop.
    */
   #goRound(boat: Boat): void {
     const { every, past, tight } = CONFIG.lookout;
@@ -303,12 +323,14 @@ export class RiverTraffic {
       .map(({ x, z, yaw }) => ({ x, z, yaw, half: CONFIG.hull.boat, room }));
     const ferry = this.#lookout.stoppedFerry;
     if (ferry) still.push({ ...ferry, room: past });
+    // Nobody is rowed round in circles only because somebody else is in the way for a moment.
+    const loops = boat.waited >= CONFIG.lookout.loops;
     const { errand } = boat;
     const goal = errand ? (errand.fetches ?? errand.to) : boat.laden ? boat.next : boat.ahead;
     const way =
       goal === null
         ? this.#harbour.wayHome(boat, still)
-        : this.#harbour.voyageTo(boat, goal, { past: still })?.way;
+        : this.#harbour.voyageTo(boat, goal, { past: still, loops })?.way;
     if (!way) return;
     if (goal && boat.laden) boat.errand = { fetches: null, to: goal };
     this.#take(boat, way);

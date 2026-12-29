@@ -5,6 +5,7 @@ import { FIRST_RAIDER, GRANNY, RAIDER_COUNT, RIPE_COUNT } from '../../shared/gar
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { RAID_CONFIG, RAID_KIDS, villagerName } from '../../src/data/raid';
 import { HIDE_KIDS } from '../../src/data/hiding';
+import { CALLERS, HELMSMEN, ROWERS } from '../../src/data/race';
 import { pullerName, TUG_CONFIG, TUG_DRUMMER, TUG_KIDS } from '../../src/data/tug';
 import { viMenu } from '../../src/ui/strings/viMenu';
 import { viStory } from '../../src/ui/strings/viStory';
@@ -40,7 +41,10 @@ function expectWay(paths: WalkPaths, from: Spot, to: Spot): void {
 
 describe('the children of the games', () => {
   it('are called by names that nobody else in the village has', () => {
-    const kids = [...HIDE_KIDS, ...RAID_KIDS, ...TUG_KIDS, TUG_DRUMMER].map(({ name }) => name);
+    const crews = [...ROWERS, ...CALLERS, ...HELMSMEN];
+    const players = [...HIDE_KIDS, ...RAID_KIDS, ...TUG_KIDS, TUG_DRUMMER, ...crews];
+    const kids = players.map(({ name }) => name);
+    for (const { seed } of crews) expect(seeds.has(seed)).toBe(false);
     const others: string[] = [...Object.values(viStory.speakers), ...viMenu.name.ideas];
     expect(new Set(kids).size).toBe(kids.length);
     expect(kids.filter((name) => others.includes(name))).toEqual([]);

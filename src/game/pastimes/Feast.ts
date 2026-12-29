@@ -176,6 +176,12 @@ export class Feast implements Pastime {
     }
   }
 
+  /** Up from the table, and onto their feet behind the stool. */
+  getUp(player: Performer): void {
+    this.#seat.getUp(player);
+    this.leave();
+  }
+
   leave(): void {
     this.#phase = 'idle';
     this.#spot = null;

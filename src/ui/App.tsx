@@ -17,6 +17,8 @@ import type { VirtualControls } from '../game/input/VirtualControls';
 import { PlayerNameContext } from './hooks/playerName';
 import { useGameStatus, useName, useQuality, useSettings } from './hooks/useGameStatus';
 import { useTouchInput } from './hooks/useTouchInput';
+import { PhotoScreen } from './photo/PhotoScreen';
+import { PhotosContext, type Photos } from './photo/PhotosContext';
 import { ErrorScreen } from './screens/ErrorScreen';
 import { Hud } from './screens/Hud';
 import { LoadingScreen } from './screens/LoadingScreen';
@@ -71,6 +73,8 @@ interface AppProps extends Omit<ScreenProps, 'festive'> {
   readonly settings: SettingsSource;
   /** The level of quality in use. */
   readonly quality: QualitySource;
+  /** The postcards of this visit. */
+  readonly photos?: Photos | undefined;
 }
 
 /** What the screens need of the settings, and of the device in use. */
@@ -87,6 +91,7 @@ export function App({
   settings,
   quality,
   invite,
+  photos,
   onRename,
   ...props
 }: AppProps) {
@@ -104,9 +109,12 @@ export function App({
   const [today] = useState(() => new Date());
   const festive = tetOn(today, preferences.settings.tet).on;
   const screenProps = { ...props, onRename, festive, invite: entered ? null : invite };
+  const screen = (
+    <div data-phase={status.phase}>{renderScreen(status, preferences, screenProps)}</div>
+  );
   return (
     <PlayerNameContext value={player}>
-      <div data-phase={status.phase}>{renderScreen(status, preferences, screenProps)}</div>
+      {photos ? <PhotosContext value={photos}>{screen}</PhotosContext> : screen}
     </PlayerNameContext>
   );
 }
@@ -159,6 +167,7 @@ function renderScreen(
         />
       );
     case 'paused':
+      if (status.picture === true) return <PhotoScreen />;
       return (
         <PauseOverlay
           naming={status.naming === true}

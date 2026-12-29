@@ -6,6 +6,8 @@ import type { QualityPreset } from '../../data/settings';
 import type { TitleShot } from '../camera/TitleCamera';
 import type { DoorShapes } from '../entities/Doors/DoorsView';
 import type { BicyclePlacement } from '../entities/Bicycle/Bicycle';
+import type { BicycleStand } from '../entities/Bicycle/BicycleStand';
+import type { Ditches } from '../ditch/Ditches';
 import type { DogPlacement } from '../entities/Dog/Dog';
 import type { LeafGround } from '../entities/Leaves/LeafFall';
 import type { SpawnPoint } from '../entities/Player/PlayerController';
@@ -34,14 +36,16 @@ import type { KiteStand } from '../pastimes/KiteFlying';
 import type { DrumPlacement } from '../pastimes/SchoolDrum';
 import type { FootballPlacement } from '../pastimes/football/Football';
 import type { DeliveryPlaces } from '../pastimes/Delivery';
-import type { HomePlaces } from '../pastimes/HomePlaces';
 import type { HidePlace } from '../pastimes/hiding/HidePlace';
 import type { RaidPlace } from '../pastimes/raid/RaidPlace';
+import type { RacePlace } from '../pastimes/race/RacePlace';
 import type { TugPlace } from '../pastimes/tug/TugPlace';
+import type { BikePlace } from '../pastimes/bikes/BikePlace';
 import type { TetPlaces } from '../pastimes/tet/TetPlaces';
 import type { SchoolPlan } from '../school/SchoolPlan';
 import type { BoardPlace } from '../pastimes/mandarin/boardPlan';
 import type { AreaLife } from './AreaLife';
+import type { Homestead } from './Homestead';
 import type { OpenHouse } from './OpenHouse';
 import type { PlantingPlaces } from '../pastimes/RicePlanting';
 import type { BathingPlaces } from '../pastimes/RingLending';
@@ -99,6 +103,10 @@ export interface AreaPastimes {
   /** The garden for hái trộm rau, and the open ground for kéo co; null where there is none. */
   readonly raid: RaidPlace | null;
   readonly tug: TugPlace | null;
+  /** The course for đua ghe, and where one gets into the boats; null where there is none. */
+  readonly race: RacePlace | null;
+  /** Where đua xe đạp starts and ends; null where there is no race. */
+  readonly bikes: BikePlace | null;
 }
 
 export const NO_PASTIMES: AreaPastimes = {
@@ -122,6 +130,8 @@ export const NO_PASTIMES: AreaPastimes = {
   hiding: null,
   raid: null,
   tug: null,
+  race: null,
+  bikes: null,
 };
 
 /** What is put up in an area for Tết, and where it is celebrated. */
@@ -195,15 +205,18 @@ export interface Area {
   readonly finds: AreaFinds;
   /** Where the bicycle stands that the player can ride; null where there is none. */
   readonly bicycle: BicyclePlacement | null;
+  /** The bicycles of the village, which can be borrowed from their owners. */
+  readonly stands: readonly BicycleStand[];
   /** Who of the story stands here, and what of it lies about; `NO_STORY` where it does not reach. */
   readonly story: AreaStory;
   /** Where hidden missions are done; those of a place that is not here cannot be. */
   readonly secrets: SecretPlaces;
-  /** Where the player lives; null where nobody does, and where the day stands still. */
-  readonly home: HomePlaces | null;
-  /** And the house itself, which one can go into. */
-  readonly house: OpenHouse | null;
-  /** The other houses that one can go into: those of the friends. */
+  /**
+   * The houses that players can live in, by their place in a room of friends; whoever plays alone
+   * has the first. None where nobody lives, and where the day stands still.
+   */
+  readonly homesteads: readonly Homestead[];
+  /** The other houses that one can go into: those of the people of the story. */
   readonly neighbours: readonly OpenHouse[];
   /** The ground at a spot over which fireflies fly at night; null on water and on what is paved. */
   readonly glowAt: (x: number, z: number) => number | null;
@@ -213,6 +226,8 @@ export interface Area {
   surfaceAt(x: number, z: number): Surface;
   /** The sea and its waves; null where there is none. */
   readonly surf: Surf | null;
+  /** The canals and ditches that one can fall into; null where there are none. */
+  readonly ditches: Ditches | null;
   /** Sets how finely everything is drawn, and how far. */
   setQuality(quality: QualityPreset): void;
   /** Turns the light from late morning, 0, to evening, 1. */

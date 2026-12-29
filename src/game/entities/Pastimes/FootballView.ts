@@ -1,10 +1,12 @@
 import {
+  DoubleSide,
   DynamicDrawUsage,
   Group,
   MathUtils,
   Mesh,
   MeshBasicMaterial,
   MeshLambertMaterial,
+  MeshToonMaterial,
   Quaternion,
   Vector3,
   type BufferAttribute,
@@ -21,15 +23,18 @@ import { mergeColoredParts } from '../../../utils/mergeColoredParts';
 import { createToneRamp } from '../celShading';
 import { FigureCrew } from '../Figure/FigureCrew';
 import { figureMember } from '../Figure/figureMember';
+import { callForBall, slump } from '../Figure/pitchPoses';
 import { hugLoad } from '../Figure/raidPoses';
 import { bellFace } from '../Folk/bellFace';
 import { DrenchedCrew } from '../Folk/DrenchedCrew';
+import { Bib } from '../Player/Bib';
 import { PlayerAnimator } from '../Player/PlayerAnimator';
 import { goalNet } from '../../world/kit/playground';
 import { createFootballGeometry } from './footballModel';
 
-/** In the order of `Football.kids`. */
+/** In the order of `Football.kids`; and the numbers on their backs, as far as they wear a vest. */
 const LOOKS = [FIGURE_LOOKS.teo, FIGURE_LOOKS.bom, FIGURE_LOOKS.no] as const;
+const NUMBERS = [9, 1, 1] as const;
 /** The field is not drawn from farther away than this, and its shadows only from close by. */
 const DRAW_DISTANCE = 70;
 const SHADOW_DISTANCE = 38;
@@ -50,6 +55,15 @@ export class FootballView {
   readonly #tones = createToneRamp();
   readonly #crew: FigureCrew;
   readonly #animators = LOOKS.map(() => new PlayerAnimator());
+  /** What they wear over their shirts in the match of a room. */
+  readonly #cloth = new MeshToonMaterial({
+    vertexColors: true,
+    gradientMap: this.#tones,
+    side: DoubleSide,
+  });
+  readonly #bibs = LOOKS.map(() => new Bib(this.#cloth));
+  /** Since when each of them has had their hands on their head. */
+  readonly #slumped: number[] = LOOKS.map(() => 0);
   readonly #ball: Mesh;
   readonly #net: Mesh;
   readonly #netAtRest: Float32Array;
@@ -90,6 +104,9 @@ export class FootballView {
       LOOKS.map((look) => figureMember(look)),
       this.#tones,
     );
+    this.#bibs.forEach((bib, index) => {
+      this.#crew.attach(index, 'torso', bib.object);
+    });
     this.#ball = new Mesh(
       createFootballGeometry(),
       new MeshLambertMaterial({ vertexColors: true }),
@@ -108,6 +125,9 @@ export class FootballView {
     this.#net.name = 'nets';
     this.object.add(this.#net, this.#ball, this.#crew.object);
   }
+
+  /** Whoever of them is off somewhere else, by their number, and not to be seen here meanwhile. */
+  absent: number | null = null;
 
   setOutlineDistance(distance: number): void {
     this.#outlineDistance = distance;
@@ -133,6 +153,7 @@ export class FootballView {
       const dry = this.#rain.coverOf(index) === null;
       if (leaves && dry && this.#left[index] !== true && index > 0) animator.startWave();
       this.#left[index] = leaves;
+      this.#slumped[index] = kid.slumping > 0 ? (this.#slumped[index] ?? 0) + dt : 0;
       animator.step(dt, { horizontalSpeed: kid.speed, grounded: kid.cheering <= 0 });
     });
     const { hit } = this.#football;
@@ -151,7 +172,12 @@ export class FootballView {
     this.object.visible = field || nearest < Infinity;
     if (!this.object.visible) return;
     const detail = night.left ? nearest : away;
-    this.#crew.setDetail(detail < this.#outlineDistance, detail < SHADOW_DISTANCE);
+    const [outline, shadow] = [detail < this.#outlineDistance, detail < SHADOW_DISTANCE];
+    this.#crew.setDetail(outline, shadow);
+    this.#bibs.forEach((bib, index) => {
+      bib.wear(this.#football.bibOf(index), NUMBERS[index]);
+      bib.setDetail(outline, shadow);
+    });
     this.#ball.visible = !night.picks || !night.isGone(0);
     this.#rollBall(alpha);
     this.#net.visible = field;
@@ -174,7 +200,7 @@ export class FootballView {
       const seen = leaves
         ? away < DRAW_DISTANCE && this.#culler.sees(this.#spot, KID_RADIUS)
         : field && !night.isGone(index);
-      if (!seen) {
+      if (!seen || index === this.absent) {
         this.#crew.hide(index);
         return;
       }
@@ -193,6 +219,10 @@ export class FootballView {
         pose.leftArmSpread = lerp(pose.leftArmSpread, 2.7 + wave, up);
         pose.rightArmSpread = lerp(pose.rightArmSpread, 2.7 - wave, up);
       }
+      if (kid.calling > 0.01) callForBall(pose, this.#time + index, kid.calling);
+      const slumped = this.#slumped[index] ?? 0;
+      const low = Math.min(slumped / 0.2, kid.slumping / 0.3, 1);
+      if (low > 0) slump(pose, slumped, low);
       const holds = index === 0 && night.hug > 0;
       if (holds) hugLoad(pose, night.hug);
       this.#rain.pose(index, pose, this.#time + index * 1.3, holds ? 'none' : 'both');
@@ -201,7 +231,14 @@ export class FootballView {
       // Thrown over sideways, they come off the ground a little.
       const y = floor + hop + Math.abs(kid.tilt) * 0.18;
       this.#crew.pose(index, pose);
-      const feels = joy > 0 ? 'laughing' : kid.reaching > 0.3 ? 'straining' : animator.expression;
+      const feels =
+        joy > 0
+          ? 'laughing'
+          : low > 0
+            ? 'sorry'
+            : kid.reaching > 0.3
+              ? 'straining'
+              : animator.expression;
       const caught = this.#rain.feeling(index, this.#time);
       this.#crew.feel(index, bellFace(kid.aside) ?? caught ?? feels, this.#time, away);
       this.#crew.place(index, x, y, z, yaw, -tilt * Math.cos(yaw));
@@ -211,7 +248,7 @@ export class FootballView {
 
   /** It turns as far as it has rolled since the last frame. */
   #rollBall(alpha: number): void {
-    const { ball, night } = this.#football;
+    const { shownBall: ball, night } = this.#football;
     const mesh = this.#ball;
     this.#rolled.copy(mesh.position);
     const { position } = mesh;
@@ -251,6 +288,8 @@ export class FootballView {
   }
 
   dispose(): void {
+    for (const bib of this.#bibs) bib.dispose();
+    this.#cloth.dispose();
     this.#crew.dispose();
     this.#tones.dispose();
   }

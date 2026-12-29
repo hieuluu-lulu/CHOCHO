@@ -4,6 +4,7 @@
 @import './widgets.css';
 @import './hud.css';
 @import './gestures.css';
+@import './photo.css';
 @import './play.css';
 @import './life.css';
 @import './journal.css';
@@ -11,3 +12,4 @@
 @import './menu.css';
 @import './together.css';
 @import './games.css';
+@import './bikes.css';

@@ -16,7 +16,7 @@ import { FolkSystem } from '../../src/game/systems/FolkSystem';
 const DT = 1 / 60;
 const AT_EASE: BodyCues = {
   ...{ held: false, startled: false, covers: false, labour: null, deed: null },
-  ...{ emote: null, emoteShare: 0, under: false },
+  ...{ emote: null, emoteShare: 0, under: false, tumbling: null },
 };
 const STANDING: PlayerMotion = { horizontalSpeed: 0, grounded: true };
 const RUNNING: PlayerMotion = { ...STANDING, horizontalSpeed: PLAYER_CONFIG.sprintSpeed };

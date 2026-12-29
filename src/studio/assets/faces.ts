@@ -36,6 +36,7 @@ export const FACE_NAMES: Readonly<Record<ExpressionId, readonly [name: string, w
   scolding: ['La mắng', 'dân làng la, mẹ la'],
   upset: ['Buồn lòng', 'rau bị giẫm, công việc bị phá'],
   singing: ['Hát', 'hát đám giỗ, rao tàu hũ'],
+  beaming: ['Cười chụp hình', 'nhìn vào ống kính, không chớp mắt'],
 };
 
 export const FACES: readonly StudioAsset[] = table(

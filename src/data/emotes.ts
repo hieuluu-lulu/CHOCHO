@@ -10,6 +10,9 @@ export const EMOTES = ['wave', 'clap', 'cheer', 'greet', 'laugh', 'dance'] as co
  */
 export const SPOKEN_EMOTES = ['sneak', 'peek', 'beckon', 'halt', 'refuse'] as const;
 
+/** And this comes by itself: the hands on the head, when the other side has scored. */
+export const PLAY_EMOTES = ['slump'] as const;
+
 /** All the others, sheet by sheet, as the board of gestures shows them: no sheet has more than 9. */
 export const GESTURE_SHEETS = [
   { id: 'rest', gestures: ['squat', 'sit-back', 'hug-knees', 'gaze', 'akimbo'] },
@@ -18,13 +21,17 @@ export const GESTURE_SHEETS = [
     gestures: ['stretch', 'scratch', 'think', 'cry', 'stomp', 'shrug', 'sneeze', 'shiver'],
   },
   { id: 'sport', gestures: ['salute', 'flex', 'exercise', 'push-up', 'flip', 'plane', 'hop'] },
-  { id: 'show', gestures: ['robot', 'duck', 'kung-fu'] },
+  { id: 'show', gestures: ['robot', 'duck', 'kung-fu', 'peace'] },
 ] as const;
 export type GestureSheetId = (typeof GESTURE_SHEETS)[number]['id'];
 export type GestureId = (typeof GESTURE_SHEETS)[number]['gestures'][number];
 export const GESTURES: readonly GestureId[] = GESTURE_SHEETS.flatMap(({ gestures }) => gestures);
 
-export type EmoteId = (typeof EMOTES)[number] | (typeof SPOKEN_EMOTES)[number] | GestureId;
+export type EmoteId =
+  | (typeof EMOTES)[number]
+  | (typeof SPOKEN_EMOTES)[number]
+  | (typeof PLAY_EMOTES)[number]
+  | GestureId;
 
 /** Whoever sits, lies or stands about like this goes on with it until they walk off. */
 const AS_LONG_AS_THEY_LIKE = Infinity;
@@ -41,6 +48,7 @@ export const EMOTE_TIME: Readonly<Record<Exclude<EmoteId, 'wave'>, number>> = {
   beckon: 2,
   halt: 1.9,
   refuse: 1.8,
+  slump: 2.4,
   squat: AS_LONG_AS_THEY_LIKE,
   'sit-back': AS_LONG_AS_THEY_LIKE,
   'hug-knees': AS_LONG_AS_THEY_LIKE,
@@ -65,6 +73,8 @@ export const EMOTE_TIME: Readonly<Record<Exclude<EmoteId, 'wave'>, number>> = {
   robot: 5.4,
   duck: 6.4,
   'kung-fu': 4.8,
+  /** As long as the camera takes, and the laugh after it. */
+  peace: 4.6,
 };
 
 /** Whoever goes faster than this, in meters per second, has stopped showing off. */

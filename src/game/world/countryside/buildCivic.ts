@@ -1,5 +1,4 @@
 import { PALETTE } from '../../../data/palette';
-import { addBicycle } from '../kit/bicycle';
 import { addClassroom } from '../kit/classroom';
 import { addFlagpole } from '../kit/flagpole';
 import { addFlameTree } from '../kit/flameTree';
@@ -45,14 +44,8 @@ export function buildVillageHall(world: WorldBuilder): void {
   addStoneBench(world, { x: 40, z: -0.6, yaw: FACING.west });
   for (const side of [-1, 1]) {
     addPottedPlant(world, { x: HALL.x + side * 6.3, z: -9.4, kind: side < 0 ? 'bush' : 'spiky' });
-    addFence(
-      world,
-      'brick',
-      HALL.x + side * 8.4,
-      HALL_YARD.minZ + 1,
-      HALL.x + side * 8.4,
-      ROADSIDE_FENCE - 0.2,
-    );
+    const x = side < 0 ? HALL_YARD.minX : HALL_YARD.maxX;
+    addFence(world, 'brick', x, HALL_YARD.minZ + 1, x, ROADSIDE_FENCE - 0.2);
     addArecaPalm(world, {
       x: HALL_GATE.x + side * (HALL_GATE.half + 0.7),
       z: 1.7,
@@ -60,8 +53,8 @@ export function buildVillageHall(world: WorldBuilder): void {
       height: 6.2 + side * 0.3,
     });
   }
-  addBicycle(world, { x: 26, z: -8.8, yaw: 0.2, color: PALETTE.plasticBlue });
-  addBicycle(world, { x: 26.8, z: -8.9, yaw: 0.1, color: PALETTE.plasticRed });
+  world.stand({ x: 26, z: -8.8, yaw: 0.2, color: PALETTE.plasticBlue });
+  world.stand({ x: 26.8, z: -8.9, yaw: 0.1, color: PALETTE.plasticRed });
   addBananaPlant(world, { x: 25.6, z: -20.6, yaw: 0.8, scale: 1.6, solid: true });
   addTree(world, { x: 39.6, z: -22, scale: 1.7, solid: true });
 }
@@ -106,7 +99,7 @@ export function buildSchool(world: WorldBuilder, open: BuildersOf): void {
   addHopscotch(world, { x: 137.4, z: -9.4 });
   [PALETTE.plasticRed, PALETTE.plasticBlue, PALETTE.accentTurquoise, PALETTE.gold].forEach(
     (color, index) => {
-      addBicycle(world, { x: 119.4, z: -12.6 + index * 0.8, yaw: Math.PI / 2, color });
+      world.stand({ x: 119.4, z: -12.6 + index * 0.8, yaw: Math.PI / 2, color });
     },
   );
   for (const side of [-1, 1]) {

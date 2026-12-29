@@ -34,6 +34,7 @@ import type { ChallengeLedger, ChallengeRecord } from './EncounterSystem';
 import { Furnishings } from './Furnishings';
 import { Farm } from './Farm';
 import { Garden } from './Garden';
+import { LapTimes } from './LapTimes';
 import { Puppy } from './Puppy';
 import { Purse } from './Purse';
 import { Stock } from './Stock';
@@ -85,6 +86,10 @@ export class ProgressSystem implements ChallengeLedger {
       this.#commit();
     },
   );
+  /** Their best times on the bicycle. */
+  readonly laps = new LapTimes(() => {
+    this.#commit();
+  });
   /** What there is of both to be sold. */
   readonly stock = new Stock(this.garden, this.farm);
   /** The puppy that they have taken in, if they have. */
@@ -253,9 +258,12 @@ export class ProgressSystem implements ChallengeLedger {
     return OUTFIT_LIST.map(({ id }) => id).filter((id) => this.#isUnlocked(id));
   }
 
-  /** News that is none of the player's doing, like a new day. */
+  /**
+   * News that is none of the player's doing, like a new day. It is told before all the rest, and
+   * instead of any like it that has not been told yet: in a minute it would be true no more.
+   */
   tell(news: ProgressNews): void {
-    this.#news.push(news);
+    this.#news = [news, ...this.#news.filter(({ kind }) => kind !== news.kind)];
   }
 
   /** Puts an outfit on. Returns false if it is still locked. */
@@ -277,7 +285,7 @@ export class ProgressSystem implements ChallengeLedger {
     this.#publish();
   }
 
-  /** The next piece of news the player has not been told, in the order in which it happened. */
+  /** The next piece of news the player has not been told: what they did, in that order. */
   takeNews(): ProgressNews | null {
     return this.#news.shift() ?? null;
   }
@@ -496,6 +504,7 @@ export class ProgressSystem implements ChallengeLedger {
     this.furnishings.restore(saved.home);
     this.garden.restore(saved.garden);
     this.farm.restore(saved.farm);
+    this.laps.restore(saved.bestTimes);
     this.puppy.restore(saved.puppy);
     const [worn] = known([saved.wornCosmeticId], OUTFIT_IDS);
     this.#worn = worn && this.#isUnlocked(worn) ? worn : DEFAULT_OUTFIT;
@@ -518,6 +527,7 @@ export class ProgressSystem implements ChallengeLedger {
       home: this.furnishings.save(),
       garden: this.garden.save(),
       farm: this.farm.save(),
+      bestTimes: this.laps.save(),
       puppy: this.puppy.save(),
     });
     this.#reportHealth();

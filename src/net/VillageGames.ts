@@ -1,7 +1,10 @@
+import { MatchGame, playMatch, type MatchRequest } from '../../shared/footballMatch';
 import { isVillager, playRaid, RaidGame, type RaidRequest } from '../../shared/gardenRaid';
 import { HideGame, isKid, playHide, type HideRequest } from '../../shared/hideAndSeek';
 import type { ServerMessage } from '../../shared/protocol';
 import type { Report } from '../../shared/report';
+import { BikeGame, playBikes, type BikeRequest } from '../../shared/bikeRace';
+import { playRace, RaceGame, type RaceRequest } from '../../shared/boatRace';
 import { playTug, TugGame, type TugRequest } from '../../shared/tugOfWar';
 
 /**
@@ -16,6 +19,8 @@ export interface GamesOptions {
   readonly random: () => number;
   /** How many people play right now. */
   readonly present: () => number;
+  /** Whether somebody plays right now, and is not in a menu. */
+  readonly isHere: (seat: number) => boolean;
   /** What somebody has told of themselves last, by their place. */
   readonly reportOf: (seat: number) => Report | null;
   /** Tells everybody in the room. */
@@ -41,26 +46,42 @@ interface Table {
 const asOfNow = <T extends object>(game: { readonly state: T | null; readonly left: number }) =>
   game.state && { ...game.state, left: game.left };
 
+/** Of a match there is more that runs on: how long is left to play. */
+const matchAsOfNow = (match: MatchGame) => {
+  const now = asOfNow(match);
+  return now && { ...now, clock: match.clock };
+};
+
 /**
  * The games of a room, of which the room is the referee: trốn tìm at the market, hái trộm rau
- * in the garden, and kéo co before the communal house. All of them can go on at once.
+ * in the garden, kéo co before the communal house, đá banh and đua ghe by the river, and đua xe đạp
+ * round the village. All of them can go on at once.
  */
 export class VillageGames {
   readonly #options: GamesOptions;
   readonly #hide: HideGame;
   readonly #raid: RaidGame;
   readonly #tug: TugGame;
+  readonly #match: MatchGame;
+  readonly #race: RaceGame;
+  readonly #bikes: BikeGame;
   readonly #tables: readonly Table[];
 
   constructor(options: GamesOptions) {
     this.#options = options;
-    const { random, present } = options;
+    const { random, present, isHere } = options;
     const [hide, raid, tug] = [
       new HideGame({ random, present }),
       new RaidGame({ present }),
       new TugGame({ random, present }),
     ];
+    const [match, race, bikes] = [
+      new MatchGame({ present, isHere }),
+      new RaceGame({ random, present }),
+      new BikeGame({ random, present }),
+    ];
     [this.#hide, this.#raid, this.#tug] = [hide, raid, tug];
+    [this.#match, this.#race, this.#bikes] = [match, race, bikes];
     this.#tables = [
       {
         game: hide,
@@ -75,6 +96,21 @@ export class VillageGames {
       {
         game: tug,
         message: (now) => ({ type: 'tugging', game: now ? asOfNow(tug) : tug.state }),
+        told: null,
+      },
+      {
+        game: match,
+        message: (now) => ({ type: 'matching', game: now ? matchAsOfNow(match) : match.state }),
+        told: null,
+      },
+      {
+        game: race,
+        message: (now) => ({ type: 'racing', game: now ? asOfNow(race) : race.state }),
+        told: null,
+      },
+      {
+        game: bikes,
+        message: (now) => ({ type: 'biking', game: now ? asOfNow(bikes) : bikes.state }),
         told: null,
       },
     ];
@@ -105,6 +141,31 @@ export class VillageGames {
 
   tug(seat: number, request: TugRequest): void {
     playTug(this.#tug, seat, request);
+    this.tell();
+  }
+
+  match(seat: number, request: MatchRequest): void {
+    playMatch(this.#match, seat, request);
+    this.tell();
+  }
+
+  /** Whose window works out what the football does; null while it lies still. */
+  get runner(): number | null {
+    return this.#match.runs;
+  }
+
+  /** Whether somebody is in the match that goes on by the river. */
+  isOnPitch(seat: number): boolean {
+    return this.#match.plays(seat);
+  }
+
+  race(seat: number, request: RaceRequest): void {
+    playRace(this.#race, seat, request);
+    this.tell();
+  }
+
+  bikes(seat: number, request: BikeRequest): void {
+    playBikes(this.#bikes, seat, request);
     this.tell();
   }
 

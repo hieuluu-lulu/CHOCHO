@@ -7,5 +7,5 @@ export interface VirtualControls {
   setSprint(active: boolean): void;
   /** A gesture for others to see. */
   emote(id: EmoteId): void;
-  press(action: 'jump' | 'interact' | 'throw' | 'skip'): void;
+  press(action: 'jump' | 'interact' | 'throw' | 'skip' | 'reset' | 'photo'): void;
 }

@@ -36,6 +36,7 @@ import {
 } from '../../shared/gardenRaid';
 import { FIRST_KID, HIDE_RULES, isKid, type HideState } from '../../shared/hideAndSeek';
 import { reportOf } from '../../shared/report';
+import { beatLength, FIRST_ROWER, RACE_RULES, type RaceState } from '../../shared/boatRace';
 import { FIRST_PULLER, TUG_RULES, type TugState } from '../../shared/tugOfWar';
 import {
   BOAT_COUNT,
@@ -208,6 +209,14 @@ describe('messages', () => {
       { who: FIRST_PULLER + 5, role: 'pulls', side: 1, points: 0 },
     ],
   };
+  const racing: RaceState = {
+    ...{ phase: 'race', left: 0.4, round: 2, beat: 17, won: 1 },
+    ...{ gone: [61.25, 58.5], before: [57.75, 55], together: [true, false] },
+    players: [
+      { who: 3, role: 'rows', side: 0, seat: 2, points: 6 },
+      { who: 15, role: 'waits', side: 1, seat: null, points: 0 },
+    ],
+  };
   const fromWindows: ClientMessage[] = [
     { type: 'create', protocol: PROTOCOL, name: 'Tí' },
     { type: 'join', protocol: PROTOCOL, code: 'ABCDE', name: 'Na' },
@@ -222,6 +231,8 @@ describe('messages', () => {
     { type: 'raid', act: 'catch', by: GRANNY, what: 1 },
     { type: 'tug', act: 'pull', effort: 100 },
     { type: 'tug', act: 'change', effort: 0 },
+    { type: 'race', act: 'row', effort: 100 },
+    { type: 'race', act: 'quit', effort: 0 },
     { type: 'away', away: true },
     { type: 'stroll', protocol: PROTOCOL, name: 'Tí' },
     { type: 'phrase', phrase: 0 },
@@ -247,6 +258,8 @@ describe('messages', () => {
     { type: 'raiding', game: raiding },
     { type: 'tugging', game: null },
     { type: 'tugging', game: tugging },
+    { type: 'racing', game: null },
+    { type: 'racing', game: racing },
   ];
 
   it('are read as they were written', () => {
@@ -284,6 +297,9 @@ describe('messages', () => {
       '{"type":"tug","act":"pull","effort":101}',
       '{"type":"tug","act":"pull","effort":"all"}',
       '{"type":"tug","act":"let go","effort":0}',
+      '{"type":"race","act":"row","effort":101}',
+      '{"type":"race","act":"row"}',
+      '{"type":"race","act":"swim","effort":0}',
     ])
       expect(readClientMessage(text), text).toBeNull();
     for (const text of [
@@ -301,6 +317,17 @@ describe('messages', () => {
       JSON.stringify({ type: 'raiding', game: { ...raiding, players: [{ who: 0 }] } }),
       JSON.stringify({ type: 'tugging', game: { ...tugging, rope: 99 } }),
       JSON.stringify({ type: 'tugging', game: { ...tugging, won: 2 } }),
+      JSON.stringify({ type: 'racing', game: { ...racing, gone: [61] } }),
+      JSON.stringify({ type: 'racing', game: { ...racing, gone: [0, 9e9] } }),
+      JSON.stringify({ type: 'racing', game: { ...racing, won: 2 } }),
+      JSON.stringify({
+        type: 'racing',
+        game: { ...racing, players: [{ ...racing.players[0], who: FIRST_ROWER }] },
+      }),
+      JSON.stringify({
+        type: 'racing',
+        game: { ...racing, players: [{ ...racing.players[0], seat: 8 }] },
+      }),
       '{"type":"report","seat":0,"motion":[]}',
       '{"type":"create","protocol":1,"name":"Tí"}',
     ])
@@ -484,6 +511,29 @@ describe('the rooms', () => {
     host.vanish();
     expect(last()?.players.some(({ who }) => who === 0)).toBe(false);
     expect(last()?.phase).toBe('pull');
+  });
+
+  it('has both boats go as well as those in them row', () => {
+    const { hall } = createHall();
+    const host = new FakeWindow(hall).create('Tí').say({ type: 'away', away: false });
+    const guest = new FakeWindow(hall).join(host.welcome.code, 'Na');
+    guest.say({ type: 'away', away: false });
+    const last = (): RaceState | null =>
+      guest.told.filter((message) => message.type === 'racing').at(-1)?.game ?? null;
+    for (const window of [host, guest]) window.say({ type: 'race', act: 'call', effort: 0 });
+    expect(last()?.players.map(({ side }) => side)).toEqual([0, 1]);
+    hall.tick(RACE_RULES.gather);
+    hall.tick(RACE_RULES.ready);
+    expect(last()).toMatchObject({ phase: 'race', beat: 0, gone: [0, 0] });
+    host.say({ type: 'race', act: 'row', effort: 100 });
+    hall.tick(beatLength(0));
+    const [first = 0, second = 0] = last()?.gone ?? [];
+    expect(last()).toMatchObject({ beat: 1, before: [0, 0], together: [true, false] });
+    expect(first).toBeGreaterThan(second + 1);
+    // Whoever goes leaves their seat to the village.
+    host.vanish();
+    expect(last()?.players.some(({ who }) => who === 0)).toBe(false);
+    expect(last()?.phase).toBe('race');
   });
 
   it('has one window at a time keep each dog, and believes nobody else about it', () => {

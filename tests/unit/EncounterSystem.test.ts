@@ -73,6 +73,26 @@ describe('getting away from a dog', () => {
     expect(progress.score).toBe(ENCOUNTER_CONFIG.escapeScore);
   });
 
+  it('ends in a ditch: the dog looks down at them, and it pays no more than a short chase', () => {
+    const { encounters, progress, player, teaseVang, until, run, results, dog } = setup();
+    teaseVang();
+    until('the chase', () => encounters.kind === 'escape');
+    const { x, z } = player.position;
+    player.bank = { x, z: z + 1 };
+    until('the dog has seen enough', () => results.length > 0, 4);
+    expect(results[0]).toMatchObject({ outcome: 'escaped-soaked', dog: 'Vàng' });
+    expect(dog('vang').brain.state).toBe('COOLDOWN');
+    // As long as they were out of its reach, like any other way out.
+    const [won] = [progress.score];
+    expect(won).toBeGreaterThan(0);
+    expect(won).toBeLessThan(ENCOUNTER_CONFIG.escapeScore * 1.5);
+    // Out again, right beside it: it does not begin anew by itself.
+    player.bank = null;
+    run(2);
+    expect(encounters.kind).toBe('none');
+    expect(progress.score).toBe(won);
+  });
+
   it('is won by staying out of reach until the dog is out of breath', () => {
     const { encounters, teaseVang, until, stand, results, dog } = setup();
     teaseVang();

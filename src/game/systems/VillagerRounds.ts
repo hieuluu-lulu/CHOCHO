@@ -13,6 +13,7 @@ import type { HomeRoads, HouseDoor } from '../navigation/HomeRoads';
 import { isCovered } from '../navigation/Shelters';
 import type { Spot } from '../navigation/Spot';
 import type { CollisionWorld, Point3 } from '../physics/CollisionWorld';
+import type { Obstacle } from '../physics/Obstacle';
 import { WalkingBody } from '../physics/WalkingBody';
 import type { DoorWatch } from './DoorWatch';
 import type { Hush } from './Hush';
@@ -23,6 +24,13 @@ export interface VillagerHome {
   readonly door: string;
   /** From the door on through the house, to where they spend the evening. */
   readonly within?: { readonly way: readonly Spot[]; readonly place: VillagerPlacement };
+}
+
+/** Where the parents of whoever lives in a house are to be found, by day, in the evening, at night. */
+export interface HomeFamily {
+  readonly mother: VillagerPlacement;
+  readonly beds: readonly VillagerBed[];
+  readonly homes: readonly VillagerHome[];
 }
 
 /** What there is for walking home: the ways, what is solid beside them, and the doors at the end. */
@@ -58,16 +66,18 @@ export interface VillageLife {
   hasNews(id: SpeakerId): boolean;
   /** Whether somebody is out on an errand that somebody else sees to. */
   isAway(id: SpeakerId): boolean;
+  /** Whether they stand about there, out in the open and with a hand free. */
+  isIdle?(id: SpeakerId): boolean;
 }
 
 type Place = 'post' | 'gathering' | 'house' | 'bed';
 
 interface Goer {
   readonly villager: Villager;
-  readonly post: VillagerPlacement;
+  post: VillagerPlacement;
   readonly gathering: VillagerPlacement | null;
-  readonly bed: VillagerBed | null;
-  readonly home: VillagerHome | null;
+  bed: VillagerBed | null;
+  home: VillagerHome | null;
   readonly round: Round | null;
   readonly body: WalkingBody | null;
   /** Where they are, or came from if they are on their way. */
@@ -79,6 +89,8 @@ interface Goer {
   blocked: number;
   /** Whether they are out of the way of a bicycle just now, and their body with them. */
   beside: boolean;
+  /** Nobody has seen them since they moved house: they are where the hour has them. */
+  fresh: boolean;
   /** Whether there is a roof over their place; null until it storms for the first time. */
   dry: boolean | null;
   /** There and back; null for whoever cannot get home on foot, undefined until they try. */
@@ -109,8 +121,6 @@ export class VillagerRounds {
   readonly #homeward: Homeward | null;
   readonly #bodies: VillagerBodies | undefined;
   readonly #footing: Footing = { x: 0, z: 0, yaw: 0 };
-  /** Nobody has been seen yet: everybody is where the hour has them. */
-  #fresh = true;
 
   constructor(
     villagers: readonly Villager[],
@@ -134,7 +144,7 @@ export class VillagerRounds {
         round: ROUNDS[post.id] ?? null,
         body: homeward && home ? new WalkingBody(homeward.world, VILLAGER_SOLID) : null,
         ...{ at: 'post', walks: null, gone: 0, blocked: 0, beside: false, way: undefined },
-        dry: null,
+        ...{ fresh: true, dry: null },
       };
     });
   }
@@ -150,8 +160,29 @@ export class VillagerRounds {
     for (const goer of this.#goers) {
       const place = festive && goer.gathering ? 'gathering' : 'post';
       if (goer.at !== place || goer.walks !== null) this.#settle(goer, place);
+      goer.fresh = true;
     }
-    this.#fresh = true;
+  }
+
+  /**
+   * A family lives in another house from now on: whoever is at home, or on the way there, is so in
+   * that one, and `body` is what one bumps into where mother stands.
+   */
+  rehouse({ mother, beds, homes }: HomeFamily, body: Obstacle): void {
+    this.#bodies?.rehouse(mother.id, body);
+    for (const goer of this.#goers) {
+      const { id } = goer.post;
+      const bed = beds.find((each) => each.id === id);
+      if (!bed) continue;
+      goer.bed = bed;
+      if (goer.home) goer.home = homes.find((each) => each.id === id) ?? null;
+      [goer.way, goer.dry, goer.fresh] = [undefined, null, true];
+      if (id === mother.id) {
+        goer.post = mother;
+        goer.villager.rehouse(mother);
+      }
+      if (goer.walks === null && goer.at !== 'gathering') this.#settle(goer, goer.at);
+    }
   }
 
   /** One step, before anybody looks up. */
@@ -162,6 +193,7 @@ export class VillagerRounds {
         // Whoever is called away gets up at once; from a gathering they come back to it.
         const stays = goer.at === 'post' || goer.at === 'gathering';
         if (!stays || goer.walks !== null) this.#settle(goer, 'post');
+        if (this.#hush.wet && life.isIdle?.(goer.post.id)) goer.villager.rain = 'umbrella';
         continue;
       }
       // Whoever makes way for a bicycle goes on with everything else when it has passed.
@@ -171,13 +203,16 @@ export class VillagerRounds {
       if (goer.walks !== null) this.#walk(dt, goer, player, life);
       if (this.#hush.storm) this.#shield(goer);
     }
-    this.#fresh = false;
+    for (const goer of this.#goers) goer.fresh = false;
   }
 
-  /** In a storm whoever is out in the open runs, or stands there with an umbrella. */
+  /**
+   * In a storm whoever is out in the open runs, and puts an umbrella up once it rains, or stands
+   * there with one.
+   */
   #shield(goer: Goer): void {
     const { villager, at, walks } = goer;
-    if (walks !== null) villager.rain = walks === 'home' ? 'runs' : 'umbrella';
+    if (walks !== null) villager.rain = walks === 'home' && !this.#hush.wet ? 'runs' : 'umbrella';
     else if (at === 'gathering' || (at === 'post' && !this.#isDry(goer)))
       villager.rain = 'umbrella';
   }
@@ -243,8 +278,8 @@ export class VillagerRounds {
       else if (this.#isUnseen(goer, goal)) this.#settle(goer, goal);
       return;
     }
-    if (blind || this.#fresh) {
-      if (!this.#fresh || goal !== 'house' || !this.#catchUp(goer, life.time))
+    if (blind || goer.fresh) {
+      if (!goer.fresh || goal !== 'house' || !this.#catchUp(goer, life.time))
         this.#settle(goer, goal);
       return;
     }
@@ -274,8 +309,8 @@ export class VillagerRounds {
     // One can be seen in bed, and at the seat that one gets up to.
     const begin = home?.within?.place;
     const seen = !isHidden && [bed, begin].some((spot) => spot && this.#hush.sees(spot.x, spot.z));
-    if (!blind && !this.#fresh && !life.festive && !seen && this.#setOff(goer, 'out')) return;
-    if (blind || this.#fresh || (!seen && !this.#hush.sees(goer.post.x, goer.post.z)))
+    if (!blind && !goer.fresh && !life.festive && !seen && this.#setOff(goer, 'out')) return;
+    if (blind || goer.fresh || (!seen && !this.#hush.sees(goer.post.x, goer.post.z)))
       this.#settle(goer, 'post');
   }
 

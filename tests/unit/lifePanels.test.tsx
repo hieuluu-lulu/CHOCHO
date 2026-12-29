@@ -11,7 +11,9 @@ describe('what people call out in passing', () => {
     for (const who of Object.keys(people) as WordBy[])
       for (const line of Object.keys(lines) as WordLine[]) {
         const html = renderToStaticMarkup(<WordBubble word={{ who, line, tone: 'kind' }} />);
-        expect(html, `${who}: ${line}`).toContain(people[who].name);
+        expect(html, `${who}: ${line}`).toContain(
+          people[who].name.replace('{child}', strings.life.friend),
+        );
         expect(html, `${who}: ${line}`).not.toMatch(/[{}]|undefined/);
       }
   });

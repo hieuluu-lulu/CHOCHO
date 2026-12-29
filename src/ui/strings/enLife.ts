@@ -1,3 +1,4 @@
+import { enVisit } from './enVisit';
 import type { PastimeText } from './viPastimes';
 import type { LifePastimeId, LifeStrings } from './viLife';
 
@@ -12,8 +13,12 @@ export const enLife: LifeStrings = {
     me: { name: 'Mum', me: 'I', you: 'sweetheart' },
     tieu: { name: 'The novice', me: 'me', you: 'you' },
     hang: { name: 'The tofu seller', me: 'I', you: 'dear' },
+    kid: { name: 'Little Bi', me: 'I', you: 'you' },
+    kids: { name: 'The children', me: 'we', you: 'you' },
     belly: { name: 'Your tummy', me: 'I', you: 'you' },
     self: { name: 'Oh, look', me: 'I', you: 'you' },
+    you: { name: 'You', me: 'I', you: 'you' },
+    ...enVisit.who,
   },
   lines: {
     greens: 'Hey! You are trampling my vegetables! Stay on the path!',
@@ -46,7 +51,35 @@ export const enLife: LifeStrings = {
     rain: 'It is pouring! Let me find a roof to stand under.',
     thunder: 'Whoa, lightning! Never stand under a tree now.',
     rainbow: 'It has stopped. Oh look, a rainbow!',
+    soaked:
+      'Good heavens, why is that borrowed bicycle standing in the water? The chain will rust!',
+    'bike-ask': 'May I borrow the bicycle for a bit?',
+    'bike-ask-friend': '{name}, may I borrow your bicycle for a bit?',
+    'bike-yes': 'Sure, just remember to bring it back, {you}!',
+    'bike-sure': 'Take it, {you}! Go for a spin and enjoy the breeze.',
+    'bike-careful': 'Go on, then. But slowly, the road is full of holes!',
+    'bike-brakes': 'Why not? The brakes are a little worn, so take care, {you}.',
+    'bike-nobody': 'There is nobody here to ask. Some other time, then.',
+    'bike-first': 'Bring the other one back first, {you}, then you can have this one!',
+    'bike-one': 'You have borrowed one already. Bring that one back first.',
+    'bike-late': '{name} was faster and has this one.',
+    'bike-no-answer': '{name} has not answered. Try again in a while.',
+    'bike-thanks': 'There it is again! Thank you, {you}, well done.',
+    'bike-where': 'Now where has my bicycle got to?',
+    'bike-lent': '{name} has borrowed your bicycle for a ride round the village.',
+    'bike-back': '{name} has given your bicycle back.',
+    'bike-recalled': '{name} has taken the bicycle back.',
+    'bike-home': 'Your bicycle is back where it was.',
+    slip: 'Whoa, whoa, whoa…! I am slipping!',
+    fell: 'Goodness me, how did you end up in the ditch?',
+    giggle: 'Ha ha! Look, right into the ditch, and soaking wet!',
+    hand: 'Goodness me, right into the ditch! Give me your hands!',
+    stuck: 'Hee hee, I slipped. Will you pull me out?',
+    pulled: 'Thank you! Wet as a fish, but that was fun!',
+    muddy: 'Good gracious, where did you get all that mud? In with you, and change your clothes!',
+    ...enVisit.lines,
   },
+  friend: 'my friend',
   hunger: { low: 'Hungry', empty: 'Starving', label: '{percent}% full' },
 };
 
@@ -131,4 +164,9 @@ export const enLifePastimes: Readonly<Record<LifePastimeId, PastimeText>> = {
       peck: 'Here they all come, pecking away. Stand still and watch them.',
     },
   },
+  rescue: {
+    title: 'A helping hand',
+    lines: { pull: 'Hold on tight, one, two, three… heave!' },
+  },
+  visit: enVisit.pastime,
 };

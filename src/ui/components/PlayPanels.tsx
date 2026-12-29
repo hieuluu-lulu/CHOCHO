@@ -7,6 +7,7 @@ import type {
   PastimeView,
 } from '../../game/GameplayHud';
 import type { ProgressNews } from '../../game/ProgressView';
+import { STUCK_KID } from '../../data/pastimes';
 import { fill, lookUp, money, strings } from '../strings';
 import { Icon } from './Icon';
 import { Keys } from './Keys';
@@ -267,7 +268,9 @@ function nameOf(action: Prompt['action'], target: string): string {
   if (action === 'gift' || action === 'swap') return lookUp(text.pastimes.gifts, target) ?? target;
   if (action === 'deliver') return lookUp(text.pastimes.customers, target) ?? target;
   if (action === 'furnish') return lookUp(text.pastimes.spots, target) ?? target;
+  if (action === 'pullOut' && target === STUCK_KID) return strings.life.who.kid.name;
   if (action === 'taunt') return lookUp(text.pastimes.cattle, target) ?? target;
+  if (action === 'greetHost') return lookUp(text.pastimes.hosts, target) ?? target;
   if (action === 'water' || action === 'harvest')
     return lookUp(text.pastimes.crops, target) ?? target;
   return target;

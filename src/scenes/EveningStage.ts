@@ -6,7 +6,7 @@ import { DoorWatch } from '../game/systems/DoorWatch';
 import type { Area } from '../game/world/Area';
 
 interface EveningSources {
-  readonly area: Pick<Area, 'world' | 'homeward' | 'home'>;
+  readonly area: Pick<Area, 'world' | 'homeward' | 'homesteads'>;
   readonly clock: DayClock;
   /** Whether something keeps the village up tonight. */
   readonly wakeful: () => boolean;
@@ -39,7 +39,7 @@ export class EveningStage {
   /** What time it is; null where the day stands still. The same object every time. */
   get hour(): VillageHour | null {
     const { area, clock, wakeful } = this.#sources;
-    if (!area.home) return null;
+    if (area.homesteads.length === 0) return null;
     this.#hour.time = clock.time;
     this.#hour.wakeful = wakeful();
     return this.#hour;

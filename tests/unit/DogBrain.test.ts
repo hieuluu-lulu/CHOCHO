@@ -77,6 +77,7 @@ function setup(overrides: Partial<DogProfile> = {}, { random = () => 0.5 }: Opti
     riding: false,
     familiar: false,
     held: false,
+    bank: null,
   };
   const self = { x: 0, z: 0, travel: 'idle' as TravelStatus };
   const step = (): void => {
@@ -507,6 +508,46 @@ describe('chasing', () => {
     show(VANG.loseSightRadius + 0.5);
     expect(until('SEARCH')).toBeCloseTo(DOG_AI_CONFIG.sightMemory, 1);
     expect(log.at(-1)).toBe('CHASE_PLAYER>SEARCH:lost-sight');
+  });
+});
+
+describe('somebody who falls into a ditch', () => {
+  const BANK = { x: 6, z: 1 };
+
+  it('is not caught, but looked at from the edge, and then left alone', () => {
+    const { brain, senses, self, log, run, step, until, show } = chasing();
+    senses.bank = BANK;
+    show(0.4);
+    run(0.5);
+    // Right beside them, and still it goes for the bank and not for their shorts.
+    expect(brain.state).toBe('CHASE_PLAYER');
+    expect(brain.intent).toMatchObject({ action: 'go', ...BANK, standOff: 0, leadSpeed: 0 });
+    self.travel = 'arrived';
+    step();
+    expect(log.at(-1)).toBe('CHASE_PLAYER>COOLDOWN:soaked');
+    step();
+    expect(brain.intent).toMatchObject({ action: 'watch', x: senses.playerX });
+    self.travel = 'idle';
+    until('RETURN_HOME');
+    // Out again, dripping and right beside it: it has had its fun.
+    senses.bank = null;
+    run(0.5);
+    expect(brain.state).toBe('RETURN_HOME');
+    expect(brain.canBeTeased).toBe(false);
+  });
+
+  it('is given up on after a moment by a dog that is far off, or cannot get there', () => {
+    const far = chasing();
+    far.senses.bank = BANK;
+    const seconds = far.until('COOLDOWN');
+    expect(seconds).toBeGreaterThan(1.5);
+    expect(seconds).toBeLessThan(2.5);
+    const blocked = chasing();
+    blocked.senses.bank = BANK;
+    blocked.run(0.2);
+    blocked.self.travel = 'blocked';
+    blocked.step();
+    expect(blocked.brain.reason).toBe('soaked');
   });
 });
 

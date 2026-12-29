@@ -2,6 +2,9 @@ import { MathUtils } from 'three';
 import { FEAST_BEAT } from '../../../data/feast';
 import { FOLK_CONFIG, type FolkHold, type FolkTask } from '../../../data/folk';
 import { holdOut } from '../Figure/dealPoses';
+import { pullOut } from '../Figure/ditchPoses';
+import { roar } from '../Figure/laughPoses';
+import { poseForPhoto } from '../Figure/photoPoses';
 import { lie, sitUp } from '../Figure/sleepPoses';
 import { chantInPrayer, kneelInPrayer, standInPrayer } from '../Figure/prayerPoses';
 import { createPose, type PlayerPose } from '../Player/PlayerAnimator';
@@ -9,7 +12,7 @@ import { reachFor, VOLLEY_POSTS } from '../../world/sea/volley';
 import type { Folk } from './Folk';
 import { AFLOAT, drift, splashAbout, swimAlong } from './bathing';
 import { pullOf, RAKE_LEVEL } from './raking';
-import { braveStorm } from '../Figure/stormPoses';
+import { braveStorm, holdUmbrella } from '../Figure/stormPoses';
 import { strokeOf, SWEEP } from './sweeping';
 import { LEVEL, pourOf, TIP } from './watering';
 
@@ -55,8 +58,12 @@ export function poseFolk(folk: Folk, pose: FolkPose, time = 0, water = 0): void 
   pose.twist = pose.twist * (1 - folk.heed) + folk.twist;
   holdOut(pose, folk.arms, IN_RIGHT_HAND.includes(folk.hold) ? 'left' : 'both');
   if (folk.hurried + folk.waiting + folk.fright > 0.01) braveStorm(pose, drenched(folk));
+  if (folk.shielded > 0.01) holdUmbrella(pose, folk.clock, folk.shielded);
   if (folk.dismay > 0.01) deplore(folk, pose);
+  if (folk.mirth > 0.01) roar(pose, amused(folk));
+  if (folk.lent > 0.01) pullOut(pose, folk.lent, folk.pull, folk.clock);
   if (folk.anger > 0.01) threaten(folk, pose);
+  if (folk.posing > 0.01) poseForPhoto(pose, sitter(folk), folk.posing, folk.glee);
   // Nobody waves in the middle of a stroke.
   if (folk.wave > 0.01 && !(task === 'swim' && folk.pace > 0.3)) {
     if (folk.placement.robe === 'monk') bow(folk, pose);
@@ -81,6 +88,19 @@ function drenched(folk: Folk): typeof DRENCHED {
   // On a stool, and at an oar, only the shoulders jump.
   if (seated) DRENCHED.fright *= 0.5;
   return DRENCHED;
+}
+
+const SITTER = {
+  ...{ seed: 0, clock: 0, child: false, old: false, devout: false, seated: false },
+  free: 'both' as 'left' | 'both',
+};
+
+/** Somebody before a camera; the same object for everybody. */
+function sitter({ clock, hold, seated, placement }: Folk): typeof SITTER {
+  const { seed, child = false, old = false, robe } = placement;
+  Object.assign(SITTER, { seed, clock, child, old, seated, devout: robe !== undefined });
+  SITTER.free = IN_RIGHT_HAND.includes(hold) || hold === 'bowl' ? 'left' : 'both';
+  return SITTER;
 }
 
 /** All that work for nothing: a slow shake of the head, and one hand thrown up. */
@@ -120,6 +140,20 @@ function threaten({ anger, clock, hold, seated }: Folk, pose: FolkPose): void {
   const stamp = max(sin(clock * 6.2), 0) ** 3 * words;
   pose.leftLeg += stamp * 0.42 * anger;
   pose.leftKnee += stamp * 0.8 * anger;
+}
+
+/** How they laugh; the same object for everybody. */
+const AMUSED = {
+  ...{ mirth: 0, clock: 0, seed: 0, child: false, seated: false },
+  free: 'both' as 'left' | 'both' | null,
+};
+
+function amused(folk: Folk): typeof AMUSED {
+  const { mirth, clock, hold, seated, placement } = folk;
+  Object.assign(AMUSED, { mirth, clock, seated, seed: placement.seed });
+  AMUSED.child = placement.child === true;
+  AMUSED.free = HUGGED.includes(hold) ? null : IN_RIGHT_HAND.includes(hold) ? 'left' : 'both';
+  return AMUSED;
 }
 
 /** Held against the body with both arms, whatever the legs do. */

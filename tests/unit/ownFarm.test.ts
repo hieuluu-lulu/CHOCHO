@@ -155,10 +155,10 @@ describe('working in the fields', () => {
     rice: [{ x: 0, z: 10 }],
     tea: [{ x: 0, z: 20 }],
   };
-  function working(visiting = false) {
+  function working() {
     const { now, farm } = fields();
     const heard: PastimeEvent[] = [];
-    const farming = new Farming(patches, farm, { visiting }, (event) => heard.push(event));
+    const farming = new Farming(patches, farm, (event) => heard.push(event));
     const child = new Child();
     const work = (): void => {
       expect(farming.distanceFrom(child.position, false)).toBeLessThan(Infinity);
@@ -201,13 +201,6 @@ describe('working in the fields', () => {
     farming.interact(child);
     farming.leave();
     expect(farm.stateOf('greens', 0)).toBe('wild');
-  });
-
-  it('is the host’s business in somebody else’s fields', () => {
-    const { farming, child } = working(true);
-    expect(farming.distanceFrom(child.position, false)).toBe(Infinity);
-    farming.update(0.1, child);
-    expect(farming.line).toBe('guest');
   });
 });
 

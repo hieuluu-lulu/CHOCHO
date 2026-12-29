@@ -8,6 +8,7 @@ import {
   type Vector3,
 } from 'three';
 import { PALETTE } from '../../../data/palette';
+import { asHint } from '../../rendering/hints';
 
 /** After everything else: no leaf hides what somebody thinks. */
 const LAST = 41;
@@ -76,6 +77,7 @@ export class HeadSigns {
   constructor() {
     this.object.name = 'head-signs';
     this.object.add(this.#alarm, ...this.#letters);
+    asHint(this.object);
   }
 
   /**

@@ -12,12 +12,16 @@ const capital = (word: string): string => word.charAt(0).toUpperCase() + word.sl
  */
 export function WordBubble({ word }: { readonly word: Word | null }) {
   const { name, me, you } = text.who[word?.who ?? 'self'];
-  const spoken = { me, you, Me: capital(me), You: capital(you) };
+  const child = word?.child ?? text.friend;
+  const spoken = {
+    ...{ me, you, Me: capital(me), You: capital(you) },
+    ...{ child, name: word?.name ?? '' },
+  };
   return (
     <div className="word-place" role="status">
       {word && (
-        <p key={`${word.who}-${word.line}`} className={`word word--${word.tone}`}>
-          <strong className="word__name">{name}</strong>
+        <p key={`${word.who}-${child}-${word.line}`} className={`word word--${word.tone}`}>
+          <strong className="word__name">{fill(name, { child })}</strong>
           <span>{fill(text.lines[word.line], spoken)}</span>
         </p>
       )}

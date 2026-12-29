@@ -1,5 +1,4 @@
 import {
-  BoxGeometry,
   Color,
   CylinderGeometry,
   Group,
@@ -12,34 +11,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OUTFITS, type OutfitColors, type OutfitId } from '../../../data/outfits';
 import { mergeColoredParts, type ColoredPart } from '../../../utils/mergeColoredParts';
 import type { LyingPlace } from '../../pastimes/HomePlaces';
-import { MAT } from '../../world/kit/homeFurniture';
 import { hat } from '../Figure/figureHead';
 import { HAT_HEIGHT, HAT_LIFT, HAT_TILT, HEAD } from '../Figure/figureSkull';
 import { createSandalGeometry } from '../Keepsakes/keepsakeModels';
 
 /** The net hangs this far round whoever lies under it. */
 const NET = { length: 2.1, width: 1.02, height: 1.45 } as const;
-
-/** A sedge mat with a red border and two pillows, its head towards +Z. */
-export function matParts(): ColoredPart[] {
-  const { width, depth } = MAT;
-  const flat = (wide: number, long: number, y: number, color: string): ColoredPart => ({
-    geometry: new BoxGeometry(wide, 0.014, long),
-    color,
-    y,
-  });
-  return [
-    flat(depth, width, 0.007, '#D94F3D'),
-    flat(depth - 0.1, width - 0.12, 0.012, '#EFDDA6'),
-    ...[-0.22, 0.22].map((x): ColoredPart => ({
-      geometry: new BoxGeometry(0.36, 0.08, 0.24),
-      color: '#F7F3E8',
-      x,
-      y: 0.05,
-      z: width / 2 - 0.42,
-    })),
-  ];
-}
 
 /** Mùng: four walls and a top of gauze, that hang by their corners and end round the bed. */
 export function createNet(place: LyingPlace, gauze: Material, rope: Material): Group {

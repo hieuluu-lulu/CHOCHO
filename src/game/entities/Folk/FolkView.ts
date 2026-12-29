@@ -1,4 +1,4 @@
-import { Group, MathUtils, Vector3, type Camera, type Color } from 'three';
+import { Color, Group, MathUtils, Vector3, type Camera } from 'three';
 import { createFolkLook, FOLK_CONFIG as CONFIG } from '../../../data/folk';
 import { QUALITY_PRESETS } from '../../../data/settings';
 import type { Spot } from '../../navigation/Spot';
@@ -14,6 +14,7 @@ import { feelingOf, recites } from './folkFeelings';
 import { folkMember } from './folkFace';
 import { createFolkPose, poseFolk } from './folkPoses';
 import { lookUp } from './lookUp';
+import { UMBRELLA_GRIP, Umbrellas } from '../Weather/Umbrellas';
 import { pourOf, SPRINKLER } from './watering';
 import { WaterSpray } from './WaterSpray';
 
@@ -21,6 +22,9 @@ import { WaterSpray } from './WaterSpray';
 const OUT_OF_SIGHT = -40;
 /** From farther away than this nobody sees drops of water, which fall to this height. */
 const SPRAY = { reach: 34, floor: 0.16 } as const;
+/** More umbrellas than these are never in the picture at once. */
+const UMBRELLAS = 72;
+const NO_LAMP = new Color(1, 1, 1);
 
 /** Shows the crowd: every group is one crew, two draw calls, and is left out when out of sight. */
 export class FolkView {
@@ -35,14 +39,19 @@ export class FolkView {
     readonly center: Vector3;
     readonly radius: number;
     readonly scales: readonly number[];
+    /** Whether there is a light on them that is out again in the next frame. */
+    lit: boolean;
   }[];
   readonly #tones = createToneRamp();
   readonly #culler = new ViewCuller();
   readonly #pose = createFolkPose();
   readonly #around = { center: new Vector3(), radius: 0 };
   readonly #spray: WaterSpray;
+  readonly #umbrellas: Umbrellas;
+  readonly #hand = new Vector3();
   readonly #rose = new Vector3();
   readonly #ahead = new Vector3();
+  readonly #nearest = new Vector3();
   #outlineDistance: number = QUALITY_PRESETS.high.outlineDistance;
 
   constructor(folk: FolkSystem, surf: Surf | null = null) {
@@ -56,10 +65,17 @@ export class FolkView {
       const scales = members.map(({ scale }) => scale);
       const { minX, maxX, minZ, maxZ } = bounds;
       const center = new Vector3((minX + maxX) / 2, 0.9, (minZ + maxZ) / 2);
-      return { crew, center, radius: Math.hypot(maxX - minX, maxZ - minZ) / 2 + 1.8, scales };
+      return {
+        crew,
+        center,
+        radius: Math.hypot(maxX - minX, maxZ - minZ) / 2 + 1.8,
+        scales,
+        lit: false,
+      };
     });
     this.#spray = new WaterSpray(folk.doing('water').length);
-    this.object.add(this.#spray.object);
+    this.#umbrellas = new Umbrellas(UMBRELLAS, this.#tones);
+    this.object.add(this.#spray.object, this.#umbrellas.object);
   }
 
   setOutlineDistance(distance: number): void {
@@ -68,28 +84,35 @@ export class FolkView {
 
   /**
    * Poses whoever the camera can see, `alpha` of the way between the last two steps. `lightAt` knows
-   * the lamps of the houses.
+   * the lamps of the houses; if `everywhere`, it lights those out of doors as well.
    */
   update(
     alpha: number,
     time: number,
     camera: Camera,
     lightAt: ((spot: Vector3) => Color) | null = null,
+    everywhere = false,
   ): void {
     const { lerp } = MathUtils;
     this.#culler.set(camera);
     this.#spray.begin();
+    this.#umbrellas.begin();
     this.#folk.groups.forEach(({ group, people }, index) => {
       const shown = this.#crews[index];
       if (!shown) return;
       const { crew, scales } = shown;
-      const { center, radius } = people.some(({ trip }) => trip) ? this.#gather(people) : shown;
+      const { center, radius } = people.some(({ trip, aside }) => trip ?? aside.out)
+        ? this.#gather(people)
+        : shown;
       const away = Math.max(center.distanceTo(camera.position) - radius, 0);
       const draw = group.household === true ? CONFIG.indoors : CONFIG.draw;
       crew.object.visible = radius > 0 && away < draw && this.#culler.sees(center, radius);
       if (!crew.object.visible) return;
       crew.setDetail(away < this.#outlineDistance * 0.6, away < CONFIG.shadow);
-      if (group.household === true && lightAt) crew.setLight(lightAt(center));
+      if (lightAt && everywhere) crew.setLight(lightAt(this.#nearestTo(camera, people)));
+      else if (group.household === true && lightAt) crew.setLight(lightAt(center));
+      else if (shown.lit) crew.setLight(NO_LAMP);
+      shown.lit = everywhere;
       people.forEach((person, number) => {
         const yaw = person.previousYaw + wrapAngle(person.yaw - person.previousYaw) * alpha;
         const x = lerp(person.previousX, person.x, alpha);
@@ -110,9 +133,28 @@ export class FolkView {
           crew.feel(number, feelingOf(person), time, near, recites(person));
         }
         if (away < SPRAY.reach && !hidden) this.#sprinkle(crew, number, person, y);
+        if (person.shielded > 0.02 && !hidden) {
+          crew.spotOn(number, 'left-forearm', UMBRELLA_GRIP, this.#hand);
+          const { placement, shielded } = person;
+          this.#umbrellas.hold(placement.seed, this.#hand, yaw, time, shielded);
+        }
       });
     });
     this.#spray.end();
+    this.#umbrellas.end();
+  }
+
+  /** Where the one of them is who is nearest to the camera. */
+  #nearestTo({ position }: Camera, people: readonly Folk[]): Vector3 {
+    const nearest = this.#nearest.setScalar(OUT_OF_SIGHT);
+    let least = Infinity;
+    for (const { home, x, y, z } of people) {
+      const away = Math.hypot(x - position.x, z - position.z);
+      if (home || away >= least) continue;
+      least = away;
+      nearest.set(x, y, z);
+    }
+    return nearest;
   }
 
   /** Round whoever is still to be seen of a group that is on its way home; nothing if nobody is. */
@@ -148,6 +190,7 @@ export class FolkView {
 
   dispose(): void {
     for (const { crew } of this.#crews) crew.dispose();
+    this.#umbrellas.dispose();
     this.#tones.dispose();
   }
 }

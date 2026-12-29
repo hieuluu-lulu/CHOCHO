@@ -626,6 +626,7 @@ describe('what the HUD is told of a talk', () => {
         story,
         pastimes: { view: null },
         games: { board: null },
+        photo: { view: null },
         pillion: { riding: false },
         friends: { plight: null },
         life: { word: null, hunger: null },

@@ -1,4 +1,4 @@
-import { BICYCLE_RIDDEN, LOAD_BASKET, LOAD_RING, type Motion } from '../../shared/motion';
+import { isRiding, LOAD_BASKET, LOAD_RING, type Motion } from '../../shared/motion';
 import { BOAT_COUNT } from '../../shared/village';
 import { GIFTS } from '../data/feast';
 import { STORY_THINGS } from '../data/story';
@@ -109,7 +109,7 @@ export class SecretStage {
     if (onFoot && this.#grounded && !player.grounded && player.velocity.y > JUMP) me.hops += 1;
     this.#grounded = player.grounded;
     me.afoot = onFoot && player.grounded;
-    me.riding = rides ? Math.abs(ride.bicycle?.speed ?? 0) : 0;
+    me.riding = rides ? Math.abs(ride.ridden?.speed ?? 0) : 0;
     me.barefoot = sandals.worn === 0;
     me.swimming = player.swimming;
     me.floating = player.swimming && load === 'ring';
@@ -127,7 +127,7 @@ const isThere = ({ known, friend }: Companion): boolean =>
 
 function watchFriend(friend: Companion, double: boolean, doings: Doings): void {
   const { motion } = friend.moment;
-  const rides = motion.bicycle === BICYCLE_RIDDEN;
+  const rides = isRiding(motion);
   doings.x = motion.x;
   doings.z = motion.z;
   doings.waves = motion.waves;

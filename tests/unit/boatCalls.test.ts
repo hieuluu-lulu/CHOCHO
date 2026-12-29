@@ -248,6 +248,49 @@ describe('calling for a boat', () => {
   });
 });
 
+/** Whoever comes round farther than this, in radians, has been rowed in a circle. */
+const CIRCLE = 4.5;
+
+describe('whoever is rowed over', () => {
+  // One part of the day after the other, for each landing: the boats are somewhere else each time.
+  it.each([4, 58, 131, 207])(
+    'is never taken round in a circle, and soon there, from %i seconds on',
+    (wait) => {
+      for (const from of LANDINGS) {
+        const { traffic, lift, run, until, standAt, player } = playRiver({ withFerry: true });
+        run(wait);
+        standAt(from);
+        // At whichever end of the wharf a boat lies that has not all but left again.
+        const ends = RIVER_BERTHS.filter(({ id }) => id === from);
+        until(
+          'one can get in',
+          () => {
+            if (!traffic.lyingAt(from) && !lift.called) lift.hailFrom(from);
+            return ends.some(({ ashore }) => {
+              player.position.copy(ashore);
+              return traffic.lyingAt(from) && lift.distanceFrom(ashore) < RIVER_CONFIG.lift.reach;
+            });
+          },
+          100,
+        );
+        lift.interact(player);
+        const boat = traffic.boats[lift.index ?? -1];
+        if (!boat) throw new Error('Not in a boat');
+        let [heading, round, seconds] = [0, 0, 0];
+        for (; lift.active && seconds < 120; seconds += DT) {
+          const { yaw } = boat;
+          run(DT);
+          heading += Math.atan2(Math.sin(boat.yaw - yaw), Math.cos(boat.yaw - yaw));
+          round = Math.max(round, Math.abs(heading));
+        }
+        expect(round, `from ${from}`).toBeLessThan(CIRCLE);
+        expect(seconds, `from ${from}`).toBeLessThan(80);
+      }
+    },
+    30000,
+  );
+});
+
 describe('a boat that has been called, in another window', () => {
   it('is where it is told, and goes on when whoever kept it has left', () => {
     const here = playRiver();

@@ -168,12 +168,13 @@ export const RIVER_TRAFFIC: Pick<RiverPlacement, 'routes' | 'boats'> = {
       ],
     },
     {
-      // Under sail, up and down the middle, far out into the haze at either end.
+      // Under sail, up and down the middle, far out into the haze at either end; in the north
+      // they leave the water along the village to those who race there.
       id: 'sailing',
       nodes: [
-        { x: -103, z: -144 },
-        { x: -101, z: -100 },
-        { x: -104, z: -50 },
+        { x: -108, z: -144 },
+        { x: -107, z: -100 },
+        { x: -107, z: -50 },
         { x: -107, z: 0 },
         { x: -104, z: 50 },
         { x: -105, z: 104 },
@@ -182,11 +183,11 @@ export const RIVER_TRAFFIC: Pick<RiverPlacement, 'routes' | 'boats'> = {
         { x: -122, z: 104 },
         { x: -123, z: 50 },
         { x: -122, z: 0 },
-        { x: -120, z: -50 },
-        { x: -118, z: -100 },
-        { x: -117, z: -144 },
-        { x: -113, z: -153 },
-        { x: -106, z: -153 },
+        { x: -121, z: -50 },
+        { x: -121, z: -100 },
+        { x: -121, z: -144 },
+        { x: -117, z: -153 },
+        { x: -111, z: -153 },
       ],
     },
   ],

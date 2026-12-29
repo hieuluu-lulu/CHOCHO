@@ -1,6 +1,7 @@
 import { Group, Mesh, MeshBasicMaterial, Shape, ShapeGeometry, type Object3D } from 'three';
 import { PALETTE } from '../../../data/palette';
 import type { Spot } from '../../navigation/Spot';
+import { asHint } from '../../rendering/hints';
 
 /** So high over the ground its middle hangs, if nothing else is said: over the hat of a grown-up. */
 const HEIGHT = 1.98;
@@ -36,6 +37,7 @@ export class PointMarker {
       mesh.renderOrder = LAST + index;
       this.#group.add(mesh);
     }
+    asHint(this.#group);
   }
 
   get object(): Object3D {

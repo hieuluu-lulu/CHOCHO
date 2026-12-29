@@ -206,7 +206,7 @@ describe('the leaves of the pagoda', () => {
 
 describe('what comes along by chance', () => {
   it('a hat flies off, is caught, and goes back to whose it is', () => {
-    const game = playAlone({ x: 35, z: -3, yaw: Math.PI });
+    const game = playAlone({ x: 47, z: -2, yaw: Math.PI });
     const { run, ask, read, hud, until } = game;
     run(1);
     bring(game, 'hat');
@@ -227,8 +227,6 @@ describe('what comes along by chance', () => {
       60,
     );
     expect(seen(game, 'loose-hat')).toBe(true);
-    // Round whoever stands in the way.
-    goTo(game, 37, -5);
     until(
       'it is given back',
       () => {

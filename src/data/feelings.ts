@@ -22,6 +22,7 @@ export const EMOTE_FACES: Readonly<Record<EmoteId, ExpressionId | FaceTrack>> = 
   beckon: 'happy',
   halt: 'tired',
   refuse: 'sorry',
+  slump: 'sorry',
   squat: 'calm',
   'sit-back': 'serene',
   'hug-knees': 'sorry',
@@ -50,6 +51,7 @@ export const EMOTE_FACES: Readonly<Record<EmoteId, ExpressionId | FaceTrack>> = 
   robot: 'surprised',
   duck: 'cheeky',
   'kung-fu': 'determined',
+  peace: 'happy',
 };
 
 /**

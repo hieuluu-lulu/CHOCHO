@@ -13,6 +13,7 @@ import {
 } from 'three';
 import { PALETTE } from '../../../data/palette';
 import { mergeColoredParts } from '../../../utils/mergeColoredParts';
+import { asHint } from '../../rendering/hints';
 import type { EncounterSystem } from '../../systems/EncounterSystem';
 
 const POLE = 2.3;
@@ -55,7 +56,7 @@ export class RunPosts {
       posts.setMatrixAt(index, this.#matrix);
     });
     this.object.visible = runs.length > 0;
-    this.object.add(posts, this.#rings);
+    this.object.add(posts, asHint(this.#rings));
   }
 
   /** Poses the rings for a point in simulation time, in seconds. */

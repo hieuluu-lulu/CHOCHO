@@ -2,7 +2,6 @@ import { Group, Mesh, MeshToonMaterial } from 'three';
 import { FURNISHINGS, FURNISHING_IDS, type FurnishingId } from '../../data/furnishings';
 import { createFrame } from '../../game/entities/Farm/FarmView';
 import { createFurnishingGeometry } from '../../game/entities/Home/furnishingModels';
-import { matParts } from '../../game/entities/Home/homeModels';
 import { NameBoard } from '../../game/entities/Home/NameBoard';
 import { createBowlGeometry, createNestGeometry } from '../../game/entities/Puppy/nestModel';
 import { addBambooBed } from '../../game/world/kit/bambooBed';
@@ -45,7 +44,7 @@ import { addLoudspeakers } from '../../game/world/kit/villageHall';
 import { addLowWall, addWall } from '../../game/world/kit/walls';
 import { addWell } from '../../game/world/kit/well';
 import { PALETTE } from '../../data/palette';
-import { AT, built, parted, shaped, table, type StudioAsset } from './asset';
+import { AT, built, shaped, table, type StudioAsset } from './asset';
 
 export const YARD: readonly StudioAsset[] = table('yard', [
   [
@@ -461,7 +460,6 @@ export const HOME_THINGS: readonly StudioAsset[] = table('home', [
       addSack(w, { load: '#F4EBD2' });
     }),
   ],
-  ['chieu-ngu', 'Chiếu ngủ', 'entities/Home/homeModels.ts', parted(matParts)],
   ...FURNISHING_IDS.map(
     (id) =>
       [

@@ -25,6 +25,7 @@ export class ActionState implements VirtualControls {
     skipPressed: false,
     resetPressed: false,
     pausePressed: false,
+    photoPressed: false,
     emote: null,
   };
   #emote: EmoteId | null = null;
@@ -125,6 +126,7 @@ export class ActionState implements VirtualControls {
     actions.skipPressed = this.#pressed.has('skip');
     actions.resetPressed = this.#pressed.has('reset');
     actions.pausePressed = this.#pressed.has('pause');
+    actions.photoPressed = this.#pressed.has('photo');
     actions.emote = this.#emote;
     this.#emote = null;
 

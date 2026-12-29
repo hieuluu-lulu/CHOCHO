@@ -1,4 +1,5 @@
 import { Group, type Camera } from 'three';
+import type { ExpressionId } from '../data/expressions';
 import type { LessonId } from '../data/missions';
 import type { VillageHour } from '../data/evening';
 import type { Folk } from '../game/entities/Folk/Folk';
@@ -6,21 +7,31 @@ import type { PlayerAnimator } from '../game/entities/Player/PlayerAnimator';
 import type { PlayerController } from '../game/entities/Player/PlayerController';
 import type { GameBoard } from '../game/GameplayHud';
 import type { Spot } from '../game/navigation/Spot';
+import type { Bystander } from '../game/pastimes/football/Ball';
+import type { MatchFellow, MatchRoom } from '../game/pastimes/football/RoomMatch';
 import type { HideRoom } from '../game/pastimes/hiding/HideTable';
 import type { WaysHome } from '../game/pastimes/group/Homegoers';
 import type { OnPastime, Pastime } from '../game/pastimes/Pastime';
 import type { RaidRoom } from '../game/pastimes/raid/RaidTable';
+import type { RaceRoom } from '../game/pastimes/race/RaceTable';
 import type { TugRoom } from '../game/pastimes/tug/TugTable';
+import type { Saddle, TimeKeeper } from '../game/pastimes/bikes/BikeRace';
+import type { BikeRoom } from '../game/pastimes/bikes/BikeTable';
 import type { Hush } from '../game/systems/Hush';
 import type { Passerby } from '../game/systems/Passerby';
 import type { Area } from '../game/world/Area';
+import { BikeStage } from './BikeStage';
+import { FootballStage } from './FootballStage';
 import type { GameStage } from './GameStage';
 import { HideStage, type HideFigure } from './HideStage';
+import { RaceStage } from './RaceStage';
 import { RaidStage } from './RaidStage';
 import { TugStage } from './TugStage';
 
 /** What a room knows of the games that are played in it. */
-export type GamesRoom = HideRoom & RaidRoom & TugRoom;
+export type GamesRoom = HideRoom & RaidRoom & TugRoom & MatchRoom & RaceRoom & BikeRoom;
+/** And whoever else may be in one. */
+export type GamesFellow = HideFigure & MatchFellow;
 
 export interface GamesSources {
   readonly area: Area;
@@ -33,46 +44,71 @@ export interface GamesSources {
   readonly name: () => string;
   readonly seat: () => number | null;
   readonly room: GamesRoom | null;
-  readonly fellows: () => readonly HideFigure[];
+  readonly fellows: () => readonly GamesFellow[];
+  /** Whom a ball leaves alone. */
+  readonly animals: readonly Bystander[];
   readonly emit: OnPastime;
   /** Somebody who hides toots, over there; and bà Tám has seen somebody, from there. */
   readonly onToot: (spot: Spot) => void;
   readonly onAlarm: (spot: Spot) => void;
+  /** For a race on bicycles: the player's own, the best times, and what the road is like. */
+  readonly saddle: Saddle;
+  readonly times: TimeKeeper;
+  readonly wet: () => number;
+  readonly dusk: () => number;
+  /** Whether somebody of the village is talking to the player: nobody sets off to race then. */
+  readonly talking: () => boolean;
+  /** Chú Bảy rings, over there; and somebody races past those who stand by the road. */
+  readonly onBell: (spot: Spot) => void;
+  readonly onRacedBy: (spot: Spot) => void;
 }
 
 /**
  * The games that people of the village play together: trốn tìm at the market, hái trộm rau in the
- * garden, and kéo co before the communal house. One is in one of them at a time.
+ * garden, kéo co before the communal house, đá banh and đua ghe by the river, and đua xe đạp from the
+ * dike road round the village. One is in one of them at a time.
  */
 export class GamesStage {
   readonly object = new Group();
   readonly hide: HideStage | null;
   readonly raid: RaidStage | null;
   readonly tug: TugStage | null;
+  readonly football: FootballStage | null;
+  readonly race: RaceStage | null;
+  readonly bikes: BikeStage | null;
   readonly pastimes: readonly Pastime[];
   readonly #all: readonly GameStage[];
-  readonly #places: Readonly<Record<'hiding' | 'raid' | 'tug', readonly Spot[]>>;
+  readonly #places: Readonly<Record<'hiding' | 'raid' | 'tug' | 'race' | 'bikes', readonly Spot[]>>;
 
-  constructor({ area, onToot, onAlarm, folk, animator, hour, ...shared }: GamesSources) {
-    const { hiding, raid, tug } = area.pastimes;
+  constructor({ area, onToot, onAlarm, folk, animator, hour, animals, ...shared }: GamesSources) {
+    const { hiding, raid, tug, football, race, bikes } = area.pastimes;
     const { world } = area;
     this.hide = hiding ? new HideStage({ ...shared, place: hiding, world, folk, onToot }) : null;
     this.raid = raid
       ? new RaidStage({ ...shared, place: raid, world, hour, animator, onAlarm })
       : null;
     this.tug = tug ? new TugStage({ ...shared, place: tug, world, hour }) : null;
-    this.#all = [this.hide, this.raid, this.tug].filter((stage) => stage !== null);
+    this.football = football
+      ? new FootballStage({ ...shared, place: football, world, hour, animals })
+      : null;
+    this.race = race ? new RaceStage({ ...shared, place: race, world, hour }) : null;
+    this.bikes = bikes ? new BikeStage({ ...shared, place: bikes, world, animator }) : null;
+    const all = [this.hide, this.raid, this.tug, this.football, this.race, this.bikes];
+    this.#all = all.filter((stage) => stage !== null);
     this.pastimes = this.#all.map(({ pastime }) => pastime);
     const meeting = (place: { readonly meeting: Spot } | null): Spot[] =>
       place ? [place.meeting] : [];
-    this.#places = { hiding: meeting(hiding), raid: meeting(raid), tug: meeting(tug) };
+    this.#places = {
+      ...{ hiding: meeting(hiding), raid: meeting(raid), tug: meeting(tug) },
+      ...{ race: meeting(race), bikes: meeting(bikes) },
+    };
     this.object.name = 'games';
     for (const { object } of this.#all) this.object.add(object);
   }
 
   /** Everybody who waits for a game, or is in one, for a bicycle that rings. */
   get passersby(): readonly Passerby[] {
-    return [this.hide, this.raid, this.tug].flatMap((stage) => stage?.passersby ?? []);
+    return this.#all.flatMap(({ passersby = [] }) => passersby);
   }
 
   /** The game that the player is in, for the HUD; null in none. */
@@ -108,7 +144,17 @@ export class GamesStage {
 
   /** Which way the camera looks by itself while the player is taken along; null for no way. */
   get outlook(): number | null {
-    return this.hide?.pastime.outlook ?? this.tug?.pastime.outlook ?? null;
+    const { hide, tug, football, race, bikes } = this;
+    for (const stage of [hide, tug, football, race, bikes]) {
+      const outlook = stage?.pastime.outlook ?? null;
+      if (outlook !== null) return outlook;
+    }
+    return null;
+  }
+
+  /** What a game puts into the player's face; null while none does. */
+  get mood(): ExpressionId | null {
+    return this.bikes?.mood ?? null;
   }
 
   /** As whom the player goes now; 0 for themselves. */
@@ -118,10 +164,14 @@ export class GamesStage {
 
   /** Where one goes to learn what a game teaches; null for whatever is no game. */
   spotsFor(lesson: LessonId): readonly Spot[] | null {
-    const { hiding, raid, tug } = this.#places;
+    const { hiding, raid, tug, race, bikes } = this.#places;
     if (lesson === 'hide-and-seek') return this.hide?.pastime.deserted === false ? hiding : [];
     if (lesson === 'raid-garden') return this.raid?.pastime.deserted === false ? raid : [];
     if (lesson === 'tug-of-war') return this.tug?.pastime.deserted === false ? tug : [];
+    if (lesson === 'play-football')
+      return this.football?.pastime.deserted === false ? [this.football.meeting] : [];
+    if (lesson === 'boat-race') return this.race?.pastime.deserted === false ? race : [];
+    if (lesson === 'race-bikes') return this.bikes?.pastime.deserted === false ? bikes : [];
     return null;
   }
 

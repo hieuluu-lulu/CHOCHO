@@ -55,7 +55,7 @@ describe('a belly', () => {
 });
 
 describe('dinner at home', () => {
-  const { meal } = createNeighborhood(createFakeAssets()).life;
+  const meal = createNeighborhood(createFakeAssets()).homesteads[0]?.meal;
   if (!meal) throw new Error('No table at home');
   const [north, west] = meal.stools;
   if (!north || !west) throw new Error('Too few stools');

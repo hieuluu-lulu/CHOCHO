@@ -250,6 +250,38 @@ describe('a puppy and what one rides in', () => {
     expect(away()).toBeLessThan(1);
   });
 
+  it('jumps out of the basket onto dry land when they ride into a ditch, and waits there', () => {
+    // A ditch across the way, and a wall on one side of it.
+    const ditch: Terrain = {
+      heightAt: (_x, z) => (z < -5 && z > -6.2 ? -0.6 : 0),
+      waterAt: (_x, z) => (z < -5 && z > -6.2 ? -0.38 : null),
+    };
+    const wall = box(1.1, -3.5, 0.1, 3);
+    const { walker, owner, state, wait, go, step } = walking({ terrain: ditch, solids: [wall] });
+    owner.seat = 'basket';
+    go([[0, -4.5]], 4);
+    [owner.seat, owner.tumbled] = [null, true];
+    step();
+    const { position } = walker.body;
+    // From before the saddle, and not from under it.
+    expect(position.z).toBeLessThan(-4.7);
+    expect(position.y).toBeGreaterThan(0.4);
+    owner.position.set(0, -0.6, -5.8);
+    wait(1.5);
+    expect([position.y, state.inside]).toEqual([0, 0]);
+    expect(position.z).toBeGreaterThan(-4);
+    // On this side of the wall, and clear of the bicycle.
+    expect(position.x).toBeLessThan(1);
+    expect(Math.hypot(position.x, position.z + 4.5)).toBeGreaterThan(1.2);
+    // Nor does it go in after them.
+    wait(3);
+    expect(position.y).toBe(0);
+    owner.tumbled = false;
+    owner.position.set(0, 0, -4.4);
+    go([[0, 3]], 3);
+    expect(Math.hypot(position.x, position.z - 3)).toBeLessThan(WALK.gap);
+  });
+
   it('sits beside them in a boat, on its boards', () => {
     const { walker, owner, wait } = walking({ terrain: RIVER });
     owner.seat = 'boat';
@@ -301,6 +333,21 @@ describe('a puppy that is left behind', () => {
 });
 
 describe('a puppy that does as it is told', () => {
+  it('looks at what it has been told to, and not round to its owner', () => {
+    const { walker, owner, wait } = walking();
+    owner.position.set(0, 0, 0);
+    wait(0.5);
+    const lens = { x: 0, z: -4 };
+    walker.goAndDo({ x: 0.6, z: -0.3 }, 'rests', 3, lens);
+    wait(2);
+    expect(walker.doing).toBe('rests');
+    expect(Math.abs(walker.body.bearingTo(lens.x, lens.z))).toBeLessThan(0.4);
+    // And once that is over, it is all theirs again.
+    walker.perform('sits', 1.5);
+    wait(1.4);
+    expect(Math.abs(walker.body.bearingTo(0, 0))).toBeLessThan(0.4);
+  });
+
   it('goes to its bowl, turns to it, and eats', () => {
     const { walker, wait, begun, away } = walking();
     const [spot, bowl] = [

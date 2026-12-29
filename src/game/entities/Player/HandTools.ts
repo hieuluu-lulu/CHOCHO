@@ -4,19 +4,26 @@ import {
   Mesh,
   MeshToonMaterial,
   PlaneGeometry,
+  SphereGeometry,
   type BufferAttribute,
   type BufferGeometry,
+  type Color,
 } from 'three';
+import { PLAYER_COLORS } from '../../../data/playerColors';
 import { mergeColoredParts, type ColoredPart } from '../../../utils/mergeColoredParts';
 import { BODY_ORDER, createToneRamp } from '../celShading';
 import { createBroom } from '../Folk/broom';
 import { createSeedlings, createSickle } from '../Folk/handTools';
 import { createWateringCan } from '../Folk/watering';
 import { createHoe } from '../Villager/hoeing';
+import { tube } from '../../world/kit/shapes';
 import { HAND_DROP } from './playerRig';
 
-/** What the player works with, or waves; `seedlings` are held in the left hand. */
-export const TOOLS = ['hoe', 'can', 'sickle', 'seedlings', 'broom', 'cloth'] as const;
+/**
+ * What the player works with, or waves; `seedlings` are held in the left hand. `fingers` is no
+ * tool: the two of a mitten hand that stand up for a photo.
+ */
+export const TOOLS = ['hoe', 'can', 'sickle', 'seedlings', 'broom', 'cloth', 'fingers'] as const;
 export type Tool = (typeof TOOLS)[number];
 
 export const CLOTH_RED = '#D8352A';
@@ -54,6 +61,7 @@ export class HandTools {
       ['sickle', createSickle()],
       ['seedlings', createSeedlings()],
       ['broom', createBroom()],
+      ['fingers', createFingers()],
     ];
     for (const [tool, made] of parts)
       this.#add(tool, new Mesh(mergeColoredParts(made), this.#paint));
@@ -67,6 +75,11 @@ export class HandTools {
       this.#shown = tool;
     }
     if (tool === 'cloth') this.#flutter(time);
+  }
+
+  /** The same light as on whoever holds them. */
+  setLight(light: Color): void {
+    this.#paint.color.copy(light);
   }
 
   dispose(): void {
@@ -97,6 +110,18 @@ export class HandTools {
     position.needsUpdate = true;
     this.#cloth.computeVertexNormals();
   }
+}
+
+/** Two fingers, apart from each other, on a hand that hangs down like the others. */
+export function createFingers(): ColoredPart[] {
+  const color = PLAYER_COLORS.skin;
+  return [-1, 1].flatMap((side) => [
+    {
+      geometry: tube([side * 0.028, -0.045, 0], [side * 0.078, -0.18, 0], 0.028, 10, 0.025),
+      color,
+    },
+    { geometry: new SphereGeometry(0.025, 10, 8), color, x: side * 0.078, y: -0.18 },
+  ]);
 }
 
 /** Hung from the fist by its upper edge, and gathered there. */

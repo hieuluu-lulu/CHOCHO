@@ -4,8 +4,17 @@ import { BUILDINGS, MARKET } from './buildings';
 import { FACES } from './faces';
 import { FARM, TREES } from './nature';
 import { ANIMALS, CROWD, DOGS, PEOPLE } from './people';
+import { RACE_THINGS } from './race';
 import { FESTIVE, PAGODA, SCHOOL, SEA } from './sacred';
-import { ITEMS, RIDES, SCHOOL_THINGS, TET_THINGS, TOOLS } from './things';
+import {
+  BIKE_RACE_THINGS,
+  ITEMS,
+  RIDES,
+  SCHOOL_THINGS,
+  TET_THINGS,
+  TOOLS,
+  VILLAGE_RIDES,
+} from './things';
 import { BOARDS, HOME_THINGS, YARD } from './yard';
 
 const HOUSES = [
@@ -51,13 +60,15 @@ const ALL: readonly StudioAsset[] = [
     ...YARD,
     ...BOARDS,
     ...HOME_THINGS,
+    ...VILLAGE_RIDES,
+    ...BIKE_RACE_THINGS,
     ...RIDES,
     ...TOOLS,
     ...ITEMS,
     ...PAGODA,
     ...TET_THINGS,
   ],
-  ...[...FESTIVE, ...SCHOOL, ...SCHOOL_THINGS, ...SEA],
+  ...[...FESTIVE, ...SCHOOL, ...SCHOOL_THINGS, ...SEA, ...RACE_THINGS],
 ];
 
 /** Everything there is to judge, group after group. */

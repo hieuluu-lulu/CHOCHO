@@ -1,15 +1,22 @@
 import type { Object3D } from 'three';
+import type { MatchRequest, MatchState } from '../../shared/footballMatch';
+import type { RaceRequest, RaceState } from '../../shared/boatRace';
 import type { RaidRequest, RaidState } from '../../shared/gardenRaid';
+import type { BikeRequest, BikeState } from '../../shared/bikeRace';
 import type { HideRequest, HideState } from '../../shared/hideAndSeek';
+import type { PhotoRequest } from '../../shared/photo';
 import type { Lure } from '../../shared/protocol';
 import type { Report } from '../../shared/report';
 import type { TugRequest, TugState } from '../../shared/tugOfWar';
 import type { CompassView } from '../../src/game/CompassView';
+import type { GameplayHud } from '../../src/game/GameplayHud';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import type { SoundRequest } from '../../src/game/systems/SoundDirector';
-import type { Company, Friend, Saying } from '../../src/net/Company';
+import type { Area } from '../../src/game/world/Area';
+import { createNeighborhood } from '../../src/game/world/neighborhood/createNeighborhood';
+import type { Company, Friend, FriendCamera, Saying } from '../../src/net/Company';
 import { RemoteTrack } from '../../src/net/RemoteTrack';
-import { NeighborhoodScene } from '../../src/scenes/NeighborhoodScene';
+import { AreaScene } from '../../src/scenes/AreaScene';
 import { actionsWith } from './actionsWith';
 import { createFakeAssets } from './fakeAssets';
 
@@ -18,8 +25,11 @@ export const DT = 1 / 60;
 /** A friend as the test has them: it says what they say, and whether they are away. */
 export type Guest = { -readonly [Key in keyof Friend]: Friend[Key] };
 
-/** The hamlet with a room that the test fills, and what the scene reports to it. */
-export function together(seat: number | null = 0) {
+/**
+ * The hamlet with a room that the test fills, and what the scene reports to it. The player starts
+ * out at `spawn`, or else by the gate.
+ */
+export function together(seat: number | null = 0, spawn?: Area['spawn']) {
   const told: Report[] = [];
   const sounds: SoundRequest[] = [];
   const room: {
@@ -30,19 +40,28 @@ export function together(seat: number | null = 0) {
     hide: HideState | null;
     raid: RaidState | null;
     tug: TugState | null;
+    match: MatchState | null;
+    race: RaceState | null;
+    bikes: BikeState | null;
     open: boolean;
     clock: number | null;
+    cameras: readonly FriendCamera[];
   } = {
     ...{ seat, friends: [], keepers: null, said: null, open: false, clock: null },
-    ...{ hide: null, raid: null, tug: null },
+    ...{ hide: null, raid: null, tug: null, match: null, race: null, bikes: null, cameras: [] },
   };
   /** The dogs that the scene has asked for, and the sandals it told others of. */
   const taken: number[] = [];
   const lures: Lure[] = [];
-  /** What it has asked the server for in a game of trốn tìm, hái trộm rau or kéo co. */
+  /** What it has asked the server for in one of the games: trốn tìm, hái trộm rau, kéo co and so on. */
   const asked: HideRequest[] = [];
   const raided: RaidRequest[] = [];
   const tugged: TugRequest[] = [];
+  const matched: MatchRequest[] = [];
+  const rowed: RaceRequest[] = [];
+  const raced: BikeRequest[] = [];
+  /** And what it has told of the player's camera. */
+  const photographed: PhotoRequest[] = [];
   /** Sandals of friends that are yet to be told to the scene. */
   const thrown: Lure[] = [];
   const company: Company = {
@@ -92,14 +111,45 @@ export function together(seat: number | null = 0) {
     askTug: (request) => {
       tugged.push(request);
     },
+    get match() {
+      return room.match;
+    },
+    askMatch: (request) => {
+      matched.push(request);
+    },
+    tellPitch: () => undefined,
+    tellBoot: () => undefined,
+    nextFrame: () => null,
+    nextBoot: () => null,
+    get race() {
+      return room.race;
+    },
+    askRace: (request) => {
+      rowed.push(request);
+    },
+    get cameras() {
+      return room.cameras;
+    },
+    photograph: (request) => {
+      photographed.push(request);
+    },
+    get bikes() {
+      return room.bikes;
+    },
+    askBikes: (request) => {
+      raced.push(request);
+    },
   };
   const compass: CompassView[] = [];
+  const huds: GameplayHud[] = [];
   const progress = new ProgressSystem();
-  const scene = new NeighborhoodScene(createFakeAssets(), {
+  const area = createNeighborhood(createFakeAssets());
+  const scene = new AreaScene(spawn ? { ...area, spawn } : area, {
     company,
     progress,
     playerName: () => 'Tí',
     onCompass: (view) => compass.push(view),
+    onHud: (hud) => huds.push(hud),
     onSound: (sound) => sounds.push(sound),
   });
   const run = (seconds: number, actions = {}): void => {
@@ -120,6 +170,7 @@ export function together(seat: number | null = 0) {
       ({ name }) => name === 'friend',
     );
   return {
+    area,
     scene,
     room,
     told,
@@ -128,9 +179,14 @@ export function together(seat: number | null = 0) {
     asked,
     raided,
     tugged,
+    matched,
+    rowed,
+    photographed,
+    raced,
     thrown,
     sounds,
     compass,
+    huds,
     progress,
     run,
     invite,

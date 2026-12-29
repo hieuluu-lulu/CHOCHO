@@ -128,6 +128,8 @@ export interface SavedProgress {
   readonly garden: SavedGarden;
   /** What grows in their corner of the fields. Since version 7. */
   readonly farm: SavedFarm;
+  /** Their best time on each course of đua xe đạp, in hundredths of a second. Since version 8. */
+  readonly bestTimes: Readonly<Record<string, number>>;
   /** Their puppy; null without one. Since version 6. */
   readonly puppy: SavedPuppy | null;
 }
@@ -190,6 +192,12 @@ export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
     const named = isObject(puppy) ? { puppy: { ...puppy, ownName: '' } } : {};
     return { ...save, version: 7, progress: { ...progress, farm: WILD_FARM, ...named } };
   },
+  // 7 → 8: bicycle races. Nobody has ridden one yet.
+  (save) => ({
+    ...save,
+    version: 8,
+    progress: isObject(save.progress) ? { ...save.progress, bestTimes: {} } : save.progress,
+  }),
 ];
 
 export const EMPTY_PROGRESS: SavedProgress = {
@@ -207,6 +215,7 @@ export const EMPTY_PROGRESS: SavedProgress = {
   home: BARE_HOME,
   garden: BARE_GARDEN,
   farm: WILD_FARM,
+  bestTimes: {},
   puppy: null,
 };
 
@@ -394,6 +403,7 @@ function validate(progress: JsonObject): SaveReading {
     home: home(progress.home),
     garden: garden(progress.garden),
     farm: farm(progress.farm),
+    bestTimes: scores(progress.bestTimes),
     puppy: puppy(progress.puppy),
   };
   return { status: intact ? 'ok' : 'repaired', progress: read };

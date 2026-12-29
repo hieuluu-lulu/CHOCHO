@@ -66,9 +66,13 @@ describe('the English words', () => {
   });
 
   it('are English: translated wherever a translation is due', () => {
-    // Names of the game, of keys and of people stay; nearly everything else differs.
-    const same = [...vi].filter(([path, text]) => en.get(path) === text).map(([path]) => path);
-    expect(same.length).toBeLessThan(60);
+    // Names of the game and of people stay, and so does what is printed on a key; nearly
+    // everything else differs.
+    const onKey = /^(?:[A-Z0-9]|Shift|Enter|Esc|…)$/;
+    const same = [...vi]
+      .filter(([path, text]) => en.get(path) === text && !onKey.test(text))
+      .map(([path]) => path);
+    expect(same.length).toBeLessThan(30);
     const diacritics = /[ăâđêôơưĂÂĐÊÔƠƯạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/;
     // Money is written as it is everywhere in the country.
     const vietnamese = [...en]
@@ -78,7 +82,7 @@ describe('the English words', () => {
     // cakes, the other language, and what one sings to a rope.
     for (const path of vietnamese) {
       expect(en.get(path), path).toMatch(
-        /CHỌC CHÓ|Xóm Quẹo|Tí|Tư|Bảy|Hạnh|Sáu|Lái|Vện|Vàng|Mực|Ú|Bông|Lu|Đốm|Mít|Bờm|Tèo|Bin|Thơm|Năm|Địa|Sún|Tết|bánh chưng|xóm Đồng|dô|Tiếng Việt/,
+        /CHỌC CHÓ|Xóm Quẹo|Tí|Tư|Bảy|Hạnh|Sáu|Lái|Vện|Vàng|Mực|Ú|Bông|Lu|Đốm|Mít|Bờm|Tèo|Nô|Bin|Thơm|Năm|Địa|Sún|Tết|bánh chưng|xóm Đồng|dô|Tiếng Việt/,
       );
     }
   });
@@ -91,5 +95,58 @@ describe('the English words', () => {
       expect(longest?.length, textKey).toBeLessThanOrEqual(120);
     }
     expect(Object.keys(lines).sort()).toEqual(DIALOGUE_LINES.map((line) => line.textKey).sort());
+  });
+});
+
+describe('the way people talk in Xóm Quẹo, which lies in the middle of the country', () => {
+  const { story, life, village, play, progress, hud, controls, menu, gestures, together } =
+    stringsOf('vi');
+  /** The words of a line, in small letters; what only looks like a word of the dialect is left out. */
+  const words = (text: string): string[] => {
+    const plain = text.toLowerCase().replace(/bên hông|(?:dấu|sún|đủ) răng/g, '');
+    return plain.match(/\p{L}+/gu) ?? [];
+  };
+  const saidWith = (lines: [string, string][], unwanted: readonly string[]): string[] =>
+    lines
+      .filter(([, text]) => words(text).some((word) => unwanted.includes(word)))
+      .map(([path, text]) => `${path}: ${text}`);
+
+  // What is said aloud: the talks, what is called out, what strangers say, and all that is quoted.
+  const quoted = [...leaves(play.pastimes), ...leaves(play.prompt)].flatMap(([path, text]) =>
+    [...text.matchAll(/“([^”]*)”/g)].map(([, said = '']): [string, string] => [path, said]),
+  );
+  const spoken = [
+    ...[...leaves(story.lines), ...leaves(life.lines), ...leaves(village.phrases)],
+    ...quoted,
+  ];
+
+  it('has none of the little words of the south, nor of the north', () => {
+    expect(quoted.length).toBeGreaterThan(30);
+    const south = ['nghen', 'nha', 'nè', 'hổng', 'hông', 'vậy', 'vầy', 'kìa', 'chớ', 'hen', 'bển'];
+    expect(saidWith(spoken, south)).toEqual([]);
+    expect(saidWith(spoken, ['nhé', 'đấy', 'thế', 'nhỉ', 'tớ', 'cậu', 'mẹ'])).toEqual([]);
+    for (const [path, text] of spoken) expect(text, path).not.toMatch(/quá trời|quá xá|dữ thần/);
+  });
+
+  it('is heard in most talks, and never so thick that the rest of the country is lost', () => {
+    const local = [
+      ...['mô', 'tê', 'tề', 'ni', 'nì', 'nớ', 'ri', 'rứa', 'răng', 'chi', 'chừ', 'hí', 'hè', 'chơ'],
+      ...['hung', 'hắn', 'tui', 'mi', 'mạ', 'mệ', 'ôn', 'ngó', 'nghe', 'miết', 'thiệt', 'mần'],
+    ];
+    const talks = leaves(story.lines);
+    expect(saidWith(talks, local).length).toBeGreaterThan(talks.length * 0.8);
+    for (const [path, text] of spoken)
+      for (const sentence of text.split(/[.!?…:]/)) {
+        const thick = words(sentence).filter((word) => local.includes(word));
+        expect(thick.length, `${path}: ${sentence}`).toBeLessThanOrEqual(4);
+      }
+  });
+
+  it('is kept out of buttons, missions and settings, which everybody has to understand', () => {
+    const { missions, lessons, news, journal, saving } = progress;
+    const written = [hud, controls, play.prompt, missions, lessons, news, journal, saving, menu];
+    const plain = [...written, gestures, together, village.talk].flatMap((group) => leaves(group));
+    expect(plain.length).toBeGreaterThan(300);
+    expect(saidWith(plain, ['mô', 'tê', 'răng', 'rứa'])).toEqual([]);
   });
 });

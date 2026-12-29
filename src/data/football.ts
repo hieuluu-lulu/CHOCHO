@@ -1,6 +1,8 @@
+import { BOM, NO, TEO } from '../../shared/footballMatch';
+
 /**
  * Đá banh on the field by the river: the player and Nô in goal against Tèo, with Bờm in the other
- * goal. Lengths in meters, times in seconds, speeds in meters per second.
+ * goal; or everybody in a room, in two teams, see `shared/footballMatch`. Lengths in meters, times in seconds, speeds in meters per second.
  */
 
 /** A goal of bamboo: between its posts, up to its bar, and as deep as its net reaches back. */
@@ -40,7 +42,7 @@ export const FOOTBALL_CONFIG = {
   /** The ball keeps this far ahead of whoever has it, standing and running at full speed. */
   ahead: [0.52, 0.95],
   /** So long somebody has to press before they take the ball off another. */
-  steal: { player: 0.12, striker: 0.5 },
+  steal: { player: 0.12, striker: 0.5, person: 0.35 },
   /** Whoever has just kicked or lost the ball does not touch it for so long. */
   rest: 0.55,
   /** "Kick" pressed a little early still counts. */
@@ -57,6 +59,22 @@ export const FOOTBALL_CONFIG = {
     /** Closest to a post that anybody aims. */
     inside: 0.34,
   },
+  /**
+   * To a team mate: flat, as fast as it takes to get there and still be brought under control, and
+   * to where they will be by then.
+   */
+  pass: {
+    /** How fast it still is when it gets there, and how much a meter of grass takes away. */
+    arrives: 4.4,
+    meter: 0.62,
+    fastest: 12.5,
+    lift: 0.9,
+    /** Nobody farther aside than this from the way one looks is meant, nor any nearer than so. */
+    angle: 2.2,
+    nearest: 1.2,
+    /** Somebody a meter farther off is meant as little as somebody this much farther aside. */
+    distance: 0.035,
+  },
   striker: {
     /** Tèo runs, and runs with the ball; he shoots from this close. */
     speed: 3.7,
@@ -67,6 +85,10 @@ export const FOOTBALL_CONFIG = {
     alone: 2.2,
     /** Nobody runs into the player: he keeps this far away. */
     room: 0.62,
+    /** With a mate on the ball he runs so far ahead of them, on the other side of the field. */
+    support: { ahead: 3.6, aside: 2.4 },
+    /** With somebody this close before him he passes, if he can. */
+    crowded: 1.7,
   },
   keeper: {
     /** Stands this far in front of the line and follows the ball by so much, as far as this. */
@@ -86,5 +108,60 @@ export const FOOTBALL_CONFIG = {
   },
 } as const;
 
+/** The match of a room, as far as its rules leave something to say. */
+export const MATCH_CONFIG = {
+  /** At a goal, and at the end, everybody stays where they are for so long. */
+  held: 2.2,
+  /** To the kick-off one runs like this, or as fast as it takes to be there so much too early. */
+  pace: 4.4,
+  fastest: 7.5,
+  early: 0.6,
+} as const;
+
+/** The three children of the field, by their numbers in a match: Tèo, Bờm and Nô. */
+export const FIELD_KIDS = [
+  { who: TEO, name: 'Tèo' },
+  { who: BOM, name: 'Bờm' },
+  { who: NO, name: 'Nô' },
+] as const;
+
+export const fieldKidName = (who: number): string =>
+  FIELD_KIDS.find((kid) => kid.who === who)?.name ?? '';
+
+/** The children who look on from beside the field, by what makes them look as they do. */
+export const FAN_KIDS = [{ seed: 7511 }, { seed: 7513 }, { seed: 7514 }, { seed: 7517 }] as const;
+
+export const FANS_CONFIG = {
+  /** They jump for joy at least so long; and turn after the ball so quickly, against a player. */
+  joy: 2.2,
+  turn: 0.45,
+} as const;
+
+/** What the two teams of a match wear over their shirts: the reds, and the blues. */
+export const TEAM_COLORS = ['#D8392B', '#2C6FD1'] as const;
+
 export type FootballLine =
-  'ready' | 'play' | 'ours' | 'theirs' | 'saved' | 'post' | 'out' | 'won' | 'lost';
+  | 'ready'
+  | 'play'
+  | 'ours'
+  | 'theirs'
+  | 'saved'
+  | 'post'
+  | 'out'
+  | 'won'
+  | 'lost'
+  /** In a room: somebody has called for a match; the player is in it, or waits for a place. */
+  | 'called'
+  | 'waiting'
+  | 'queued'
+  /** The ball is there to be had, and which goal is the one to shoot at; or a mate has it. */
+  | 'attackNorth'
+  | 'attackSouth'
+  | 'support'
+  /** Somebody has scored, for the player's side or against it; or into their own goal. */
+  | 'scoredFor'
+  | 'scoredAgainst'
+  | 'ownGoal'
+  | 'matchWon'
+  | 'matchLost'
+  | 'draw';

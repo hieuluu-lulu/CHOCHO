@@ -3,7 +3,7 @@ import type { EmoteId } from './emotes';
 /** Actions that last for as long as a key is down. */
 export type HeldAction = 'forward' | 'back' | 'left' | 'right' | 'sprint';
 /** Actions that fire once per press. */
-export type PressAction = 'jump' | 'interact' | 'throw' | 'skip' | 'reset' | 'pause';
+export type PressAction = 'jump' | 'interact' | 'throw' | 'skip' | 'reset' | 'pause' | 'photo';
 
 /** Keyboard layout by `KeyboardEvent.code`, i.e. by physical key position. */
 export interface KeyBindings {
@@ -34,6 +34,7 @@ export const CONTROLS_CONFIG = {
       KeyQ: 'skip',
       KeyR: 'reset',
       Escape: 'pause',
+      KeyP: 'photo',
     },
     emotes: {
       Digit1: 'wave',

@@ -1,5 +1,5 @@
 import { patienceOf } from '../../data/evening';
-import { FOLK_CONFIG } from '../../data/folk';
+import { FOLK_CONFIG, type FolkTask } from '../../data/folk';
 import { SHELTER_CONFIG as CONFIG } from '../../data/storm';
 import type { Visitor } from '../entities/Fauna/AnimalBody';
 import type { Folk } from '../entities/Folk/Folk';
@@ -34,6 +34,8 @@ interface Runner {
   stuck: boolean;
 }
 
+/** Whoever does this is in the sea, and has no umbrella there. */
+export const BATHES: readonly FolkTask[] = ['swim', 'float', 'splash'];
 /** So close to the end of the way the door is opened. */
 const AT_DOOR = 2.6;
 /** Long before it rains it is worked out how each of them gets out: one in so many steps. */
@@ -66,7 +68,7 @@ export class Sheltering {
   /** Somebody who works, plays or walks somewhere; `room` is where they do. */
   add(person: Folk, room: Bounds): void {
     const body = new LooseBody(this.#world, person, room);
-    const afloat = ['swim', 'float', 'splash'].includes(person.placement.task);
+    const afloat = BATHES.includes(person.placement.task);
     this.#runners.push({
       ...{ person, body, afloat, dry: null, stage: 'work', left: 0, trip: null, stuck: false },
       start: undefined,
@@ -140,8 +142,10 @@ export class Sheltering {
           runner.stage = 'work';
           person.shelter = null;
         } else if (runner.left <= 0 || blind) this.#flee(runner, visitor);
+        if (runner.stuck) this.#cover(runner);
         return;
       case 'runs':
+        if (person.left > CONFIG.umbrella) this.#cover(runner);
         if (this.#go(dt, runner, visitor)) this.#arrive(runner);
         return;
       case 'dry':
@@ -210,6 +214,11 @@ export class Sheltering {
     body.sink();
   }
 
+  /** It rains on them, and will for a while: up goes the umbrella. Nobody has one in the water. */
+  #cover({ person, afloat }: Runner): void {
+    if (this.#hush.wet && !afloat) person.caught = true;
+  }
+
   /** On along the way; where nobody sees them time passes for them. Returns whether they are there. */
   #go(dt: number, { person, body, trip }: Runner, visitor: Visitor): boolean {
     const away = Math.hypot(person.x - visitor.x, person.z - visitor.z);
@@ -222,6 +231,7 @@ export class Sheltering {
 
   #arrive(runner: Runner): void {
     runner.person.shelter = 'under';
+    runner.person.caught = false;
     if (runner.trip?.door) this.#vanish(runner);
     else runner.stage = 'dry';
   }
@@ -292,6 +302,7 @@ export class Sheltering {
 
   #settle(runner: Runner): void {
     runner.trip = null;
+    runner.person.caught = false;
     runner.stage = 'work';
     runner.stuck = false;
     runner.body.settle();

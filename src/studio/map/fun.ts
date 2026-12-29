@@ -6,8 +6,12 @@ import { NEIGHBORHOOD_BICYCLE, NOTICE_BOARD } from '../../game/world/neighborhoo
 import { NEIGHBORHOOD_PASTIMES } from '../../game/world/neighborhood/neighborhoodPastimes';
 import { createVillageLife } from '../../game/world/neighborhood/villageLife';
 import { HIDE_RULES } from '../../../shared/hideAndSeek';
+import { MATCH_RULES } from '../../../shared/footballMatch';
 import { RAID_RULES } from '../../../shared/gardenRaid';
+import { BOAT_SEATS, RACE_RULES } from '../../../shared/boatRace';
 import { TUG_RULES } from '../../../shared/tugOfWar';
+import { courseOf } from '../../../shared/bikeCourses';
+import { BIKE_RULES } from '../../../shared/bikeRace';
 import { NEIGHBORHOOD_ANIMALS } from '../../game/world/neighborhood/neighborhoodAnimals';
 import type { Fact, Marker, Point } from './marker';
 
@@ -45,6 +49,22 @@ const wharves = RIVER_BERTHS.filter(
 );
 const { broom } = createVillageLife(() => false);
 
+/** Where the bicycles stand that can be borrowed, and how many: a test holds this to the village. */
+const BORROWED: readonly (readonly [id: string, name: string, at: Point, count: number])[] = [
+  ['market', 'Xe mượn được giữa chợ', { x: 69.7, z: -1.9 }, 2],
+  ['repair', 'Xe mượn được ở tiệm sửa xe', { x: 83.3, z: -3.3 }, 2],
+  ['market-gate', 'Xe mượn được bên kia đường, trước chợ', { x: 53.4, z: 12.9 }, 3],
+  ['ben', 'Xe mượn được ở Xóm Bến', { x: -72.6, z: 28.6 }, 1],
+  ['duoi', 'Xe mượn được ở Xóm Dưới', { x: 28.7, z: 15.3 }, 1],
+  ['chua', 'Xe mượn được ở Xóm Chùa', { x: 181.2, z: 19.9 }, 1],
+  ['shop', 'Xe mượn được trước tiệm tạp hóa', { x: 12.75, z: -13.5 }, 3],
+  ['yard', 'Xe mượn được ở sân giếng', { x: -9.2, z: -35.9 }, 1],
+  ['hall', 'Xe mượn được trước nhà văn hóa', { x: 26.4, z: -8.8 }, 2],
+  ['school', 'Xe mượn được trong sân trường', { x: 119.4, z: -11.4 }, 4],
+  ['islet', 'Xe mượn được bên cồn', { x: -268.8, z: 14.1 }, 3],
+  ['feast', 'Xe mượn được ở đám giỗ', { x: -238.6, z: -6.2 }, 4],
+];
+
 /** What there is to play and to do, and where: by oneself, and with others. */
 export const FUN: readonly Marker[] = [
   ...maybe(all.ferry, ({ village }) =>
@@ -80,6 +100,8 @@ export const FUN: readonly Marker[] = [
   ...maybe(all.football, (field) =>
     fun('football', 'Đá banh với tụi Tèo', { x: field.x, z: (field.north + field.south) / 2 }, [
       ['Ăn thua', `ai ghi ${String(FOOTBALL_CONFIG.goals)} bàn trước thì thắng`],
+      ['Có bạn trong phòng', `đỏ đấu xanh, mỗi bên tối đa ${String(MATCH_RULES.side)} người`],
+      ['Đứng coi', `${String(field.fans?.length ?? 0)} đứa nhỏ bên sân`],
     ]),
   ),
   ...maybe(all.board, (board) =>
@@ -100,6 +122,19 @@ export const FUN: readonly Marker[] = [
   ...maybe(all.tug, ({ middle }) =>
     fun('tug', 'Kéo co sân đình', middle, [
       ['Mỗi bên', `${String(TUG_RULES.side)} người, thiếu thì tụi nhỏ vô`],
+    ]),
+  ),
+  ...maybe(all.race, ({ meeting }) =>
+    fun('race', 'Đua ghe bãi sông', meeting, [
+      ['Mỗi ghe', `${String(BOAT_SEATS)} tay dầm, thiếu thì người trong xóm vô`],
+      ['Đường đua', `${String(RACE_RULES.distance)} m, vòng quanh tiêu rồi về`],
+    ]),
+  ),
+  ...maybe(all.bikes, ({ meeting }) =>
+    fun('bikes', 'Vạch đua xe đạp', meeting, [
+      ['Vòng đình', `${String(Math.round(courseOf('hall').length))} m, hai vòng`],
+      ['Vòng làng', `${String(Math.round(courseOf('village').length))} m, một vòng`],
+      ['Chơi với', `chú Bảy, Tí, Na, Bờm và bạn bè, tối đa ${String(BIKE_RULES.riders)} người`],
     ]),
   ),
   ...maybe(all.bathing, ({ rings }) => fun('rings', 'Giá phao bơi', rings, [['Mượn', 'miễn phí']])),
@@ -125,6 +160,12 @@ export const FUN: readonly Marker[] = [
   ...maybe(broom, (at) =>
     fun('broom', 'Chổi quét lá đa', at, [['Quét về', 'đống lá của chú tiểu, giữa sân chùa']]),
   ),
-  fun('bicycle', 'Xe đạp', NEIGHBORHOOD_BICYCLE, [['Để ở', 'trước cổng làng']]),
+  fun('bicycle', 'Xe đạp của mình', NEIGHBORHOOD_BICYCLE, [['Để ở', 'trước cổng làng']]),
+  ...BORROWED.map(([id, name, at, count]) =>
+    fun(`borrow-${id}`, name, at, [
+      ['Số xe', String(count)],
+      ['Hỏi mượn', 'người đứng gần đó; khuya hay mưa giông thì không có ai'],
+    ]),
+  ),
   fun('board', 'Bảng tin của xóm', NOTICE_BOARD, [['Đọc', 'luật chơi với Vàng và Mực']]),
 ];

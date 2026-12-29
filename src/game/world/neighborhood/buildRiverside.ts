@@ -14,6 +14,8 @@ import { sealBank, viewFence } from './barriers';
 import { addFence } from './compounds';
 import { buildGiftStall, GIFT_STALLS } from './giftStalls';
 import { FACING, FENCE, HEDGE, MEADOW, ROAD, ROADSIDE_FENCE, run } from './layout';
+import { buildRacecourse } from './buildRacecourse';
+import { RACE_PIER } from './raceGround';
 import { buildLandingFish } from './workPlaces';
 
 /** The river's near bank. */
@@ -30,6 +32,16 @@ export const FERRYMAN = {
 export const FISHING_JETTY = { z: -24, length: 4.5, width: 1.8 } as const;
 /** The football field: a goal at either end, north and south. */
 export const FIELD = { x: -61, north: -30.6, south: -11.4, halfWidth: 5.6 } as const;
+/**
+ * From the side of the village children look on, a step behind the line and clear of the path: far
+ * enough apart that one gets through between any two of them.
+ */
+export const FIELD_FANS = [
+  { x: FIELD.x + 7, z: -24.8, yaw: FACING.west },
+  { x: FIELD.x + 7.2, z: -23.1, yaw: FACING.west },
+  { x: FIELD.x + 7.1, z: -18.7, yaw: FACING.west },
+  { x: FIELD.x + 6.9, z: -17, yaw: FACING.west },
+] as const;
 /** The hedge along the front of the meadow stands on this line. */
 const FRONT = MEADOW.south - HEDGE / 2;
 
@@ -45,6 +57,7 @@ export function buildRiverside(world: WorldBuilder): void {
   addHut(world);
   buildGiftStall(world, GIFT_STALLS.village);
   buildLandingFish(world);
+  buildRacecourse(world);
 }
 
 /** Fences towards the paddies, and a hibiscus hedge along the road with two ways in. */
@@ -61,7 +74,7 @@ function addEnclosure(world: WorldBuilder): void {
 
 /** The bank, sealed but for the jetties and the wharf, and what floats and grows beyond it. */
 function addRiver(world: WorldBuilder): void {
-  const gaps = [FISHING_JETTY, LANDING, { z: VILLAGE_WHARF.z, width: 2 }].map(
+  const gaps = [FISHING_JETTY, LANDING, { z: VILLAGE_WHARF.z, width: 2 }, RACE_PIER].map(
     ({ z, width }) => [z - width / 2, z + width / 2] as const,
   );
   sealBank(world, BANK - FENCE / 2 - 0.05, MEADOW.north - 1, SOUTH.south + 1, gaps);
@@ -92,8 +105,8 @@ function addRiver(world: WorldBuilder): void {
   addBoat(world, { x: BANK - 3.2, y: 0.05, z: FISHING_JETTY.z + 1.7, yaw: 1.2 });
 
   const stands: readonly (readonly [z: number, count: number])[] = [
-    [-38.2, 11],
-    [-34.4, 8],
+    [-38.4, 9],
+    [-32.6, 7],
     [-30.6, 10],
     [-27.4, 7],
     [-19.6, 9],
@@ -116,7 +129,7 @@ function addField(world: WorldBuilder): void {
 
   addShadeTree(world, { x: -46.3, z: -4.3 });
   addHaystack(world, { x: -44.5, z: -37.2 });
-  addHaystack(world, { x: -77.2, z: -36.9, scale: 0.9 });
+  addHaystack(world, { x: -70.6, z: -37.7, scale: 0.9 });
   addArecaPalm(world, { x: -43.6, z: -14.2, height: 6.6 });
   addArecaPalm(world, { x: -43.9, z: -21.4, yaw: 2, height: 7.3 });
   addArecaPalm(world, { x: -43.5, z: -28.6, yaw: 4, height: 6.1 });

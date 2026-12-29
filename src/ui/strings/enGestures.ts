@@ -35,5 +35,6 @@ export const enGestures: GestureStrings = {
     robot: 'Robot dance',
     duck: 'Duck dance',
     'kung-fu': 'Kung fu',
+    peace: 'Two fingers up',
   },
 };

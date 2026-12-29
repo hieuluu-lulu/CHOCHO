@@ -171,12 +171,12 @@ export const SEA_FOLK: readonly FolkGroup[] = [
     ],
   },
   {
-    // They dare each other to jump.
+    // They dare each other to jump; in a storm they have to find the way back along the planks.
     id: 'jetty-divers',
     level: JUMP_DECK,
     people: [
-      chatting([SEA_JETTY.x + 22.4, SEA_JETTY.z + 1.9], FACING.north + 0.5, 1847, { child: true }),
-      chatting([SEA_JETTY.x + 22, SEA_JETTY.z + 0.5], FACING.south + 0.4, 1848, { child: true }),
+      chatting([SEA_JETTY.x + 21.6, SEA_JETTY.z + 0.8], FACING.north + 0.5, 1847, { child: true }),
+      chatting([SEA_JETTY.x + 21.8, SEA_JETTY.z - 0.6], FACING.south + 0.4, 1848, { child: true }),
     ],
   },
   {

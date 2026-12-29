@@ -17,6 +17,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../../../data/palette';
+import { asHint } from '../../rendering/hints';
 import type { EncounterSystem } from '../../systems/EncounterSystem';
 import type { Dog } from '../Dog/Dog';
 
@@ -81,6 +82,7 @@ export class EncounterMarkers {
     this.#alert.name = 'dog-mark';
     this.#alert.visible = false;
     this.object.add(this.#ring, this.#alert);
+    asHint(this.object);
   }
 
   /**

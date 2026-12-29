@@ -15,6 +15,7 @@ import {
   type DataTexture,
 } from 'three';
 import { mergeColoredParts } from '../../../utils/mergeColoredParts';
+import { HAND_DROP } from '../Player/playerRig';
 
 /** Lengths in meters, from the hand up. */
 const SHAPE = { ribs: 8, radius: 0.74, rise: 0.3, stick: 1.12, sag: 0.055, rings: 5 } as const;
@@ -24,6 +25,8 @@ const LIGHTER = '#FFFFFF';
 const PANEL = '#D4D4D4';
 /** Shut it is so much of its width, and so much of its length. */
 const SHUT = { wide: 0.12, long: 0.55 } as const;
+/** Where the hand is that holds it, on the left forearm. */
+export const UMBRELLA_GRIP: Readonly<Vector3> = new Vector3(0, -HAND_DROP, 0);
 /** From the left hand it leans back and over the head, and the wind sways it. */
 const LEANS = { back: 0.17, over: -0.2, sway: 0.07 } as const;
 

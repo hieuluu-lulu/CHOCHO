@@ -64,7 +64,7 @@ type Mutable<T> = { -readonly [Key in keyof T]: T[Key] };
  * decides where they are.
  */
 export class Villager {
-  readonly #home: VillagerPlacement;
+  #home: VillagerPlacement;
   #placement: VillagerPlacement;
   /** What their arms do for somebody they trade with. */
   readonly arms = restingArms();
@@ -75,7 +75,7 @@ export class Villager {
   /** One goes up to them, not to a counter. */
   readonly sells = false;
   /** Where one finds them to trade with them. */
-  readonly post: { readonly x: number; readonly z: number; readonly yaw: number };
+  readonly post: Readonly<{ x: number; z: number; yaw: number }>;
   /** Where they are while they walk somewhere, and how fast they go right now. */
   readonly #way: Mutable<VillagerPlacement>;
   #speed = 0;
@@ -94,6 +94,10 @@ export class Villager {
   /** For how much longer they face whoever greeted them, and whether the wave is still to come. */
   #hailed = 0;
   #owesWave = false;
+  /** For how much longer they look into a lens, and laugh; and where that is. */
+  #smiling = 0;
+  #laughing = 0;
+  readonly #lens = { x: 0, y: 0, z: 0 };
   /** Where they sleep now; null while they are up. */
   #bed: VillagerBed | null = null;
 
@@ -203,6 +207,14 @@ export class Villager {
     return this.#placement.work !== undefined && !this.#greeted && !this.busy;
   }
 
+  /** From now on they are found somewhere else every day. */
+  rehouse(home: VillagerPlacement): void {
+    const { isHome } = this;
+    this.#home = home;
+    Object.assign(this.post, { x: home.x, z: home.z, yaw: home.facing });
+    if (isHome) this.moveTo(home);
+  }
+
   /** Good night: until they move somewhere else they lie there. */
   goToBed(bed: VillagerBed): void {
     this.moveTo(bed);
@@ -297,12 +309,50 @@ export class Villager {
     this.#owesWave = true;
   }
 
+  /** Something is going on over there, by the player: they turn to it for so many seconds. */
+  watch(seconds: number): void {
+    this.#hailed = seconds;
+    this.#owesWave = false;
+    this.#greeted = true;
+  }
+
+  /** Somebody takes a picture of them, from there: they turn to the lens and pose for so long. */
+  smile({ x, z }: { readonly x: number; readonly z: number }, seconds: number): boolean {
+    if (!this.canPose) return false;
+    [this.#lens.x, this.#lens.z] = [x, z];
+    this.#smiling = seconds;
+    this.#hailed = Math.max(this.#hailed, seconds);
+    this.#owesWave = false;
+    this.#greeted = true;
+    return true;
+  }
+
+  /** It is taken: they laugh about it for so long. */
+  rejoice(seconds: number): void {
+    if (this.#smiling > 0) this.#smiling = this.#laughing = seconds;
+  }
+
+  /** Whether they have a moment for a picture: in the street, or before their own table. */
+  get canPose(): boolean {
+    const away = this.behindDoor || this.asleep || this.walking || this.rain !== null;
+    return !away && !this.aside.active && this.#dealing <= 0;
+  }
+
+  /** Whether they pose for a picture, and whether it has just been taken. */
+  get posing(): 'smiles' | 'laughs' | null {
+    if (this.#smiling <= 0) return null;
+    return this.#laughing > 0 ? 'laughs' : 'smiles';
+  }
+
   /**
    * One step. Returns true in the step in which they wave: when they have turned to somebody who
    * has just come near, or who greeted them.
    */
-  update(dt: number, player: Point3): boolean {
+  update(dt: number, visitor: Point3): boolean {
     this.#previousFacing = this.#facing;
+    const player = this.#smiling > 0 ? this.#lens : visitor;
+    this.#smiling = Math.max(this.#smiling - dt, 0);
+    this.#laughing = Math.max(this.#laughing - dt, 0);
     if (this.#dealing <= 0) {
       this.arms.hold = MathUtils.damp(this.arms.hold, 0, 14, dt);
       this.arms.reach = MathUtils.damp(this.arms.reach, 0, 14, dt);

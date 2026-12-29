@@ -1,9 +1,26 @@
+import {
+  readMatchRequest,
+  readMatchState,
+  type MatchRequest,
+  type MatchState,
+} from './footballMatch.ts';
 import { readRaidRequest, readRaidState, type RaidRequest, type RaidState } from './gardenRaid.ts';
 import { readHideRequest, readHideState, type HideRequest, type HideState } from './hideAndSeek.ts';
+import {
+  BOOT_TABLE,
+  readBoot,
+  readFrame,
+  writeFrame,
+  type Boot,
+  type PitchFrame,
+} from './pitch.ts';
+import { readPhotoRequest, type PhotoRequest } from './photo.ts';
 import { isWhole, type Fields } from './reading.ts';
 import { readReport, writeReport, type Report } from './report.ts';
 import { cleanName } from './roomCode.ts';
 import { cleanSaying } from './saying.ts';
+import { readRaceRequest, readRaceState, type RaceRequest, type RaceState } from './boatRace.ts';
+import { readBikeRequest, readBikeState, type BikeRequest, type BikeState } from './bikeRace.ts';
 import { readTugRequest, readTugState, type TugRequest, type TugState } from './tugOfWar.ts';
 import { DAY_LENGTH, DOG_COUNT, KEPT_COUNT, PHRASE_COUNT, SEAT_COUNT } from './village.ts';
 
@@ -14,7 +31,7 @@ import { DAY_LENGTH, DOG_COUNT, KEPT_COUNT, PHRASE_COUNT, SEAT_COUNT } from './v
  */
 
 /** Goes up whenever the messages change, so that an old page and a new one notice. */
-export const PROTOCOL = 12;
+export const PROTOCOL = 13;
 /** Reports of a player's motion in a second. */
 export const REPORT_RATE = 20;
 /** For how long the place of somebody whose connection broke is kept, in seconds. */
@@ -73,10 +90,18 @@ export type ClientMessage =
   | { readonly type: 'say'; readonly text: string }
   /** One of the things that can be said anywhere, by its order in `PHRASES`. */
   | { readonly type: 'phrase'; readonly phrase: number }
-  /** Something about trốn tìm, hái trộm rau or kéo co: the room keeps all three of them. */
+  /** Something about trốn tìm, hái trộm rau, kéo co or đua xe đạp: the room keeps all of them. */
   | ({ readonly type: 'hide' } & HideRequest)
   | ({ readonly type: 'raid' } & RaidRequest)
   | ({ readonly type: 'tug' } & TugRequest)
+  /** The same of đá banh; and there, what the ball does, or what the player has done with it. */
+  | ({ readonly type: 'match' } & MatchRequest)
+  | { readonly type: 'pitch'; readonly frame: PitchFrame }
+  | { readonly type: 'boot'; readonly boot: Boot }
+  | ({ readonly type: 'race' } & RaceRequest)
+  /** Something about the camera of the player: it stands there, it is set off, it is put away. */
+  | ({ readonly type: 'photo' } & PhotoRequest)
+  | ({ readonly type: 'bikes' } & BikeRequest)
   | { readonly type: 'away'; readonly away: boolean }
   /** What the player calls their puppy from now on; see `MemberInfo`. */
   | { readonly type: 'puppy'; readonly name: string }
@@ -109,9 +134,23 @@ export type ServerMessage =
   | { readonly type: 'hiding'; readonly game: HideState | null }
   | { readonly type: 'raiding'; readonly game: RaidState | null }
   | { readonly type: 'tugging'; readonly game: TugState | null }
+  | { readonly type: 'matching'; readonly game: MatchState | null }
+  /** The ball, from whoever's window works it out; and to that window, what somebody did with it. */
+  | { readonly type: 'pitch'; readonly frame: PitchFrame }
+  | { readonly type: 'boot'; readonly seat: number; readonly boot: Boot }
+  | { readonly type: 'racing'; readonly game: RaceState | null }
+  /** The same about the camera of whoever has this place. */
+  | ({ readonly type: 'photographing'; readonly seat: number } & PhotoRequest)
+  | { readonly type: 'biking'; readonly game: BikeState | null }
   | Lure;
 
 export function writeMessage(message: ClientMessage | ServerMessage): string {
+  if (message.type === 'pitch')
+    return JSON.stringify({ type: 'pitch', ...writeFrame(message.frame) });
+  if (message.type === 'boot') {
+    const { boot, ...rest } = message;
+    return JSON.stringify({ ...rest, row: BOOT_TABLE.write(boot) });
+  }
   if (message.type !== 'report') return JSON.stringify(message);
   const { report, ...rest } = message;
   return JSON.stringify({ ...rest, ...writeReport(report) });
@@ -190,6 +229,30 @@ export function readClientMessage(text: string): ClientMessage | null {
       const request = readTugRequest(sent);
       return request && { type, ...request };
     }
+    case 'match': {
+      const request = readMatchRequest(sent);
+      return request && { type, ...request };
+    }
+    case 'pitch': {
+      const frame = readFrame(sent);
+      return frame && { type, frame };
+    }
+    case 'boot': {
+      const boot = readBoot(sent);
+      return boot && { type, boot };
+    }
+    case 'race': {
+      const request = readRaceRequest(sent);
+      return request && { type, ...request };
+    }
+    case 'photo': {
+      const request = readPhotoRequest(sent);
+      return request && { type, ...request };
+    }
+    case 'bikes': {
+      const request = readBikeRequest(sent);
+      return request && { type, ...request };
+    }
     case 'away':
       return typeof away === 'boolean' ? { type, away } : null;
     case 'puppy':
@@ -257,6 +320,30 @@ export function readServerMessage(text: string): ServerMessage | null {
     }
     case 'tugging': {
       const game = readTugState(sent.game);
+      return game || sent.game === null ? { type, game } : null;
+    }
+    case 'matching': {
+      const game = readMatchState(sent.game);
+      return game || sent.game === null ? { type, game } : null;
+    }
+    case 'pitch': {
+      const frame = readFrame(sent);
+      return frame && { type, frame };
+    }
+    case 'boot': {
+      const boot = readBoot(sent);
+      return isSeat(seat) && boot ? { type, seat, boot } : null;
+    }
+    case 'racing': {
+      const game = readRaceState(sent.game);
+      return game || sent.game === null ? { type, game } : null;
+    }
+    case 'photographing': {
+      const request = readPhotoRequest(sent);
+      return isSeat(seat) && request ? { type, seat, ...request } : null;
+    }
+    case 'biking': {
+      const game = readBikeState(sent.game);
       return game || sent.game === null ? { type, game } : null;
     }
     case 'lure':

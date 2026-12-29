@@ -37,6 +37,11 @@ export const BICYCLE_CONFIG = {
   /** Hitting something at this speed or more, and losing over half of it, is a crash. */
   crashSpeed: 5,
   crashStumble: 0.7,
+  /**
+   * Its front wheel goes over the edge of a ditch: it stands on its nose, so far and for so long,
+   * then falls back and lies on its side; whoever gets on again has it upright in no time.
+   */
+  spill: { nose: 0.66, stands: 0.34, falls: 0.42, righted: 0.32 },
   /** Turn of the pedals per meter. */
   pedalRatio: 1.7,
   /** How far it leans into a turn at full speed. */

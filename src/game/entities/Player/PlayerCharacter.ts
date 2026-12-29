@@ -1,12 +1,16 @@
 import { DoubleSide, Mesh, MeshToonMaterial, type Color, type Object3D } from 'three';
+import type { MatchSide } from '../../../../shared/footballMatch';
 import { OWN_NUMBER, type Team } from '../../../data/company';
+import { SOAK, type SoakLevel } from '../../../data/ditch';
 import { FIGURE_LOOKS } from '../../../data/figureLooks';
 import { DEFAULT_OUTFIT, OUTFITS, type OutfitId } from '../../../data/outfits';
 import { PLAYER_COLORS } from '../../../data/playerColors';
 import { BODY_ORDER, createToneRamp } from '../celShading';
 import { createPatch } from '../Cloth/clothShapes';
-import { Figure } from '../Figure/Figure';
+import { Figure, type Dye } from '../Figure/Figure';
+import { Bib } from './Bib';
 import { createShirtNumber } from './shirtNumber';
+import { soaked, SoakedLook } from './SoakedLook';
 
 export { HAT_RADIUS } from '../Figure/figureModel';
 export { HAND_DROP } from './playerRig';
@@ -30,11 +34,17 @@ export class PlayerCharacter extends Figure {
   /** On the back; a piece of its own, since friends who play together have one each. */
   readonly #back: Mesh;
   readonly #cloth: MeshToonMaterial;
+  /** Over the shirt, while they play in a team; made for whoever does. */
+  #bib: Bib | null = null;
   #number = OWN_NUMBER;
   #outfit: OutfitId = DEFAULT_OUTFIT;
   #team: Team | null = null;
   #shorts: string = PLAYER_COLORS.shorts;
   #torn = 0;
+  /** What they have on, as it looks when it is dry; and how wet it is. */
+  #clothes: Dye = OUTFITS.find(({ id }) => id === DEFAULT_OUTFIT)?.colors ?? {};
+  #soak: SoakLevel = SOAK.dry;
+  #soaked: SoakedLook | null = null;
 
   constructor() {
     super('player', FIGURE_LOOKS.player);
@@ -86,6 +96,16 @@ export class PlayerCharacter extends Figure {
   override setLight(light: Color): void {
     super.setLight(light);
     this.#cloth.color.copy(light);
+    this.#soaked?.setLight(light);
+  }
+
+  /** Shows how wet and muddy they are, after a fall into a ditch. */
+  soak(level: SoakLevel): void {
+    if (level === this.#soak) return;
+    this.#soak = level;
+    this.#soaked ??= new SoakedLook(this, this.#tones);
+    this.#soaked.show(level);
+    this.dye(soaked(this.#clothes, level));
   }
 
   /** The cloth gives where the grip is, and has a patch there from now on. */
@@ -124,7 +144,24 @@ export class PlayerCharacter extends Figure {
     if (!definition) return;
     const { colors } = definition;
     this.#shorts = colors.shorts;
-    this.dye(team && outfit === DEFAULT_OUTFIT ? { ...colors, shirt: team.color } : colors);
+    this.#clothes = team && outfit === DEFAULT_OUTFIT ? { ...colors, shirt: team.color } : colors;
+    this.dye(soaked(this.#clothes, this.#soak));
+  }
+
+  /** Puts on the vest of the reds, 0, or of the blues, 1, or takes it off. */
+  wearBib(side: MatchSide | null): void {
+    if (side === null && !this.#bib) return;
+    if (!this.#bib) {
+      this.#bib = new Bib(this.#cloth);
+      this.attach('torso', this.#bib.object);
+    }
+    this.#bib.wear(side, this.#number);
+    this.#back.visible = side === null;
+  }
+
+  override setDetail(outline: boolean, shadow: boolean, face = true): void {
+    super.setDetail(outline, shadow, face);
+    this.#bib?.setDetail(outline, shadow);
   }
 
   /** Puts another number on the back. */
@@ -137,6 +174,7 @@ export class PlayerCharacter extends Figure {
 
   override dispose(): void {
     super.dispose();
+    this.#bib?.dispose();
     this.#tones.dispose();
   }
 }

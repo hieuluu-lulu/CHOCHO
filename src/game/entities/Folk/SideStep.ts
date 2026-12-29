@@ -79,10 +79,16 @@ export class SideStep {
 
   /**
    * Off to a spot, from where they are now. Some are quicker than others: `seed` says who. Returns
-   * whether they go: not if that is farther than anybody goes for a bicycle.
+   * whether they go: not if that is farther than anybody goes for a bicycle, or `far`.
    */
-  leave({ x: fromX, z: fromZ }: Spot, x: number, z: number, seed: number): boolean {
-    if (!this.reaches(fromX, fromZ, x, z)) return false;
+  leave(
+    { x: fromX, z: fromZ }: Spot,
+    x: number,
+    z: number,
+    seed: number,
+    far: number = CONFIG.room,
+  ): boolean {
+    if (!this.reaches(fromX, fromZ, x, z, far)) return false;
     if (!this.active) [this.fromX, this.fromZ] = [fromX, fromZ];
     if (!this.asked) this.#delay = (CONFIG.delay * (seed % 5)) / 4;
     [this.toX, this.toZ] = [x - this.fromX, z - this.fromZ];
@@ -91,9 +97,9 @@ export class SideStep {
   }
 
   /** Whether a spot is near enough to where they left off, or are now if they have not left yet. */
-  reaches(fromX: number, fromZ: number, x: number, z: number): boolean {
+  reaches(fromX: number, fromZ: number, x: number, z: number, far: number = CONFIG.room): boolean {
     const [homeX, homeZ] = this.active ? [this.fromX, this.fromZ] : [fromX, fromZ];
-    return Math.hypot(x - homeX, z - homeZ) <= CONFIG.room;
+    return Math.hypot(x - homeX, z - homeZ) <= far;
   }
 
   /** It is not over yet: they stay where they went. */

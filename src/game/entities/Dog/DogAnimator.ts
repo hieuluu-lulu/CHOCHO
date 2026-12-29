@@ -27,6 +27,10 @@ export interface DogMotion {
   readonly trophy?: boolean;
   /** Whether it sleeps. */
   readonly asleep?: boolean;
+  /** Whether it is only curious about what it looks at: it stays as it is, ears up. */
+  readonly curious?: boolean;
+  /** Something is going on over there that it cannot make head or tail of. */
+  readonly puzzled?: boolean;
 }
 
 /**
@@ -128,6 +132,8 @@ const MOODS = {
   standing: { ...CALM, browse: 1, fidget: 1, ears: 0.4, tailLift: 0.3, wag: 0.35, wagRate: 3 },
   strolling: { ...CALM, sniff: 'sometimes', tailLift: 0.25, wag: 0.3, wagRate: 2 },
   alert: { ...CALM, gaze: 1, headPitch: 0.3, tilt: 0.3, ears: 1, tailLift: 0.7, wag: 0 },
+  // What on earth are they doing in there?
+  puzzled: { ...CALM, gaze: 1, headPitch: -0.14, tilt: 0.5, ears: 1, tailLift: 0.35, wag: 0.1 },
   barking: {
     ...CALM,
     bark: 1,
@@ -202,6 +208,13 @@ const MOODS = {
   panting: { ...CALM, sit: 1, pant: 1, gaze: 0.5, ears: -0.2, tailLift: 0, wag: 0.3, wagRate: 1.5 },
 } as const satisfies Record<string, Mood>;
 
+/** What is that? Sitting or standing as before, but with ears pricked and the head to one side. */
+const CURIOUS = { gaze: 1, browse: 0, headPitch: 0.24, tilt: 0.3, ears: 1, wag: 0.5, wagRate: 4 };
+/** What a dog breaks off to have a look at something. */
+const AT_REST: readonly DogState[] = ['IDLE', 'WANDER', 'NOTICE_PLAYER', 'COOLDOWN'];
+/** Its head goes from one side to the other this quickly while it thinks about it. */
+const PONDERS = 2.6;
+
 const TAU = Math.PI * 2;
 /** Slower than this a dog counts as standing: it bays instead of chasing and bows instead of fleeing. */
 const STANDING_SPEED = 0.3;
@@ -268,6 +281,7 @@ export class DogAnimator {
   /** Small dogs take shorter, quicker steps. */
   readonly #strideScale: number;
   readonly #idle: Mood;
+  readonly #curious: Mood;
   readonly #barking: Mood;
   /** Sets this dog's idle rhythm apart from the others'. */
   readonly #offset: number;
@@ -315,6 +329,7 @@ export class DogAnimator {
     this.#offset = ((hashString(profile.id) % 1000) / 1000) * TAU;
 
     // Starts out settled in its idle posture instead of easing into it on the first frames.
+    this.#curious = { ...this.#idle, ...CURIOUS };
     this.#sit = this.#idle.sit;
     this.#fidget = this.#idle.fidget;
     this.#headPitch = this.#idle.headPitch;
@@ -334,10 +349,16 @@ export class DogAnimator {
   step(dt: number, motion: DogMotion): void {
     const { damp, clamp, lerp, smoothstep } = MathUtils;
     const { speed, turnSpeed } = motion;
+    const standing = speed < STANDING_SPEED;
+    const wonders = motion.puzzled === true && standing && AT_REST.includes(motion.state);
     const mood =
       motion.asleep === true
         ? MOODS.sleeping
-        : this.#moodFor(motion.state, speed < STANDING_SPEED, motion.trophy === true);
+        : wonders
+          ? MOODS.puzzled
+          : motion.curious === true
+            ? this.#curious
+            : this.#moodFor(motion.state, standing, motion.trophy === true);
     const effort = clamp(speed / this.#runSpeed, 0, 1);
     this.#time += dt;
 
@@ -386,7 +407,8 @@ export class DogAnimator {
       clamp(turnSpeed * 0.06, -0.3, 0.3) * this.#gait;
     this.#headYaw = damp(this.#headYaw, yaw, LOOK_DAMPING, dt);
     // Cocks its head towards whatever it is looking at.
-    this.#tilt = damp(this.#tilt, attention < 0 ? -mood.tilt : mood.tilt, BLEND_DAMPING, dt);
+    const side = wonders ? Math.sin(this.#time * PONDERS + this.#offset) : attention;
+    this.#tilt = damp(this.#tilt, side < 0 ? -mood.tilt : mood.tilt, BLEND_DAMPING, dt);
     this.#roll = damp(this.#roll, clamp(turnSpeed * speed * 0.012, -0.35, 0.35), LEAN_DAMPING, dt);
 
     this.#updatePose();

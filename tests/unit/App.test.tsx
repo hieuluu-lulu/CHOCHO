@@ -152,12 +152,12 @@ describe('App', () => {
     act(() => {
       store.setStatus({ phase: 'running' });
     });
-    // The loading screen is gone; the HUD's own announcements, and the people of the village who
-    // may call something out, have nothing to say yet.
+    // The loading screen is gone; the HUD's own announcements, the people of the village who may
+    // call something out, the camera and the postcards have nothing to say yet.
     expect(screen.queryByRole('progressbar')).toBeNull();
     expect(screen.queryByText(/ngoài đời/)).toBeNull();
     const regions = screen.getAllByRole('status');
-    expect(regions).toHaveLength(3);
+    expect(regions).toHaveLength(5);
     for (const region of regions) expect(region.textContent).toBe('');
   });
 
@@ -258,7 +258,7 @@ describe('play HUD', () => {
     expect(badge()?.getAttribute('aria-label')).toBeNull();
     expect(badge()?.querySelector('span[aria-hidden="true"]')?.textContent).toBe('0');
     const regions = screen.getAllByRole('status');
-    expect(regions).toHaveLength(3);
+    expect(regions).toHaveLength(5);
     for (const region of regions) expect(region.textContent).toBe('');
     play({ score: 250 });
     expect(screen.getByText('Điểm: 250')).toBeTruthy();
@@ -450,7 +450,7 @@ describe('play HUD', () => {
     const card = screen.getByRole('region', { name: 'Xóm Quẹo, một chiều hè' });
     expect(card.className).toBe('notice-card notice-card--postcard');
     expect(card.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
-    expect(card.textContent).toMatch(/Mai lại sang nhé!Bác Tư, Tí và Na$/);
+    expect(card.textContent).toMatch(/Mai lại qua hí!Bác Tư, Tí và Na$/);
     expect(document.querySelector('.prompt')?.textContent).toBe('ECất vào sổ tay');
   });
 

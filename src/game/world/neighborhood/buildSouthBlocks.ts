@@ -1,6 +1,5 @@
 import { PALETTE } from '../../../data/palette';
 import { addBambooBed } from '../kit/bambooBed';
-import { addBicycle } from '../kit/bicycle';
 import { addKiosk } from '../kit/kiosk';
 import { addTree } from '../kit/plants';
 import { addBarrel, addCrate } from '../kit/props';
@@ -57,6 +56,6 @@ export function buildSouthBlocks(world: WorldBuilder, open: BuildersOf): void {
   addBambooBed(world, { x: 8.4, z: -13 });
   // The bicycles stand side by side in the corner, out of everybody's way.
   BICYCLES.forEach((color, index) => {
-    addBicycle(world, { x: 13.4 - index * 0.65, z: -13.5, color });
+    world.stand({ x: 13.4 - index * 0.65, z: -13.5, color });
   });
 }

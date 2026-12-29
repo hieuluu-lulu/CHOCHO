@@ -134,10 +134,10 @@ test('whoever plays is asked for a name, goes home at night, and sleeps until th
   await walkUpTo(page, mover, toBed, (t) => t.prompt === 'sleep');
   await mover.interact('Đi ngủ');
   await waitForTelemetry(page, 'in bed', (t) => t.pastime === 'sleep');
-  await waitForTelemetry(page, 'morning', (t) => t['day.count'] === 2, 40_000);
-  await waitForTelemetry(page, 'up again', (t) => t.pastime === '', 15_000);
-  // The missions that such a save completes are announced first.
+  // Such a save completes some twenty missions; that it is morning is told before all of them.
   await expect(page.getByText('Ò ó o o! Sáng rồi')).toBeVisible({ timeout: 40_000 });
+  await waitForTelemetry(page, 'morning', (t) => t['day.count'] === 2);
+  await waitForTelemetry(page, 'up again', (t) => t.pastime === '', 15_000);
   await expect(badge).toContainText('Sáng');
   await expect(badge).toContainText('Ngày 2');
   expect((await readTelemetry(page))['story.asleep']).toBe('');

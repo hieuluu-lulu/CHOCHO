@@ -151,6 +151,11 @@ export class FolkSystem {
     this.#clearing.join(people);
   }
 
+  /** Asks some of them to step out of the way that somebody looks, or goes. */
+  clear(people: Iterable<Passerby>, way: Visitor): void {
+    this.#clearing.askAll(people, way);
+  }
+
   /** Those who have joined. */
   get others(): readonly Passerby[] {
     return this.#clearing.others;

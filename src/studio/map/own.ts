@@ -1,11 +1,11 @@
 import { FARM_ROOM, PLOT_CROPS, PLOT_IDS, type PlotId } from '../../data/farm';
 import { BASKET_ROOM } from '../../data/garden';
 import { FURNISHING_SPOTS, type FurnishingSpot } from '../../data/furnishings';
+import { HOME_PLANS } from '../../game/world/neighborhood/homePlans';
 import { NEIGHBORHOOD_HOME } from '../../game/world/neighborhood/home';
 import { inHouse, NEIGHBOUR_HOMES } from '../../game/world/neighborhood/neighbourHomes';
 import type { NeighbourId } from '../../game/world/neighborhood/neighbourPlan';
 import { OWN_PATCHES } from '../../game/world/neighborhood/ownFarm';
-import { createVillageLife } from '../../game/world/neighborhood/villageLife';
 import { stringsOf } from '../../ui/strings';
 import { dong, type Fact, type Marker, type Point } from './marker';
 
@@ -42,7 +42,9 @@ const SPOT_NAMES: Readonly<Record<FurnishingSpot, string>> = {
   floor: 'nền nhà',
   ceiling: 'trần nhà',
 };
-const stools = createVillageLife(() => false).meal?.stools ?? [];
+/** The one by the gate, and those that are kept for friends. */
+const [first, ...kept] = HOME_PLANS;
+const stools = first?.meal.stools ?? [];
 
 /** The player's own house and fields, and the houses of their friends. */
 export const OWN: readonly Marker[] = [
@@ -63,9 +65,15 @@ export const OWN: readonly Marker[] = [
     .slice(0, 1)
     .map((stool) =>
       own('meal', 'Bàn cơm nhà', stool, [
-        ['Ngồi', `${String(stools.length)} người, bạn bè qua ăn chung được`],
+        ['Ngồi', 'người trong nhà thôi, ăn cùng ba mẹ; bạn qua chơi thì về nhà bạn ăn'],
       ]),
     ),
+  ...kept.map(({ places }, index) =>
+    own(`kept-${String(index + 1)}`, `Nhà để dành cho bạn, số ${String(index + 1)}`, places.yard, [
+      ['Ai ở', `bạn vào phòng thứ ${String(index + 2)}, có ba mẹ và vườn rau riêng`],
+      ['Chưa có ai', 'đóng cửa, treo bảng “Nhà để dành cho bạn”'],
+    ]),
+  ),
   ...PLOT_IDS.map((plot) =>
     own(`plot-${plot}`, PLOT_NAMES[plot], middle(OWN_PATCHES[plot]), [
       ['Có', `${String(OWN_PATCHES[plot].length)} ô`],

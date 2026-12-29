@@ -70,7 +70,7 @@ export const HOUSE_MODELS: readonly ShownModel[] = [
 function siteFor(id: HouseModelId): HouseSite {
   return {
     frame: frameHouse(id, SIZE.width, SIZE.depth),
-    look: { wall: WALLS[id], roof: '#FFFFFF', paint: HOUSE_MODELS_BY_ID[id].paint },
+    look: { wall: WALLS[id], roof: '#FFFFFF', paint: HOUSE_MODELS_BY_ID[id].paint, washing: true },
     side: 1,
     open: false,
     solid: true,

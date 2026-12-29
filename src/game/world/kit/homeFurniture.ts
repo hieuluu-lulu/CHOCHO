@@ -32,10 +32,6 @@ export const SHELF = {
 /** Tủ thấp: the low cupboard on which the family puts what it is proud of. */
 export const SIDEBOARD = { width: 0.94, depth: 0.42, height: 0.62 } as const;
 
-/** Chiếu: a sedge mat to lie on, and how high above the floor one lies on it. */
-export const MAT_HEIGHT = 0.03;
-export const MAT = { width: 1.9, depth: 0.92 } as const;
-
 /** Where the things on the shelf stand, in its own coordinates, from the top left. */
 export function shelfPlaces(): readonly Required<Pick<Offset, 'x' | 'y' | 'z'>>[] {
   const { boards, each, width } = SHELF;

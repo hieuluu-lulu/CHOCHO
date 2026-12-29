@@ -62,8 +62,11 @@ export class LessonSystem {
     if (distance >= RIDE_DISTANCE) this.#progress.learn('ride');
   }
 
-  /** The player threw a sandal, rang a dog into action, or got away from one with a sandal. */
-  did(deed: 'throw' | 'ring' | 'lure'): void {
+  /**
+   * The player threw a sandal, rang a dog into action, got away from one with a sandal, or took a
+   * picture with somebody else on it.
+   */
+  did(deed: 'throw' | 'ring' | 'lure' | 'group-photo'): void {
     this.#progress.learn(deed);
   }
 

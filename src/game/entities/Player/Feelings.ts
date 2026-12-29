@@ -22,6 +22,8 @@ export interface BodyCues {
   emoteShare: number;
   /** Under water, after a jump into it. */
   under: boolean;
+  /** On the way into a ditch or out of it, or pulling somebody else out; null for neither. */
+  tumbling: ExpressionId | null;
 }
 
 const LABOURS: Readonly<Record<Labour, ExpressionId>> = {
@@ -32,6 +34,9 @@ const LABOURS: Readonly<Record<Labour, ExpressionId>> = {
   belly: 'tired',
   sore: 'yelping',
   stroke: 'tender',
+  wheel: 'focused',
+  setup: 'focused',
+  fold: 'focused',
 };
 
 const DEEDS: Readonly<Record<Deed, ExpressionId>> = {
@@ -84,19 +89,24 @@ export class Feelings {
     else if (this.#spent <= 0) this.#winded = false;
   }
 
-  #suffering({ held, startled, covers }: Readonly<BodyCues>): ExpressionId | null {
+  #suffering({ held, startled, covers, tumbling }: Readonly<BodyCues>): ExpressionId | null {
     if (held) return 'yelping';
+    if (tumbling) return tumbling;
     if (startled) return 'scared';
     return covers ? 'embarrassed' : null;
   }
 
-  #acting(body: Readonly<BodyCues>, { posture }: PlayerMotion): ExpressionId | null {
+  #acting(body: Readonly<BodyCues>, { posture, mood }: PlayerMotion): ExpressionId | null {
     const { labour, deed, emote, emoteShare, under } = body;
     if (labour) return LABOURS[labour];
     // A line is cast, and pulled in, in earnest.
     if (deed === 'throw' && posture === 'angling') return 'determined';
     if (deed) return DEEDS[deed];
-    if (emote) return faceOfEmote(emote, emoteShare);
+    if (emote) {
+      const face = faceOfEmote(emote, emoteShare);
+      // Whoever is happy or proud shows a camera that with their eyes open.
+      return mood === 'beaming' && (face === 'happy' || face === 'proud') ? mood : face;
+    }
     if (under) return 'breathless';
     return posture ? (ABSORBED[posture] ?? null) : null;
   }

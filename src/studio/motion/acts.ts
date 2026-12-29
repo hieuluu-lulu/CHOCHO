@@ -1,6 +1,13 @@
 import type { AnimalKind } from '../../data/animals';
 import type { DogId } from '../../data/dogs';
-import { EMOTE_TIME, EMOTES, GESTURE_SHEETS, SPOKEN_EMOTES, type EmoteId } from '../../data/emotes';
+import {
+  EMOTE_TIME,
+  EMOTES,
+  GESTURE_SHEETS,
+  PLAY_EMOTES,
+  SPOKEN_EMOTES,
+  type EmoteId,
+} from '../../data/emotes';
 import type { PuppyCoat, PuppyDoing } from '../../data/puppy';
 import type { DogState } from '../../game/entities/Dog/DogState';
 import { giveAway, handGame, jumpForJoy, pointAhead } from '../../game/entities/Figure/hidePoses';
@@ -12,7 +19,18 @@ import {
   readTogether,
   shootMarble,
 } from '../../game/entities/Figure/recessPoses';
+import {
+  clapHands,
+  crewPose,
+  drumInBoat,
+  SPLASH_TIME,
+  splashWithHat,
+  steer,
+  waveHat,
+} from '../../game/entities/Race/racePoses';
 import { viGestures } from '../../ui/strings/viGestures';
+import type { RaceDoing } from '../../game/pastimes/race/raceDoing';
+import { strokeAt } from '../../game/pastimes/race/raceBeat';
 import {
   animalModel,
   dogModel,
@@ -25,8 +43,11 @@ import {
   type VillagerAct,
 } from '../stage/actors';
 import type { Kit } from '../stage/kit';
+import { RACE_ROWS as BIKE_ROWS } from './raceActs';
 import type { StudioModel } from '../stage/model';
+import { busyFor, withCamera } from '../stage/oldCamera';
 import { seated, type SeatId } from '../stage/seats';
+import { DITCH_ACTS } from './ditchActs';
 
 /** Who can be seen in a motion: people on the player's bones, and those who move in one way only. */
 export type Cast = 'performer' | 'villager' | 'dog' | 'puppy' | 'animal';
@@ -66,13 +87,18 @@ const emoteAct = (id: EmoteId, name: string, sheet: string, fresh = false): Act 
       start: (animator) => {
         animator.startEmote(id);
       },
+      // Two of the fingers of a hand that has none otherwise.
+      ...(id === 'peace' && { tool: 'fingers' as const }),
       ...(passes && { every: lasts }),
     }),
   };
 };
 
 const EMOTE_NAMES: Readonly<
-  Record<(typeof EMOTES)[number] | (typeof SPOKEN_EMOTES)[number], string>
+  Record<
+    (typeof EMOTES)[number] | (typeof SPOKEN_EMOTES)[number] | (typeof PLAY_EMOTES)[number],
+    string
+  >
 > = {
   wave: 'Vẫy tay',
   clap: 'Vỗ tay',
@@ -85,6 +111,7 @@ const EMOTE_NAMES: Readonly<
   beckon: 'Vẫy lại đây',
   halt: 'Đợi với',
   refuse: 'Lắc đầu từ chối',
+  slump: 'Ôm đầu tiếc hùi hụi',
 };
 
 const GESTURE_ACTS = GESTURE_SHEETS.flatMap(({ id, gestures }) =>
@@ -97,9 +124,10 @@ const GESTURE_ACTS = GESTURE_SHEETS.flatMap(({ id, gestures }) =>
     ),
   ),
 );
-const EMOTE_ACTS = [...EMOTES, ...SPOKEN_EMOTES].map((id) =>
-  emoteAct(id, EMOTE_NAMES[id], 'Cử chỉ đã có'),
-);
+const EMOTE_ACTS = [
+  ...[...EMOTES, ...SPOKEN_EMOTES].map((id) => emoteAct(id, EMOTE_NAMES[id], 'Cử chỉ đã có')),
+  ...PLAY_EMOTES.map((id) => emoteAct(id, EMOTE_NAMES[id], 'Đá banh', true)),
+];
 
 type PlayerRow = readonly [id: string, name: string, lasts: number, act: PlayerAct];
 const players = (sheet: string, rows: readonly PlayerRow[], fresh = false): Act[] =>
@@ -264,9 +292,29 @@ const WORK = players(
         },
       },
     ],
+    [
+      'dat-xe',
+      'Dắt xe mượn về chỗ cũ',
+      1.6,
+      {
+        every: 1.6,
+        start: (a) => {
+          a.startLabour('wheel', 1.5);
+        },
+      },
+    ],
   ],
   true,
 );
+
+const cameraAct = (id: string, name: string, what: 'setup' | 'fold'): Act => ({
+  ...{ id, name, sheet: 'Chụp hình chung', cast: 'performer', fresh: true, lasts: busyFor(what) },
+  make: (kit, who) => withCamera(kit, who, what),
+});
+const PHOTO = [
+  cameraAct('dung-may-anh', 'Dựng máy ảnh', 'setup'),
+  cameraAct('xep-may-anh', 'Xếp máy ảnh', 'fold'),
+];
 
 const DEEDS = players('Việc và trò chơi', [
   [
@@ -380,6 +428,8 @@ const DEEDS = players('Việc và trò chơi', [
     { motion: (time) => ({ posture: 'wrapping', gesture: wavering(time) }) },
   ],
 ]);
+
+const BIKE_RACE = players('Đua xe đạp', BIKE_ROWS, true);
 
 const HOME = players('Sinh hoạt', [
   ['ngoi', 'Ngồi thòng chân', 6, { motion: () => ({ posture: 'perched' }), seat: 'wall' }],
@@ -618,6 +668,101 @@ const CHILDREN = players('Trẻ con và trò trong xóm', [
   ],
 ]);
 
+/** On a bench of a racing boat, at the beat of the last stretch. */
+const RACE_BEAT = 0.9;
+const crew = (doing: RaceDoing): NonNullable<PlayerAct['pose']> => {
+  const moment = { doing, port: false, across: 1 } as const;
+  return (pose, time) => {
+    crewPose(pose, moment, strokeAt((time / RACE_BEAT) % 1), time);
+  };
+};
+const RACE = players(
+  'Đua ghe',
+  [
+    [
+      'dua-ghe-cheo',
+      'Chèo theo trống',
+      3.6,
+      { face: 'straining', pose: crew('rows'), seat: 'stool' },
+    ],
+    [
+      'dua-ghe-san-sang',
+      'Giơ dầm chờ trống',
+      5,
+      { face: 'determined', pose: crew('up'), seat: 'stool' },
+    ],
+    [
+      'dua-ghe-thang',
+      'Thắng: giơ dầm reo',
+      5,
+      { face: 'laughing', pose: crew('cheers'), seat: 'stool' },
+    ],
+    [
+      'dua-ghe-thua',
+      'Thua: gục xuống thở',
+      5,
+      { face: 'tired', pose: crew('slumps'), seat: 'stool' },
+    ],
+    ['dua-ghe-chao', 'Chào ghe bạn', 5, { face: 'happy', pose: crew('greets'), seat: 'stool' }],
+    [
+      'dua-ghe-trong',
+      'Đánh trống thúc ghe',
+      3.6,
+      {
+        face: 'eager',
+        pose: (pose, time) => {
+          drumInBoat(pose, (time / RACE_BEAT) % 1, time);
+        },
+      },
+    ],
+    [
+      'dua-ghe-lai',
+      'Đứng lái ghe',
+      5,
+      {
+        face: 'determined',
+        pose: (pose, time) => {
+          steer(pose, time, 0);
+        },
+      },
+    ],
+    [
+      'dua-ghe-te-nuoc',
+      'Té nước bằng nón cổ vũ',
+      SPLASH_TIME * 3,
+      {
+        face: 'laughing',
+        pose: (pose, time) => {
+          splashWithHat(pose, (time / SPLASH_TIME) % 1, 1);
+        },
+      },
+    ],
+    [
+      'dua-ghe-vay-non',
+      'Vẫy nón cổ vũ',
+      5,
+      {
+        face: 'eager',
+        pose: (pose, time) => {
+          waveHat(pose, time, 1);
+        },
+      },
+    ],
+    [
+      'dua-ghe-vo-tay',
+      'Vỗ tay cổ vũ',
+      5,
+      {
+        face: 'eager',
+        pose: (pose, time) => {
+          clapHands(pose, time, 1);
+        },
+      },
+    ],
+  ],
+  true,
+);
+
 type VillagerRow = readonly [id: string, name: string, act: VillagerAct];
 const VILLAGER_ROWS: readonly VillagerRow[] = [
   ['cay-lua', 'Cấy lúa', { at: { task: 'plant' } }],
@@ -676,6 +821,36 @@ const FEELINGS: readonly VillagerRow[] = [
       },
     },
   ],
+  [
+    'cuoi-nguoi-te',
+    'Cười người té mương',
+    {
+      at: { task: 'chat' },
+      mood: (folk) => {
+        folk.mirth = 1;
+      },
+    },
+  ],
+  [
+    'tre-chi-cuoi',
+    'Trẻ con chỉ tay cười người té',
+    {
+      at: { task: 'play', child: true },
+      mood: (folk) => {
+        folk.mirth = 1;
+      },
+    },
+  ],
+  [
+    'keo-nguoi-len',
+    'Cúi xuống kéo người lên',
+    {
+      at: { task: 'chat' },
+      mood: (folk, time) => {
+        [folk.lent, folk.pull] = [1, Math.min(Math.max((time % 3) - 1, 0) * 1.6, 1)];
+      },
+    },
+  ],
 ];
 const villagers = (sheet: string, rows: readonly VillagerRow[], fresh: boolean): Act[] =>
   rows.map(([id, name, act]) => ({
@@ -689,7 +864,7 @@ type DogRow = readonly [
   name: string,
   state: DogState,
   speed?: number,
-  extra?: { readonly trophy?: true; readonly asleep?: true },
+  extra?: { readonly trophy?: true; readonly asleep?: true; readonly puzzled?: true },
 ];
 const DOG_ROWS: readonly DogRow[] = [
   ['nghi', 'Nghỉ ở nhà', 'IDLE'],
@@ -705,6 +880,7 @@ const DOG_ROWS: readonly DogRow[] = [
   ['tha-vai', 'Tha mảnh quần về khoe', 'RETURN_HOME', 1.6, { trophy: true }],
   ['tho-doc', 'Nằm thở dốc', 'COOLDOWN'],
   ['ngu', 'Ngủ', 'IDLE', 0, { asleep: true }],
+  ['nghieng-dau', 'Nghiêng đầu ngó người té mương', 'IDLE', 0, { puzzled: true }],
 ];
 const DOG_ACTS: readonly Act[] = DOG_ROWS.map(([id, name, state, speed = 0, extra = {}]) => ({
   ...{ id: `cho-${id}`, name, sheet: 'Chó', cast: 'dog', lasts: WATCHED },
@@ -848,7 +1024,16 @@ const ANIMAL_ACTS: readonly Act[] = ANIMAL_ROWS.map(([id, kind, name, act]) => (
 
 /** Every motion of the game that can be looked at by itself. */
 export const ACTS: readonly Act[] = [
-  ...[...GESTURE_ACTS, ...STORM, ...WORK, ...villagers('Dân làng: tâm trạng', FEELINGS, true)],
+  ...[
+    ...BIKE_RACE,
+    ...GESTURE_ACTS,
+    ...RACE,
+    ...PHOTO,
+    ...STORM,
+    ...WORK,
+    ...villagers('Dân làng: tâm trạng', FEELINGS, true),
+  ],
+  ...DITCH_ACTS,
   ...[...EMOTE_ACTS, ...MOVES, ...DEEDS, ...HOME, ...MISHAPS, ...CHILDREN],
   ...[...villagers('Dân làng: công việc', VILLAGER_ROWS, false), ...DOG_ACTS, ...PUPPY_ACTS],
   ...ANIMAL_ACTS,

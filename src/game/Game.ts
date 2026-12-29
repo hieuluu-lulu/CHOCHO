@@ -10,6 +10,8 @@ import { GameLoop, type FrameScheduler } from './GameLoop';
 import type { GameFailure, GameStatus } from './GameStatus';
 import type { GameInput } from './input/InputManager';
 import { LoadingPacer } from './LoadingPacer';
+import { developPicture } from './photo/developPicture';
+import type { PhotoFacts } from './photo/PhotoView';
 import { WebGLUnavailableError } from './rendering/createRenderer';
 import { observeViewport, type ViewportSize } from './rendering/observeViewport';
 
@@ -34,6 +36,14 @@ export interface GameDependencies {
   onStatus(status: GameStatus): void;
   /** Told how long every drawn frame took, in seconds; whoever tunes the quality listens. */
   onFrame?: ((seconds: number) => void) | undefined;
+  /** Given every photo that is taken: a canvas of its own, and what is to be written on it. */
+  onPicture?: ((picture: HTMLCanvasElement, facts: PhotoFacts) => void) | undefined;
+}
+
+/** What the player stops the game for, if not for the menu. */
+interface Glance {
+  readonly naming?: boolean;
+  readonly picture?: boolean;
 }
 
 /**
@@ -53,8 +63,8 @@ export class Game {
   /** False while the title is shown: the world idles and nobody plays. */
   #playing = false;
   #paused = false;
-  /** Paused for no more than another name for the puppy. */
-  #naming = false;
+  /** Paused for no more than another name for the puppy, or a look at a photo. */
+  #glance: 'naming' | 'picture' | null = null;
   #contextLost = false;
   #quality: QualityPreset = QUALITY_PRESETS.high;
   #tet: TetSeason | null = null;
@@ -134,10 +144,11 @@ export class Game {
   }
 
   /** Pauses the game. Behind the title there is nothing to pause. */
-  pause({ naming = false }: { readonly naming?: boolean } = {}): void {
+  pause({ naming = false, picture = false }: Glance = {}): void {
     if (!this.#playing) return;
     // Whoever thinks of a name while the tab is hidden still does so when they are back.
-    this.#naming = naming || (this.#paused && this.#naming);
+    const before = this.#paused ? this.#glance : null;
+    this.#glance = naming ? 'naming' : picture ? 'picture' : before;
     this.#paused = true;
     this.#syncRunState();
   }
@@ -249,8 +260,9 @@ export class Game {
       this.#deps.onStatus({ phase: 'title' });
     } else if (this.#paused) {
       this.#halt();
+      const glance = this.#glance;
       if (this.#drawSafely())
-        this.#deps.onStatus(this.#naming ? { phase: 'paused', naming: true } : { phase: 'paused' });
+        this.#deps.onStatus(glance ? { phase: 'paused', [glance]: true } : { phase: 'paused' });
     } else {
       this.#deps.input.enable();
       this.#loop.start();
@@ -265,7 +277,8 @@ export class Game {
 
   #update(dt: number): void {
     const actions = this.#deps.input.consume();
-    if (this.#playing && actions.pausePressed) this.pause();
+    const halts = actions.pausePressed && this.#scene?.holdsEscape !== true;
+    if (this.#playing && halts) this.pause();
     else this.#scene?.update(dt, actions);
   }
 
@@ -281,9 +294,24 @@ export class Game {
 
   #draw(alpha: number): void {
     if (!this.#scene || !this.#renderer) return;
+    this.#takePicture(alpha);
     this.#scene.interpolate(alpha);
     this.#renderer.render(this.#scene.scene, this.#scene.camera);
     this.#deps.debugPanel?.frame(this.#readDebugInfo);
+  }
+
+  /** If a photo is due, the scene is drawn for it first, in its own size and from over there. */
+  #takePicture(alpha: number): void {
+    const [scene, renderer, viewport] = [this.#scene, this.#renderer, this.#viewport];
+    if (!scene || !renderer || !viewport) return;
+    const facts = scene.expose?.(alpha);
+    if (!facts) return;
+    const picture = developPicture(renderer, this.#deps.canvas, scene);
+    // And back to what the player sees, which is drawn in this same frame.
+    renderer.setPixelRatio(Math.min(viewport.pixelRatio, this.#quality.pixelRatio));
+    renderer.setSize(viewport.width, viewport.height, false);
+    scene.resize(viewport.width / viewport.height);
+    if (picture) this.#deps.onPicture?.(picture, facts);
   }
 
   readonly #readDebugInfo = (): DebugInfo => ({

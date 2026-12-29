@@ -1,5 +1,5 @@
 import { MathUtils } from 'three';
-import { arms, bend, legs, type Gesture } from './limbs';
+import { arms, bend, FIST_ON_HIP, legs, type Gesture } from './limbs';
 
 /** Turns for whoever has an audience. */
 
@@ -135,4 +135,20 @@ export const kungFu: Gesture = (pose, time, share, amount) => {
       amount,
     );
   }
+};
+
+/** Hai ngón: two fingers beside the ear, a fist on the hip, and the head on one side of it. */
+export const peace: Gesture = (pose, time, _share, amount) => {
+  const bounce = abs(sin(time * 4)) * max(1 - time * 1.4, 0);
+  const sway = sin(time * 2.2) * 0.02;
+  bend(
+    pose,
+    {
+      ...FIST_ON_HIP,
+      ...{ rightArm: 1.8, rightElbow: 1 + sway, rightArmSpread: 0.9 },
+      ...{ leftLeg: 0.1, leftKnee: 0.16, rightLeg: -0.03, rightKnee: 0.03 },
+      ...{ lean: 0.05, twist: 0.13 + sway, headYaw: -0.13, nod: 0.07, bob: bounce * 0.03 },
+    },
+    amount,
+  );
 };

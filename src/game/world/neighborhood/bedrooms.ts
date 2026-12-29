@@ -50,26 +50,28 @@ export const frontOf = (house: Front): Front => ({
   yaw: house.yaw,
 });
 
-/** In the bed of the player's parents: so far from its middle towards its head, on her side or his. */
-function inBed(along: number, side: 'hers' | 'his'): Spot {
+/**
+ * The parents of whoever lives in a house that is laid out like the player's, asleep: her on her
+ * side of the bed, and him on his, their heads at the wall on the pillows.
+ */
+export function parentsBeds(compound: CompoundOptions): readonly [VillagerBed, VillagerBed] {
   const { bed } = HOME.parents;
-  const [x, z] = [bed.x + along, bed.z + (side === 'hers' ? -bed.apart : bed.apart)];
-  const { minX, minZ } = onMap(HOME_COMPOUND, x, z, x, z);
-  return { x: minX, z: minZ };
-}
-
-/** One of the player's parents, asleep. */
-function parent(id: SpeakerId, side: 'hers' | 'his'): VillagerBed {
-  return {
-    id,
-    ...inBed(HOME.parents.bed.hips, side),
-    y: VERANDA_FLOOR,
-    sign: { ...inBed(0.62, side), y: VERANDA_FLOOR + 1.5 },
-    lies: WOODEN_BED.height + 0.02,
-    // Their heads lie at the wall, on the pillows.
-    facing: HOME_COMPOUND.yaw + Math.PI / 2,
-    solid: false,
+  /** So far from the middle of the bed towards its head. */
+  const inBed = (along: number, aside: number): Spot => {
+    const [x, z] = [bed.x + along, bed.z + aside];
+    const { minX, minZ } = onMap(compound, x, z, x, z);
+    return { x: minX, z: minZ };
   };
+  const parent = (id: SpeakerId, aside: number): VillagerBed => ({
+    id,
+    ...inBed(bed.hips, aside),
+    y: VERANDA_FLOOR,
+    sign: { ...inBed(0.62, aside), y: VERANDA_FLOOR + 1.5 },
+    lies: WOODEN_BED.height + 0.02,
+    facing: compound.yaw + Math.PI / 2,
+    solid: false,
+  });
+  return [parent('mother', -bed.apart), parent('father', bed.apart)];
 }
 
 /**
@@ -81,6 +83,5 @@ function parent(id: SpeakerId, side: 'hers' | 'his'): VillagerBed {
 export const NEIGHBORHOOD_BEDS: readonly VillagerBed[] = [
   ...NEIGHBOUR_BEDS,
   behind('ong-lai', FISHER_HUT, 0),
-  parent('mother', 'hers'),
-  parent('father', 'his'),
+  ...parentsBeds(HOME_COMPOUND),
 ];

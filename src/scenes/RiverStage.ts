@@ -136,7 +136,7 @@ export class RiverStage {
 
   /** Poses everything that the camera can see. Call after it has been placed. */
   draw(alpha: number, time: number, camera: Camera): void {
-    this.#fleet.update(alpha, time, camera);
+    this.#fleet.update(alpha, time, camera, this.#traffic.pours);
     this.#follow(alpha);
     this.#wakes.update(this.#ploughs, time, camera);
     this.#plants.update(this.#ploughs, time, camera);

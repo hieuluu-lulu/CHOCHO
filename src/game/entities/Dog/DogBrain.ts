@@ -22,6 +22,8 @@ export interface DogSenses {
   familiar: boolean;
   /** Whether a dog already has the player by the shorts: one at a time is quite enough. */
   held: boolean;
+  /** The bank of the ditch that the player has fallen into; null while they have not. */
+  bank: Readonly<Spot> | null;
 }
 
 /** What a dog wants to do with its legs in one step. */
@@ -103,6 +105,8 @@ export type TransitionReason =
   | 'curious'
   | 'lost-interest-in-sandal'
   | 'snatched'
+  /** The player sits in a ditch, dripping: that is quite enough. */
+  | 'soaked'
   /** Another window thinks for it, and says so. */
   | 'told';
 
@@ -139,6 +143,11 @@ const MARKER_REACH = 0.6;
 const APPROACH_RATE = 1;
 /** A dog stops this far from a sandal it has come to look at: nose over it, paws beside it. */
 const SANDAL_REACH = 0.55;
+/**
+ * A dog that is after somebody who falls into a ditch comes this close to the edge, and does not
+ * go on for longer than this, in seconds, wherever it has got to.
+ */
+const BANK = { reach: 0.5, patience: 2 } as const;
 
 /**
  * Decides what a dog does: a finite-state machine over `DogState`. Each step it takes what the dog
@@ -164,6 +173,9 @@ const SANDAL_REACH = 0.55;
  * for a player who falls behind, and at the end, until `callOff`. `inspect` shows it a sandal that
  * has landed near it: a dog that chases lets the player go for it, sniffs at it and has had its
  * run; a dog that runs fetches it and bolts.
+ *
+ * No dog jumps into a ditch after somebody. It comes to the edge, looks down at them, and has had
+ * its fun.
  *
  * Among friends who play together only one window thinks for a dog. In the others its brain
  * decides nothing and takes over what it is told (`mirror`), until it has to think again
@@ -202,6 +214,8 @@ export class DogBrain {
   #approached = false;
   #unseenTime = Infinity;
   #refractory = 0;
+  /** For how long the player it is after has been in a ditch. */
+  #bankTime = 0;
   /** Time spent on the current pursuit, searching included. */
   #pursuitTime = 0;
   #searchOver = false;
@@ -517,6 +531,14 @@ export class DogBrain {
 
       case 'CHASE_PLAYER':
         this.#pursuitTime += dt;
+        if (senses.bank) {
+          this.#bankTime += dt;
+          const there = travel === 'arrived' || travel === 'blocked';
+          if ((there && this.#bankTime > 0.1) || this.#bankTime >= BANK.patience)
+            this.#enter('COOLDOWN', 'soaked');
+          break;
+        }
+        this.#bankTime = 0;
         // It takes the player by the seat of their shorts, unless another dog already has.
         if (caught) this.#enter(senses.held ? 'COOLDOWN' : 'TUG', 'caught');
         else if (this.#pursuitTime >= profile.chaseDuration) this.#enter('COOLDOWN', 'tired');
@@ -588,8 +610,13 @@ export class DogBrain {
 
     switch (this.#state) {
       case 'IDLE':
-      case 'COOLDOWN':
         this.intent.action = 'rest';
+        break;
+
+      case 'COOLDOWN':
+        // Down there somebody sits in the water. It has to see that.
+        if (this.#reason === 'soaked') this.#watch(this.#lastSeen);
+        else this.intent.action = 'rest';
         break;
 
       case 'WANDER':
@@ -602,6 +629,11 @@ export class DogBrain {
         break;
 
       case 'CHASE_PLAYER':
+        if (senses.bank) {
+          this.#go(senses.bank, this.#runSpeed(senses), BANK.reach, 0);
+          this.intent.leadSpeed = 0;
+          break;
+        }
         // Runs for where the player was last seen, which is where the player is while in sight.
         this.#go(
           this.#lastSeen,

@@ -6,6 +6,7 @@ import { PHRASES } from '../../src/data/phrases';
 import type { GameBoard } from '../../src/game/GameplayHud';
 import { NO_COMPANY, type CompanyView } from '../../src/net/CompanyView';
 import { GamePanel } from '../../src/ui/components/GamePanel';
+import { RaceGauge } from '../../src/ui/components/RaceGauge';
 import { RopeGauge } from '../../src/ui/components/RopeGauge';
 import { PhraseBox } from '../../src/ui/components/PhraseBox';
 import { strings } from '../../src/ui/strings';
@@ -140,7 +141,7 @@ describe('talking to strangers in xóm chung', () => {
 describe('the list of a big game of trốn tìm', () => {
   const board = (count: number): GameBoard => ({
     ...{ game: 'hide', phase: 'seek', seconds: 60 },
-    ...{ blind: null, rope: null },
+    ...{ blind: null, rope: null, race: null, bikes: null },
     roster: Array.from({ length: count }, (_, who) => ({
       ...{ who, name: who === 1 ? '' : `Bạn ${String(who)}`, role: 'hides' as const },
       ...{ points: who === 1 ? 0 : who, me: who === 1 },
@@ -177,5 +178,28 @@ describe('the rope of kéo co', () => {
     rerender(<RopeGauge rope={{ beat: 4, lead: -0.5, effort: 12 }} />);
     expect(screen.getByRole('img').getAttribute('aria-label')).toContain(leads.behind);
     expect(screen.getByText(efforts.poor)).toBeTruthy();
+  });
+});
+
+describe('the course of đua ghe', () => {
+  const { efforts, leads, together } = strings.play.games.race;
+  const race = { beat: 0, effort: null, side: 1, mine: 0, theirs: 0, together: false } as const;
+
+  it('says which boat is ahead, and how well the player rowed', () => {
+    const { rerender } = render(<RaceGauge race={race} />);
+    const course = (): string => screen.getByRole('img').getAttribute('aria-label') ?? '';
+    expect(course()).toContain(leads.even);
+    expect(screen.getByText(efforts.none)).toBeTruthy();
+    rerender(<RaceGauge race={{ ...race, beat: 9, mine: 0.3, theirs: 0.2, effort: 91 }} />);
+    expect(course()).toContain(leads.ahead);
+    expect(screen.getByText(efforts.great)).toBeTruthy();
+    const boats = [...document.querySelectorAll<SVGElement>('.race-gauge__boat')];
+    // The player's own is the last one, over the other.
+    expect(boats.map(({ style }) => style.left)).toEqual(['20%', '30%']);
+    rerender(<RaceGauge race={{ ...race, beat: 10, mine: 0.3, theirs: 0.4, effort: 12 }} />);
+    expect(course()).toContain(leads.behind);
+    expect(screen.getByText(efforts.poor)).toBeTruthy();
+    rerender(<RaceGauge race={{ ...race, beat: 11, effort: 88, together: true }} />);
+    expect(screen.getByText(together)).toBeTruthy();
   });
 });

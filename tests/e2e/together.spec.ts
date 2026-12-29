@@ -119,7 +119,19 @@ async function goAbout(host: Page, guest: Page, mover: Mover, touch: boolean): P
   // comes back to it, and whoever is past it does not turn round.
   const upTheLane = ({ x, z }: Telemetry): Spot =>
     z > -1 && Math.abs(x) > 0.7 ? { x: 0, z: 1.8 } : { x: 0, z: -8 };
-  const far = await walk(guest, mover, upTheLane, (t) => t.z < -5);
+  const ride = (): Promise<Telemetry> =>
+    walk(guest, mover, upTheLane, (t) => t.z < -5 || !t.riding);
+  let far = await ride();
+  // On a slow machine Na may even turn so late that they end up in the ditch: then they climb out,
+  // go back to the bicycle, and set off again.
+  for (let falls = 0; !far.riding && falls < 2; falls += 1) {
+    const { 'bicycle.x': x, 'bicycle.z': z } = far;
+    const spot = { x: Number(x), z: Number(z) };
+    await walkUpTo(guest, mover, [spot], (t) => t.prompt === 'mount');
+    await mover.interact(touch ? 'Lên xe' : 'E');
+    await waitForTelemetry(guest, 'Na is on it again', (t) => t.riding);
+    far = await ride();
+  }
   await waitForTelemetry(host, 'Na rides up the lane', (t) => Number(t['friend1.z']) < -4);
   expect(far.riding).toBe(true);
   // Tí has not moved, and has a bicycle of their own that still stands there.
@@ -300,9 +312,9 @@ test('strangers meet in xóm chung without a code, and talk with ready-made line
   await expect(guest.getByRole('group', { name: 'Nói với cả xóm' })).toBeVisible();
   // There is nothing to write on: strangers have these lines, and no others.
   await expect(guest.getByRole('textbox')).toHaveCount(0);
-  if (isMobile) await press(guest, 'Đi chọc chó không?', true);
+  if (isMobile) await press(guest, 'Đi chọc chó không bây?', true);
   else await guest.keyboard.press('Digit2');
-  const said = `${names[1]}: Đi chọc chó không?`;
+  const said = `${names[1]}: Đi chọc chó không bây?`;
   await expect(page.locator('.chat__line').filter({ hasText: said })).toBeVisible();
   await expect(guest.locator('.chat__line--me')).toHaveText(said);
 

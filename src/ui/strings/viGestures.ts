@@ -46,5 +46,6 @@ export const viGestures: GestureStrings = {
     robot: 'Nhảy robot',
     duck: 'Múa con vịt',
     'kung-fu': 'Múa võ',
+    peace: 'Giơ hai ngón',
   },
 };

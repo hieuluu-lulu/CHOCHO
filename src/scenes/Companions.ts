@@ -1,10 +1,12 @@
 import { Vector3 } from 'three';
 import type { Sitting } from '../../shared/boardGame';
-import { BICYCLE_RIDDEN } from '../../shared/motion';
+import { LOAN_NONE, LOAN_RIDDEN } from '../../shared/loans';
+import { BICYCLE_LEFT, isRiding, type Motion } from '../../shared/motion';
 import { DEFAULT_OUTFIT, OUTFITS, type OutfitId } from '../data/outfits';
 import type { Spot } from '../game/navigation/Spot';
 import type { FerryGuest } from '../game/pastimes/Ferry';
 import type { RiverGuest } from './RiverStage';
+import type { Rider } from '../game/systems/Loans';
 import type { Rack } from '../game/systems/PillionSystem';
 import type { Friend } from '../net/Company';
 import { createMoment } from '../net/Moment';
@@ -15,17 +17,22 @@ const LEAP = 4;
 const STEADY = 10;
 
 /** Somebody else, as this window's own play has to do with them in the present step. */
-export class Companion implements Rack, FerryGuest, RiverGuest {
+export class Companion implements Rack, FerryGuest, RiverGuest, Rider {
   readonly friend: Friend;
   /** Everything that their window tells, for the time of this step. */
   readonly moment = createMoment();
-  /** Where they stand, and where their bicycle does. */
+  /** Where they stand, and where the bicycle is that they ride, or else their own. */
   readonly feet = new Vector3();
   readonly position = new Vector3();
+  /** Their own, wherever it is, and one that they have borrowed. */
+  readonly ownAt = new Vector3();
+  readonly loanAt = new Vector3();
   facing = 0;
   speed = 0;
   ridden = false;
   free = true;
+  /** How fast their feet carry them, in meters per second. */
+  pace = 0;
   /** Whether anything is known of them yet. */
   known = false;
 
@@ -52,6 +59,63 @@ export class Companion implements Rack, FerryGuest, RiverGuest {
     return this.moment.motion.held === 1;
   }
 
+  /** Whether they play right now, and can be heard of. */
+  get present(): boolean {
+    return this.known && !this.friend.away && !this.friend.track.silent;
+  }
+
+  /** Whose bicycle they have borrowed, and how that stands; see `shared/loans`. */
+  get loan(): number {
+    return this.known ? this.moment.motion.loan : LOAN_NONE;
+  }
+
+  get loanState(): number {
+    return this.moment.motion.loanState;
+  }
+
+  get loanFacing(): number {
+    return this.moment.motion.loanFacing;
+  }
+
+  /** Whether their own stands somewhere, and not in a boat with them. */
+  get parked(): boolean {
+    const { bicycle, afloat, lift } = this.moment.motion;
+    return bicycle === BICYCLE_LEFT && afloat === 0 && lift === 0;
+  }
+
+  get ownFacing(): number {
+    return this.moment.motion.bicycleFacing;
+  }
+
+  /** To whom they have lent it: that place in the room, and one more; 0: to nobody. */
+  get lent(): number {
+    return this.moment.motion.lent;
+  }
+
+  /** Whether they sit in a ditch, how wet and muddy that has made them, and whom they pull out. */
+  get sunk(): boolean {
+    return this.moment.motion.sunk === 1;
+  }
+
+  /** Whether their bicycle lies on its side. */
+  get spilled(): boolean {
+    return Math.abs(this.moment.motion.fallen) > 0.02;
+  }
+
+  get soak(): number {
+    return this.moment.motion.soak;
+  }
+
+  get pulls(): number | null {
+    const { pulls } = this.moment.motion;
+    return pulls === 0 ? null : pulls - 1;
+  }
+
+  /** Whether their own feet are on the ground. */
+  get afoot(): boolean {
+    return this.moment.motion.grounded === 1 && !this.ridden && this.behind === null;
+  }
+
   /** Whether they are on the ferry, and from which side of the river they call for it. */
   get afloat(): boolean {
     return this.moment.motion.afloat === 1;
@@ -69,6 +133,11 @@ export class Companion implements Rack, FerryGuest, RiverGuest {
 
   get strokes(): number {
     return this.moment.motion.strokes;
+  }
+
+  /** Whether they sit somewhere, or do something else for which one stays in one place. */
+  get settled(): boolean {
+    return this.moment.motion.settled === 1;
   }
 
   /** Whether they lie in bed. */
@@ -115,6 +184,11 @@ export class Companion implements Rack, FerryGuest, RiverGuest {
     return this.moment.motion.facing;
   }
 
+  /** Where they are by the last that was heard of them, which is not shown yet. */
+  get latest(): Readonly<Motion> | null {
+    return this.friend.track.latest;
+  }
+
   /** The game of ô ăn quan that they sit at. */
   get sitting(): Sitting | null {
     return this.moment.board;
@@ -139,14 +213,21 @@ export class Companion implements Rack, FerryGuest, RiverGuest {
     if (!this.known) return;
     track.peek(ahead, moment);
     const { motion } = moment;
+    const stepped = Math.hypot(motion.x - this.feet.x, motion.z - this.feet.z);
+    const pace = before && stepped < LEAP ? stepped / dt : 0;
+    this.pace += (pace - this.pace) * Math.min(STEADY * dt, 1);
     this.feet.set(motion.x, motion.y, motion.z);
-    const moved = Math.hypot(motion.bicycleX - position.x, motion.bicycleZ - position.z);
+    this.ownAt.set(motion.bicycleX, motion.bicycleY, motion.bicycleZ);
+    this.loanAt.set(motion.loanX, motion.loanY, motion.loanZ);
+    const borrowed = motion.loan !== LOAN_NONE && motion.loanState === LOAN_RIDDEN;
+    const at = borrowed ? this.loanAt : this.ownAt;
+    const moved = Math.hypot(at.x - position.x, at.z - position.z);
     const speed = before && moved < LEAP ? moved / dt : 0;
     this.speed += (speed - this.speed) * Math.min(STEADY * dt, 1);
-    position.set(motion.bicycleX, motion.bicycleY, motion.bicycleZ);
-    this.facing = motion.bicycleFacing;
+    position.copy(at);
+    this.facing = borrowed ? motion.loanFacing : motion.bicycleFacing;
     // Nobody hops on behind somebody who has just gone quiet.
-    this.ridden = motion.bicycle === BICYCLE_RIDDEN && !this.friend.away;
+    this.ridden = isRiding(motion) && !this.friend.away;
   }
 }
 

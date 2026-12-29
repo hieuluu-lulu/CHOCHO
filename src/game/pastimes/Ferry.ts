@@ -125,6 +125,12 @@ export class Ferry implements Pastime {
   held = false;
   /** Whether it is night: then the ferryman goes home, and his boat lies at the landing. */
   hushed = false;
+  /** Whether a storm is about: it lies at the landing until that is over. Whoever knows sets it. */
+  stormy = false;
+  /** Whether it is laid up for the storm, which lasts until the ferryman is back as well. */
+  #laidUp = false;
+  /** For how many seconds one could have come aboard since the last storm. */
+  #open = Infinity;
   /** How much of its way it still has: it neither stops dead nor sets off at once. */
   #way = 1;
   readonly #placement: FerryPlacement;
@@ -234,6 +240,11 @@ export class Ferry implements Pastime {
     return this.hushed && !this.#crossing && this.side === 'village' && !wanted;
   }
 
+  /** Whether it lies at a landing and goes nowhere, since there is a storm. */
+  get laidUp(): boolean {
+    return this.#laidUp && !this.#crossing;
+  }
+
   /** Whoever waits on a landing is told where the boat is. */
   get attended(): boolean {
     const side = this.#near;
@@ -243,11 +254,13 @@ export class Ferry implements Pastime {
   get line(): string {
     if (this.attended) {
       if (this.resting) return this.#near === this.side ? 'closed' : 'asleep';
+      if (this.#laidUp) return this.stormy ? 'storm' : 'clearing';
       if (this.#crossing && this.side !== this.#near) return 'coming';
       return this.#called === null ? 'away' : 'called';
     }
     if (this.#aboard && !this.#crossing) return 'board';
     if (this.#helping > 0) return 'help';
+    if (this.stormy && !this.#leaks) return 'race';
     if (this.#gone > CONFIG.leak.to) return 'arrive';
     if (this.#leaks && this.#water > 0.6) return 'flood';
     if (this.#leaks && this.#water > CONFIG.leak.visible) return 'leak';
@@ -273,7 +286,7 @@ export class Ferry implements Pastime {
    */
   foresee(seconds: number, course: Course, unhindered = false): void {
     const goes = (this.#crossing || this.#leaving) && (unhindered || !this.held);
-    const further = goes ? (CONFIG.speed * seconds) / this.#length : 0;
+    const further = goes ? (CONFIG.speed * this.#haste * seconds) / this.#length : 0;
     this.#courseAt(Math.min(this.#gone + further, 1), course);
   }
 
@@ -298,6 +311,8 @@ export class Ferry implements Pastime {
     this.#near = distance <= board.radius ? side : null;
     // Nobody goes over at night; whoever is stuck on the other side can still call for him.
     if (this.#near === null || (this.resting && side === this.side)) return Infinity;
+    // Nor in a storm, and then it is no use calling either.
+    if (this.#laidUp) return Infinity;
     // There is nothing to do but wait for a boat that is on its way.
     const comes =
       this.#called === side || (this.#crossing && this.side !== side) || this.#isRelieved(side);
@@ -324,7 +339,7 @@ export class Ferry implements Pastime {
   /** In how many seconds it can be at a side, if it hurries: whoever calls there wants to know. */
   arrivalAt(side: FerrySide): number {
     if (this.#isAt(side)) return 0;
-    if (this.resting) return Infinity;
+    if (this.resting || this.#laidUp) return Infinity;
     const over = this.#length / (CONFIG.speed * CONFIG.usual);
     if (!this.#crossing) return over + this.crew.notice;
     const rest = (1 - this.#gone) * over;
@@ -347,6 +362,7 @@ export class Ferry implements Pastime {
     this.#previousStroke = this.#stroke;
     this.#rest = Math.max(this.#rest - dt, 0);
     this.#helping = Math.max(this.#helping - dt, 0);
+    this.#heedStorm(dt, player);
     const told = this.company?.told;
     if (told) this.#follow(dt, told);
     else if (this.#crossing) this.#sail(dt);
@@ -416,12 +432,19 @@ export class Ferry implements Pastime {
       leaving: this.#leaving,
       heading: this.#heading,
       night: this.hushed,
+      laidUp: this.laidUp,
+      open: this.#open,
     };
+  }
+
+  /** In a storm he puts his back into it, to get everybody ashore. */
+  get #haste(): number {
+    return this.stormy ? CONFIG.storm.haste : 1;
   }
 
   /** Whether it lies at a landing, so that one can get on. */
   #isAt(side: FerrySide): boolean {
-    return !this.#crossing && this.side === side && !this.resting;
+    return !this.#crossing && this.side === side && !this.resting && !this.#laidUp;
   }
 
   /** Whichever boat of the river is there first fetches whoever calls, and that may be this one. */
@@ -449,10 +472,24 @@ export class Ferry implements Pastime {
     player.placeAt(this.#spot, this.#heading);
   }
 
+  /**
+   * Under dark clouds nobody sets out: whoever sits in it already gets out again, and it is laid
+   * up until the storm is over and the ferryman, who has gone under a roof, is back.
+   */
+  #heedStorm(dt: number, player: Performer): void {
+    if (this.stormy) this.#laidUp = true;
+    else if (!this.crew.ferryman.abed || this.hushed) this.#laidUp = false;
+    this.#open = this.#laidUp ? 0 : this.#open + dt;
+    if (!this.laidUp) return;
+    this.#leaving = false;
+    if (this.#aboard) this.#putAshore(player);
+  }
+
   /** Lies at the landing until it is time to go, and everybody who comes along is aboard. */
   #wait(dt: number): void {
     this.#since += dt;
     this.#water = Math.max(this.#water - CONFIG.drain * dt, 0);
+    if (this.#laidUp) return;
     const guests = this.company?.guests ?? NO_GUESTS;
     if (this.#aboard || guests.some(({ afloat }) => afloat)) this.#leaving = true;
     else {
@@ -524,7 +561,8 @@ export class Ferry implements Pastime {
     this.#row(dt);
     const surge = 1 + Math.cos(this.#stroke) * stroke.surge;
     const turning = this.#gone > turn.from && this.#gone < turn.to ? turn.pace : 1;
-    const pace = speed * way * surge * turning * (1 - drag * this.#water) * this.#way;
+    const pull = speed * this.#haste * (1 - drag * this.#water);
+    const pace = pull * way * surge * turning * this.#way;
     this.#gone = Math.min(this.#gone + (pace * dt) / this.#length, 1);
     this.#leak(dt);
   }
@@ -540,6 +578,12 @@ export class Ferry implements Pastime {
     emit('moored', this.id);
     this.#options.relief?.dismiss(this.side);
     if (!this.#aboard) return;
+    this.#putAshore(player);
+    if (this.side === 'islet') emit('done', this.id);
+  }
+
+  /** The player steps onto the landing where it lies, and so does whatever they have brought. */
+  #putAshore(player: Performer): void {
     this.#aboard = false;
     const { ashore, bicycle } = this.#placement[this.side];
     const seat = this.company?.seat ?? 0;
@@ -550,7 +594,6 @@ export class Ferry implements Pastime {
     if (this.#loaded && this.#rode) this.#cargo.lend(place);
     else if (this.#loaded) this.#cargo.unload(place);
     this.#loaded = false;
-    if (this.side === 'islet') emit('done', this.id);
   }
 
   /** One stroke after another; each is heard, and seen, as the blades go in. */

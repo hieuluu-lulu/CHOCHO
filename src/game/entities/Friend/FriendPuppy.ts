@@ -7,6 +7,8 @@ import { PuppyView } from '../Puppy/PuppyView';
 const LEAP = 2;
 /** How quickly its speed is made out from where it has been, per second. */
 const STEADY = 12;
+/** Whatever a puppy that rests has turned to, if not to its owner, is what it looks at. */
+const TURNED = 0.9;
 
 /**
  * The puppy of a friend, drawn from what their window tells of it: where it is and what it does.
@@ -49,9 +51,11 @@ export class FriendPuppy {
     position.set(x, y, z);
     this.#facing = facing;
     const doing = PUPPY_DOINGS[told.puppyDoing] ?? PUPPY_DOINGS[0];
-    // It looks at whoever it belongs to.
+    // It looks at whoever it belongs to, if not into the lens of a camera.
     const heading = Math.atan2(x - told.x, z - told.z);
-    const attention = doing === 'rides' ? 0 : wrapAngle(heading - facing);
+    const bearing = wrapAngle(heading - facing);
+    const elsewhere = doing === 'rides' || (doing === 'rests' && Math.abs(bearing) > TURNED);
+    const attention = elsewhere ? 0 : bearing;
     this.#view.update(doing, motion, attention, seconds);
     this.#view.place(position, facing);
   }

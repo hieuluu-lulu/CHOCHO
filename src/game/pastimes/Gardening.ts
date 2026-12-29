@@ -3,7 +3,7 @@ import type { PastimeAction } from '../../data/pastimes';
 import type { Spot } from '../navigation/Spot';
 import type { Point3 } from '../physics/CollisionWorld';
 import type { Garden } from '../systems/Garden';
-import type { Hosts, Payer } from './Furnish';
+import type { Payer } from './Furnish';
 import { away, type OnPastime, type Pastime, type Performer } from './Pastime';
 
 /** The beds that are tended: the player's `Garden` is that. */
@@ -15,7 +15,7 @@ type Note = 'short' | 'full';
  * Làm vườn: the vegetable beds in the yard. A bare one is sown: one looks at one kind of seed
  * after the other, and sows the one that is held up. What grows is watered once a day, and picked
  * when it is ripe, into the basket that goes to the market. Whoever stands at a bed is told how it
- * stands; a guest in the yard of a friend looks, and leaves the beds to whoever they belong to.
+ * stands. The beds in the yard of a friend are theirs, and nothing is to be done there.
  */
 export class Gardening implements Pastime {
   readonly id = 'garden';
@@ -24,7 +24,6 @@ export class Gardening implements Pastime {
   readonly #beds: readonly Spot[];
   readonly #plots: Plots;
   readonly #purse: Payer;
-  readonly #hosts: Hosts;
   readonly #emit: OnPastime;
   /** The bare bed for which seed is being chosen, and the kind that is held up. */
   #bed: number | null = null;
@@ -36,11 +35,10 @@ export class Gardening implements Pastime {
   #note: Note | null = null;
   #told = 0;
 
-  constructor(beds: readonly Spot[], plots: Plots, purse: Payer, hosts: Hosts, emit: OnPastime) {
+  constructor(beds: readonly Spot[], plots: Plots, purse: Payer, emit: OnPastime) {
     this.#beds = beds;
     this.#plots = plots;
     this.#purse = purse;
-    this.#hosts = hosts;
     this.#emit = emit;
   }
 
@@ -55,7 +53,7 @@ export class Gardening implements Pastime {
 
   get action(): PastimeAction | null {
     if (this.#bed !== null) return 'nextSeed';
-    if (this.#near === null || this.#hosts.visiting) return null;
+    if (this.#near === null) return null;
     switch (this.#plots.stateOf(this.#near)) {
       case 'bare':
         return 'seeds';
@@ -91,7 +89,6 @@ export class Gardening implements Pastime {
   get line(): string {
     if (this.#told > 0 && this.#note) return this.#note;
     if (this.#bed !== null) return this.#seed;
-    if (this.#hosts.visiting) return 'guest';
     if (this.#near === null) return 'bare';
     const state = this.#plots.stateOf(this.#near);
     if (state !== 'watered') return state;
@@ -109,7 +106,7 @@ export class Gardening implements Pastime {
 
   distanceFrom(player: Point3, riding: boolean): number {
     this.#riding = riding;
-    if (riding || this.#hosts.visiting) return Infinity;
+    if (riding) return Infinity;
     // Whoever chooses seed stays at it, whatever else is near.
     if (this.active) return 0;
     this.#near = this.#bedAt(player);
@@ -119,7 +116,6 @@ export class Gardening implements Pastime {
 
   /** Does what the bed needs; at a bare one it shows the seed there is, one kind after the other. */
   interact(player: Performer): void {
-    if (this.#hosts.visiting) return;
     const bed = this.#bed ?? this.#near;
     const spot = bed === null ? undefined : this.#beds[bed];
     if (bed === null || !spot) return;
@@ -180,7 +176,7 @@ export class Gardening implements Pastime {
     const other = near === null || near === this.#bed ? undefined : this.#beds[near];
     const elsewhere = other !== undefined && away(position, other) < here - CONFIG.nearer;
     const sown = this.#plots.stateOf(this.#bed) !== 'bare';
-    if (this.#hosts.visiting || sown || elsewhere || here > CONFIG.leave) this.leave();
+    if (sown || elsewhere || here > CONFIG.leave) this.leave();
   }
 
   leave(): void {

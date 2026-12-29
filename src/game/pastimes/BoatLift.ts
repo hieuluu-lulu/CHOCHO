@@ -33,6 +33,8 @@ export interface Boats {
   arrivalAt(landing: Landing): number;
   /** Whether they are tied up for the night, and nobody rows any more; they never are if left out. */
   readonly closed?: boolean;
+  /** Whether that is because of a storm. */
+  readonly stormy?: boolean;
 }
 
 /** Height of the water that the boats float on. */
@@ -235,7 +237,8 @@ export class BoatLift implements Pastime {
       return;
     }
     if (!boat.moored) this.#under = true;
-    else if (this.#under) {
+    // Under dark clouds it does not even set out: they climb out again.
+    else if (this.#under || this.#river.stormy === true) {
       this.#goAshore(boat, player);
       return;
     }
@@ -264,7 +267,7 @@ export class BoatLift implements Pastime {
   get #outlook(): string {
     const wharf = this.#wharf;
     if (wharf === null) return 'wait';
-    if (this.#river.closed === true) return 'night';
+    if (this.#river.closed === true) return this.#river.stormy === true ? 'storm' : 'night';
     if (this.#river.lyingAt(wharf)) return 'there';
     const left = this.#comingTo(wharf);
     if (this.#called === wharf) return left < CONFIG.comes ? 'near' : 'called';

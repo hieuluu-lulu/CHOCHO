@@ -84,6 +84,8 @@ export class EncounterSystem {
   readonly #ledger: ChallengeLedger;
   readonly #config: EncounterConfig;
   readonly #onResult: ((result: EncounterResult) => void) | undefined;
+  /** While this is set no game begins: dogs may bark at the player and run along, and that is all. */
+  truce = false;
   #time = 0;
   #kind: EncounterKind = 'none';
   #dog: Dog | null = null;
@@ -195,7 +197,7 @@ export class EncounterSystem {
 
     if (this.#kind === 'none') {
       // Nothing starts for a player who is safe already: there would be nothing to get away from.
-      if (this.#playerSafe) return;
+      if (this.#playerSafe || this.truce) return;
       // A chase is a game from its warning on. One that was under way when another game ended,
       // and finds the player again after a search, stays the dog's own business.
       if (to === 'CHASE_PLAYER' && from === 'BARK_REACT') this.#startEscape(dog);
@@ -305,6 +307,7 @@ export class EncounterSystem {
   canTease(dog: Dog): boolean {
     return (
       this.#kind === 'none' &&
+      !this.truce &&
       !this.#playerSafe &&
       this.#time >= (this.#teaseReadyAt.get(dog.profile.id) ?? 0) &&
       dog.canBeTeased
@@ -427,6 +430,7 @@ function escapeOutcome(reason: TransitionReason, reachedSafety: boolean): Encoun
   if (reason === 'tired') return 'escaped-tired';
   if (reason === 'left-territory') return 'escaped-outran';
   if (reason === 'distracted') return 'escaped-distracted';
+  if (reason === 'soaked') return 'escaped-soaked';
   if (reason === 'player-safe') return reachedSafety ? 'escaped-safe' : 'forfeit';
   // It gave up looking, or stopped for any other reason of its own.
   return 'escaped-lost';

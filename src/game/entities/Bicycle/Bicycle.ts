@@ -3,7 +3,7 @@ import { BICYCLE_CONFIG as CONFIG } from '../../../data/bicycle';
 import { PLAYER_CONFIG } from '../../../data/playerConfig';
 import { moveTowardsAngle } from '../../../utils/moveTowardsAngle';
 import type { PlayerActions } from '../../input/PlayerActions';
-import type { CollisionWorld } from '../../physics/CollisionWorld';
+import type { CollisionWorld, Point3 } from '../../physics/CollisionWorld';
 import { LEFT, RIGHT, spotBeside } from './spotBeside';
 
 /** Where a bicycle stands until somebody takes it. */
@@ -16,10 +16,21 @@ export interface BicyclePlacement {
   readonly y?: number;
 }
 
+/** A bicycle on its way down: from where to where, and how it turns. */
+interface Spill {
+  readonly from: Point3;
+  readonly to: Point3;
+  readonly yaw: number;
+  readonly turn: number;
+  readonly side: 1 | -1;
+  time: number;
+}
+
 const { radius: RADIUS, height: HEIGHT, stepHeight: STEP_HEIGHT } = PLAYER_CONFIG;
 /** As on foot: almost the full width carries, so that it cannot drop into a gap. */
 const SUPPORT_RADIUS = RADIUS - 0.01;
 const LEAN_DAMPING = 7;
+const { spill: SPILL } = CONFIG;
 const PITCH_DAMPING = 10;
 
 /**
@@ -49,6 +60,10 @@ export class Bicycle {
   #ridden = false;
   #loaded = false;
   #crashed = false;
+  /** How far it lies on its side: 1 on its left one, -1 on the other, 0 upright. */
+  #fallen = 0;
+  /** Where it is on the way to when it falls over, and for how long it has been; null at rest. */
+  #spill: Spill | null = null;
 
   constructor(world: CollisionWorld, home: BicyclePlacement) {
     this.#world = world;
@@ -88,6 +103,16 @@ export class Bicycle {
     return this.#pitch;
   }
 
+  /** How far it has fallen onto its side: 1 onto its left one, -1 onto its right, 0 upright. */
+  get fallen(): number {
+    return this.#fallen;
+  }
+
+  /** Whether it is falling over just now, and nobody gets hold of it. */
+  get falling(): boolean {
+    return this.#spill !== null;
+  }
+
   /** Angle of the pedals; the right one is up at 0. */
   get crank(): number {
     return this.#crank;
@@ -124,8 +149,23 @@ export class Bicycle {
     this.#ridden = false;
     this.#loaded = false;
     this.#stop();
+    this.#fallen = 0;
+    this.#spill = null;
     this.#pitch = Math.atan(this.#slope());
     this.#settle();
+  }
+
+  /**
+   * Its front wheel has gone over an edge. Whoever rode it is somewhere in the air by now; it
+   * stands on its nose for a moment, and comes to lie at a spot nearby, on its left side for 1 and
+   * on its right one for -1.
+   */
+  tip(place: Point3, yaw: number, side: 1 | -1): void {
+    const { x, y, z } = this.position;
+    this.#ridden = false;
+    this.#stop();
+    const turn = moveTowardsAngle(this.#facing, yaw, Math.PI) - this.#facing;
+    this.#spill = { from: { x, y, z }, to: place, yaw: this.#facing, turn, side, time: 0 };
   }
 
   mount(): void {
@@ -145,6 +185,8 @@ export class Bicycle {
   /** It is taken on board a boat, from under whoever sits on it. */
   load(): void {
     this.#ridden = false;
+    this.#fallen = 0;
+    this.#spill = null;
     this.#loaded = true;
     this.#pitch = 0;
     this.#stop();
@@ -157,8 +199,36 @@ export class Bicycle {
     this.position.copy(position);
   }
 
+  /** Somebody else has it, and it is here now. How it stands on a slope is theirs to say. */
+  follow(position: Readonly<Vector3>, facing: number): void {
+    this.position.copy(position);
+    this.#facing = moveTowardsAngle(this.#facing, facing, Math.PI);
+  }
+
   /** One step with nobody on it. */
-  rest(): void {
+  rest(dt = 0): void {
+    this.#settle();
+    if (this.#spill) this.#fallOver(this.#spill, dt);
+  }
+
+  /** Up on its nose, and down again: back, round, and over onto its side. */
+  #fallOver(spill: Spill, dt: number): void {
+    spill.time += dt;
+    const nose = MathUtils.smoothstep(spill.time, 0, SPILL.stands);
+    const down = MathUtils.clamp((spill.time - SPILL.stands) / SPILL.falls, 0, 1);
+    const { from, to } = spill;
+    // Faster and faster, as whatever falls.
+    const [over, back] = [down * down, MathUtils.smoothstep(down, 0, 0.8)];
+    this.#pitch = -SPILL.nose * nose * (1 - back);
+    this.#fallen = spill.side * over;
+    this.#facing = spill.yaw + spill.turn * back;
+    this.position.set(
+      MathUtils.lerp(from.x, to.x, back),
+      MathUtils.lerp(from.y, to.y, back) + Math.sin(back * Math.PI) * 0.12,
+      MathUtils.lerp(from.z, to.z, back),
+    );
+    if (down < 1) return;
+    this.#spill = null;
     this.#settle();
   }
 
@@ -172,6 +242,11 @@ export class Bicycle {
     const lean = this.#steering * CONFIG.lean * Math.min(this.#speed / CONFIG.sprintSpeed, 1);
     this.#lean = MathUtils.damp(this.#lean, lean, LEAN_DAMPING, dt);
     this.#pitch = MathUtils.damp(this.#pitch, Math.atan(this.#slope()), PITCH_DAMPING, dt);
+    // Whoever gets onto one that lies there picks it up first.
+    if (this.#fallen !== 0) {
+      const left = Math.max(Math.abs(this.#fallen) - dt / SPILL.righted, 0);
+      this.#fallen = Math.sign(this.#fallen) * left;
+    }
   }
 
   /** The rider is stopped dead, e.g. by a dog in the way. */

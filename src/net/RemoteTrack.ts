@@ -53,6 +53,11 @@ export class RemoteTrack {
     return this.#count > 0;
   }
 
+  /** As they have told it last: a moment later than they are shown. Null while nothing is known. */
+  get latest(): Readonly<Motion> | null {
+    return this.#at(0)?.motion ?? null;
+  }
+
   /** No report has come for a while: they are in a menu, or out of reach. */
   get silent(): boolean {
     return this.#sinceReport > Math.max(SILENCE, this.#pause * PAUSES);

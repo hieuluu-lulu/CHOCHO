@@ -8,6 +8,7 @@ import { STORY_FLAGS, type StoryFlag } from '../../src/data/storyFlags';
 import { FEAST_TUNE } from '../../src/game/audio/recordings';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import { createNeighborhood } from '../../src/game/world/neighborhood/createNeighborhood';
+import { HOME_PLANS } from '../../src/game/world/neighborhood/homePlans';
 import { NEIGHBORHOOD_HOME } from '../../src/game/world/neighborhood/home';
 import { NEIGHBORHOOD_DOGS } from '../../src/game/world/neighborhood/neighborhoodDogs';
 import { NEIGHBORHOOD_FOLK } from '../../src/game/world/neighborhood/neighborhoodFolk';
@@ -44,7 +45,7 @@ const WAY_TO_BA_SAU = [
   [11.6, -4.7],
   [11.6, -4],
 ] as const;
-const { bed, mat } = NEIGHBORHOOD_HOME;
+const { bed } = NEIGHBORHOOD_HOME;
 /** The crowd; the families of the friends are always at home. */
 const everybody = NEIGHBORHOOD_FOLK.filter(({ household }) => !household).reduce(
   (sum, { people }) => sum + people.length,
@@ -213,50 +214,59 @@ describe('the feast across the river', () => {
   });
 });
 
-describe('two who live in one house', () => {
+describe('two friends, each in a house of their own', () => {
   it.each([
     ['', 'met-friends', false],
     // The story still holds the night then, and lets go of it only once it sees the light.
     [', also right after the ending of the story', 'box-opened', true],
-  ] as const)('sleep side by side, and only then does the night fly by%s', async (_, last, now) => {
-    const flags = STORY_FLAGS.slice(0, STORY_FLAGS.indexOf(last) + (now ? 0 : 1));
-    const { ti, na, step, until, run, dispose } = await twoWindows(
-      { spawn: { x: -13.4, y: bed.floor, z: -4.4, yaw: Math.PI / 2 } },
-      flags,
-    );
-    open.push(dispose);
-    for (const { progress } of [ti, na])
-      progress.clock.restore({ day: 1, time: DAY_BEGINS.night + 60 });
-    run(1);
-    if (now) for (const { progress } of [ti, na]) progress.mark(last);
-    const spots = [bed.out, mat.out];
-    const lieDown = (who: GameWindow, other: GameWindow): void => {
-      const act = (input: Parameters<typeof step>[0]): void => {
-        if (who === ti) step(input);
-        else step({}, input);
+  ] as const)(
+    'sleep each in their own bed, and only then does the night fly by%s',
+    async (_, last, now) => {
+      const flags = STORY_FLAGS.slice(0, STORY_FLAGS.indexOf(last) + (now ? 0 : 1));
+      const beds = HOME_PLANS.slice(0, 2).map(({ places }) => places.bed);
+      // They start out in their bedrooms, a step from the bed.
+      const [his, hers] = beds.map(({ floor, x, z, out }) => {
+        const [toX, toZ] = [(out.x - x) * 0.4, (out.z - z) * 0.4];
+        return { spawn: { x: out.x + toX, y: floor, z: out.z + toZ, yaw: out.yaw } };
+      });
+      const { ti, na, step, until, run, dispose } = await twoWindows(his, flags, hers);
+      open.push(dispose);
+      for (const { progress } of [ti, na])
+        progress.clock.restore({ day: 1, time: DAY_BEGINS.night + 60 });
+      run(1);
+      if (now) for (const { progress } of [ti, na]) progress.mark(last);
+      const lieDown = (who: GameWindow, other: GameWindow): void => {
+        const act = (input: Parameters<typeof step>[0]): void => {
+          if (who === ti) step(input);
+          else step({}, input);
+        };
+        for (let i = 0; i < 1200 && who.hud().prompt?.action !== 'sleep'; i += 1) {
+          const { x, z } = (beds[who === ti ? 0 : 1] ?? bed).out;
+          act(who.towards(x, z));
+        }
+        expect(who.hud().prompt?.action).toBe('sleep');
+        act({ interactPressed: true });
+        expect(other.progress.clock.day).toBe(1);
       };
-      for (let i = 0; i < 1200 && who.hud().prompt?.action !== 'sleep'; i += 1) {
-        const [spot = bed.out] = i < 600 ? spots : spots.slice(1);
-        act(who.towards(spot.x, spot.z));
-      }
-      expect(who.hud().prompt?.action).toBe('sleep');
-      act({ interactPressed: true });
-      expect(other.progress.clock.day).toBe(1);
-    };
-    lieDown(ti, na);
-    run(8);
-    // Tí lies there, and waits for Na.
-    expect(ti.hud().pastime?.id).toBe('sleep');
-    expect(ti.progress.clock.part).toBe('night');
-    lieDown(na, ti);
-    until(
-      'it is morning for both',
-      () => [ti, na].every(({ progress }) => progress.clock.day === 2),
-      40,
-    );
-    until('both are up', () => [ti, na].every(({ hud }) => hud().pastime === null), 10);
-    expect(Math.abs(ti.progress.clock.time - na.progress.clock.time)).toBeLessThan(2);
-    for (const { progress } of [ti, na])
-      expect([progress.clock.day, progress.clock.part]).toEqual([2, 'morning']);
-  });
+      expect([ti, na].map(({ scene }) => scene.debugInfo()['home.house'])).toEqual([
+        'home',
+        'friend-1',
+      ]);
+      lieDown(ti, na);
+      run(8);
+      // Tí lies there, and waits for Na.
+      expect(ti.hud().pastime?.id).toBe('sleep');
+      expect(ti.progress.clock.part).toBe('night');
+      lieDown(na, ti);
+      until(
+        'it is morning for both',
+        () => [ti, na].every(({ progress }) => progress.clock.day === 2),
+        40,
+      );
+      until('both are up', () => [ti, na].every(({ hud }) => hud().pastime === null), 10);
+      expect(Math.abs(ti.progress.clock.time - na.progress.clock.time)).toBeLessThan(2);
+      for (const { progress } of [ti, na])
+        expect([progress.clock.day, progress.clock.part]).toEqual([2, 'morning']);
+    },
+  );
 });

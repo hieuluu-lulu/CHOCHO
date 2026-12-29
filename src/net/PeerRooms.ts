@@ -127,11 +127,17 @@ export class PeerRooms {
         await this.#resume(way, message.code, message);
         return;
       case 'away':
+      case 'bikes':
+      case 'boot':
       case 'hide':
       case 'leave':
       case 'lure':
+      case 'match':
+      case 'photo':
       case 'phrase':
+      case 'pitch':
       case 'puppy':
+      case 'race':
       case 'raid':
       case 'report':
       case 'say':

@@ -18,13 +18,13 @@ import { voiceOf } from './voiceOf';
 /** Times in seconds, distances in meters. */
 const STAGE = {
   /** The wind before the rain, and in it: every so often, and how loud. */
-  gust: { from: 1.2, until: 60, every: 3.4, gain: 0.75 },
+  gust: { from: 1.2, until: 64, every: 3.4, gain: 0.75 },
   /** Under a roof the rain is only heard on the tiles. */
   muffled: 0.5,
   /** Lightning is seen where the player looks, so far to either side of it. */
   aside: 0.62,
   /** Somebody within this calls everybody in; and what is said stays for so long. */
-  calls: { reach: 24, at: 6.2 },
+  calls: { reach: 24, at: 4.8 },
   said: 4.6,
   /** A near clap makes the player jump, for so long. */
   fright: 1.5,
@@ -160,6 +160,8 @@ export class StormStage implements LifePart, Chance {
     } else this.#follow();
     this.#storm.step(dt);
     hush.storm = this.#storm.drives;
+    hush.squall = this.#storm.brews;
+    hush.wet = this.#storm.rain > 0;
     this.#fright = Math.max(this.#fright - dt, 0);
     hush.clap = this.on ? this.fright : 0;
     this.#weather = this.#look();
@@ -226,7 +228,7 @@ export class StormStage implements LifePart, Chance {
   restart(): void {
     this.reset();
     this.#storm.end();
-    Object.assign(this.#sources.hush, { storm: false, clap: 0 });
+    Object.assign(this.#sources.hush, { storm: false, squall: false, wet: false, clap: 0 });
     this.#weather = FAIR;
   }
 

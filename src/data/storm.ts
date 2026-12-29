@@ -5,13 +5,16 @@
  */
 export const STORM_CONFIG = {
   /** The sky darkens in so long, and is as dark as it gets until it clears. */
-  clouds: { gather: 9, clears: 62, clear: 11 },
+  clouds: { gather: 10, clears: 67, clear: 11 },
   /** The first drops, how long until it pours, and how it stops. */
-  rain: { from: 9.5, pours: 4.5, until: 64, fades: 7 },
-  rainbow: { from: 67, lasts: 38, fades: 5 },
-  /** At the first clap everybody looks up, and then they run; and come out again once it is over. */
-  people: { runs: 5.5, out: 66 },
-  over: 105,
+  rain: { from: 13, pours: 5, until: 68, fades: 6 },
+  rainbow: { from: 71, lasts: 38, fades: 5 },
+  /**
+   * At the first clap everybody looks up, and then they run: most of them are under a roof before
+   * the first drop falls. They come out again after the last one.
+   */
+  people: { runs: 4, out: 74.5 },
+  over: 109,
   /**
    * It comes only between these hours, in seconds since sunrise: never so late that somebody would
    * be on their way home already.
@@ -21,10 +24,10 @@ export const STORM_CONFIG = {
   lightning: {
     first: 3.2 as number,
     gap: { least: 4.6, spread: 4.8 },
-    last: 60,
+    last: 64,
     /** How far away it strikes; the storm is right overhead halfway through. */
     away: { near: 170, far: 2600 },
-    overhead: 34,
+    overhead: 38,
   },
   /** Thunder takes this long for a meter, but nobody waits for it longer than so. */
   thunder: { perMeter: 1 / 340, longest: 5.5 },
@@ -47,15 +50,18 @@ export const FLASH = {
 /** How people run from the rain, and what they do until it is over. */
 export const SHELTER_CONFIG = {
   /** They look up first, and are off at a time of their own within so many seconds. */
-  notices: { least: 0.5, spread: 3.4 },
-  run: { least: 3.1, spread: 0.8, child: 3.5, slow: 2.2 },
+  notices: { least: 0.3, spread: 1.9 },
+  run: { least: 3.7, spread: 0.8, child: 4, slow: 2.8 },
+  /** Whom the rain catches farther than this from a roof, that one puts an umbrella up. */
+  umbrella: 4,
   /** Afterwards they wait a little, look at the sky, and walk back. */
   waits: { least: 0.6, spread: 9 },
   back: { least: 1.25, spread: 0.45 },
   /** Farther off than this nobody sees them run: they are gone, and are back again. */
   unseen: 46,
-  /** Under a roof they stand no closer to each other than this. */
+  /** Under a roof they stand no closer to each other than this, and so far in from its edge. */
   apart: 0.85,
+  inside: 0.6,
   /** Whose way to a roof is looked for in one step. */
   plans: 2,
 } as const;

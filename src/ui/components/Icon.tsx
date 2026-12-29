@@ -47,6 +47,36 @@ const ICONS = {
       />
     </>
   ),
+  camera: (
+    <path
+      fillRule="evenodd"
+      d="M9 4.4h6l1.7 2.7h2.7a2.2 2.2 0 0 1 2.2 2.2v8.5a2.2 2.2 0 0 1-2.2 2.2H4.6a2.2 2.2 0 0 1-2.2-2.2V9.3a2.2 2.2 0 0 1 2.2-2.2h2.7zM12 8.8a4.6 4.6 0 1 0 0 9.2 4.6 4.6 0 0 0 0-9.2zm0 2.4a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4z"
+    />
+  ),
+  download: (
+    <>
+      <path d="M10.3 3.4h3.4v6.7h3.7L12 15.9l-5.4-5.8h3.7z" {...ROUND} strokeWidth="1.4" />
+      <rect x="4.2" y="18" width="15.6" height="2.8" rx="1.4" />
+    </>
+  ),
+  /** A paper plane. */
+  share: <path d="M3 11.2 21 3.6l-4.4 16.8-5-5.5 5.2-6.3-7.2 5.2z" {...ROUND} strokeWidth="1.4" />,
+  nearer: (
+    <>
+      <rect x="4.4" y="10.6" width="15.2" height="2.8" rx="1.4" />
+      <rect x="10.6" y="4.4" width="2.8" height="15.2" rx="1.4" />
+    </>
+  ),
+  wider: <rect x="4.4" y="10.6" width="15.2" height="2.8" rx="1.4" />,
+  cross: (
+    <path
+      d="m6.4 6.4 11.2 11.2M17.6 6.4 6.4 17.6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.8"
+      strokeLinecap="round"
+    />
+  ),
   /** A bubble with something in it. */
   talk: (
     <path
@@ -335,6 +365,27 @@ const ICONS = {
     <>
       <path d="M12 3.2a1.5 1.5 0 0 1 1.5 1.5v.5c2.7.7 4.3 3 4.3 6v3.6l1.7 2.6H4.5l1.7-2.6v-3.6c0-3 1.6-5.3 4.3-6v-.5A1.5 1.5 0 0 1 12 3.2z" />
       <path d="M9.6 19.2h4.8a2.4 2.4 0 0 1-4.8 0z" />
+    </>
+  ),
+  ball: (
+    <>
+      <circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" strokeWidth="2.2" />
+      <path d="m12 8.3 3.5 2.6-1.3 4.1H9.8l-1.3-4.1z" {...ROUND} strokeWidth="1" />
+      <path
+        d="M12 8.3V4.4M15.5 10.9l3.8-1.4M14.2 15l2.4 3.3M9.8 15l-2.4 3.3M8.5 10.9 4.7 9.5"
+        {...ROUND}
+        fill="none"
+        strokeWidth="1.6"
+      />
+    </>
+  ),
+  /* It rolls off to somebody, low over the grass. */
+  pass: (
+    <>
+      <circle cx="7" cy="14.6" r="4.4" fill="none" stroke="currentColor" strokeWidth="2.1" />
+      <circle cx="7" cy="14.6" r="1.5" />
+      <path d="M12.8 10.2h4.6V6.4l5 5.4-5 5.4v-3.8h-4.6z" {...ROUND} strokeWidth="1.2" />
+      <rect x="2.4" y="20" width="19.2" height="1.9" rx="0.95" />
     </>
   ),
   dismount: (

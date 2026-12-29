@@ -4,6 +4,7 @@ dist-e2e/
 coverage/
 playwright-report/
 test-results/
+.vitest/
 *.tsbuildinfo
 *.log
 .DS_Store

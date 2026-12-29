@@ -8,6 +8,7 @@ import {
   type BufferGeometry,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { asHint } from '../../rendering/hints';
 
 /** Somebody who sleeps, and from where their Zs rise. */
 export interface Dreamer {
@@ -43,6 +44,7 @@ export class Slumber {
     this.#letters.frustumCulled = false;
     this.#letters.visible = false;
     this.object.add(this.#letters);
+    asHint(this.object);
   }
 
   /** Shows them for a point in time, in seconds, turned to a camera that looks along `yaw`. */

@@ -17,7 +17,7 @@ export const viTogether = {
   /** The button on the main menu, and the title of the screen it opens. */
   open: 'Chơi cùng bạn',
   intro: 'Rủ bạn vào chung Xóm Quẹo, bao nhiêu người cũng được. Ai cũng thấy nhau trong xóm.',
-  own: 'Chó thì chọc chung, lại chở nhau bằng xe đạp được. Ai tìm ra đồ trong truyện thì cả nhóm cùng được tính.',
+  own: 'Mỗi người có một căn nhà riêng, và qua chơi nhà nhau được. Chó thì chọc chung, lại chở nhau bằng xe đạp. Ai tìm ra đồ trong truyện thì cả nhóm cùng được tính.',
   /** There is no server in between, which has this price: nobody should find out by chance. */
   direct:
     'Máy của mọi người nối thẳng với máy người mở phòng, nên hai bên có thể biết địa chỉ IP của nhau.',

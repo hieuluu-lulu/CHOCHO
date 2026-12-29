@@ -8,6 +8,7 @@ import { MARKET_OARS, type FleetShapes } from '../../world/kit/riverFleet';
 import { createToneRamp } from '../celShading';
 import { wrapAngle } from '../Fauna/AnimalBody';
 import { FigureCrew } from '../Figure/FigureCrew';
+import { holdUmbrella } from '../Figure/stormPoses';
 import { folkMember } from '../Folk/folkFace';
 import {
   createFolkPose,
@@ -18,6 +19,7 @@ import {
   type FolkPose,
 } from '../Folk/folkPoses';
 import { OAR, OarGrip } from '../Pastimes/oarGrip';
+import { UMBRELLA_GRIP, Umbrellas } from '../Weather/Umbrellas';
 import { RigidCrew } from './rigidCrew';
 
 /** Height of the water that they float on. */
@@ -36,6 +38,8 @@ const OARS = 2;
 /** Whoever comes along sits on one half of the board: there is room for a passenger. */
 const { guest: GUEST } = RIVER_CONFIG.seats;
 const STANDING = { stride: 0, pace: 0 } as const;
+/** In the rain, while their boat lies still, they sit down with an umbrella, in so many seconds. */
+const SHELTER = { time: 1.1, still: 0.05 } as const;
 
 interface Hand {
   readonly boat: Boat;
@@ -44,6 +48,8 @@ interface Hand {
   readonly grip: OarGrip | null;
   /** How far out of its rest the arm is that waves. */
   wave: number;
+  /** How far their umbrellas are up, from 0 to 1. */
+  shielded: number;
 }
 
 /**
@@ -59,6 +65,7 @@ export class FleetView {
   readonly #culler = new ViewCuller();
   readonly #pose = createFolkPose();
   readonly #spot = new Vector3();
+  readonly #umbrellas: Umbrellas;
   #time = 0;
 
   constructor(boats: readonly Boat[], { hulls, oar }: FleetShapes) {
@@ -83,8 +90,9 @@ export class FleetView {
           ) - 1
         : null;
       const grip = rows ? new OarGrip(MARKET_OARS, look.scale) : null;
-      return { boat, helm, guest: second, grip, wave: 0 };
+      return { boat, helm, guest: second, grip, wave: 0, shielded: 0 };
     });
+    this.#umbrellas = new Umbrellas(people.length, this.#tones);
     this.#fleet = new RigidCrew('river-boats', [
       ...hulls,
       ...boats.flatMap(() => Array.from({ length: OARS }, () => oar)),
@@ -101,17 +109,20 @@ export class FleetView {
       people.map((look) => folkMember(look)),
       this.#tones,
     );
-    this.object.add(this.#fleet.object, this.#crew.object);
+    this.object.add(this.#fleet.object, this.#crew.object, this.#umbrellas.object);
   }
 
-  /** Poses whatever the camera can see. Call after it has been placed. */
-  update(alpha: number, time: number, camera: Camera): void {
+  /** Poses whatever the camera can see. Call after it has been placed; `wet` says that it rains. */
+  update(alpha: number, time: number, camera: Camera, wet = false): void {
     const seconds = Math.max(time - this.#time, 0);
     this.#time = time;
     this.#culler.set(camera);
     let nearest = Infinity;
+    this.#umbrellas.begin();
     this.#hands.forEach((hand, index) => {
       const { boat, helm, guest } = hand;
+      const moves = (wet && boat.pace < SHELTER.still ? seconds : -seconds) / SHELTER.time;
+      hand.shielded = MathUtils.clamp(hand.shielded + moves, 0, 1);
       const bone = this.#fleet.bones[index];
       if (!bone) return;
       const clock = time + index * 5.3;
@@ -151,10 +162,14 @@ export class FleetView {
       travelling(STANDING, this.#pose, clock + 11);
       seatedInBoat(this.#pose, 0.12, clock, 1);
       this.#greet(hand, bone.rotation.y);
+      const up = MathUtils.smoothstep(hand.shielded, 0, 1);
+      if (up > 0) holdUmbrella(this.#pose, clock + 11, up);
       this.#seat(guest, bone, GUEST.x, GUEST.y - 0.14, GUEST.z);
       this.#crew.pose(guest, this.#pose);
+      this.#shield(guest, bone.rotation.y, up);
       this.#crew.feel(guest, hand.wave > 0.3 ? 'happy' : 'calm', time, away);
     });
+    this.#umbrellas.end();
     this.object.visible = nearest < Infinity;
     this.#fleet.setShadow(nearest < FOLK_CONFIG.shadow);
     this.#crew.setDetail(nearest < FOLK_CONFIG.shadow, nearest < FOLK_CONFIG.shadow);
@@ -170,6 +185,7 @@ export class FleetView {
   dispose(): void {
     this.#fleet.dispose();
     this.#crew.dispose();
+    this.#umbrellas.dispose();
     this.#tones.dispose();
   }
 
@@ -185,7 +201,8 @@ export class FleetView {
     const pose = this.#pose;
     travelling(STANDING, pose, clock);
     const rows = boat.plan.craft === 'market';
-    const busy = rows && !boat.moored;
+    const up = MathUtils.smoothstep(hand.shielded, 0, 1);
+    const busy = rows && !boat.moored && up === 0;
     if (busy) {
       const at = pose.headYaw;
       rowing(pose, stroke);
@@ -197,6 +214,7 @@ export class FleetView {
       grip?.ship(1);
     }
     if (!rows) seatedInBoat(pose, 0.1, clock, 1);
+    else if (up > 0) seatedInBoat(pose, 0.12, clock, up);
     [-1, 1].forEach((side, place) => {
       const oar = this.#oarOf(index, place);
       if (!oar) return;
@@ -213,8 +231,18 @@ export class FleetView {
     }
     this.#greet(hand, bone.rotation.y);
     const { y, z } = rows ? MARKET_OARS.stern : SAIL_BOAT_STERN;
+    if (up > 0) holdUmbrella(pose, clock, up);
     this.#seat(helm, bone, rows ? 0 : 0.1, y, z);
     this.#crew.pose(helm, pose);
+    this.#shield(helm, bone.rotation.y, up);
+  }
+
+  /** Puts an umbrella into the hand of somebody who has just been posed. */
+  #shield(index: number, yaw: number, open: number): void {
+    if (open < 0.02) return;
+    this.#crew.object.updateWorldMatrix(true, true);
+    this.#crew.spotOn(index, 'left-forearm', UMBRELLA_GRIP, this.#spot);
+    this.#umbrellas.hold(index, this.#spot, yaw, this.#time, open);
   }
 
   /** Whoever has been waved at looks there and waves. */

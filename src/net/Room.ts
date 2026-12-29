@@ -6,9 +6,14 @@ import {
   type MemberInfo,
   type ServerMessage,
 } from '../../shared/protocol';
+import type { MatchRequest } from '../../shared/footballMatch';
 import type { RaidRequest } from '../../shared/gardenRaid';
 import type { HideRequest } from '../../shared/hideAndSeek';
+import { framesFor, type Boot, type PitchFrame } from '../../shared/pitch';
+import { Tripods, type PhotoRequest } from '../../shared/photo';
 import type { Report } from '../../shared/report';
+import type { BikeRequest } from '../../shared/bikeRace';
+import type { RaceRequest } from '../../shared/boatRace';
 import type { TugRequest } from '../../shared/tugOfWar';
 import { DAY_LENGTH, FERRY, KEPT_COUNT, SEAT_COUNT } from '../../shared/village';
 import { shareOut } from './crowd';
@@ -93,10 +98,14 @@ export class Room {
   #keepers: readonly number[] = Array.from({ length: KEPT_COUNT }, () => 0);
   /** Since when nobody has been here, in seconds. */
   #emptySince: number;
-  /** Trốn tìm, hái trộm rau and kéo co, for whoever wants to play. */
+  /** Trốn tìm, hái trộm rau, kéo co and đá banh, for whoever wants to play. */
   readonly #games: VillageGames;
+  /** Whoever takes a picture has a camera standing somewhere. */
+  readonly #tripods = new Tripods();
   /** Seconds until it is worked out again who is told how much. */
   #round = 0;
+  /** Counts what is told of the ball: not all of it is for whoever only looks on. */
+  #frames = 0;
 
   constructor(code: string, now: number, { open = false, random = Math.random }: RoomOptions = {}) {
     this.code = code;
@@ -105,6 +114,10 @@ export class Room {
     this.#games = new VillageGames({
       random,
       present: () => this.present,
+      isHere: (seat) => {
+        const member = this.#members.get(seat);
+        return member !== undefined && isPresent(member);
+      },
       reportOf: (seat) => this.#members.get(seat)?.report ?? null,
       tell: (message) => {
         this.#tell(message);
@@ -169,6 +182,8 @@ export class Room {
     this.#members.delete(member.seat);
     member.link = null;
     this.#emptySince = now;
+    // Their camera goes with them: whoever hears of the one knows of the other.
+    this.#tripods.forget(member.seat);
     this.#tell({ type: 'left', seat: member.seat }, member);
     this.#share();
     this.#games.quit(member.seat);
@@ -182,6 +197,7 @@ export class Room {
     this.#tell({ type: 'member', member: infoOf(member) }, member);
     this.#share();
     this.#games.quit(member.seat);
+    this.#foldUp(member);
   }
 
   setAway(member: Member, away: boolean, now: number): void {
@@ -255,13 +271,60 @@ export class Room {
     if (this.#members.get(member.seat) === member) this.#games.hide(member.seat, request);
   }
 
-  /** The same for hái trộm rau, and for kéo co. */
+  /** The same for hái trộm rau, for kéo co and for đua xe đạp. */
   raid(member: Member, request: RaidRequest): void {
     if (this.#members.get(member.seat) === member) this.#games.raid(member.seat, request);
   }
 
   tug(member: Member, request: TugRequest): void {
     if (this.#members.get(member.seat) === member) this.#games.tug(member.seat, request);
+  }
+
+  match(member: Member, request: MatchRequest): void {
+    if (this.#members.get(member.seat) === member) this.#games.match(member.seat, request);
+  }
+
+  /** Their window tells what the football does: for all who play, and whoever looks on. */
+  pitch(member: Member, frame: PitchFrame): void {
+    if (this.#games.runner !== member.seat) return;
+    this.#frames += 1;
+    const text = writeMessage({ type: 'pitch', frame });
+    const others = [...this.#members.values()].filter((other) => other !== member && other.link);
+    const players = others.filter(({ seat }) => this.#games.isOnPitch(seat)).length;
+    for (const { seat, link, report } of others) {
+      if (!link || link.backlog >= BACKLOG_LIMIT) continue;
+      if (!this.#games.isOnPitch(seat)) {
+        const { x = Infinity, z = Infinity } = report?.motion ?? {};
+        const away = Math.hypot(x - frame.row.x, z - frame.row.z);
+        const every = framesFor(away, others.length - players, players);
+        if (every === 0 || (this.#frames + seat) % every !== 0) continue;
+      }
+      link.send(text);
+    }
+  }
+
+  /** They have done something with the football, which the window has to know that works it out. */
+  boot(member: Member, boot: Boot): void {
+    const { runner } = this.#games;
+    if (runner === null || runner === member.seat || !this.#games.isOnPitch(member.seat)) return;
+    const { seat } = member;
+    this.#members.get(runner)?.link?.send(writeMessage({ type: 'boot', seat, boot }));
+  }
+
+  race(member: Member, request: RaceRequest): void {
+    if (this.#members.get(member.seat) === member) this.#games.race(member.seat, request);
+  }
+
+  /** They do something with their camera, which everybody else sees standing there. */
+  photograph(member: Member, request: PhotoRequest, now: number): void {
+    const { seat } = member;
+    if (this.#members.get(seat) !== member || !this.#tripods.take(seat, request, now)) return;
+    // What has arrived is a message itself, and has a type of its own: it comes first.
+    this.#tell({ ...request, type: 'photographing', seat }, member);
+  }
+
+  bikes(member: Member, request: BikeRequest): void {
+    if (this.#members.get(member.seat) === member) this.#games.bikes(member.seat, request);
   }
 
   /** Time passes for whatever goes on in this room. */
@@ -305,7 +368,17 @@ export class Room {
         link.send(writeMessage({ type: 'report', seat: other, report }));
     }
     for (const message of this.#games.news) link.send(writeMessage(message));
+    for (const [other, pose] of this.#tripods.standing)
+      if (other !== seat)
+        link.send(writeMessage({ type: 'photographing', seat: other, act: 'set', pose }));
     this.#tell({ type: 'member', member: infoOf(member) }, member);
+  }
+
+  /** Nobody stands behind their camera any more. */
+  #foldUp(member: Member): void {
+    const { seat } = member;
+    if (this.#tripods.fold(seat))
+      this.#tell({ type: 'photographing', seat, act: 'away', pose: null }, member);
   }
 
   /** What was kept by somebody who does not play right now goes to somebody who does. */

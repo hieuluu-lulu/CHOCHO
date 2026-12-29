@@ -330,6 +330,20 @@ describe('outfits', () => {
   });
 });
 
+describe('news of the day', () => {
+  it('comes before all that waits to be told, and only the latest of it', () => {
+    const progress = new ProgressSystem({ missions: [] });
+    progress.discover('shop');
+    progress.discover('banyan');
+    progress.tell({ kind: 'day', turn: 'night', day: 1 });
+    progress.tell({ kind: 'day', turn: 'morning', day: 2 });
+    expect(progress.takeNews()).toEqual({ kind: 'day', turn: 'morning', day: 2 });
+    expect(drain(progress).map((news) => ('id' in news ? news.id : news.kind))).toEqual([
+      ...['shop', 'banyan'],
+    ]);
+  });
+});
+
 describe('publishing', () => {
   it('gives a new snapshot after a change and the same one otherwise', () => {
     const progress = new ProgressSystem();

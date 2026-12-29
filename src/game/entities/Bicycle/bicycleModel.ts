@@ -1,11 +1,19 @@
-import { CylinderGeometry, SphereGeometry, TorusGeometry, type BufferGeometry } from 'three';
+import {
+  Color,
+  CylinderGeometry,
+  Float32BufferAttribute,
+  SphereGeometry,
+  TorusGeometry,
+  type BufferGeometry,
+} from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { PALETTE } from '../../../data/palette';
 import { mergeColoredParts, type ColoredPart } from '../../../utils/mergeColoredParts';
 import { tube, type Point } from '../../world/kit/shapes';
 import { BICYCLE_SHAPE as SHAPE } from './bicycleShape';
 
-const PAINT = PALETTE.accentTurquoise;
+/** The player's own bicycle; that of anybody else is painted over in a colour of its own. */
+export const PAINT = PALETTE.accentTurquoise;
 const CREAM = '#F4E7C6';
 const BRASS = '#E2B23C';
 const TYRE = 0.036;
@@ -207,6 +215,22 @@ export function createCrankGeometry(): BufferGeometry {
     });
   }
   return mergeColoredParts(parts);
+}
+
+/** How far apart two tones may be that were meant to be the same. */
+const SAME = 1e-3;
+
+/** Which corners of a geometry are painted, 1 or 0, and not steel, rubber or wicker. */
+export function paintedCorners(geometry: BufferGeometry): Float32BufferAttribute {
+  const colors = geometry.getAttribute('color');
+  const { r, g, b } = new Color(PAINT);
+  const painted = new Float32Array(colors.count);
+  for (let corner = 0; corner < colors.count; corner += 1) {
+    const [red, green, blue] = [colors.getX(corner), colors.getY(corner), colors.getZ(corner)];
+    const off = Math.abs(red - r) + Math.abs(green - g) + Math.abs(blue - b);
+    painted[corner] = off < SAME ? 1 : 0;
+  }
+  return new Float32BufferAttribute(painted, 1);
 }
 
 /** Three little arcs that fly off a bell being rung. */

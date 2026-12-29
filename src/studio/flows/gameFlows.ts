@@ -1,8 +1,13 @@
 import { FOOTBALL_CONFIG } from '../../data/football';
 import { KITE_CONFIG } from '../../data/pastimes';
+import { ALBUM_SIZE } from '../../data/photo';
+import { MATCH_RULES } from '../../../shared/footballMatch';
 import { RAID_RULES } from '../../../shared/gardenRaid';
 import { HIDE_RULES } from '../../../shared/hideAndSeek';
+import { PHOTO_COUNTDOWN } from '../../../shared/photo';
+import { BOAT_SEATS, RACE_RULES } from '../../../shared/boatRace';
 import { TUG_RULES } from '../../../shared/tugOfWar';
+import { BIKE_RULES } from '../../../shared/bikeRace';
 import { points } from '../map/marker';
 import { chain, fan, place, reward, rule, task, thing, when, type Flow } from './flow';
 import { anyOf } from './spots';
@@ -76,6 +81,55 @@ export const GAME_FLOWS: readonly Flow[] = [
     edges: chain('yard', 'side', 'heave', 'meters', 'won'),
   },
   {
+    id: 'game-race',
+    group: 'games',
+    title: 'Đua ghe bãi sông',
+    about:
+      'Hai ghe rồng, trống giục mỗi lúc một nhanh. Chèo trúng tiếng trống thì ghe lướt xa hơn.',
+    nodes: [
+      place('raft', 'Bến bè tre, bãi sông', { place: 'game-race', pastimes: ['race'] }),
+      task('board', 'Lên ghe, thiếu người thì cả xóm vô', {
+        note: `mỗi ghe ${String(BOAT_SEATS)} tay dầm`,
+      }),
+      task('up', 'Dựng dầm chờ trống', { note: `${String(RACE_RULES.ready)} giây` }),
+      task('row', 'Chèo đúng tiếng trống'),
+      rule('turn', 'Vòng quanh tiêu', { note: 'trống dồn từ đây' }),
+      rule('line', 'Mũi ghe qua dây cờ trước', { note: `${String(RACE_RULES.distance)} m` }),
+      reward('won', 'Ghe thắng', { note: `+${points(RACE_RULES.points)}` }),
+      task('greet', 'Hai ghe chào nhau, chèo về bến'),
+    ],
+    edges: chain('raft', 'board', 'up', 'row', 'turn', 'line', 'won', 'greet'),
+  },
+  {
+    id: 'game-bikes',
+    group: 'games',
+    title: 'Đua xe đạp',
+    about: 'Đua với chú Bảy, Tí, Na, Bờm và bạn bè. Mỗi người đạp xe của mình.',
+    nodes: [
+      place('board', 'Bảng ghi tên cạnh vạch đua', { place: 'game-bikes', pastimes: ['bikes'] }),
+      task('gather', 'Chọn đường, đợi thêm người', {
+        note: `đợi ${String(BIKE_RULES.gather)} giây`,
+      }),
+      task('push', 'Đạp đúng lúc cờ phất xuống'),
+      rule('early', 'Đạp sớm', { note: 'loạng choạng, chậm một nhịp' }),
+      task('ride', 'Theo cờ, núp gió, để dành hơi'),
+      rule('lost', 'Ra khỏi đường lâu quá', { note: 'được dắt về chặng vừa qua' }),
+      rule('close', 'Người đầu tới đích', { note: `còn ${String(BIKE_RULES.close)} giây` }),
+      reward('podium', 'Bục nhận giải, vòng lá dừa', {
+        note: `+${BIKE_RULES.points.join(', +')} điểm`,
+      }),
+      reward('juice', 'Ai về cũng có ly nước mía'),
+      rule('storm', 'Trời sấm chớp', { note: 'hoãn đua' }),
+    ],
+    edges: [
+      ...chain('board', 'gather', 'push', 'ride', 'close', 'podium', 'juice'),
+      when('push', 'sớm quá', 'early'),
+      ...chain('early', 'ride'),
+      ...chain('ride', 'lost'),
+      when('gather', 'có giông', 'storm'),
+    ],
+  },
+  {
     id: 'game-mandarin',
     group: 'games',
     title: 'Ô ăn quan',
@@ -96,19 +150,51 @@ export const GAME_FLOWS: readonly Flow[] = [
   {
     id: 'game-football',
     group: 'games',
-    title: 'Đá banh',
+    title: 'Đá banh một mình',
     about: 'Mình với Nô đá với Tèo, Bờm giữ gôn bên kia. Trời tối tụi nhỏ về nhà.',
     nodes: [
       place('field', 'Sân bóng bờ sông', { place: 'game-football', pastimes: ['football'] }),
       task('dribble', 'Chạy vào banh để dẫn'),
+      task('pass', 'Chuyền cho Nô', { note: 'lúc bị Tèo kèm' }),
       task('kick', 'Sút'),
       rule('goal', 'Vào lưới Bờm?'),
       reward('won', `Ghi ${String(FOOTBALL_CONFIG.goals)} bàn trước là thắng`),
     ],
     edges: [
       ...chain('field', 'dribble', 'kick', 'goal'),
+      ...chain('dribble', 'pass'),
       when('goal', 'chưa', 'dribble'),
       when('goal', 'vào', 'won'),
+    ],
+  },
+  {
+    id: 'game-football-room',
+    group: 'games',
+    title: 'Đá banh với bạn trong phòng',
+    about: 'Đội đỏ với đội xanh. Bờm với Nô giữ gôn, thiếu người thì Tèo vô đá.',
+    nodes: [
+      place('field', 'Sân bóng bờ sông', { place: 'game-football', pastimes: ['football'] }),
+      task('gather', 'Rủ cả phòng, đổi bên được', {
+        note: `đợi ${String(MATCH_RULES.gather)} giây`,
+      }),
+      rule('room', 'Còn chỗ trong đội?', { note: `mỗi bên ${String(MATCH_RULES.side)} người` }),
+      task('wait', 'Đứng ngoài đợi trận sau'),
+      thing('bib', 'Mặc áo lưới đỏ hoặc xanh'),
+      task('play', 'Dẫn, chuyền, giơ tay gọi banh'),
+      rule('goal', `Đủ ${String(MATCH_RULES.goals)} bàn hoặc hết giờ?`, {
+        note: `mỗi trận ${String(MATCH_RULES.time / 60)} phút`,
+      }),
+      reward('won', 'Đội thắng nhảy ăn mừng', { note: `+${points(MATCH_RULES.points)}` }),
+      reward('draw', 'Hòa', { note: `+${points(MATCH_RULES.draw)}` }),
+    ],
+    edges: [
+      ...chain('field', 'gather', 'room'),
+      when('room', 'hết', 'wait'),
+      when('room', 'còn', 'bib'),
+      ...chain('bib', 'play', 'goal'),
+      when('goal', 'chưa', 'play'),
+      when('goal', 'hơn bàn', 'won'),
+      when('goal', 'bằng bàn', 'draw'),
     ],
   },
   {
@@ -129,6 +215,35 @@ export const GAME_FLOWS: readonly Flow[] = [
       task('jump', 'Nhảy cầu xuống biển', { place: 'game-jetty' }),
     ],
     edges: fan('any', 'kite', 'drum', 'buffalo', 'swim', 'jump'),
+  },
+  {
+    id: 'game-photo',
+    group: 'games',
+    title: 'Chụp hình chung',
+    about: 'Đang đi bộ ở đâu cũng chụp được, một mình hay cả phòng.',
+    nodes: [
+      rule('free', 'Đang rảnh tay, đứng trên đất khô', {
+        facts: [['Không chụp được', 'lúc bị chó dí, đạp xe, đi ghe, đang chơi, mưa giông']],
+      }),
+      thing('camera', 'Máy ảnh thùng trên chân gỗ', { note: 'dựng bằng hai tay' }),
+      task('frame', 'Ngắm khung, rủ mọi người vô', { note: 'xoay máy, lại gần, lùi xa' }),
+      task('count', 'Một… hai… ba… cười!', {
+        note: `đếm ${String(PHOTO_COUNTDOWN)} giây`,
+        facts: [
+          ['Ai không làm gì', 'tự giơ hai ngón tay'],
+          ['Bà con, chó, cún', 'ngó vô máy'],
+        ],
+      }),
+      reward('card', 'Bưu thiếp có tên từng người', { note: 'lưu, chép, gửi bạn' }),
+      thing('friends', 'Bạn có trong hình cũng được một tấm'),
+      thing('album', 'Sổ tay', { note: `giữ ${String(ALBUM_SIZE)} tấm mới nhất` }),
+      task('again', 'Chụp tấm khác, hoặc cất máy'),
+    ],
+    edges: [
+      ...chain('free', 'camera', 'frame', 'count', 'card', 'album'),
+      ...chain('count', 'friends', 'album'),
+      ...chain('card', 'again'),
+    ],
   },
   {
     id: 'game-river',

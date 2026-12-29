@@ -2,6 +2,7 @@ import type { PerspectiveCamera, Scene } from 'three';
 import type { QualityPreset } from '../data/settings';
 import type { TetSeason } from '../data/tet';
 import type { PlayerActions } from '../game/input/PlayerActions';
+import type { PhotoFacts } from '../game/photo/PhotoView';
 
 /** Values shown by the debug panel, e.g. player position or speed. */
 export type DebugInfo = Readonly<Record<string, number | string | boolean>>;
@@ -20,6 +21,14 @@ export interface GameScene {
   update(dt: number, actions: PlayerActions): void;
   /** Writes simulation state, interpolated by `alpha`, into the scene graph. */
   interpolate(alpha: number): void;
+  /** Whether Escape puts something away in the scene, before it stops the game. */
+  readonly holdsEscape?: boolean;
+  /**
+   * If a picture is to be taken in this frame: poses the scene for it, seen by `camera` in the
+   * shape of a picture, and returns what is to be written on it; null if there is none. Call
+   * `interpolate` again afterwards.
+   */
+  expose?(alpha: number): PhotoFacts | null;
   /** Reacts to a new viewport aspect ratio (width / height). */
   resize(aspect: number): void;
   /** Moves the player to the safe spawn unconditionally. */

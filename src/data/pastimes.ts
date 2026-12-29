@@ -38,6 +38,10 @@ export const PASTIME_IDS = [
   /** Hái trộm rau, in the garden by the dike road; and kéo co, before the communal house. */
   'raid',
   'tug',
+  /** Đua ghe, on the river before the meadow. */
+  'race',
+  /** Đua xe đạp, from the dike road round the village. */
+  'bikes',
   /** At Tết: a wish for the old people, bánh chưng on the mat, and an envelope for the lion. */
   'wish',
   'cake',
@@ -56,8 +60,15 @@ export const PASTIME_IDS = [
   /** A cat that is stroked, and hens that are fed. */
   'cat',
   'hens',
+  /** Somebody who has fallen into a ditch, and is pulled out of it. */
+  'rescue',
+  /** The parents of a friend, in whose house one is a guest. */
+  'visit',
 ] as const;
 export type PastimeId = (typeof PASTIME_IDS)[number];
+
+/** Whom one pulls out of a ditch, if that is no friend: a child of the village. */
+export const STUCK_KID = 'stuck-kid';
 
 /** What "interact" does for a pastime; the UI has the words for each. */
 export type PastimeAction =
@@ -79,6 +90,14 @@ export type PastimeAction =
   | 'getOff'
   | 'join'
   | 'kick'
+  /** With the ball: to a mate; or a mate has it, and one calls for it. In a room: asks for a match, for another one, or leaves it. */
+  | 'passBall'
+  | 'callBall'
+  | 'callMatch'
+  | 'joinMatch'
+  | 'startMatch'
+  | 'againMatch'
+  | 'leaveMatch'
   /** At a stall: has a look at what there is, sees another one, buys or swaps the one held up. */
   | 'shop'
   | 'browse'
@@ -177,6 +196,22 @@ export type PastimeAction =
   | 'leaveTug'
   | 'changeSide'
   | 'heave'
+  /** Đua ghe: into a boat, out of it, or over into the other one; and a stroke with the drum. */
+  | 'callRace'
+  | 'joinRace'
+  | 'startRace'
+  | 'againRace'
+  | 'leaveRace'
+  | 'changeBoat'
+  | 'row'
+  /** And so is đua xe đạp, on a course that one chooses; at the line one pushes off. */
+  | 'callBikes'
+  | 'joinBikes'
+  | 'startBikes'
+  | 'againBikes'
+  | 'leaveBikes'
+  | 'turnCourse'
+  | 'pushOff'
   /** At Tết: bows to somebody old, sits down to wrap cakes and wraps one, treats the lion. */
   | 'wish'
   | 'sitAtMat'
@@ -205,7 +240,11 @@ export type PastimeAction =
   | 'buyTofu'
   | 'spoon'
   | 'petCat'
-  | 'feedHens';
+  | 'feedHens'
+  /** Takes both hands of somebody who sits in a ditch. */
+  | 'pullOut'
+  /** With folded arms, to the parents of a friend. */
+  | 'greetHost';
 
 /** What may hang on the hook, and how often. Fish go into the creel, for as long as there is room. */
 export const CATCHES = [
@@ -261,6 +300,8 @@ export const FERRY_CONFIG = {
   /** It backs off, and turns round between these shares of the crossing, at this pace. */
   turn: { from: 0.075, to: 0.34, pace: 0.8 },
   bob: { height: 0.025, rate: 1.6 },
+  /** Under dark clouds it goes this many times as fast, to be ashore before it pours. */
+  storm: { haste: 1.35 },
   /**
    * The strokes of the oars, in radians per second, a full turn to each. The blades are in the
    * water for the half of it in which the boat surges by this share of its speed.
@@ -297,8 +338,6 @@ export const SLEEP_CONFIG = {
   /** The hours until morning, and until the evening, fly by in so many seconds. */
   nightFlies: 3.6,
   napFlies: 2.2,
-  /** Of two on one bed each lies so far from its middle. */
-  abreast: 0.2,
 } as const;
 
 export const WARDROBE_CONFIG = {

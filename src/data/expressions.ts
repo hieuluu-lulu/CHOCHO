@@ -85,7 +85,11 @@ const CALM: FaceShape = {
   sweat: 0,
 };
 
-type Row = Partial<FaceShape> & { readonly beat?: FaceBeat };
+type Row = Partial<FaceShape> & {
+  readonly beat?: FaceBeat;
+  /** The eyes stay open, and on what is before them. */
+  readonly steady?: boolean;
+};
 
 /** How each expression differs from a face with nothing on its mind. */
 const ROWS = {
@@ -226,6 +230,12 @@ const ROWS = {
     ...{ mouthWidth: 0.72, mouthOpen: 0.45, smile: 0.2, round: 0.7, teeth: 0.2, tongue: 0.8 },
     beat: { rate: 1.6, open: 0.6 },
   },
+  /** Cười lên nào: into a lens, and nobody blinks. */
+  beaming: {
+    ...{ browLift: 0.6, lid: 1.06, cheek: 0.06, blush: 1.3 },
+    ...{ mouthWidth: 1.12, mouthOpen: 0.9, smile: 0.65, teeth: 0.4, tongue: 0.7 },
+    steady: true,
+  },
 } as const satisfies Readonly<Record<string, Row>>;
 
 export type ExpressionId = keyof typeof ROWS;
@@ -236,10 +246,11 @@ export const EXPRESSION_IDS = Object.keys(ROWS) as readonly ExpressionId[];
 export interface Expression {
   readonly shape: FaceShape;
   readonly beat: FaceBeat | null;
+  readonly steady: boolean;
 }
 
-function complete({ beat, ...shape }: Row): Expression {
-  return { shape: { ...CALM, ...shape }, beat: beat ?? null };
+function complete({ beat, steady = false, ...shape }: Row): Expression {
+  return { shape: { ...CALM, ...shape }, beat: beat ?? null, steady };
 }
 
 export const EXPRESSIONS = Object.fromEntries(

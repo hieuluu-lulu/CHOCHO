@@ -50,6 +50,7 @@ const PROGRESS: SavedProgress = {
     ...{ coatId: 'inky', nameId: 'dau', ownName: 'Đậu Đen', meals: 3, fedOn: 2, along: false },
     practice: { sit: 2, paw: 1 },
   },
+  bestTimes: { hall: 5012 },
 };
 
 /** A save exactly as version 1 of the game wrote it, before there was a story. */
@@ -102,6 +103,7 @@ describe('the save format', () => {
         discoveredCollectibleIds: ['kite', 7, null, 'kite'],
         discoveredPlaceIds: 'shop',
         bestScores: { vang: 125, muc: 'many', other: -3, half: 0.5 },
+        bestTimes: { hall: 5012, village: 'fast', lane: -1 },
         wornCosmeticId: null,
         storyFlagIds: { 'met-friends': true },
         purse: {
@@ -170,7 +172,7 @@ describe('the save format', () => {
 
 describe('migration', () => {
   it('brings a save from before the story along: everything in it, and no story yet', () => {
-    expect(currentVersion()).toBe(7);
+    expect(currentVersion()).toBe(8);
     expect(readSave(VERSION_1_SAVE)).toEqual({
       status: 'ok',
       progress: {
@@ -183,6 +185,7 @@ describe('migration', () => {
         garden: BARE_GARDEN,
         puppy: null,
         farm: WILD_FARM,
+        bestTimes: {},
       },
     });
   });
@@ -199,6 +202,7 @@ describe('migration', () => {
         garden: BARE_GARDEN,
         puppy: null,
         farm: WILD_FARM,
+        bestTimes: {},
       },
     });
   });
@@ -216,6 +220,7 @@ describe('migration', () => {
         garden: BARE_GARDEN,
         puppy: null,
         farm: WILD_FARM,
+        bestTimes: {},
       },
     });
   });
@@ -233,6 +238,7 @@ describe('migration', () => {
         garden: BARE_GARDEN,
         puppy: null,
         farm: WILD_FARM,
+        bestTimes: {},
       },
     });
   });
@@ -253,6 +259,7 @@ describe('migration', () => {
         garden: BARE_GARDEN,
         puppy: null,
         farm: WILD_FARM,
+        bestTimes: {},
       },
     });
   });
@@ -265,12 +272,21 @@ describe('migration', () => {
     const before = { ...fieldless, puppy };
     expect(readSave(JSON.stringify({ version: 6, updatedAt: 3, progress: before }))).toEqual({
       status: 'ok',
-      progress: { ...PROGRESS, farm: WILD_FARM, puppy: { ...puppy, ownName: '' } },
+      progress: { ...PROGRESS, bestTimes: {}, farm: WILD_FARM, puppy: { ...puppy, ownName: '' } },
     });
     const without = JSON.stringify({ version: 6, progress: { ...fieldless, puppy: null } });
     expect(readSave(without)).toEqual({
       status: 'ok',
-      progress: { ...PROGRESS, farm: WILD_FARM, puppy: null },
+      progress: { ...PROGRESS, bestTimes: {}, farm: WILD_FARM, puppy: null },
+    });
+  });
+
+  it('brings one from before there were races on bicycles along, with no best times', () => {
+    const { bestTimes, ...before } = PROGRESS;
+    expect(bestTimes).not.toEqual({});
+    expect(readSave(JSON.stringify({ version: 7, updatedAt: 3, progress: before }))).toEqual({
+      status: 'ok',
+      progress: { ...PROGRESS, bestTimes: {} },
     });
   });
 
@@ -293,6 +309,7 @@ describe('migration', () => {
         garden: BARE_GARDEN,
         puppy: null,
         farm: WILD_FARM,
+        bestTimes: {},
       },
     });
   });

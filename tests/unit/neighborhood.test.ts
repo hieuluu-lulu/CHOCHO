@@ -24,6 +24,7 @@ import {
 } from '../../src/game/world/neighborhood/neighborhoodDogs';
 import type { CylinderSolid, Solid } from '../../src/game/physics/Solid';
 import { POLES } from '../../src/game/world/neighborhood/buildUtilities';
+import { RACE_GROUND, RACE_PIER } from '../../src/game/world/neighborhood/raceGround';
 import { NeighborhoodScene } from '../../src/scenes/NeighborhoodScene';
 import { actionsWith } from './actionsWith';
 import { createFakeAssets, createFakeMaterials } from './fakeAssets';
@@ -48,6 +49,16 @@ const isOverRiver = (x: number, z: number): boolean => x < MEADOW.west && inside
 
 /** Nor on the jetty that one jumps from into the sea: `sea.test.ts` climbs about on that. */
 const isOverSea = (x: number, z: number): boolean => x > SEA_JETTY.x && x > COAST.shoreAt(z);
+
+/** On the raft that the boats of đua ghe lie at, or on the quay of either of them. */
+const isOnRacePier = ({ x, z }: { x: number; z: number }): boolean => {
+  const { end, width, quay } = RACE_PIER;
+  const [north, south] = [RACE_PIER.z - width / 2, RACE_PIER.z + width / 2];
+  if (x > end && x <= MEADOW.west && z > north && z < south) return true;
+  return Object.values(RACE_GROUND.lanes).some(
+    (lane) => Math.abs(x - lane.quay.x) <= quay.width / 2 && z > quay.end && z <= north,
+  );
+};
 
 /** Places a visitor should be able to walk to: every lane, yard and landmark. */
 const PLACES: Readonly<Record<string, readonly [x: number, z: number]>> = {
@@ -112,6 +123,11 @@ const PLACES: Readonly<Record<string, readonly [x: number, z: number]>> = {
   'the east lane': [20.4, -33],
   'the back lane, west end': [-20.2, -44.2],
   'the back lane, east end': [20.2, -44.2],
+  'the way in to the lane of the friends': [23.4, 1],
+  'behind the gap in the fence': [23.6, -20],
+  "the first friend's yard": [28.4, -30.4],
+  "the first friend's veranda": [30.2, -28.85],
+  "the second friend's yard": [28.4, -38.9],
 };
 
 /** Whether a player gets through between a post and something else, or sees that there is no gap. */
@@ -154,10 +170,11 @@ describe('the hamlet', () => {
     { minX: MARKET.east, maxX: ROAD_END.east, minZ: EDGE.north - 0.1, maxZ: ROADSIDE_FENCE + 1 },
     // From there round behind the market and into the gap between it and the hamlet.
     { minX: MARKET.west - 1, maxX: ROAD_END.east, minZ: EDGE.north - 0.1, maxZ: MARKET.north },
-    { minX: EDGE.east, maxX: MARKET.west, minZ: EDGE.north - 0.1, maxZ: ROADSIDE_FENCE },
+    { minX: EDGE.east - 0.1, maxX: MARKET.west, minZ: EDGE.north - 0.1, maxZ: ROADSIDE_FENCE },
     { minX: MEADOW.west, maxX: EDGE.west, minZ: EDGE.north - 0.1, maxZ: MEADOW.north },
   ];
   const inside = ({ x, z }: { x: number; z: number }): boolean =>
+    isOnRacePier({ x, z }) ||
     PARTS.some((part) => x > part.minX && x < part.maxX && z > part.minZ && z < part.maxZ);
 
   it('is built from pieces that are low enough to stand on or too tall to climb', () => {
@@ -190,12 +207,13 @@ describe('the hamlet', () => {
     });
     // Seventy districts of at most five surfaces each. The island and the village are never seen
     // from close by together: the haze hides all but a third of them.
-    expect(meshes).toBeLessThanOrEqual(185);
+    expect(meshes).toBeLessThanOrEqual(190);
     expect(casters).toBeLessThanOrEqual(object.children.length);
     // Leaves, thatch, tiles, worn walls and carved figures, a garden of vegetables one by one, an
-    // orchard, the coast, and a wood of bamboo in the north. The haze hides most of it from
-    // anywhere: with its shadows, 330,000 to 800,000 triangles are drawn at a time.
-    expect(triangles).toBeLessThan(1_500_000);
+    // orchard, the coast, a wood of bamboo in the north, and seven houses for the friends. The haze
+    // hides most of it from anywhere: with its shadows, 330,000 to 800,000 triangles are drawn at a
+    // time.
+    expect(triangles).toBeLessThan(1_580_000);
   });
 
   it('can be walked from the spawn to every lane, yard and landmark', () => {
@@ -214,8 +232,12 @@ describe('the hamlet', () => {
     expect(stoodOn(-24, 23.8, 0.28)).toBe(true);
     expect(stoodOn(-83.6, -24, 0.24)).toBe(true);
     expect(stoodOn(-85.2, 5.9, 0.24)).toBe(true);
+    // And along the pier of the racing boats, past the quay of either.
+    for (const { quay } of Object.values(RACE_GROUND.lanes))
+      expect(stoodOn(quay.x, RACE_PIER.z, RACE_PIER.height)).toBe(true);
     // Nobody gets off the end of a jetty, or onto the river beside it.
-    expect(jumping.spots.some(({ x }) => x < MEADOW.west - 6.2)).toBe(false);
+    const afloat = jumping.spots.filter((spot) => !isOnRacePier(spot));
+    expect(afloat.some(({ x }) => x < MEADOW.west - 6.2)).toBe(false);
     expect(jumping.reaches(-82, -20)).toBe(false);
     expect(jumping.reaches(-82, 9)).toBe(false);
   });
@@ -277,7 +299,8 @@ describe('the hamlet', () => {
         Math.min(maxX, ROAD_END.east - 1.6),
       ];
       for (let x = fromX; x <= toX; x += 0.5) {
-        for (let z = minZ + 0.4; z <= maxZ - 0.4; z += 0.5) {
+        // The lane of the friends goes on north from here: see `friendsLane.test.ts`.
+        for (let z = Math.max(minZ, EDGE.north) + 0.4; z <= maxZ - 0.4; z += 0.5) {
           // People stand in a lane on purpose, and leave room to pass: see the story's tests.
           const person = NEIGHBORHOOD_STORY.villagers.some(
             (villager) => Math.hypot(x - villager.x, z - villager.z) < 1,

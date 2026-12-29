@@ -1,0 +1,454 @@
+/* Chụp hình chung: the viewfinder, the line about cameras, postcards, and the album. */
+
+/* The frame has the place that `shareOfWindow` in game/photo/frame.ts keeps free for it. */
+.finder {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+}
+
+.finder__frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: min(80cqh, 94cqw * 1067 / 1600);
+  aspect-ratio: 1600 / 1067;
+  border: 2px solid rgb(253 246 231 / 85%);
+  border-radius: 0.5rem;
+  /* What will not be on the picture is dimmed, and not hidden: friends come from there. */
+  box-shadow: 0 0 0 100vmax rgb(22 26 30 / 58%);
+  color: #fffaf0;
+  transform: translate(-50%, -50%);
+}
+
+/* The marks of a focusing screen: four corners, and a cross in the middle. */
+.finder__corners {
+  position: absolute;
+  inset: 4.5%;
+  background:
+    linear-gradient(#fffaf0 0 0) 0 0 / 2rem 3px,
+    linear-gradient(#fffaf0 0 0) 0 0 / 3px 2rem,
+    linear-gradient(#fffaf0 0 0) 100% 0 / 2rem 3px,
+    linear-gradient(#fffaf0 0 0) 100% 0 / 3px 2rem,
+    linear-gradient(#fffaf0 0 0) 0 100% / 2rem 3px,
+    linear-gradient(#fffaf0 0 0) 0 100% / 3px 2rem,
+    linear-gradient(#fffaf0 0 0) 100% 100% / 2rem 3px,
+    linear-gradient(#fffaf0 0 0) 100% 100% / 3px 2rem;
+  background-repeat: no-repeat;
+  opacity: 0.8;
+}
+
+.finder__flash {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #fff;
+  opacity: 0;
+  animation: flash 0.45s ease-out;
+}
+
+@keyframes flash {
+  from {
+    opacity: 0.95;
+  }
+}
+
+.finder__heads,
+.finder__call span,
+.photo-line__text {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: max-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.3rem 0.9rem 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: rgb(22 26 30 / 62%);
+  color: #fffaf0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.finder__heads {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.finder__zoom {
+  position: absolute;
+  right: 0.9rem;
+  bottom: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.finder__zoom i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 2px solid #fffaf0;
+  border-radius: 50%;
+}
+
+.finder__zoom i[data-on='true'] {
+  background: var(--orange);
+  scale: 1.5;
+}
+
+/* Over the heads: nobody's face is behind it. */
+.finder__call {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  left: 0.7rem;
+  display: grid;
+  justify-items: center;
+}
+
+.finder__call span {
+  padding-inline: 1rem;
+  text-align: center;
+}
+
+.finder__call strong {
+  color: #fffaf0;
+  font-size: clamp(2rem, min(11cqh, 10cqw), 5.4rem);
+  font-weight: 800;
+  line-height: 1;
+  text-shadow:
+    0 3px 0 rgb(var(--shade) / 70%),
+    0 0 14px rgb(var(--shade) / 65%);
+  animation: called 0.95s ease-out;
+}
+
+@keyframes called {
+  from {
+    scale: 1.7;
+    opacity: 0;
+  }
+
+  22% {
+    scale: 1;
+    opacity: 1;
+  }
+}
+
+.finder__keys {
+  position: absolute;
+  bottom: max(0.5rem, 5cqh);
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 1.1rem;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  padding: 0;
+  color: #fffaf0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  list-style: none;
+  transform: translate(-50%, 50%);
+}
+
+.finder__keys li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.finder__keys kbd {
+  color: var(--ink);
+}
+
+/* One line about a camera nearby, where the news of the play is. */
+.photo-line {
+  position: absolute;
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + 0.2rem);
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  width: min(34rem, calc(100% - 2rem));
+  transform: translateX(-50%);
+}
+
+.photo-line__text {
+  padding: 0.5rem 1.1rem 0.4rem 0.9rem;
+  border: 2px solid var(--paper-edge-dark);
+  background: rgb(253 246 231 / 96%);
+  box-shadow: 0 4px 0 rgb(var(--shade) / 35%);
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.photo-line__text .icon {
+  flex: none;
+  color: var(--turquoise-dark);
+}
+
+.photo-line__text.is-no .icon {
+  color: var(--brick);
+}
+
+.photo-line__text strong {
+  min-width: 4.2rem;
+  color: var(--orange-ink);
+  font-size: 1.35rem;
+  font-weight: 800;
+  text-align: center;
+  animation: called 0.95s ease-out;
+}
+
+/* Takes the camera out, on a touch screen: below the compass, and as large. */
+.photo-open {
+  position: absolute;
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 1.4rem);
+  left: max(var(--edge), env(safe-area-inset-left));
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 1rem;
+  background: rgb(245 233 210 / 94%);
+  box-shadow: 0 4px 0 rgb(var(--shade) / 40%);
+  color: var(--ink);
+  pointer-events: auto;
+}
+
+.photo-open .icon {
+  width: 26px;
+  height: 26px;
+}
+
+/* An upright phone: the panel of the mission is right below the compass, and so is the line. */
+@media (width < 40rem) {
+  .photo-line {
+    top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 1.2rem);
+  }
+
+  .photo-open {
+    top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 5.6rem);
+  }
+}
+
+.photo-open:focus-visible,
+.photo-news button:focus-visible,
+.album__card:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* A friend's photo with the player on it: a small print at the edge of the screen. */
+.photo-news {
+  position: absolute;
+  top: 38%;
+  left: max(1rem, env(safe-area-inset-left));
+}
+
+.photo-news__card {
+  display: flex;
+  align-items: flex-start;
+  pointer-events: auto;
+  animation: print-in 0.5s ease-out;
+}
+
+@keyframes print-in {
+  from {
+    opacity: 0;
+    translate: -3rem 0;
+    rotate: -9deg;
+  }
+}
+
+.photo-news__open {
+  display: grid;
+  gap: 0.3rem;
+  width: 11.5rem;
+  padding: 0.35rem 0.35rem 0.4rem;
+  border: 0;
+  border-radius: 0.3rem;
+  background: #fffdf7;
+  box-shadow:
+    0 0 0 1px var(--paper-edge),
+    0 6px 14px rgb(var(--shade) / 35%);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  rotate: -2deg;
+}
+
+.photo-news__open img {
+  display: block;
+  width: 100%;
+}
+
+.photo-news__open span {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0 0.3rem;
+}
+
+.photo-news__open strong {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--orange-ink);
+}
+
+.photo-news__dismiss {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: 0.2rem;
+  padding: 0;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 50%;
+  background: rgb(245 233 210 / 94%);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.photo-news__dismiss .icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* A phone: a smaller one, clear of the player and of the button of the camera. */
+@media (width < 40rem), (height < 30rem) {
+  .photo-news {
+    top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 9.4rem);
+  }
+
+  .photo-news__open {
+    grid-template-columns: 5.6rem 1fr;
+    align-items: center;
+    width: 14.5rem;
+    font-size: 0.85rem;
+  }
+}
+
+/* Held sideways: beside that button, and the line between the compass and the score. */
+@media (height < 30rem) {
+  .photo-news {
+    top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 1.4rem);
+    left: calc(max(var(--edge), env(safe-area-inset-left)) + 48px + 0.6rem);
+  }
+
+  .photo-line {
+    left: var(--beside-compass);
+    justify-items: start;
+    width: calc(100% - 17rem - 48px - 1rem);
+    transform: none;
+  }
+}
+
+/* The postcard in its dialog: as large as fits, with the buttons in reach. */
+.photo-dialog {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+}
+
+.photo-dialog__card {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: max(15rem, 100dvh - 19rem);
+  border-radius: 0.2rem;
+  box-shadow:
+    0 0 0 1px var(--paper-edge),
+    0 8px 18px rgb(var(--shade) / 30%);
+  rotate: -0.6deg;
+}
+
+.photo-dialog__wait {
+  display: grid;
+  place-items: center;
+  min-height: 10rem;
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.photo-dialog__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.7rem;
+  width: 100%;
+}
+
+.photo-dialog__buttons .button {
+  min-height: 46px;
+  padding-inline: 1.1rem;
+  font-size: 1.05rem;
+  text-decoration: none;
+}
+
+.panel .photo-dialog__note {
+  order: 1;
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.album {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.8rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.album__card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0.2rem;
+  background: none;
+  box-shadow:
+    0 0 0 1px var(--paper-edge),
+    0 3px 8px rgb(var(--shade) / 25%);
+  cursor: pointer;
+  transition: transform 120ms;
+}
+
+.album__card:hover {
+  transform: rotate(-1.5deg) scale(1.03);
+}
+
+.album__card img {
+  display: block;
+  width: 100%;
+  border-radius: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finder__flash {
+    animation: none;
+  }
+
+  .finder__call strong,
+  .photo-line__text strong,
+  .photo-news__card {
+    animation: none;
+  }
+}

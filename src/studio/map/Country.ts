@@ -8,6 +8,7 @@ import {
 } from 'three';
 import { QUALITY_PRESETS, type QualityPreset } from '../../data/settings';
 import { createRenderer } from '../../game/rendering/createRenderer';
+import { showHints } from '../../game/rendering/hints';
 import type { Area } from '../../game/world/Area';
 import { createNeighborhood } from '../../game/world/neighborhood/createNeighborhood';
 import { disposeObject3D } from '../../utils/disposeObject3D';
@@ -53,6 +54,7 @@ export class Country {
     this.overview.width = Math.round(EXTENT.width * OVERVIEW_SCALE);
     this.overview.height = Math.round(EXTENT.height * OVERVIEW_SCALE);
     this.#renderer = createRenderer(this.canvas);
+    showHints(this.#camera);
     this.#area = createNeighborhood(textures);
     this.#area.setQuality(FROM_ABOVE);
     this.#area.setDusk(0);

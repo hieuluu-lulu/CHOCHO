@@ -4,7 +4,6 @@ import type { Tool } from '../entities/Player/HandTools';
 import type { Spot } from '../navigation/Spot';
 import type { Point3 } from '../physics/CollisionWorld';
 import type { Farm } from '../systems/Farm';
-import type { Hosts } from './Furnish';
 import { away, type OnPastime, type Pastime, type PastimeEvent, type Performer } from './Pastime';
 
 /** Where each patch of each plot has its middle. */
@@ -49,14 +48,13 @@ interface Place {
  * Trồng rau, cấy lúa, trồng chè: the player's own patches, worked as the farmers work theirs. The
  * ground is broken with a hoe, planted, looked after once a day and brought in when it is ripe. One
  * stands there for as long as each of it takes; what comes off goes into the basket for the
- * market. Whoever is a guest among friends looks, and leaves it to whoever it belongs to.
+ * market. Everybody has patches of their own, also among friends.
  */
 export class Farming implements Pastime {
   readonly id = 'farm';
   readonly total = null;
   readonly #places: readonly Place[];
   readonly #farm: Pick<Farm, 'stateOf' | 'nightsLeft' | 'tend' | 'room' | 'produce'>;
-  readonly #hosts: Hosts;
   readonly #emit: OnPastime;
   #near: Place | null = null;
   #riding = false;
@@ -68,14 +66,12 @@ export class Farming implements Pastime {
   constructor(
     patches: FarmPatches,
     farm: Pick<Farm, 'stateOf' | 'nightsLeft' | 'tend' | 'room' | 'produce'>,
-    hosts: Hosts,
     emit: OnPastime,
   ) {
     this.#places = PLOT_IDS.flatMap((plot) =>
       patches[plot].map((spot, patch) => ({ plot, patch, spot })),
     );
     this.#farm = farm;
-    this.#hosts = hosts;
     this.#emit = emit;
   }
 
@@ -97,7 +93,7 @@ export class Farming implements Pastime {
   }
 
   get action(): PastimeAction | null {
-    if (this.active || !this.#near || this.#hosts.visiting) return null;
+    if (this.active || !this.#near) return null;
     const state = this.#farm.stateOf(this.#near.plot, this.#near.patch);
     return state === 'tended' ? null : TASKS[this.#near.plot][state].action;
   }
@@ -109,7 +105,6 @@ export class Farming implements Pastime {
   get line(): string {
     const place = this.#task?.place ?? this.#near;
     if (this.#told > 0 && this.#note !== null) return this.#note;
-    if (this.#hosts.visiting) return 'guest';
     if (!place) return 'wild';
     const { plot, patch } = place;
     const state = this.#farm.stateOf(plot, patch);
@@ -135,7 +130,7 @@ export class Farming implements Pastime {
 
   interact(player: Performer): void {
     const place = this.#near;
-    if (this.active || !place || this.#hosts.visiting) return;
+    if (this.active || !place) return;
     const state = this.#farm.stateOf(place.plot, place.patch);
     if (state === 'tended') return;
     if (state === 'ripe' && this.#farm.room <= 0) {

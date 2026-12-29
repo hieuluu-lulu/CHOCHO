@@ -63,7 +63,7 @@ describe('what there is for the house', () => {
     for (const strings of [viStrings, en]) {
       const { about, spots } = strings.play.pastimes;
       const lines: Readonly<Record<string, string>> = about.furnish.lines;
-      for (const id of [...FURNISHING_IDS, 'bare', 'guest', 'bought', 'short']) {
+      for (const id of [...FURNISHING_IDS, 'bare', 'bought', 'short']) {
         expect(lines[id], id).toBeTruthy();
         expect((lines[id] ?? '').length, id).toBeLessThanOrEqual(80);
       }
@@ -157,16 +157,13 @@ describe('what has been bought for the house', () => {
   });
 });
 
-/** Somebody in the house with so much money, at a spot; among friends they may be a guest. */
-function furnishing(money: number, visiting = false) {
+/** Somebody in their house with so much money, at a spot. */
+function furnishing(money: number) {
   const purse = new Purse();
   if (money > 0) purse.earn('fish', money);
   const decor = new Furnishings();
-  const hosts = { visiting };
   const events: PastimeEvent[] = [];
-  const furnish = new Furnish(NEIGHBORHOOD_HOME, decor, purse, hosts, (event) =>
-    events.push(event),
-  );
+  const furnish = new Furnish(NEIGHBORHOOD_HOME, decor, purse, (event) => events.push(event));
   const child = new Child();
   const goTo = (spot: { readonly x: number; readonly z: number }): number => {
     child.position.set(spot.x, FLOOR, spot.z);
@@ -175,7 +172,7 @@ function furnishing(money: number, visiting = false) {
   const wait = (seconds: number): void => {
     for (let step = 0; step < Math.round(seconds / DT); step += 1) furnish.update(DT, child);
   };
-  return { purse, decor, hosts, events, furnish, child, goTo, wait };
+  return { purse, decor, events, furnish, child, goTo, wait };
 }
 
 describe('furnishing the house', () => {
@@ -282,31 +279,6 @@ describe('furnishing the house', () => {
     furnish.reset();
     expect([furnish.attended, furnish.line]).toEqual([false, 'bare']);
   });
-
-  it('is not for a guest: the house is as the host has it', () => {
-    const { furnish, decor, purse, hosts, goTo, child, wait } = furnishing(500_000, true);
-    const { room } = NEIGHBORHOOD_HOME;
-    goTo({ x: room.maxX + 2, z: room.minZ });
-    wait(0.1);
-    expect(furnish.attended).toBe(false);
-    // On the way in they are told whose taste it is; and there is nothing for them to set about.
-    expect(goTo(PLACES.ceiling.stand)).toBe(Infinity);
-    wait(0.1);
-    expect([furnish.active, furnish.attended, furnish.line]).toEqual([false, true, 'guest']);
-    furnish.interact(child);
-    furnish.interactOther();
-    expect([furnish.active, decor.count, purse.money]).toEqual([false, 0, 500_000]);
-    wait(FURNISH_CONFIG.told + 0.1);
-    expect(furnish.attended).toBe(false);
-    // And whoever was at it when the host came in leaves it be.
-    hosts.visiting = false;
-    expect(goTo(PLACES.ceiling.stand)).toBe(0);
-    furnish.interact(child);
-    expect(furnish.active).toBe(true);
-    hosts.visiting = true;
-    wait(0.1);
-    expect(furnish.active).toBe(false);
-  });
 });
 
 describe('the things for the house', () => {
@@ -325,8 +297,8 @@ describe('the things for the house', () => {
       for (const other of stands.slice(index + 1))
         expect(Math.hypot(other.x - x, other.z - z), name).toBeGreaterThan(0.85);
       // Nor right where one gets something out of the wardrobe, or gets up.
-      const { wardrobe, bed, mat } = NEIGHBORHOOD_HOME;
-      for (const other of [wardrobe, bed.out, mat.out])
+      const { wardrobe, bed } = NEIGHBORHOOD_HOME;
+      for (const other of [wardrobe, bed.out])
         expect(Math.hypot(other.x - x, other.z - z), name).toBeGreaterThan(0.7);
     }
   });
@@ -501,7 +473,7 @@ describe('a furnished home, in the hamlet', () => {
     }
     // Held up to look at: not theirs, and not what friends are told.
     const tried = furnishedCode({ ...UNFURNISHED, sideboard: 'television' });
-    expect(info()).toMatchObject({ 'home.shown': tried, 'home.code': 0, 'home.visiting': false });
+    expect(info()).toMatchObject({ 'home.shown': tried, 'home.code': 0, 'home.house': 'home' });
     expect(scene.scene.getObjectByName('home-sideboard')?.visible).toBe(true);
     expect(told.at(-1)?.motion.home).toBe(0);
     run(DT, { throwPressed: true });
@@ -520,8 +492,8 @@ describe('a furnished home, in the hamlet', () => {
     expect(info()['home.shown']).toBe(tried);
   });
 
-  it('shows a guest the home as the host has furnished it, and lets them change nothing', () => {
-    const { progress, info, walk, comeIn, run, invite } = atHome(1);
+  it('shows a guest the home of a friend as they have furnished it, to look at', () => {
+    const { progress, info, walk, comeIn, run, invite, scene } = atHome(1);
     progress.purse.earn('fish', 400_000);
     progress.furnishings.add('calendar');
     const own = progress.furnishings.code;
@@ -536,20 +508,29 @@ describe('a furnished home, in the hamlet', () => {
     run(0.3);
     report(1.3);
     run(0.3);
-    expect(info()).toMatchObject({ 'home.shown': theirs, 'home.visiting': true, 'home.code': own });
+    // Each of the three has a house, and their own things in it.
+    const each = { 'home.house': 'friend-1', 'home.shown': own, 'home.code': own };
+    expect(info()).toMatchObject({ ...each, 'home.furnished': theirs, 'friend-2.furnished': 7 });
+    expect(info()).toMatchObject({ 'home.friends': 'home:Na,friend-2:Tèo' });
     comeIn();
-    // Told at the door whose taste it is; and nothing in the room is theirs to set about.
-    expect(info()).toMatchObject({ pastime: 'furnish', 'pastime.line': 'guest' });
+    const house = scene.scene.getObjectByName('dwelling-home');
+    expect(house?.getObjectByName('home-ceiling')?.visible).toBe(true);
+    expect(house?.getObjectByName('home-bed')?.visible).toBe(false);
     for (const spot of [...FURNISHING_SPOTS.filter((id) => id !== 'bed'), 'bed'] as const) {
       const { stand } = PLACES[spot];
       // Everything is in the parlour but the bed, which is through the door in the wall.
       if (spot === 'bed') for (const [x, z] of WAY_TO_BED) walk(x, z);
       walk(stand.x, stand.z);
       run(0.1);
-      expect(info().prompt, spot).not.toBe('furnish');
+      expect(['', 'greetHost'], spot).toContain(info().prompt);
     }
-    expect(info().pastime).toBe('');
+    // Nor is there a bed for them, by which they stand now, nor a wardrobe.
+    const { bed, wardrobe } = NEIGHBORHOOD_HOME;
+    for (const { x, z } of [bed.out, wardrobe]) {
+      walk(x, z);
+      run(0.1);
+      expect(info().prompt).toBe('');
+    }
     expect([progress.furnishings.code, progress.purse.money]).toEqual([own, 400_000]);
-    expect(info()['home.shown']).toBe(theirs);
   });
 });

@@ -22,6 +22,10 @@ Record every non-original asset before shipping.
 | Children in a school yard, `recess` | AugustSandberg, Freesound, "Elementary school Playground" (no. 252684) | https://freesound.org/s/252684/ | CC0 1.0 (public domain), stated on the sound's page | No | One stretch, made to go round |
 | A class that reads aloud, `recital` | craigsmith, Freesound, "R08-33-Pre-Teens Talking and Laughing.wav" (no. 480708), and SpliceSound, Freesound, "Group of children talking, murmur.wav" (no. 188210) | https://freesound.org/people/craigsmith/sounds/480708/ and https://freesound.org/people/SpliceSound/sounds/188210/ | CC0 1.0 (public domain), stated on both sounds' pages | No | Five stretches laid over each other, and swelling on every syllable |
 | Children cheering, `hooray` | craigsmith, Freesound, "G29-61-Children Cheering.wav" (no. 438421) | https://freesound.org/people/craigsmith/sounds/438421/ | CC0 1.0 (public domain), stated on the sound's page | No | One stretch, cut out |
+| Rain, `rain` | Q.K., Freesound, "Rain_06.wav" (no. 56311) | https://freesound.org/people/Q.K./sounds/56311/ | CC0 1.0 (public domain), stated on the sound's page | No | One stretch, made to go round |
+| Thunder close by, `thunder-near` | TRP, Freesound, "Thunder big crack explosive close ms 77mel 190903.flac" (no. 574412) | https://freesound.org/people/TRP/sounds/574412/ | CC0 1.0 (public domain), stated on the sound's page | No | One strike, cut out |
+| Thunder, `thunder-mid` | BlueDelta, Freesound, "Heavy Thunder Strike - no Rain - QUADRO.wav" (no. 446753) | https://freesound.org/people/BlueDelta/sounds/446753/ | CC0 1.0 (public domain), stated on the sound's page | No | The first claps, cut out |
+| Thunder far away, `thunder-far` | TRP, Freesound, "Thunder, dry distant rolling, field, NOTL, 2011.wav" (no. 577317) | https://freesound.org/people/TRP/sounds/577317/ | CC0 1.0 (public domain), stated on the sound's page | No | One roll, cut out |
 
 Do not ship assets with unknown or incompatible licenses.
 
@@ -93,6 +97,16 @@ Taken on 2026-12-28 from Freesound's previews of the recordings (MP3), mixed to 
 | `recital` | 188210 | 5.0 – 13.0 and 13.0 – 21.0. All five swell twice a second, seven syllables to a line, with a breath after 3.5 and 7.5 s: that is how the class moves its books. The words cannot be made out |
 | `hooray` | 438421 | 12.0 – 14.7, faded at both ends |
 
+### How the storm was cut
+Taken on 2026-12-29 from Freesound's previews of the recordings (MP3), mixed to one channel at 24 kHz, freed of rumble (under 60 Hz the rain, 38 Hz the thunder close by, 40 Hz the others), brought to a peak of 0.9 and packed like the dogs.
+
+| File | Source | From – to, in seconds |
+|---|---|---|
+| `rain` | 56311 | 61.75 – 71.25; the last second and a half is faded into the first, and its swells are evened out, so that it goes round every eight seconds |
+| `thunder-near` | 574412 | 2.50 – 7.90 |
+| `thunder-mid` | 446753 | 1.12 – 7.00 |
+| `thunder-far` | 577317 | 26.10 – 31.90, faded at both ends |
+
 ## Original assets
 | Asset | Source |
 |---|---|
@@ -102,6 +116,6 @@ Taken on 2026-12-28 from Freesound's previews of the recordings (MP3), mixed to 
 | `src/ui/art/neighborhood.svg`, `src/ui/art/paw.svg` | Drawn for this project |
 | UI icons, dog mascot, faces, keepsakes and the postcard's picture | Drawn in code: `src/ui/components/Icon.tsx`, `DogMascot.tsx`, `SpeakerPortrait.tsx`, `KeepsakeIcon.tsx`, `PostcardPicture.tsx` |
 | All 3D models (player, villagers, dogs, keepsakes, village gate, country houses, tea stall, shop, well, shrine, banyan, bamboo, palms, pond, haystacks, fences, bicycles and other props) | Built in code under `src/game/world/` and `src/game/entities/`; no model files are shipped |
-| Every other sound but the voices of the dogs, the cats, the cattle, the cocks, the player, the monk and the children at school; the village's wind and birds; and the tune | Synthesised in code from tones and filtered noise: `src/game/audio/soundCues.ts`, played by `audioEngine.ts` |
+| Every other sound but the voices of the dogs, the cats, the cattle, the cocks, the player, the monk, the children at school and the storm; the village's wind and birds; and the tune | Synthesised in code from tones and filtered noise: `src/game/audio/soundCues.ts`, played by `audioEngine.ts` |
 | The band at the feast, `feast` (`audio/feast.wav`) | Composed for this project and synthesised by `scripts/generate-feast-music.mjs`, packed by `scripts/compress-recordings.mjs` |
 | Rice paddies, earth lanes and the rest of the ground | Generated in code: `src/game/world/createPaddies.ts`, `createGround.ts`, `src/game/world/ground/` |

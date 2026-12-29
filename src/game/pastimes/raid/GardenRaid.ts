@@ -11,10 +11,9 @@ import { RAID_CONFIG as CONFIG, villagerName, type RaidLine } from '../../../dat
 import type { GameBoard } from '../../GameplayHud';
 import type { Spot } from '../../navigation/Spot';
 import type { CollisionWorld, Point3 } from '../../physics/CollisionWorld';
-import type { Hush } from '../../systems/Hush';
 import { BoardKeeper } from '../group/BoardKeeper';
 import type { Fellow } from '../group/Fellow';
-import { Homegoers, walkerGoesHome, type WaysHome } from '../group/Homegoers';
+import { Homegoers, walkerGoesHome, type Heavens, type WaysHome } from '../group/Homegoers';
 import { away, type OnPastime, type Pastime, type Performer } from '../Pastime';
 import type { Picker } from './Granny';
 import { grannyGoesHome } from './grannyGoesHome';
@@ -34,7 +33,7 @@ export interface RaidSources {
   readonly fellows: () => readonly Fellow[];
   /** Whether it is day: at night the garden is left alone, and so is bà Tám. */
   readonly open: () => boolean;
-  readonly hush: Pick<Hush, 'asleep' | 'blind' | 'sees'>;
+  readonly hush: Heavens;
   /** How the children and bà Tám get home; null where no way is laid out. */
   readonly ways: WaysHome | null;
   readonly emit: OnPastime;

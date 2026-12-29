@@ -1,5 +1,5 @@
 import { MeshLambertMaterial, RepeatWrapping, type BufferGeometry, type Texture } from 'three';
-import { createSheetMaterial, type Breeze } from './foliage/sheetMaterial';
+import { createBreeze, createSheetMaterial, type Breeze } from './foliage/sheetMaterial';
 
 /**
  * What a piece of the world is made of. `plain` is flat colour, and leaves and bark from a sheet
@@ -28,7 +28,7 @@ const TILE_SIZE: Readonly<Record<TexturedSurface, readonly [u: number, v: number
  */
 export function createSurfaceMaterials(
   textures: SurfaceTextures,
-  breeze: Breeze = { uTime: { value: 0 } },
+  breeze: Breeze = createBreeze(),
 ): SurfaceMaterials {
   const textured = (map: Texture): MeshLambertMaterial => {
     map.wrapS = RepeatWrapping;

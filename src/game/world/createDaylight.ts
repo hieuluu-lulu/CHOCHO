@@ -1,9 +1,10 @@
-import { DirectionalLight, Group, HemisphereLight, Vector3 } from 'three';
+import { Color, DirectionalLight, Group, HemisphereLight, MathUtils, Vector3 } from 'three';
 import { QUALITY_PRESETS } from '../../data/settings';
 import { GAME_CONFIG } from '../GameConfig';
 import type { Bounds } from '../physics/CollisionWorld';
 import { SHADOW_LAYER } from '../rendering/shadowLayer';
 import { colorAt, daytimeColors, valueAt } from './daytime';
+import { FAIR, overcast, STORM_COLORS, type Weather } from './weather/weather';
 
 /** The part of the world that receives shadows: a stretch of ground and how tall things on it are. */
 export interface LitVolume extends Bounds {
@@ -26,6 +27,8 @@ export interface Daylight {
    * and at night the moon stands there.
    */
   setDusk(dusk: number): void;
+  /** Clouds take the sun away, and lightning gives everything a moment of its own light. */
+  setWeather(weather: Weather): void;
 }
 
 /** What light there is late in the morning, and in the evening: a golden sun and a violet sky. */
@@ -51,6 +54,15 @@ const MOONLIGHT = {
   sun: '#B4C8FF',
   glow: 0.95,
 } as const;
+/** Under a thunderhead hardly anything has a shadow; and so much brighter lightning makes it. */
+const STORM = {
+  sky: new Color(STORM_COLORS.light),
+  bounce: new Color(STORM_COLORS.bounce),
+  flash: new Color(STORM_COLORS.flash),
+  fill: 1.8,
+  glow: 0.1,
+  strikes: { fill: 2.6, glow: 2.1 },
+} as const;
 const TINTS = {
   sky: daytimeColors(MORNING.sky, EVENING_LIGHT.sky, MOONLIGHT.sky),
   bounce: daytimeColors(MORNING.bounce, EVENING_LIGHT.bounce, MOONLIGHT.bounce),
@@ -62,10 +74,11 @@ const TINTS = {
  * `lit`, so nothing of it is spent on ground that is never looked at.
  */
 export function createDaylight(lit: LitVolume): Daylight {
-  const { object, sun, setDusk } = createSunlight(lit);
+  const { object, sun, setDusk, setWeather } = createSunlight(lit);
   return {
     object,
     setDusk,
+    setWeather,
     setShadowMapSize(size) {
       resizeShadow(sun, size);
     },
@@ -86,6 +99,7 @@ function createSunlight(lit: LitVolume): {
   object: Group;
   sun: DirectionalLight;
   setDusk: Daylight['setDusk'];
+  setWeather: Daylight['setWeather'];
 } {
   const fill = new HemisphereLight(MORNING.sky, MORNING.bounce, MORNING.fill);
 
@@ -101,14 +115,26 @@ function createSunlight(lit: LitVolume): {
   const daylight = new Group();
   daylight.name = 'daylight';
   daylight.add(fill, sun, sun.target);
-  const setDusk = (dusk: number): void => {
-    colorAt(fill.color, TINTS.sky, dusk);
-    colorAt(fill.groundColor, TINTS.bounce, dusk);
-    fill.intensity = valueAt(MORNING.fill, EVENING_LIGHT.fill, MOONLIGHT.fill, dusk);
-    colorAt(sun.color, TINTS.sun, dusk);
-    sun.intensity = valueAt(MORNING.glow, EVENING_LIGHT.glow, MOONLIGHT.glow, dusk);
+  let [time, weather] = [0, FAIR];
+  const relight = (): void => {
+    const [storm, { flash }] = [overcast(weather.gloom, time), weather];
+    colorAt(fill.color, TINTS.sky, time).lerp(STORM.sky, storm).lerp(STORM.flash, flash);
+    colorAt(fill.groundColor, TINTS.bounce, time).lerp(STORM.bounce, storm);
+    const sky = valueAt(MORNING.fill, EVENING_LIGHT.fill, MOONLIGHT.fill, time);
+    fill.intensity = MathUtils.lerp(sky, STORM.fill, storm) + flash * STORM.strikes.fill;
+    colorAt(sun.color, TINTS.sun, time).lerp(STORM.flash, Math.min(flash * 1.5, 1));
+    const glow = valueAt(MORNING.glow, EVENING_LIGHT.glow, MOONLIGHT.glow, time);
+    sun.intensity = MathUtils.lerp(glow, STORM.glow, storm) + flash * STORM.strikes.glow;
   };
-  return { object: daylight, sun, setDusk };
+  const setDusk = (dusk: number): void => {
+    time = dusk;
+    relight();
+  };
+  const setWeather = (now: Weather): void => {
+    weather = now;
+    relight();
+  };
+  return { object: daylight, sun, setDusk, setWeather };
 }
 
 /** Aims the sun at the middle of `lit` and makes its shadow camera just enclose the volume. */
@@ -163,7 +189,7 @@ export interface FollowingDaylight extends Daylight {
  * so that the edges of shadows do not crawl while it does.
  */
 export function createFollowingDaylight({ radius, height }: LitReach): FollowingDaylight {
-  const { object, sun, setDusk } = createSunlight({
+  const { object, sun, setDusk, setWeather } = createSunlight({
     minX: -radius,
     maxX: radius,
     minZ: -radius,
@@ -179,6 +205,7 @@ export function createFollowingDaylight({ radius, height }: LitReach): Following
   return {
     object,
     setDusk,
+    setWeather,
     setShadowMapSize(size) {
       resizeShadow(sun, size);
     },

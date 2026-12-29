@@ -286,6 +286,31 @@ describe('what is heard', () => {
     expect(bands()).toHaveLength(2);
   });
 
+  it('has no bird sing while it rains, but one again after it', () => {
+    const { engine, audio, buses } = listening();
+    audio.unlock();
+    const file = new Uint8Array(readFileSync('public/assets/audio/rain.wav')).buffer;
+    audio.addRecordings(new Map([['rain', file]] as const));
+    const { village } = buses();
+    const birds = (): number =>
+      engine.panners.filter((panner) => engine.wayOut(panner)[0] === village).length;
+    const pass = (seconds: number, rains: boolean): void => {
+      for (let tick = 0; tick < seconds * 10; tick += 1) {
+        engine.currentTime += 0.1;
+        if (rains) audio.play('rain', { gain: 1, held: true });
+        audio.update();
+      }
+    };
+    pass(20, false);
+    expect(birds()).toBeGreaterThan(0);
+    pass(1, true);
+    const before = birds();
+    pass(60, true);
+    expect(birds()).toBe(before);
+    pass(30, false);
+    expect(birds()).toBeGreaterThan(before);
+  });
+
   it('has a sound go on for as long as it is asked for, while the tune falls back for it', () => {
     const { engine, audio, buses, info } = listening();
     audio.unlock();

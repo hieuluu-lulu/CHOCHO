@@ -85,9 +85,10 @@ describe.each(LOOKS)('the figure of %s', (id) => {
       const { index } = mesh.geometry;
       const triangles = (index?.count ?? mesh.geometry.getAttribute('position').count) / 3;
       // Rounded all over, which is what keeps people from looking assembled from blocks: about
-      // ten thousand triangles each, the player's included. There are four of them at most.
+      // ten thousand triangles each, the player's included, and a face that moves. There are four
+      // of them at most.
       expect(triangles).toBeGreaterThan(500);
-      expect(triangles).toBeLessThan(11_000);
+      expect(triangles).toBeLessThan(11_500);
     }
     figure.dispose();
   });

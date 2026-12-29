@@ -8,6 +8,7 @@ import type { LionTroupe } from '../game/pastimes/tet/LionTroupe';
 import type { CollisionWorld } from '../game/physics/CollisionWorld';
 import type { DayClock } from '../game/systems/DayClock';
 import type { Hush } from '../game/systems/Hush';
+import type { Passerby } from '../game/systems/Passerby';
 import type { AreaTet } from '../game/world/Area';
 import { lunarYearName } from '../utils/lunarNewYear';
 import { LionStage } from './LionStage';
@@ -20,6 +21,8 @@ export interface TetSources {
   readonly clock: DayClock;
   readonly hush: Hush;
   readonly onBeat: (what: Beat, spot: Spot) => void;
+  /** Told who else is about on these days, once: they hear the bell of a bicycle as well. */
+  readonly onJoin: (people: readonly Passerby[]) => void;
   /** Something bursts in the sky, over there. */
   readonly onFirework: (spot: Spot) => void;
 }
@@ -90,6 +93,10 @@ export class TetStage {
     if (on) this.#built ??= this.#build(lunarYearName(year));
     this.object.visible = on;
     if (this.#built) this.#built.grounds.up = on;
+    if (!on) {
+      this.#built?.lion.leave();
+      this.#built?.folk.leave();
+    }
     this.setOutlineDistance(this.#outlineDistance);
   }
 
@@ -136,11 +143,13 @@ export class TetStage {
   }
 
   #build(year: string): Festivities {
-    const { tet, world, hush, onBeat } = this.#sources;
+    const { tet, world, hush, onBeat, onJoin } = this.#sources;
     const { parade, sky } = tet.places;
     const grounds = new TetGrounds(tet, year, world);
-    const lion = new LionStage({ route: parade, world, hush, onBeat });
-    const folk = new TetFolk(tet.places, world, hush);
+    const on = (): boolean => this.#on;
+    const lion = new LionStage({ route: parade, world, hush, on, onBeat });
+    const folk = new TetFolk(tet.places, world, hush, on);
+    onJoin([...lion.passersby, ...folk.passersby]);
     const fireworks = new Fireworks(sky);
     const middle = (FIREWORK.low + FIREWORK.high) / 2;
     this.#sky.set((sky.minX + sky.maxX) / 2, middle, (sky.minZ + sky.maxZ) / 2);

@@ -152,6 +152,25 @@ describe('múa lân', () => {
 });
 
 describe('the days of Tết', () => {
+  it('leave nobody behind whom one could bump into', () => {
+    const [seller] = places.sellers;
+    if (!seller) throw new Error('nobody sells flowers');
+    // From behind the flowers, where there is room.
+    const [x, z] = [seller.x + Math.sin(seller.yaw) * 1.6, seller.z + Math.cos(seller.yaw) * 1.6];
+    const nearest = (on: boolean): number => {
+      const game = atTet({ x, z });
+      if (!on) game.scene.setTet({ on, year: 2027 });
+      let least = Infinity;
+      for (let time = 0; time < 2; time += 0.05) {
+        game.run(0.05, game.towards(seller.x, seller.z));
+        least = Math.min(least, Math.hypot(game.read('x') - seller.x, game.read('z') - seller.z));
+      }
+      return least;
+    };
+    expect(nearest(true)).toBeGreaterThan(0.4);
+    expect(nearest(false)).toBeLessThan(0.2);
+  });
+
   it('have a mission of their own, which is not told of at any other time', () => {
     const game = playAlone({ x: 0, z: 0 });
     const seasonal = MISSIONS.filter((mission) => 'season' in mission).map(({ id }) => id);

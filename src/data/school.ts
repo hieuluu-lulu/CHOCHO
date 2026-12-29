@@ -61,8 +61,9 @@ export const SCHOOL = {
   keeper: 2311,
   /** So many have gymnastics in the yard while the others have a lesson, from so late in it on. */
   drill: { count: 5, after: 16, before: 6 },
-  /** Children run, and nobody is as quick as the next; whoever teaches walks. */
-  pace: { least: 2.3, spread: 0.7, walk: 1.35, old: 1.05 },
+  /** Children run, and nobody is as quick as the next; whoever teaches walks. `storm` is what the
+   * rain adds to that. */
+  pace: { least: 2.3, spread: 0.7, walk: 1.35, old: 1.05, storm: 0.9 },
   /** When the last of them set off for home, from the first to the last. */
   homeward: { from: 548, to: 624, teacher: 634, keeper: 640 },
   /** At Tết there is no school: then every hour is like this one. */

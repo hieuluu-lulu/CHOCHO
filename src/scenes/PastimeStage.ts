@@ -54,6 +54,7 @@ import { Worship } from '../game/pastimes/Worship';
 import type { FaunaSystem } from '../game/systems/FaunaSystem';
 import { FishSystem } from '../game/systems/FishSystem';
 import type { Hush } from '../game/systems/Hush';
+import type { Passerby } from '../game/systems/Passerby';
 import { PastimeSystem } from '../game/systems/PastimeSystem';
 import type { ProgressSystem } from '../game/systems/ProgressSystem';
 import type { RideSystem } from '../game/systems/RideSystem';
@@ -306,7 +307,8 @@ export class PastimeStage {
     const match = football
       ? new Football(football, animals, createRandom(FOOTBALL_SEED), this.#onEvent, {
           ...{ hush: sources.hush, ways: sources.homeward },
-          open: () => !sources.hush.asleep && !isWithin(BALL_OVER, sources.hour()),
+          open: () =>
+            !sources.hush.asleep && !sources.hush.storm && !isWithin(BALL_OVER, sources.hour()),
         })
       : null;
     if (match) for (const solid of match.solids) area.world.addMover(solid, match.range);
@@ -409,10 +411,10 @@ export class PastimeStage {
     this.system = new PastimeSystem(all);
 
     this.#ferryView = this.#ferry && boat ? new FerryView(this.#ferry, boat) : null;
-    this.#ferryCrew = crew ? new FerryCrewView(crew.passengers) : null;
+    this.#ferryCrew = crew ? new FerryCrewView(crew.passengers, sources.hush) : null;
     this.#fishingView = new FishingView(this.#fishing);
     this.#kiteView = new KiteView(this.#kite);
-    this.#skyKites = new SkyKites(kites);
+    this.#skyKites = new SkyKites(kites, sources.hush);
     this.#seedlings = paddy ? new SeedlingsView(paddy) : null;
     this.#drumView = beaten ? new DrumView(beaten) : null;
     this.#match = match;
@@ -455,6 +457,20 @@ export class PastimeStage {
     ]) {
       if (view) this.object.add(view.object);
     }
+  }
+
+  /** Everybody here with their feet on the ground, for a bicycle that rings. */
+  get passersby(): readonly Passerby[] {
+    const { world, pastimes } = this.#sources.area;
+    const floorAt = floorOf(world);
+    return [
+      ...(this.#ferry?.crew.passersby ?? []),
+      ...(this.#school?.passersby ?? []),
+      ...(this.#match?.passersby(floorAt) ?? []),
+      ...(this.#board && pastimes.board ? [this.#board.pastime.keeper.passer(floorAt)] : []),
+      ...this.games.passersby,
+      ...this.life.passersby,
+    ];
   }
 
   /** The ferry, for whoever shares it with friends; null where there is none. */

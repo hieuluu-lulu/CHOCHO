@@ -9,6 +9,8 @@ export const CHANCE_CONFIG = {
   /** The first one of a visit, and each one after the last is over. */
   first: { least: 45, spread: 45 },
   next: { least: 80, spread: 90 },
+  /** One that somebody has asked for comes this soon. */
+  wanted: 2,
   /** If there is no place for any of them, it is looked for again so much later. */
   again: 6,
 } as const;
@@ -86,13 +88,4 @@ export const TOFU_CONFIG = {
   lets: 0.95,
   /** She is gone once she is so far off and nobody looks. */
   gone: 30,
-} as const;
-
-/** Mưa bóng mây: a shower with the sun out, and a rainbow after it. */
-export const SHOWER_CONFIG = {
-  lasts: 24,
-  fades: 3,
-  rainbow: { from: 17, lasts: 46, fades: 5 },
-  /** One hears it so often. */
-  hisses: 1.15,
 } as const;

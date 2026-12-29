@@ -56,7 +56,7 @@ test.describe('with the keyboard', () => {
     await page.keyboard.down('KeyA');
     await waitForTelemetry(page, 'close to Vàng', (t) => Number(t['vang.distance']) < 3.8);
     await page.keyboard.up('KeyA');
-    await waitForVang(page, 'CHASE_PLAYER');
+    await waitForVang(page, 'CHASE_PLAYER', PATIENCE);
     const caught = await waitForTelemetry(page, 'caught', (t) => t['vang.reason'] === 'caught');
     // It has the visitor by the shorts, at arm's length, and hangs on.
     expect(caught['vang.state']).toBe('TUG');
@@ -122,7 +122,7 @@ test.describe('with touch', () => {
     await waitForTelemetry(page, 'close to Vàng', (t) => Number(t['vang.distance']) < 3.8);
     await fingers.up(1);
 
-    await waitForVang(page, 'CHASE_PLAYER');
+    await waitForVang(page, 'CHASE_PLAYER', PATIENCE);
     await waitForTelemetry(page, 'caught', (t) => t['vang.reason'] === 'caught');
 
     await page.getByRole('button', { name: 'Tạm dừng' }).click();

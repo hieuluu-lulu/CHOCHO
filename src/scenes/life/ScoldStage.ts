@@ -1,5 +1,4 @@
 import { Group, MathUtils, Vector3, type Camera } from 'three';
-import { createFolkLook } from '../../data/folk';
 import {
   SCOLD_CONFIG as CONFIG,
   type FieldCrop,
@@ -19,6 +18,7 @@ import { Scolding, type Elder } from '../../game/systems/Scolding';
 import type { Voices } from '../../game/systems/Voices';
 import { createRandom } from '../../utils/createRandom';
 import type { LifePart } from './LifePart';
+import { voiceOf } from './voiceOf';
 
 /** Fixes how leaves fly. */
 const SCOLD_SEED = 88;
@@ -34,7 +34,6 @@ const SIGN = { up: 2.05, from: 9, most: 5.5 } as const;
 /** They are as wide as this when they come closer. */
 const ROOM = 0.34;
 const KERB = 0.4;
-const LONG_HAIR = ['bun', 'long', 'bob', 'pigtails'];
 
 export interface ScoldStageSources {
   /** Whoever is about in the village, and minds what goes on there. */
@@ -105,6 +104,15 @@ export class ScoldStage implements LifePart {
     this.#scolding.report(what, spot);
   }
 
+  /** Whether they are being told off right now, by anybody; and whether by their mother. */
+  get scolded(): boolean {
+    return this.#scolding.scolded;
+  }
+
+  get motherIsCross(): boolean {
+    return this.#scolding.motherIsCross;
+  }
+
   step(dt: number): void {
     const { player, carried, voices } = this.#sources;
     this.#scolding.update(dt, player, carried());
@@ -169,12 +177,9 @@ export class ScoldStage implements LifePart {
 }
 
 /** How somebody is spoken to, by what they look like. */
-function nameOf({ placement }: Folk): Scolder {
-  if (placement.robe === 'monk') return 'thay';
-  const { hair, top } = createFolkLook(placement);
-  const woman = LONG_HAIR.includes(hair) || top === 'blouse' || top === 'tunic';
-  if (placement.old === true) return woman ? 'ba' : 'ong';
-  return woman ? 'co' : 'chu';
+function nameOf(person: Folk): Scolder {
+  if (person.placement.robe === 'monk') return 'thay';
+  return voiceOf(person);
 }
 
 /** What they say: what it is about at first, and then that they have said so before. */

@@ -11,13 +11,17 @@ import { createFakeAssets } from './fakeAssets';
 const DT = 1 / 60;
 
 /** The hamlet with a player who starts at a spot, alone and without anybody looking at it. */
-export function playAlone(spawn: Partial<Area['spawn']> & { x: number; z: number }) {
+export function playAlone(
+  spawn: Partial<Area['spawn']> & { x: number; z: number },
+  changes: Partial<Area> = {},
+) {
   const huds: GameplayHud[] = [];
   const sounds: SoundRequest[] = [];
   const progress = new ProgressSystem();
   const area = {
     ...createNeighborhood(createFakeAssets()),
     spawn: { y: 0, yaw: 0, ...spawn },
+    ...changes,
   };
   const scene = new AreaScene(area, {
     progress,

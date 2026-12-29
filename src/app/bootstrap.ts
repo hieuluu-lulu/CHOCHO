@@ -1,5 +1,6 @@
 import { createElement, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { CHANCES } from '../data/chances';
 import { PHRASES } from '../data/phrases';
 import { AssetManager } from '../game/assets/AssetManager';
 import { AudioSystem } from '../game/audio/AudioSystem';
@@ -50,6 +51,8 @@ export function bootstrap(): void {
   const input = new InputManager(canvas);
   const query = new URLSearchParams(window.location.search);
   const debug = query.has('debug');
+  // `?chance=shower` has a storm come up at once, for whoever wants to see one.
+  const wanted = CHANCES.find((id) => id === query.get('chance')) ?? null;
   // The practice yard is the test arena for movement and dogs; the game plays in the neighbourhood.
   const practice = query.get('scene') === 'practice';
   const Scene = practice ? PracticeScene : NeighborhoodScene;
@@ -120,6 +123,7 @@ export function bootstrap(): void {
     createScene: (assets) =>
       new Scene(assets, {
         debug,
+        wanted,
         calm,
         onHud: hud.setHud,
         onCompass: compass.setCompass,

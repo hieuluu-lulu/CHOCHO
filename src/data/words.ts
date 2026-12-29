@@ -23,8 +23,8 @@ export type WordLine =
   | ('hat' | 'hat-back' | 'oranges' | 'oranges-back')
   /** Tàu hũ đây! */
   | ('tofu' | 'tofu-eaten')
-  /** It begins to rain, and then there is a rainbow. */
-  | ('rain' | 'rainbow');
+  /** Dark clouds, a call to everybody to run, the rain, a clap right overhead, and a rainbow. */
+  | ('clouds' | 'storm' | 'rain' | 'thunder' | 'rainbow');
 
 export interface Word {
   readonly who: WordBy;

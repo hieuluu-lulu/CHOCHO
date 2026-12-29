@@ -28,6 +28,7 @@ import { FriendTugs } from './FriendTugs';
 import { PackKeeper } from './PackKeeper';
 import { ReportWriter, type ReportSources } from './ReportWriter';
 import type { DayCompany } from './DayStage';
+import type { StormCompany } from './life/StormStage';
 import type { RiverCompany, RiverStage } from './RiverStage';
 
 /** What of the player and of the place the stage tells the others, and shows them on. */
@@ -110,6 +111,12 @@ export class CompanyStage {
     hold: 0,
     open: false,
   };
+  /** And its weather. */
+  readonly #sky: { follows: boolean; seed: number; at: number } = {
+    follows: false,
+    seed: 0,
+    at: 0,
+  };
   #sinceReport = Infinity;
   /** The simulation time that was drawn last. */
   #time = 0;
@@ -186,6 +193,11 @@ export class CompanyStage {
     return this.#day;
   }
 
+  /** And about the weather. */
+  get sky(): StormCompany {
+    return this.#sky;
+  }
+
   /**
    * Where everybody else is who does not hide, for the compass; of many only the nearest. The list
    * is reused.
@@ -255,6 +267,7 @@ export class CompanyStage {
     this.#shareFerry(seat);
     this.#shareRiver(seat);
     this.#shareDay();
+    this.#shareSky();
     this.#hearOfFinds();
   }
 
@@ -419,6 +432,15 @@ export class CompanyStage {
     let darkest = 0;
     for (const { moment } of this.present) darkest = Math.max(darkest, moment.motion.hold);
     this.#day.hold = darkest === 0 ? 0 : darkest === 1 ? 1 : 2;
+  }
+
+  /** Whoever keeps the ferry decides on the weather for all, also in xóm chung. */
+  #shareSky(): void {
+    const keeper = this.#pack.keeperOf(FERRY);
+    this.#sky.follows = keeper !== null;
+    const told = keeper?.known === true ? keeper.moment.motion : null;
+    this.#sky.seed = told?.storm ?? 0;
+    this.#sky.at = told?.stormAt ?? 0;
   }
 
   /** The same for the boats of the river, which are kept along with the ferry. */

@@ -15,6 +15,7 @@ import {
 import { buildSurroundings } from '../game/world/buildSurroundings';
 import { createDaylight } from '../game/world/createDaylight';
 import { createGround, surfaceOf } from '../game/world/createGround';
+import { createBreeze } from '../game/world/foliage/sheetMaterial';
 import { createVegetation } from '../game/world/createVegetation';
 import { PRACTICE_YARD_GROUND, PRACTICE_YARD_LIT } from '../game/world/practiceYardGround';
 import { createPracticeYardNavigation, PRACTICE_YARD_DOGS } from '../game/world/practiceYardDogs';
@@ -42,7 +43,7 @@ export class PracticeScene extends AreaScene {
 
 function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
   const random = createRandom(WORLD_SEED);
-  const breeze = { uTime: { value: 0 } };
+  const breeze = createBreeze();
   const materials = createSurfaceMaterials(assets, breeze);
   const yard = buildPracticeYard(materials);
   const gate = new VillageGate(materials);
@@ -117,6 +118,11 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
     setDusk(dusk) {
       daylight.setDusk(dusk);
       sky.setDusk(dusk);
+    },
+    setWeather(weather) {
+      daylight.setWeather(weather);
+      sky.setWeather(weather);
+      breeze.uGale.value = weather.gloom;
     },
     setSlumber() {
       // Nobody lives here.

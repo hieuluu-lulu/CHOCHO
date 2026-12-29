@@ -9,7 +9,7 @@ import { COCK_CROW } from '../data/evening';
 import type { ThirdPersonCamera } from '../game/camera/ThirdPersonCamera';
 import type { Dog } from '../game/entities/Dog/Dog';
 import type { DogState } from '../game/entities/Dog/DogState';
-import { CALLS, CHANT, FEAST_TUNE, SCHOOL_VOICES } from '../game/audio/recordings';
+import { CALLS, CHANT, FEAST_TUNE, RAIN, SCHOOL_VOICES, THUNDER } from '../game/audio/recordings';
 import type { SoundCue } from '../game/audio/soundCues';
 import { DustPuffs } from '../game/entities/Effects/DustPuffs';
 import type { AnimalBody, AnimalCall } from '../game/entities/Fauna/AnimalBody';
@@ -24,6 +24,7 @@ import type { School } from '../game/school/School';
 import type { EncounterSystem } from '../game/systems/EncounterSystem';
 import type { RideSystem } from '../game/systems/RideSystem';
 import type { SandalSystem } from '../game/systems/SandalSystem';
+import type { Clap } from '../game/systems/Storm';
 import { SoundDirector, type SoundChoice, type SoundRequest } from '../game/systems/SoundDirector';
 import type { StorySystem } from '../game/systems/StorySystem';
 import type { Surf } from '../game/world/Area';
@@ -109,6 +110,12 @@ const FEEL = {
   fireworks: { near: 70, far: 260 },
   /** A class that is let out is heard at the gate, and across the road. */
   hooray: { near: 6, far: 48 },
+  /** Thunder is as loud everywhere; only its side is told from where it comes. */
+  thunder: {
+    reach: { near: 1000, far: 4000 },
+    gain: { near: 1, mid: 0.8, far: 0.62 },
+    jolt: 0.55,
+  },
   /** The band at the feast is heard all the way to the landing; close by it is as loud as it gets. */
   band: { every: 0.1, reach: { near: 7, far: 110 } },
   /** A wave is heard across the dune; every other one is a little higher or lower. */
@@ -655,6 +662,20 @@ export class FeelStage {
   /** Something of everyday life, over there: a ladle on a pot, the wind, somebody who is cross. */
   heard(cue: SoundCue, spot: Spot, gain = 1): void {
     this.#sounds.at(cue, spot, { gain, rate: this.#sounds.vary(0.08) });
+  }
+
+  /** It rains, so loud: asked for again and again for as long as it does. */
+  rained(gain: number): void {
+    const { player } = this.#sources;
+    this.#sounds.at(RAIN, player.position, { gain, key: RAIN, every: 0.1, held: true });
+  }
+
+  /** Thunder, from over there; right overhead the ground shakes with it. */
+  thundered(clap: Clap, from: Spot): void {
+    const { reach, gain, jolt } = FEEL.thunder;
+    const rate = this.#sounds.vary(0.16);
+    this.#sounds.at(THUNDER[clap], from, { reach, rate, gain: gain[clap] });
+    if (clap === 'near' && !this.#calm) this.#sources.rig.jolt(jolt);
   }
 
   /** The bicycle met something solid. */

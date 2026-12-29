@@ -17,8 +17,13 @@ export class SneakGestures {
   #scoldTimer = 0;
   #scold = 0;
 
-  startScold(): void {
-    this.#scoldTimer = SCOLD_DURATION;
+  /** Whether somebody is being told off. */
+  get scolding(): boolean {
+    return this.#scoldTimer > 0;
+  }
+
+  startScold(seconds: number = SCOLD_DURATION): void {
+    this.#scoldTimer = seconds;
   }
 
   step(

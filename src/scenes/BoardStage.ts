@@ -70,7 +70,7 @@ export class BoardStage {
     const { place, hush, ways, hour, fellows, seat } = sources;
     this.pastime = new Mandarin({
       ...{ place, hush, ways, fellows, seat, random: createRandom(BOARD_SEED) },
-      open: () => !hush.asleep && !isWithin(PLAY_OVER, hour()),
+      open: () => !hush.asleep && !hush.storm && !isWithin(PLAY_OVER, hour()),
       emit: (event, id) => {
         // Whoever keeps the board is glad of what the other one is sorry for, if they played.
         const played = this.pastime.keeper.side !== null;

@@ -1,9 +1,11 @@
 import { Vector2, type IUniform } from 'three';
+import { createBreeze } from '../foliage/sheetMaterial';
 import { SPOT_NOISE } from '../ground/spotNoise';
 
 /** What the rice near the player and the fields far off share: the wind, and who wades there. */
 export interface RiceUniforms extends Record<string, IUniform> {
   readonly uTime: IUniform<number>;
+  readonly uGale: IUniform<number>;
   /** Where the player is on the ground. */
   readonly uFocus: IUniform<Vector2>;
   /** Up to here round the player every clump is drawn by itself. */
@@ -12,7 +14,7 @@ export interface RiceUniforms extends Record<string, IUniform> {
 
 export function createRiceUniforms(): RiceUniforms {
   return {
-    uTime: { value: 0 },
+    ...createBreeze(),
     uFocus: { value: new Vector2() },
     uNear: { value: 20 },
   };

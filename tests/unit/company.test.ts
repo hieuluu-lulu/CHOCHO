@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { Box3, Mesh, type Object3D } from 'three';
+import { Box3, Mesh, SkinnedMesh, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   BASKET_QUARTERS,
@@ -16,6 +16,7 @@ import {
 import { REPORT_RATE } from '../../shared/protocol';
 import { SEAT_COUNT } from '../../shared/village';
 import { seatOf } from '../../src/data/company';
+import { EXPRESSION_IDS, type ExpressionId } from '../../src/data/expressions';
 import { TOOLS } from '../../src/game/entities/Player/HandTools';
 import { NEIGHBORHOOD_SPAWN } from '../../src/game/world/neighborhood/layout';
 import { reportWith } from './fakeRoom';
@@ -103,6 +104,35 @@ describe('how friends are shown in the hamlet', () => {
       expect(working(index + 1)).toEqual([tool]);
     });
     expect(working(0)).toEqual([]);
+    scene.dispose();
+  });
+
+  it('shows in the face of a friend how they feel', () => {
+    const { run, invite, figures, scene } = together();
+    const friend = invite(1);
+    let time = 1;
+    /** Where the points of their body and face are, with this expression. */
+    const looking = (id: ExpressionId): number[] => {
+      time += 0.3;
+      friend.track.push(reportWith({ time, ...near, face: EXPRESSION_IDS.indexOf(id) }));
+      run(0.6);
+      const [body] = figures().flatMap((figure) => {
+        const found: SkinnedMesh[] = [];
+        figure.traverse((part) => {
+          if (part instanceof SkinnedMesh && part.name.endsWith('-body'))
+            found.push(part as SkinnedMesh);
+        });
+        return found;
+      });
+      return Array.from(body?.geometry.getAttribute('position').array ?? []);
+    };
+    // More than eyes that wander.
+    const moved = (one: number[], other: number[]): number =>
+      one.filter((value, index) => Math.abs(value - (other[index] ?? 0)) > 0.015).length;
+    const calm = looking('serene');
+    expect(calm.length).toBeGreaterThan(0);
+    expect(moved(calm, looking('scolding'))).toBeGreaterThan(60);
+    expect(moved(calm, looking('serene'))).toBeLessThan(5);
     scene.dispose();
   });
 

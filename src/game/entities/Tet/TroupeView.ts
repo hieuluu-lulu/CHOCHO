@@ -1,4 +1,5 @@
 import { MathUtils, type Camera, type DataTexture, type Object3D } from 'three';
+import type { ExpressionId } from '../../../data/expressions';
 import { createFolkLook, type FolkLook } from '../../../data/folk';
 import { TROUPE, type TroupeRole } from '../../../data/tet';
 import { HANDS, raisedAt } from '../../pastimes/tet/drumTune';
@@ -73,12 +74,17 @@ export class TroupeView {
   }
 
   update(alpha: number, camera: Camera): void {
-    this.#crew.update(alpha, camera, !this.#troupe.out, this.#pose);
+    this.#crew.update(alpha, camera, !this.#troupe.out, this.#pose, this.#feeling);
   }
 
   dispose(): void {
     this.#crew.dispose();
   }
+
+  readonly #feeling = (index: number): ExpressionId => {
+    if (this.#lively < 0.5) return 'happy';
+    return TROUPE[index]?.role === 'drum' ? 'determined' : 'laughing';
+  };
 
   readonly #pose = (index: number, pose: FolkPose, { pace }: Readonly<Gait>): void => {
     const { beat } = this.#troupe;

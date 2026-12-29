@@ -12,9 +12,12 @@ export class BodyHome implements Homegoer {
   readonly #homeOf: () => Spot;
   readonly #prepare: (dt: number) => boolean;
   readonly #back: () => void;
+  readonly #settle: () => void;
   #way: readonly Spot[] = [];
   #at = 0;
   #pace = 0;
+  /** Which way they look once they are there. */
+  #yaw: number | null = null;
 
   constructor(
     body: Kid,
@@ -22,12 +25,20 @@ export class BodyHome implements Homegoer {
       home,
       prepare,
       back,
-    }: { home: () => Spot; prepare: (dt: number) => boolean; back: () => void },
+      settle = back,
+    }: {
+      home: () => Spot;
+      prepare: (dt: number) => boolean;
+      /** They are back all at once, and on their own feet. */
+      back: () => void;
+      settle?: () => void;
+    },
   ) {
     this.body = body;
     this.#homeOf = home;
     this.#prepare = prepare;
     this.#back = back;
+    this.#settle = settle;
   }
 
   get home(): Spot {
@@ -42,15 +53,18 @@ export class BodyHome implements Homegoer {
     return this.#prepare(dt);
   }
 
-  setOut(way: readonly Spot[], pace: number): void {
-    [this.#way, this.#at, this.#pace] = [way, 0, pace];
+  setOut(way: readonly Spot[], pace: number, yaw: number | null = null): void {
+    [this.#way, this.#at, this.#pace, this.#yaw] = [way, 0, pace, yaw];
   }
 
   /** On along the way, if they are on it. */
   step(dt: number): void {
     const corner = this.#way[this.#at];
     if (!corner) {
-      this.body.speed = 0;
+      const { body } = this;
+      body.speed = 0;
+      const yaw = this.#yaw;
+      if (yaw !== null) body.turnTo(body.x - Math.sin(yaw), body.z - Math.cos(yaw), dt);
       return;
     }
     const last = this.#at === this.#way.length - 1;
@@ -59,8 +73,17 @@ export class BodyHome implements Homegoer {
   }
 
   comeBack(): void {
+    this.#stop();
+    this.#back();
+  }
+
+  settle(): void {
+    this.#stop();
+    this.#settle();
+  }
+
+  #stop(): void {
     this.#way = [];
     this.#at = 0;
-    this.#back();
   }
 }

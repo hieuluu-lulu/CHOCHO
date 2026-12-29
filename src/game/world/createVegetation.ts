@@ -12,7 +12,7 @@ import {
 } from 'three';
 import { PALETTE } from '../../data/palette';
 import type { Bounds } from '../physics/CollisionWorld';
-import type { Breeze } from './foliage/sheetMaterial';
+import { createBreeze, type Breeze } from './foliage/sheetMaterial';
 
 /** A stretch of ground where tufts may grow, and how many are tried there. */
 export interface PlantingBed extends Bounds {
@@ -59,7 +59,7 @@ export function createVegetation(
   beds: readonly PlantingBed[],
   isFree: (x: number, z: number) => boolean,
   heightAt: (x: number, z: number) => number = () => 0,
-  breeze: Breeze = { uTime: { value: 0 } },
+  breeze: Breeze = createBreeze(),
 ): Vegetation {
   const plots = new Map<string, Plot>();
   const placer = new Object3D();
@@ -266,8 +266,9 @@ function createBladeMaterial(breeze: Breeze): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = breeze.uTime;
+    shader.uniforms.uGale = breeze.uGale;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uGale;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${BEND}`);
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <normal_fragment_begin>',
@@ -282,6 +283,7 @@ const BEND = /* glsl */ `
 {
   vec2 spot = instanceMatrix[3].xz;
   float gust = sin(uTime * 1.3 + spot.x * 0.4 + spot.y * 0.3) + sin(uTime * 2.9 + spot.x * 1.9) * 0.4;
+  gust = gust * (1.0 + uGale * 0.8) - uGale * 1.6;
   transformed.xz += vec2(0.6, 0.36) * gust * position.y * position.y * 0.55;
 }
 #endif

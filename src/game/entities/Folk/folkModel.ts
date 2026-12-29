@@ -1,6 +1,5 @@
 import {
   BoxGeometry,
-  CircleGeometry,
   ConeGeometry,
   CylinderGeometry,
   IcosahedronGeometry,
@@ -23,10 +22,12 @@ import { createSaltRake } from './raking';
 import { createWateringCan } from './watering';
 
 /** Half the size of a head: a little taller than it is deep. */
-const HEAD = [0.3, 0.29, 0.285] as const;
+export const HEAD = [0.3, 0.29, 0.285] as const;
 const DARK = '#2A1B16';
 const WHITE = '#F8F5EC';
 const SIDES = 9;
+/** Worn pushed back, so that the brows show, and with them what somebody thinks. */
+const HAT_TILT = 0.1;
 
 const lump = (x: number, y: number, z: number, detail = 1): BufferGeometry =>
   new IcosahedronGeometry(1, detail).scale(x, y, z);
@@ -199,66 +200,32 @@ function onFace(
   return { geometry, color, x, y: Math.sin(up) * HEAD[1] * out, z };
 }
 
-/** A flat oval that looks out of the face. */
-const spot = (x: number, y: number): BufferGeometry =>
-  new CircleGeometry(1, 9).rotateY(Math.PI).scale(x, y, 1);
-
+/** What does not move in a face; the rest is painted, see `faceModelOf`. */
 function faceOf(face: FolkFace, skin: string, hair: string): ColoredPart[] {
   const parts: ColoredPart[] = [];
-  const { eyes, brows, mouth, beard, nose } = face;
+  const { beard, nose } = face;
   for (const side of [-1, 1]) {
     const aside = side * 0.4;
-    if (eyes === 'smiling') {
-      const arc = new TorusGeometry(0.042, 0.012, 4, 6, Math.PI);
-      parts.push(onFace(arc, DARK, aside, 0.0, 1.01));
-    } else {
-      const size =
-        eyes === 'wide' ? [0.05, 0.062] : eyes === 'narrow' ? [0.046, 0.026] : [0.038, 0.05];
-      if (eyes === 'wide') parts.push(onFace(spot(0.064, 0.076), WHITE, aside, 0.03, 1.025));
-      parts.push(onFace(spot(size[0] ?? 0.04, size[1] ?? 0.05), DARK, aside, 0.03, 1.04));
-      parts.push(onFace(spot(0.013, 0.015), WHITE, aside + 0.05, 0.1, 1.055));
-    }
-    const thick = brows === 'thick' ? 0.026 : 0.014;
-    const brow = new BoxGeometry(0.09, thick, 0.02);
-    brow.rotateZ(brows === 'slanted' ? side * 0.3 : brows === 'raised' ? side * -0.24 : 0);
-    parts.push(onFace(brow, hair, aside, brows === 'raised' ? 0.42 : 0.33, 1.01));
-    if (face.blush) parts.push(onFace(spot(0.045, 0.028), '#EE9484', side * 0.68, -0.22, 1.015));
     if (face.glasses)
-      parts.push(onFace(new TorusGeometry(0.066, 0.009, 4, 9), DARK, aside, 0.03, 1.05));
+      parts.push(onFace(new TorusGeometry(0.068, 0.009, 4, 10), DARK, aside, -0.03, 1.05));
     if (face.old) {
       const line = new BoxGeometry(0.006, 0.06, 0.012).rotateZ(side * 0.5);
       parts.push(onFace(line, '#A66A48', side * 0.44, -0.4, 1));
     }
   }
-  if (face.glasses) parts.push(onFace(new BoxGeometry(0.08, 0.01, 0.01), DARK, 0, 0.05, 1.07));
-  const bridge = new IcosahedronGeometry(1, 0).scale(0.04 * nose, 0.036 * nose, 0.04 * nose);
-  parts.push(onFace(bridge, shade(skin), 0, -0.14, 1.02));
+  if (face.glasses) parts.push(onFace(new BoxGeometry(0.08, 0.01, 0.01), DARK, 0, -0.01, 1.07));
+  const bridge = new IcosahedronGeometry(1, 0).scale(0.036 * nose, 0.03 * nose, 0.036 * nose);
+  parts.push(onFace(bridge, shade(skin), 0, -0.2, 1.02));
   if (face.mole !== 0)
     parts.push(onFace(lump(0.013, 0.013, 0.01, 0), DARK, face.mole * 0.34, -0.42, 1.01));
-  switch (mouth) {
-    case 'smile':
-    case 'grin': {
-      const width = mouth === 'grin' ? 0.075 : 0.055;
-      const arc = new TorusGeometry(width, 0.011, 4, 7, Math.PI).rotateZ(Math.PI);
-      parts.push(onFace(arc, '#7A2A22', 0, mouth === 'grin' ? -0.36 : -0.42, 1.01));
-      if (mouth === 'grin')
-        parts.push(onFace(new BoxGeometry(0.11, 0.022, 0.012), WHITE, 0, -0.42, 1));
-      break;
-    }
-    case 'open':
-      parts.push(onFace(spot(0.045, 0.034), '#7A2A22', 0, -0.46, 1.02));
-      break;
-    case 'small':
-      parts.push(onFace(new BoxGeometry(0.05, 0.013, 0.014), '#7A2A22', 0, -0.46, 1.005));
-  }
   if (beard === 'moustache' || beard === 'full')
     for (const side of [-1, 1])
       parts.push(
-        onFace(lump(0.05, 0.018, 0.018).rotateZ(side * -0.25), hair, side * 0.15, -0.29, 1.03),
+        onFace(lump(0.05, 0.018, 0.018).rotateZ(side * -0.25), hair, side * 0.15, -0.33, 1.03),
       );
-  if (beard === 'goatee') parts.push(onFace(lump(0.035, 0.05, 0.03), hair, 0, -0.75, 1.04));
+  if (beard === 'goatee') parts.push(onFace(lump(0.035, 0.05, 0.03), hair, 0, -0.85, 1.04));
   if (beard === 'full')
-    parts.push({ geometry: lump(0.2, 0.13, 0.14), color: hair, y: -0.24, z: -0.12 });
+    parts.push({ geometry: lump(0.2, 0.11, 0.14), color: hair, y: -0.26, z: -0.12 });
   return parts;
 }
 
@@ -360,23 +327,23 @@ function hatOf({ hat, colors }: FolkLook): ColoredPart[] {
     case 'leaf':
       return [
         {
-          geometry: new ConeGeometry(0.47, 0.29, 14, 1, true).rotateX(-0.1),
+          geometry: new ConeGeometry(0.47, 0.29, 14, 1, true).rotateX(HAT_TILT),
           color: '#F2D9A6',
-          y: 0.275,
+          y: 0.28,
           z: 0.02,
         },
         // Its underside, which a face looks out from.
         {
-          geometry: new ConeGeometry(0.46, 0.27, 14, 1, true).scale(-1, 1, 1).rotateX(-0.1),
+          geometry: new ConeGeometry(0.46, 0.27, 14, 1, true).scale(-1, 1, 1).rotateX(HAT_TILT),
           color: '#D9B978',
-          y: 0.27,
+          y: 0.275,
           z: 0.02,
         },
         {
-          geometry: new TorusGeometry(0.468, 0.012, 4, 14).rotateX(Math.PI / 2 - 0.1),
+          geometry: new TorusGeometry(0.468, 0.012, 4, 14).rotateX(Math.PI / 2 + HAT_TILT),
           color: '#D9B978',
-          y: 0.13,
-          z: 0.035,
+          y: 0.135,
+          z: 0.01,
         },
       ];
     case 'cap':
@@ -408,10 +375,10 @@ function hatOf({ hat, colors }: FolkLook): ColoredPart[] {
       const check = (row: number, index: number): ColoredPart => ({
         geometry: new TorusGeometry(0.292 - row * 0.012, 0.042, 4, 1, arc)
           .rotateZ(index * arc)
-          .rotateX(Math.PI / 2 - 0.22)
+          .rotateX(Math.PI / 2 + 0.2)
           .scale(1, 1.1, 1),
         color: (row + index) % 2 ? SCARF.white : SCARF.black,
-        y: 0.105 + row * 0.072,
+        y: 0.13 + row * 0.066,
       });
       return [
         ...[0, 1].flatMap((row) => Array.from({ length: checks }, (_, index) => check(row, index))),

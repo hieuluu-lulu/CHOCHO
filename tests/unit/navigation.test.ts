@@ -218,9 +218,15 @@ describe('NavigationSystem', () => {
     for (let i = 0; i < route.remaining; i += 1) result.push([route.aheadX(i), route.aheadZ(i)]);
     return result;
   };
-  const plan = (from: [number, number], to: [number, number], preferred = -1, avoid = -1) => {
+  const plan = (
+    from: [number, number],
+    to: [number, number],
+    preferred = -1,
+    avoid = -1,
+    close = false,
+  ) => {
     const route = new Route();
-    nav.plan(route, from[0], from[1], to[0], to[1], preferred, avoid);
+    nav.plan(route, from[0], from[1], to[0], to[1], preferred, avoid, close);
     return { route, spots: spots(route, from[0], from[1]) };
   };
 
@@ -290,6 +296,25 @@ describe('NavigationSystem', () => {
     expect(route.reachesGoal).toBe(false);
     expect(way.at(-1)).toEqual([0, 5]);
     expect(way).toHaveLength(3);
+  });
+
+  it('walks right up to a goal that is too close to a wall for it, round the wall if need be', () => {
+    // Behind the wall, 0.3 m from its face: somebody thin stands there, but no walker does.
+    for (const from of [
+      [2, -3],
+      [2, 3],
+      [2, 0.7],
+    ] as const) {
+      const { route, spots: way } = plan([...from], [2, 0.5], -1, -1, true);
+      expect(route.reachesGoal).toBe(false);
+      const [x = 0, z = 0] = way.at(-1) ?? [];
+      expect(z).toBeGreaterThan(0.2);
+      expect(Math.hypot(x - 2, z - 0.5)).toBeLessThan(0.9);
+      way.slice(1).forEach(([toX, toZ], index) => {
+        const [fromX = 0, fromZ = 0] = way[index] ?? [];
+        expect(nav.canWalk(fromX, fromZ, toX, toZ)).toBe(true);
+      });
+    }
   });
 
   it('keeps goals inside the area', () => {

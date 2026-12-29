@@ -29,6 +29,8 @@ import type { Spot } from '../navigation/Spot';
 import type { Point3 } from '../physics/CollisionWorld';
 import type { ProgressView } from '../ProgressView';
 import { Hush } from './Hush';
+import type { Passerby } from './Passerby';
+import { PassingVillager } from './PassingVillager';
 import type { ProgressSystem } from './ProgressSystem';
 import {
   VillagerRounds,
@@ -36,6 +38,9 @@ import {
   type VillageLife,
   type VillagerHome,
 } from './VillagerRounds';
+
+/** What somebody of the story stands on is no higher than this over the land. */
+const FLOOR = 0.6;
 
 /** Where something of the story lies in an area. */
 export interface StoryThingPlacement {
@@ -173,6 +178,8 @@ export class StorySystem {
   readonly #out = new Set<SpeakerId>();
   readonly #evenings: readonly Evening[];
   readonly #rounds: VillagerRounds;
+  /** Those who stand about in the open, for a bicycle that rings; empty where there are no roads. */
+  readonly passersby: readonly Passerby[];
   readonly #life: VillageLife;
 
   /** `hush` knows when everybody goes to bed, and `homeward` how they get home. */
@@ -208,6 +215,14 @@ export class StorySystem {
     const places = { posts, gathering, beds, homes, bodies };
     this.#rounds = new VillagerRounds(this.villagers, places, hush, homeward);
     this.#life = this.#watchLife();
+    const world = homeward?.world;
+    const floorAt = (x: number, z: number): number =>
+      world?.groundHeight(x, z, 0.1, world.terrainHeight(x, z) + FLOOR) ?? 0;
+    this.passersby = (world ? this.villagers : []).map((villager, index) => {
+      const isAbout = (): boolean =>
+        this.#isAbout(villager) && !(this.active && villager.placement.id === this.#partner);
+      return new PassingVillager(villager, index, floorAt, isAbout);
+    });
     // What had ended before this visit has lingered long enough.
     this.#evenings = [EVENING, FESTIVAL].map((rule) => ({
       rule,
@@ -480,6 +495,7 @@ export class StorySystem {
     info['story.roused'] = idsOf(({ waking }) => waking.up > 0);
     info['story.home'] = idsOf(({ placement, walking }) => !walking && this.hasLeft(placement.id));
     info['story.walking'] = idsOf(({ walking }) => walking);
+    info['story.umbrellas'] = idsOf(({ rain }) => rain === 'umbrella');
     info['story.things'] = this.#things
       .filter(({ shown }) => shown)
       .map(({ rule }) => rule.flag)

@@ -1,14 +1,11 @@
-import { CapsuleGeometry, CircleGeometry, Color, TorusGeometry, type BufferGeometry } from 'three';
+import { CapsuleGeometry, TorusGeometry, type BufferGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { FaceMark } from '../../../data/faceLooks';
 import type { FigureLook } from '../../../data/figureLooks';
+import { stubbleOf } from './face/faceTraits';
 import { bead, turned, type ColoredPart } from './figureShapes';
 import { HEAD, type Skull } from './figureSkull';
 
-/** The face leans back towards the chin by about this much where the mouth is. */
-const CHIN_SLOPE = -0.42;
-const LIPSTICK = '#C2424A';
-const BETEL = '#A92C2A';
 const GOLD = '#E0B050';
 
 /** Puts features on the skin of one head. */
@@ -37,7 +34,7 @@ class FacePainter {
     return this;
   }
 
-  /** A short line on the skin: a wrinkle, a brow, a lash. `angle` is counted from level. */
+  /** A short line on the skin: a wrinkle, a moustache. `angle` is counted from level. */
   line(
     color: string,
     { thick, length, angle }: { thick: number; length: number; angle: number },
@@ -50,29 +47,26 @@ class FacePainter {
   }
 }
 
-/** Everything on the front of the head: eyes, brows, nose, mouth, beard, and what is one's own. */
+/**
+ * What does not move on the front of the head: nose, ears, beard, and what is one's own. Eyes,
+ * brows, cheeks and the mouth are painted by a `FeaturePainter`.
+ */
 export function face(look: FigureLook, skull: Skull): readonly ColoredPart[] {
   const painter = new FacePainter(skull);
   if (look.face.marks.includes('stubble')) {
-    const shade = `#${new Color(look.colors.skin).lerp(new Color(look.colors.hair), 0.3).getHexString()}`;
     painter.parts.push({
       geometry: skull.surface(0.003, 'lower-face'),
-      color: shade,
+      color: stubbleOf(look.colors),
       y: HEAD.lift,
     });
   }
   addNose(painter, look);
-  addMouth(painter, look);
-  for (const side of [-1, 1] as const) {
-    addEye(painter, look, side);
-    addBrow(painter, look, side);
-    if (look.face.blush > 0) {
-      const size = look.face.blush;
-      const cheek = bead(1).scale(0.044 * size, 0.028 * size, 0.008);
-      painter.add(cheek, look.colors.blush, side * 0.2, -0.09, 0.001);
-    }
-    painter.parts.push(ear(look, skull, side));
+  if (look.face.mouth === 'smirk') {
+    // A straw between the teeth.
+    const straw = { thick: 0.005, length: 0.12, angle: 0.5 };
+    painter.line(look.colors.straw, straw, 0.09, -0.115, 0.03);
   }
+  for (const side of [-1, 1] as const) painter.parts.push(ear(look, skull, side));
   addBeard(painter, look);
   for (const mark of look.face.marks) MARKS[mark]?.(painter, look);
   return painter.parts;
@@ -90,59 +84,6 @@ function ear({ colors, face: { ears } }: FigureLook, skull: Skull, side: -1 | 1)
 
 const EYE_Y = -0.02;
 
-function addEye(painter: FacePainter, look: FigureLook, side: -1 | 1): void {
-  const { colors, asleep = false } = look;
-  const { eyes } = look.face;
-  const x = side * eyes.apart;
-  const s = eyes.size;
-  if (eyes.kind === 'smiling' || asleep) {
-    const arc = new TorusGeometry(0.038 * s, 0.0085, 5, 14, Math.PI).scale(1, 0.8, 1);
-    // A lid that is shut hangs down, and one that laughs is pushed up.
-    if (asleep) arc.rotateZ(Math.PI);
-    painter.add(arc, colors.eye, x, EYE_Y + (asleep ? 0.004 : -0.012), 0.004);
-    return;
-  }
-  const [width, height] = {
-    round: [0.047, 0.066],
-    almond: [0.052, 0.044],
-    narrow: [0.044, 0.026],
-  }[eyes.kind] as [number, number];
-  painter.add(bead(1).scale(width * s, height * s, 0.018), colors.eye, x, EYE_Y, -0.004);
-  // Catchlights on the same side of both eyes, as from one sun.
-  painter.add(
-    bead(0.24 * height * s + 0.001),
-    colors.trim,
-    x - 0.014 * s,
-    EYE_Y + height * 0.36 * s,
-    0.012,
-  );
-  if (eyes.kind === 'round') {
-    painter.add(bead(0.007 * s), colors.trim, x + 0.015 * s, EYE_Y - 0.022 * s, 0.011);
-    return;
-  }
-  // The lid lies on a long eye like a line.
-  const lid = {
-    thick: 0.0075,
-    length: width * 1.9 * s,
-    angle: side * (eyes.kind === 'almond' ? 0.02 : -0.06),
-  };
-  const color = eyes.kind === 'almond' ? colors.eye : colors.skinShade;
-  painter.line(color, lid, x, EYE_Y + height * 0.95 * s, 0.006);
-}
-
-const BROW_Y = 0.078;
-
-function addBrow(
-  painter: FacePainter,
-  { colors, face: { brows, eyes } }: FigureLook,
-  side: -1 | 1,
-): void {
-  // The figure's right is where x is positive.
-  const y = BROW_Y + (side > 0 ? brows.cocked : 0);
-  const stroke = { thick: brows.thick, length: brows.length, angle: side * brows.tilt };
-  painter.line(colors.hair, stroke, side * eyes.apart, y, 0.002);
-}
-
 function addNose(painter: FacePainter, { colors, face: { nose } }: FigureLook): void {
   const s = nose.size;
   const y = -0.062;
@@ -157,90 +98,6 @@ function addNose(painter: FacePainter, { colors, face: { nose } }: FigureLook): 
     // A bridge from between the eyes down to the tip.
     painter.add(bead(1).scale(0.015 * s, 0.05 * s, 0.022 * s), colors.skinShade, 0, y + 0.024, 0);
     painter.add(bead(0.02 * s), colors.skinShade, 0, y - 0.01, 0.01 * s);
-  }
-}
-
-/** An open mouth, the straight edge up: half a disc of the given radius. */
-function openMouth(radius: number): BufferGeometry {
-  return new CircleGeometry(radius, 18, 0, Math.PI)
-    .rotateZ(Math.PI)
-    .rotateY(Math.PI)
-    .rotateX(CHIN_SLOPE);
-}
-
-/** A smile as a line, its corners up. */
-function smileLine(radius: number, thick: number, reach = Math.PI * 0.75): BufferGeometry {
-  return new TorusGeometry(radius, thick, 5, 14, reach)
-    .rotateZ(Math.PI * 1.5 - reach / 2)
-    .translate(0, radius * 0.7, 0)
-    .rotateX(CHIN_SLOPE);
-}
-
-function tooth(width: number, height = 0.02): BufferGeometry {
-  return new RoundedBoxGeometry(width, height, 0.008, 1, 0.003);
-}
-
-function addMouth(painter: FacePainter, { colors, face: { mouth, beard } }: FigureLook): void {
-  // Under a moustache the mouth sits a little lower.
-  const y = beard === 'none' ? -0.12 : -0.148;
-  switch (mouth) {
-    case 'grin':
-      // Wide open, with a gap in the teeth.
-      painter
-        .add(openMouth(0.062), colors.mouth, 0, -0.105, 0.005)
-        .add(
-          bead(1).scale(0.024, 0.012, 0.008).rotateX(CHIN_SLOPE),
-          colors.tongue,
-          0.004,
-          -0.15,
-          0.002,
-        )
-        .add(tooth(0.034), colors.trim, -0.021, -0.115, 0.007)
-        .add(tooth(0.024), colors.trim, 0.027, -0.115, 0.007);
-      return;
-    case 'gapped':
-      // Laughing out loud: two rows of teeth, one of them lost to a guava.
-      painter
-        .add(openMouth(0.082).scale(1, 1.05, 1), colors.mouth, 0, -0.1, 0.006)
-        .add(
-          bead(1).scale(0.036, 0.016, 0.008).rotateX(CHIN_SLOPE),
-          colors.tongue,
-          0,
-          -0.158,
-          0.003,
-        )
-        .add(tooth(0.026, 0.024), colors.trim, -0.047, -0.111, 0.009)
-        .add(tooth(0.026, 0.024), colors.trim, -0.018, -0.112, 0.008)
-        .add(tooth(0.03, 0.024), colors.trim, 0.045, -0.111, 0.009);
-      return;
-    case 'smile':
-      painter.add(smileLine(0.05, 0.007), colors.mouth, 0, y, 0.003);
-      return;
-    case 'smirk':
-      // One corner up, a straw between the teeth.
-      painter
-        .add(smileLine(0.062, 0.008, Math.PI * 0.62).rotateZ(0.2), colors.mouth, 0.012, y, 0.004)
-        .line(colors.straw, { thick: 0.005, length: 0.12, angle: 0.5 }, 0.09, -0.115, 0.03);
-      return;
-    case 'lips':
-      painter
-        .add(
-          bead(1).scale(0.021, 0.012, 0.012).rotateX(CHIN_SLOPE),
-          LIPSTICK,
-          -0.016,
-          -0.121,
-          0.002,
-        )
-        .add(bead(1).scale(0.021, 0.012, 0.012).rotateX(CHIN_SLOPE), LIPSTICK, 0.016, -0.121, 0.002)
-        .add(bead(1).scale(0.03, 0.013, 0.013).rotateX(CHIN_SLOPE), LIPSTICK, 0, -0.139, 0.002)
-        .add(smileLine(0.05, 0.004, Math.PI * 0.62), colors.mouth, 0, -0.129, 0.009);
-      return;
-    case 'betel':
-      painter
-        .add(openMouth(0.066).scale(1, 0.86, 1), BETEL, 0, -0.106, 0.004)
-        .add(openMouth(0.05).scale(1, 0.8, 1), colors.mouth, 0, -0.113, 0.008)
-        .add(tooth(0.018, 0.017), colors.trim, -0.014, -0.121, 0.011)
-        .add(tooth(0.018, 0.015).translate(0, -0.001, 0), colors.trim, 0.022, -0.121, 0.011);
   }
 }
 
@@ -273,6 +130,7 @@ const MARKS: Readonly<
   Record<FaceMark, ((painter: FacePainter, look: FigureLook) => void) | undefined>
 > = {
   stubble: undefined,
+  lashes: undefined,
   freckles(painter, { colors }) {
     for (const side of [-1, 1]) {
       for (const [x, y] of [
@@ -296,19 +154,6 @@ const MARKS: Readonly<
   },
   mole(painter) {
     painter.add(bead(1).scale(0.0085, 0.0085, 0.006), '#3A2620', -0.075, -0.122, 0.001);
-  },
-  lashes(painter, { colors, face: { eyes } }) {
-    for (const side of [-1, 1]) {
-      const height = eyes.kind === 'round' ? 0.066 : 0.044;
-      for (const [out, up, angle] of [
-        [0.047, 0.5, 0.55],
-        [0.036, 0.84, 0.95],
-      ] as const) {
-        const lash = { thick: 0.0045, length: 0.022, angle: side * angle };
-        const x = side * (eyes.apart + (out + 0.006) * eyes.size);
-        painter.line(colors.eye, lash, x, EYE_Y + height * up * eyes.size, 0.003);
-      }
-    }
   },
   earrings(painter, { face: { head, ears } }) {
     for (const side of [-1, 1]) {

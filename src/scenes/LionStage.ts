@@ -4,10 +4,13 @@ import { LionView } from '../game/entities/Tet/LionView';
 import { TroupeView } from '../game/entities/Tet/TroupeView';
 import type { Spot } from '../game/navigation/Spot';
 import type { Beat } from '../game/pastimes/tet/drumTune';
+import { PassingBody } from '../game/pastimes/group/PassingBody';
 import { LionTroupe } from '../game/pastimes/tet/LionTroupe';
 import type { ParadeRoute } from '../game/pastimes/tet/parade';
+import { PassingLion } from '../game/pastimes/tet/PassingLion';
 import type { CollisionWorld } from '../game/physics/CollisionWorld';
 import type { Hush } from '../game/systems/Hush';
+import type { Ease, Passerby } from '../game/systems/Passerby';
 import { MovingPosts } from './MovingPosts';
 
 const SIGHT = 80;
@@ -22,6 +25,8 @@ export interface LionSources {
   readonly route: ParadeRoute;
   readonly world: CollisionWorld;
   readonly hush: Hush;
+  /** Whether it is Tết at all. */
+  readonly on: () => boolean;
   readonly onBeat: (what: Beat, spot: Spot) => void;
 }
 
@@ -34,12 +39,14 @@ export class LionStage {
   readonly #lion: LionView;
   readonly #people: TroupeView;
   readonly #posts: MovingPosts;
+  /** The troupe, for a bicycle that rings: it dances on beside the road until that has passed. */
+  readonly passersby: readonly Passerby[];
   readonly #middle = new Vector3();
   #outlineDistance = 36;
 
   constructor(sources: LionSources) {
     this.#sources = sources;
-    const { route, world, hush, onBeat } = sources;
+    const { route, world, hush, on, onBeat } = sources;
     this.troupe = new LionTroupe({ route, sees: (x, z) => hush.sees(x, z), onBeat });
     this.#lion = new LionView(this.troupe, this.#tones, this.#floorAt);
     this.#people = new TroupeView(this.troupe, this.#tones, this.#floorAt);
@@ -52,6 +59,14 @@ export class LionStage {
     this.#posts = new MovingPosts(world, ground, 2 + this.troupe.people.length, (index) =>
       index < 2 ? BROAD : undefined,
     );
+    const isOut = (): boolean => on() && this.troupe.out;
+    this.passersby = [
+      new PassingLion(this.troupe, this.#floorAt, isOut),
+      ...this.troupe.people.map((body, index) => {
+        const ease = (): Ease | null => (isOut() ? 'nimble' : null);
+        return new PassingBody(body, { seed: index + 1, floorAt: this.#floorAt, ease });
+      }),
+    ];
     this.object.name = 'lion-stage';
     this.object.add(this.#lion.object, this.#people.object);
   }
@@ -59,6 +74,11 @@ export class LionStage {
   setOutlineDistance(distance: number): void {
     this.#outlineDistance = distance;
     this.#people.setOutlineDistance(distance);
+  }
+
+  /** The days of Tết are over: nobody bumps into a lion that is not there. */
+  leave(): void {
+    this.#posts.clear();
   }
 
   step(dt: number, hour: number): void {

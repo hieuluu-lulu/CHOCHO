@@ -53,6 +53,11 @@ export class HeldSounds {
     return most;
   }
 
+  /** How loud one of them is wanted right now, from 0 to 1. */
+  wanted(name: string): number {
+    return this.#held.get(name)?.wanted ?? 0;
+  }
+
   /** Asks for a recording, which plays at `level` when it is as loud as it gets. */
   ask(
     name: string,

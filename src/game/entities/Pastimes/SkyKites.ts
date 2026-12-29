@@ -2,6 +2,7 @@ import {
   Euler,
   Float32BufferAttribute,
   Group,
+  MathUtils,
   InstancedMesh,
   LineBasicMaterial,
   LineSegments,
@@ -15,6 +16,7 @@ import { PALETTE } from '../../../data/palette';
 import { KITE_CONFIG } from '../../../data/pastimes';
 import type { KiteStand } from '../../pastimes/KiteFlying';
 import { ViewCuller } from '../../rendering/ViewCuller';
+import type { Hush } from '../../systems/Hush';
 import { createKiteGeometry, createKiteMaterial } from './kiteModel';
 
 /** The kites that are tied to every stand: how high, how far downwind for that, how far aside. */
@@ -35,10 +37,15 @@ const SAG = 0.07;
 /** The line is tied to the rail of the stand. */
 const RAIL = 1.66;
 const TAIL = 9;
+/** Before a storm the lines are wound in, and let out again when it is over: so fast. */
+const WINDS = { in: 0.55, out: 0.3 } as const;
+/** Wound in, a kite hangs so close to its rail. */
+const HANGS = 0.05;
 
 /**
  * Kites that children have tied to the stands and left up in the wind: seen from all over the
  * fields, they show where kites are flown. Each colour is one instanced mesh, all lines are one.
+ * When a storm comes up they are pulled in.
  */
 export class SkyKites {
   readonly object = new Group();
@@ -54,9 +61,14 @@ export class SkyKites {
   readonly #size = new Vector3();
   readonly #turn = new Quaternion();
   readonly #angles = new Euler(0, 0, 0, 'YXZ');
+  readonly #hush: Pick<Hush, 'storm'>;
+  /** How much of their lines is out, and when that was. */
+  #out = 1;
+  #time = 0;
 
-  constructor(stands: readonly KiteStand[]) {
+  constructor(stands: readonly KiteStand[], hush: Pick<Hush, 'storm'>) {
     this.#stands = stands;
+    this.#hush = hush;
     this.object.name = 'sky-kites';
     const material = createKiteMaterial();
     this.#kites = PAPERS.map(([cloth, trim]) => {
@@ -82,6 +94,10 @@ export class SkyKites {
 
   update(time: number, camera: Camera): void {
     this.#culler.set(camera);
+    const seconds = Math.max(time - this.#time, 0);
+    this.#time = time;
+    const { storm } = this.#hush;
+    this.#out = MathUtils.damp(this.#out, storm ? HANGS : 1, storm ? WINDS.in : WINDS.out, seconds);
     let corners = 0;
     TIED.forEach((tied, number) => {
       const mesh = this.#kites[number];
@@ -115,11 +131,12 @@ export class SkyKites {
   /** Where the kite is at the end of its line, swinging about in the wind. */
   #fly({ height, slant, aside }: (typeof TIED)[number], stand: KiteStand, time: number): void {
     const { wind } = KITE_CONFIG;
-    const out = height * slant;
-    const across = aside + Math.sin(time * 0.31) * 3.4 + Math.sin(time * 0.83) * 0.9;
+    const share = this.#out;
+    const out = height * slant * share;
+    const across = (aside + Math.sin(time * 0.31) * 3.4 + Math.sin(time * 0.83) * 0.9) * share;
     this.#spot.set(
       stand.x + wind.x * out - wind.z * across,
-      height + Math.sin(time * 0.47) * 1.6 + Math.sin(time * 1.3) * 0.25,
+      RAIL + (height - RAIL + Math.sin(time * 0.47) * 1.6 + Math.sin(time * 1.3) * 0.25) * share,
       stand.z + wind.z * out + wind.x * across,
     );
     const towards = Math.atan2(stand.x - this.#spot.x, stand.z - this.#spot.z);

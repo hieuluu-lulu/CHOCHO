@@ -15,6 +15,7 @@ import type { HomeRoads, HouseDoor } from '../navigation/HomeRoads';
 import type { Bounds, CollisionWorld } from '../physics/CollisionWorld';
 import type { DoorWatch } from './DoorWatch';
 import type { Hush } from './Hush';
+import { LooseBody } from './LooseBody';
 
 /** Somebody of the crowd, and what is known of when and how they go home. */
 interface Commuter {
@@ -22,18 +23,14 @@ interface Commuter {
   readonly byDay: boolean;
   /** At this time of the day they set off. */
   readonly leaves: number;
-  /** Where they are bumped into while they work. */
-  readonly room: Bounds;
+  /** What one bumps into. */
+  readonly body: LooseBody;
   /** There is no way home for them on foot: they go once nobody looks. */
   stuck: boolean;
-  /** Where their body was put last while they walk; null while nobody is near. */
-  body: { readonly x: number; readonly z: number } | null;
 }
 
 /** They swim, or pray in the hall over the steps: they go once nobody looks. */
 const STAYING: readonly FolkTask[] = ['swim', 'float', 'kneel', 'chant'];
-/** Whoever walks is bumped into by a player who is so near; their body keeps so close to them. */
-const BUMP = { near: 9, room: 2 } as const;
 /** So close to the end of the way the door is opened. */
 const AT_DOOR = 2.6;
 /** Late at night, once everybody sleeps, whoever is still out is only looked for from so near. */
@@ -75,7 +72,8 @@ export class Homecoming {
     const byDay = BY_DAY.includes(task);
     // Monks live where they are, and nobody walks away from where there is only water.
     const stuck = robe === 'monk' || afloat || STAYING.includes(task);
-    this.#commuters.push({ person, byDay, leaves, room, stuck, body: null });
+    const body = new LooseBody(this.#world, person, room);
+    this.#commuters.push({ person, byDay, leaves, body, stuck });
   }
 
   /**
@@ -92,6 +90,8 @@ export class Homecoming {
     }
     for (const commuter of this.#commuters) {
       const { person } = commuter;
+      // Whoever has run from the rain is seen to elsewhere until they are back.
+      if (person.shelter !== null) continue;
       const due = this.#isDue(commuter, hour, dark);
       if (due && person.atWork) this.#sendHome(commuter, hour, fresh);
       else if (!due && !person.atWork) this.#callBack(commuter, fresh);
@@ -132,7 +132,7 @@ export class Homecoming {
         const since = fresh || far ? hour.time - this.#timeOf(commuter) : 0;
         person.setOff(trip);
         person.hurry(since);
-        this.#sink(commuter);
+        commuter.body.sink();
         return;
       }
       commuter.stuck = true;
@@ -147,7 +147,7 @@ export class Homecoming {
     if (!trip) return;
     const away = Math.hypot(person.x - visitor.x, person.z - visitor.z);
     if (away > CONFIG.reach) person.hurry(dt);
-    this.#embody(commuter, away < BUMP.near);
+    commuter.body.follow(away);
     const { blind, asleep } = this.#hush;
     const unseen = !this.#hush.sees(person.x, person.z);
     const arrived = person.left <= 0;
@@ -158,46 +158,19 @@ export class Homecoming {
   }
 
   #callBack(commuter: Commuter, fresh: boolean): void {
-    const { person, room } = commuter;
+    const { person, body } = commuter;
     const { x, z } = person.placement;
     const seen = this.#hush.sees(x, z) || (!person.home && this.#hush.sees(person.x, person.z));
     if (seen && !fresh) return;
     const door = person.trip?.door;
     if (door) this.#within.set(door, (this.#within.get(door) ?? 1) - 1);
     person.comeBack();
-    commuter.body = null;
-    this.#world.moveMover(person.solid, room);
-    person.rise();
+    body.settle();
   }
 
   /** Indoors, or out of the picture. */
   #vanish(commuter: Commuter): void {
     commuter.person.home = true;
-    this.#sink(commuter);
-  }
-
-  #sink(commuter: Commuter): void {
-    commuter.body = null;
-    commuter.person.sink();
-  }
-
-  /** Nobody walks through somebody who is on their way home: near the player they are solid. */
-  #embody(commuter: Commuter, near: boolean): void {
-    const { person, body } = commuter;
-    if (!near) {
-      this.#sink(commuter);
-      return;
-    }
-    const { x, z } = person;
-    if (body && Math.hypot(x - body.x, z - body.z) < BUMP.room / 2) return;
-    commuter.body = { x, z };
-    const { room } = BUMP;
-    this.#world.moveMover(person.solid, {
-      minX: x - room,
-      maxX: x + room,
-      minZ: z - room,
-      maxZ: z + room,
-    });
-    person.rise();
+    commuter.body.sink();
   }
 }

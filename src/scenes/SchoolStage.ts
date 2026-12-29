@@ -6,14 +6,18 @@ import { SchoolPeopleView } from '../game/entities/School/SchoolPeopleView';
 import { SchoolThingsView } from '../game/entities/School/SchoolThingsView';
 import type { Spot } from '../game/navigation/Spot';
 import type { WaysHome } from '../game/pastimes/group/Homegoers';
+import { passersOf } from '../game/pastimes/group/PassingBody';
 import type { CollisionWorld } from '../game/physics/CollisionWorld';
 import { School } from '../game/school/School';
 import type { SchoolPlan } from '../game/school/SchoolPlan';
 import type { Hush } from '../game/systems/Hush';
+import type { Passerby } from '../game/systems/Passerby';
 import { MovingPosts } from './MovingPosts';
 
 /** From farther away than this nobody of the school is seen, nor whether they have a shadow. */
 const SIGHT = { drawn: 125, shadow: 34 } as const;
+/** Some of them hear a bell sooner than others. */
+const PASSING_SEED = 61;
 /** Nobody of them stands on a bench, or on anything else that is higher than a step. */
 const STEP = 0.3;
 
@@ -40,6 +44,8 @@ export class SchoolStage {
   readonly #things: SchoolThingsView;
   readonly #posts: MovingPosts;
   readonly #middle: Vector3;
+  /** Everybody of the school, for a bicycle that rings: in class one gets up only for the wheel. */
+  readonly passersby: readonly Passerby[];
 
   constructor(sources: SchoolStageSources) {
     this.#sources = sources;
@@ -55,6 +61,11 @@ export class SchoolStage {
     this.#people = new SchoolPeopleView(this.school, seats, this.#tones, floorAt);
     this.#things = new SchoolThingsView(this.school, plan, this.#people, this.#tones, floorAt);
     this.#posts = new MovingPosts(world, yard, SCHOOL.pupils.length + 2);
+    this.passersby = passersOf(this.school.everybody, {
+      ...{ seed: PASSING_SEED, floorAt },
+      gone: (index) => this.school.isAway(index),
+      ease: { lesson: 'settled', teach: 'settled', read: 'settled', rest: 'settled' },
+    });
     this.#middle = new Vector3((yard.minX + yard.maxX) / 2, 1, (yard.minZ + yard.maxZ) / 2);
     this.object.name = 'school';
     this.object.add(this.#people.object, this.#things.object);

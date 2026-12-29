@@ -7,7 +7,8 @@ import { createToneRamp } from '../../game/entities/celShading';
 import { wrapAngle, type Visitor } from '../../game/entities/Fauna/AnimalBody';
 import { FigureCrew } from '../../game/entities/Figure/FigureCrew';
 import { Folk } from '../../game/entities/Folk/Folk';
-import { createFolkGeometry } from '../../game/entities/Folk/folkModel';
+import { folkMember } from '../../game/entities/Folk/folkFace';
+import { feelingOf } from '../../game/entities/Folk/folkFeelings';
 import { createFolkPose, poseFolk } from '../../game/entities/Folk/folkPoses';
 import { FeastView } from '../../game/entities/Pastimes/FeastView';
 import type { Footing, Footway } from '../../game/navigation/Footway';
@@ -20,6 +21,7 @@ import type { OnPastime } from '../../game/pastimes/Pastime';
 import type { CollisionWorld } from '../../game/physics/CollisionWorld';
 import type { BoxSolid } from '../../game/physics/Solid';
 import type { Chance } from '../../game/systems/Chances';
+import type { Passerby } from '../../game/systems/Passerby';
 import type { Purse } from '../../game/systems/Purse';
 import type { Voices } from '../../game/systems/Voices';
 import { mergeColoredParts } from '../../utils/mergeColoredParts';
@@ -32,6 +34,8 @@ const SELLER = {
 const WALKS: FolkPlacement = { ...SELLER, task: 'carry', hold: 'none' };
 const LADLES: FolkPlacement = { ...SELLER, task: 'cook', hold: 'ladle' };
 /** The pole lies on her shoulder: so far up and to the right, before she is scaled. */
+/** Her cry lasts so long. */
+const CRY = 2.2;
 const SHOULDER = { up: 0.82, aside: 0.13 } as const;
 /**
  * Put down, the pole lies across before her: so far ahead, and so far aside that the pot is in
@@ -97,6 +101,8 @@ export class TofuStage implements LifePart, Chance {
   readonly id = 'tofu';
   readonly object = new Group();
   readonly pastimes: readonly [TofuBuying];
+  /** She walks in the road like anybody else, and makes way in it for a bicycle that rings. */
+  readonly passersby: readonly Passerby[];
   readonly #sources: TofuStageSources;
   readonly #walker: Folk;
   readonly #keeper: Folk;
@@ -135,11 +141,8 @@ export class TofuStage implements LifePart, Chance {
         : world.groundHeight(x, z, FOOT, this.#tread + FOLK_CONFIG.step);
     this.#walker = new Folk(WALKS, random, heightAt);
     this.#keeper = new Folk(LADLES, random, heightAt);
-    const members = [WALKS, LADLES].map((placement) => {
-      const look = createFolkLook(placement);
-      const { scale, headScale } = look;
-      return { geometry: createFolkGeometry(look), scale, headScale };
-    });
+    this.passersby = [this.#walker, this.#keeper];
+    const members = [WALKS, LADLES].map((placement) => folkMember(createFolkLook(placement)));
     this.#scale = members[0]?.scale ?? 1;
     this.#crew = new FigureCrew('tofu-seller', members, this.#tones);
     const paint = new MeshLambertMaterial({ vertexColors: true });
@@ -194,9 +197,22 @@ export class TofuStage implements LifePart, Chance {
 
   step(dt: number): void {
     if (this.#phase === 'away') return;
+    const { player } = this.#sources;
+    // Out of a bicycle's way first; then she goes on with it.
+    if (this.passersby.every(({ aside }) => !aside.active)) this.#goOn(dt);
+    const { x, z, yaw } = this.#stop;
+    this.#keeper.lead(x, z, yaw);
+    this.#walker.update(dt, player);
+    this.#tread = this.#walker.y;
+    this.#keeper.update(dt, player);
+  }
+
+  #goOn(dt: number): void {
     this.#clock += dt;
     const { player } = this.#sources;
     switch (this.#phase) {
+      case 'away':
+        break;
       case 'comes':
         this.#walk(dt, -1);
         this.#call(dt, this.#walker);
@@ -225,11 +241,6 @@ export class TofuStage implements LifePart, Chance {
         if (this.#isGone()) this.#vanish();
         break;
     }
-    const { x, z, yaw } = this.#stop;
-    this.#keeper.lead(x, z, yaw);
-    this.#walker.update(dt, player);
-    this.#tread = this.#walker.y;
-    this.#keeper.update(dt, player);
   }
 
   update(alpha: number, time: number): void {
@@ -450,6 +461,9 @@ export class TofuStage implements LifePart, Chance {
     // Bent over the pot on the ground.
     if (index === 1) this.#pose.lean += 0.42 * (1 - person.heed);
     this.#crew.pose(index, this.#pose);
+    // Tàu hũ đâyyy!
+    const calls = CONFIG.calls - this.#untilCall < CRY;
+    this.#crew.feel(index, calls ? 'singing' : feelingOf(person), time);
   }
 
   /** On her shoulder, on the ground before her, or on its way from one to the other. */

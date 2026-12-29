@@ -1,4 +1,4 @@
-import { Fog, MathUtils, PerspectiveCamera, Scene } from 'three';
+import { Color, Fog, MathUtils, PerspectiveCamera, Scene } from 'three';
 import { BICYCLE_CONFIG } from '../data/bicycle';
 import type { ChanceId } from '../data/chances';
 import type { EmoteId } from '../data/emotes';
@@ -50,6 +50,13 @@ import type { Area } from '../game/world/Area';
 import { OpenHouses } from '../game/world/OpenHouses';
 import { colorAt, daytimeColors } from '../game/world/daytime';
 import type { Company } from '../net/Company';
+import {
+  FAIR,
+  overcast,
+  SKY_FLASH,
+  STORM_COLORS,
+  type Weather,
+} from '../game/world/weather/weather';
 import { disposeObject3D } from '../utils/disposeObject3D';
 import { BiteStage } from './BiteStage';
 import { CompanyStage } from './CompanyStage';
@@ -61,6 +68,7 @@ import { FeelStage } from './FeelStage';
 import type { Family } from './HomeStage';
 import { LeafStage } from './LeafStage';
 import type { LifeHooks } from './life/LifeStage';
+import { hazeIn } from './life/StormStage';
 import { PastimeStage } from './PastimeStage';
 import type { DebugInfo, GameScene, SceneView } from './GameScene';
 import { SecretStage } from './SecretStage';
@@ -98,6 +106,9 @@ const DARK = 1.5;
 const COMPASS_EVERY = 4;
 /** The haze begins and ends at these shares of the distance to which the world is drawn. */
 const HAZE = { from: 0.33, to: 0.915 } as const;
+const STORM_HAZE = new Color(STORM_COLORS.horizon);
+/** A clap right overhead makes everybody jump who is this near. */
+const THUNDER_REACH = 60;
 const HAZE_COLORS = daytimeColors(PALETTE.skyHorizon, PALETTE.duskHorizon, PALETTE.nightHorizon);
 /** Behind the title the player waves at whoever looks, this often, in seconds. */
 const TITLE_WAVE_EVERY = 7;
@@ -124,6 +135,8 @@ const NO_INPUT: PlayerActions = {
 export interface AreaSceneOptions {
   /** Draws what the dogs know and intend into the world. */
   readonly debug?: boolean;
+  /** What would come by chance and is wanted right away, as soon as there is a place for it. */
+  readonly wanted?: ChanceId | null;
   /** Told what the HUD shows of the play, whenever that changes. */
   readonly onHud?: (hud: GameplayHud) => void;
   /** Told what the compass shows: the way the camera looks, and where the mission leads. */
@@ -177,6 +190,8 @@ export class AreaScene implements GameScene {
   readonly #evening: EveningStage;
   /** Whether the player would see it if somebody came or went there. */
   readonly #sees: Hush['sees'];
+  /** Whether a storm drives everybody under a roof just now. */
+  readonly #storms: () => boolean;
   readonly #leaves: LeafStage | null;
   readonly #encounters: EncounterSystem;
   readonly #interactions: InteractionSystem;
@@ -209,7 +224,10 @@ export class AreaScene implements GameScene {
   readonly #playerName: () => string;
   /** What is far off fades into the colour of the sky above the horizon. */
   readonly #haze = new Fog(PALETTE.skyHorizon);
+  /** Where that begins and ends in clear air, as the settings have it. */
+  readonly #clearHaze = { near: 0, far: 0 };
   #dusk = 0;
+  #weather = FAIR;
   #compass: CompassView | null = null;
   #sinceCompass = 0;
   #view: SceneView = 'play';
@@ -224,6 +242,8 @@ export class AreaScene implements GameScene {
   #sinceLook = 0;
   #time = 0;
   #previousTime = 0;
+  /** The moment that was drawn last. */
+  #shownAt = 0;
 
   constructor(area: Area, options: AreaSceneOptions = {}) {
     const { world, navigation } = area;
@@ -279,6 +299,7 @@ export class AreaScene implements GameScene {
     this.#faunaView = new FaunaView(this.#fauna);
     const hush = new Hush();
     this.#sees = (x, z) => hush.sees(x, z);
+    this.#storms = () => hush.storm;
     const onKnock = (spot: Spot): void => {
       this.#feel.knocked(spot);
     };
@@ -288,7 +309,9 @@ export class AreaScene implements GameScene {
       wakeful: () => this.#day?.wakeful ?? false,
     });
     const roads = area.homeward?.roads ?? null;
-    this.#folk = new FolkSystem(world, area.folk, onKnock, hush, roads, this.#evening.doors);
+    const { doors } = this.#evening;
+    const shelters = area.homeward?.shelters ?? null;
+    this.#folk = new FolkSystem(world, area.folk, onKnock, hush, roads, doors, shelters);
     this.#folkView = new FolkView(this.#folk, area.surf);
     const people = this.#folk.groups.flatMap((group) => group.people);
     this.#houses = new OpenHouses([...(area.house ? [area.house] : []), ...area.neighbours]);
@@ -346,7 +369,7 @@ export class AreaScene implements GameScene {
       progress,
       hush,
       hour: () => this.#evening.hour,
-      homeward: roads && { roads, doors: this.#evening.doors },
+      homeward: roads && { roads, doors: this.#evening.doors, shelters },
       dealers: new Dealers(this.#folk, this.#story),
       isFriendNear: (x, z) => this.#company?.isNear(x, z) ?? false,
       talking: () => this.#story.system.active,
@@ -371,8 +394,10 @@ export class AreaScene implements GameScene {
       onAlarm: (spot) => {
         this.#feel.alarmed(spot);
       },
-      life: this.#lifeHooks(hush),
+      life: this.#lifeHooks(hush, options.calm ?? false),
     });
+    // Whoever has their feet on the ground hears the bell, whichever part of the game they are in.
+    this.#folk.join([...this.#story.system.passersby, ...this.#pastimes.passersby]);
     const { hands } = this.#pastimes.life;
     this.#character.attach('right-forearm', hands.right);
     this.#character.attach('left-forearm', hands.left);
@@ -440,6 +465,7 @@ export class AreaScene implements GameScene {
       bite: this.#bite,
       story: this.#story.system,
       encounters: this.#encounters,
+      news: this.#news,
       surf: area.surf,
       now: () => this.#time,
     });
@@ -481,6 +507,7 @@ export class AreaScene implements GameScene {
       },
       { onSound: options.onSound, calm: options.calm },
     );
+    if (options.wanted) this.#pastimes.life.want(options.wanted);
     this.#secrets = new SecretStage({
       progress,
       places: area.secrets,
@@ -512,6 +539,9 @@ export class AreaScene implements GameScene {
           },
           onFirework: (spot) => {
             this.#feel.burst(spot);
+          },
+          onJoin: (people) => {
+            this.#folk.join(people);
           },
         })
       : null;
@@ -618,7 +648,7 @@ export class AreaScene implements GameScene {
 
     // Dogs react to where the player has got to in this step.
     this.#dogs.update(dt, this.#presence, this.#company?.keeping);
-    this.#fauna.update(dt, this.#presence, this.#evening.hour, this.#sees);
+    this.#fauna.update(dt, this.#presence, this.#evening.hour, this.#sees, this.#storms());
     this.#folk.update(dt, this.#presence, this.#evening.hour);
     this.#evening.step(dt);
     this.#leaves?.step(dt, this.#presence);
@@ -650,7 +680,7 @@ export class AreaScene implements GameScene {
     const title = this.#view === 'title';
     object.position.lerpVectors(this.#player.previousPosition, this.#player.position, alpha);
     this.#area.pose(time, object.position);
-    this.#shine(this.#progress.clock.dusk);
+    this.#shine(this.#progress.clock.dusk, this.#pastimes.life.weather);
     this.#area.setSlumber(this.#slumber.dark);
     this.#evening.update(this.#dusk, this.#slumber.dark);
     this.#bicycleView?.update(alpha, time, this.#ride.sinceBell);
@@ -675,6 +705,8 @@ export class AreaScene implements GameScene {
     this.#character.setAsleep(abed, board?.seated === true || liesOnBack(this.#animator.pose));
     this.#character.setSandals(abed ? 0 : this.#sandals.worn);
     this.#character.applyPose(this.#animator.pose);
+    this.#character.feel(this.#animator.expression, Math.max(time - this.#shownAt, 0));
+    this.#shownAt = time;
     this.#sandalView.update(alpha, time, this.#progress.outfit);
     this.#lantern.object.visible = object.visible && this.#hasLantern;
     if (this.#lantern.object.visible)
@@ -688,6 +720,9 @@ export class AreaScene implements GameScene {
     this.#posts.update(time);
     this.#keepsakes.update(time);
     this.#pastimes.update(alpha, time);
+    // Somebody was here about the player: it is to be read in her face.
+    const cross = this.#pastimes.life.motherIsCross;
+    this.#story.express('mother', cross ? 'scolding' : null);
     this.#story.interpolate(alpha, time, facing);
     this.#story.send('ong-lai', this.#pastimes.ferryman(alpha));
     this.#story.send('mother', this.#pastimes.life.mother);
@@ -746,7 +781,7 @@ export class AreaScene implements GameScene {
   }
 
   /** What everyday life in the village has to know of the scene, and does to the player. */
-  #lifeHooks(hush: Hush): LifeHooks {
+  #lifeHooks(hush: Hush, calm: boolean): LifeHooks {
     const story = this.#story.system;
     const mother = story.villagers.find(({ placement }) => placement.id === 'mother') ?? null;
     return {
@@ -766,6 +801,17 @@ export class AreaScene implements GameScene {
       onHeard: (cue, spot, gain) => {
         this.#feel.heard(cue, spot, gain);
       },
+      onRain: (gain) => {
+        this.#feel.rained(gain);
+      },
+      onThunder: (clap, from) => {
+        this.#feel.thundered(clap, from);
+        if (clap !== 'near') return;
+        const { x, z } = this.#player.position;
+        this.#folk.startle(x, z, THUNDER_REACH);
+      },
+      calm,
+      sky: () => this.#company?.sky ?? null,
       onRustle: (spot) => {
         this.#feel.rustled('leaves', spot);
       },
@@ -783,15 +829,30 @@ export class AreaScene implements GameScene {
     return this.#story.system.festive && this.#view === 'play' && !busy;
   }
 
-  /** The light of the day, or of an evening of the story. */
-  #shine(dusk: number): void {
-    if (dusk === this.#dusk) return;
+  /** The light of the day, or of an evening of the story, and that of a storm. */
+  #shine(dusk: number, weather: Weather): void {
+    if (dusk !== this.#dusk) {
+      this.#area.setDusk(dusk);
+      this.#day?.setDusk(dusk);
+      this.#tet?.setDusk(dusk);
+      this.#folk.night = dusk > DARK;
+    } else if (weather === this.#weather) return;
+    if (weather !== this.#weather) this.#area.setWeather(weather);
     this.#dusk = dusk;
-    this.#area.setDusk(dusk);
-    this.#day?.setDusk(dusk);
-    this.#tet?.setDusk(dusk);
-    this.#folk.night = dusk > DARK;
-    colorAt(this.#haze.color, HAZE_COLORS, dusk);
+    this.#weather = weather;
+    this.#hazeOver();
+  }
+
+  /** What is far off fades into the sky as it is just now, and in the rain not even that far. */
+  #hazeOver(): void {
+    const { gloom, flash } = this.#weather;
+    const { near, far } = this.#clearHaze;
+    const closer = hazeIn(this.#weather);
+    this.#haze.near = near * closer.from;
+    this.#haze.far = far * closer.to;
+    colorAt(this.#haze.color, HAZE_COLORS, this.#dusk)
+      .lerp(STORM_HAZE, overcast(gloom, this.#dusk))
+      .multiplyScalar(1 + flash * SKY_FLASH);
   }
 
   resize(aspect: number): void {
@@ -822,8 +883,9 @@ export class AreaScene implements GameScene {
 
   setQuality(quality: QualityPreset): void {
     this.#area.setQuality(quality);
-    this.#haze.near = quality.viewDistance * HAZE.from;
-    this.#haze.far = quality.viewDistance * HAZE.to;
+    this.#clearHaze.near = quality.viewDistance * HAZE.from;
+    this.#clearHaze.far = quality.viewDistance * HAZE.to;
+    this.#hazeOver();
     this.#dogViews.setOutlineDistance(quality.outlineDistance);
     this.#keepsakes.setOutlineDistance(quality.outlineDistance);
     this.#story.setOutlineDistance(quality.outlineDistance);
@@ -875,6 +937,8 @@ export class AreaScene implements GameScene {
       rousing: this.#animator.rousing,
       emoting: this.#animator.emoting,
       startled: this.#animator.startled,
+      face: this.#character.expression,
+      'mother.face': this.#story.expressionOf('mother') ?? '',
       held: this.#bite.holding,
       torn: this.#bite.torn,
       cameraYaw: this.#cameraRig.yaw,
@@ -987,6 +1051,9 @@ export class AreaScene implements GameScene {
         get lantern() {
           return hasLantern();
         },
+        get storm() {
+          return pastimes.life.storm;
+        },
         get asleep() {
           return pastimes.home?.asleep ?? false;
         },
@@ -1001,6 +1068,9 @@ export class AreaScene implements GameScene {
         },
         get tool() {
           return pastimes.life.tool;
+        },
+        get face() {
+          return character.expression;
         },
         get puppy() {
           return pastimes.puppy;
@@ -1054,7 +1124,7 @@ export class AreaScene implements GameScene {
     }
     this.#animator.step(dt, this.#presence);
     this.#dogs.update(dt, this.#presence);
-    this.#fauna.update(dt, this.#presence, this.#evening.hour, this.#sees);
+    this.#fauna.update(dt, this.#presence, this.#evening.hour, this.#sees, this.#storms());
     this.#folk.update(dt, this.#presence, this.#evening.hour);
     this.#evening.step(dt);
     this.#leaves?.step(dt, this.#presence);
@@ -1224,7 +1294,7 @@ export class AreaScene implements GameScene {
         }
       }
       // Teasing a dog is done by waving at it; with nobody to tease, people wave back.
-      this.#wave();
+      this.#wave(done !== null);
       if (done !== null) {
         this.#pastimes.life.report('dog', this.#player.position);
         return;
@@ -1241,8 +1311,9 @@ export class AreaScene implements GameScene {
     this.#feel.roused(how);
   }
 
-  #wave(): void {
-    this.#animator.startWave();
+  /** `teases`: at a dog, that is, and not at a friend. */
+  #wave(teases = false): void {
+    this.#animator.startWave(teases);
     this.#secrets.waved();
   }
 

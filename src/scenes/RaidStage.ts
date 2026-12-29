@@ -12,12 +12,14 @@ import { RaidCrewView } from '../game/entities/Raid/RaidCrewView';
 import type { Spot } from '../game/navigation/Spot';
 import type { Fellow } from '../game/pastimes/group/Fellow';
 import type { WaysHome } from '../game/pastimes/group/Homegoers';
+import { passersOf } from '../game/pastimes/group/PassingBody';
 import type { OnPastime } from '../game/pastimes/Pastime';
 import { GardenRaid } from '../game/pastimes/raid/GardenRaid';
 import type { RaidPlace } from '../game/pastimes/raid/RaidPlace';
 import type { RaidRoom } from '../game/pastimes/raid/RaidTable';
 import type { CollisionWorld } from '../game/physics/CollisionWorld';
 import type { Hush } from '../game/systems/Hush';
+import type { Passerby } from '../game/systems/Passerby';
 import { createRandom } from '../utils/createRandom';
 import { floorOf } from './floorOf';
 import type { GameStage } from './GameStage';
@@ -68,6 +70,8 @@ export class RaidStage implements GameStage {
   readonly #earth: DustPuffs;
   readonly #marker = new PointMarker();
   readonly #posts: MovingPosts;
+  /** The children and bà Tám, for a bicycle that rings: she sleeps through it. */
+  readonly passersby: readonly Passerby[];
   readonly #floorAt: (x: number, z: number) => number;
   readonly #middle: Vector3;
   readonly #at = new Vector3();
@@ -86,8 +90,13 @@ export class RaidStage implements GameStage {
       ...{ hush, ways },
     });
     const { crew } = this.pastime;
-    this.#crew = new RaidCrewView(crew, place.bench.height, this.#tones, this.#floorAt, (who) =>
-      this.#isLaden(who),
+    this.#crew = new RaidCrewView(
+      crew,
+      place.bench.height,
+      this.#tones,
+      this.#floorAt,
+      (who) => this.#isLaden(who),
+      this.pastime.homegoers,
     );
     const { basket } = place;
     const floor = this.#floorAt(basket.x, basket.z);
@@ -98,6 +107,11 @@ export class RaidStage implements GameStage {
     const { minX, maxX, minZ, maxZ } = place.ground;
     this.#middle = new Vector3((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
     this.#posts = new MovingPosts(world, place.ground, crew.kids.length + 1);
+    this.passersby = passersOf<string>([...crew.kids, crew.granny], {
+      ...{ seed: RAID_SEED, floorAt: this.#floorAt },
+      gone: (index) => this.pastime.homegoers.isGone(index),
+      ease: { dozing: null, waking: 'rooted', picking: 'settled' },
+    });
     world.addMover(
       {
         kind: 'cylinder',
@@ -177,7 +191,7 @@ export class RaidStage implements GameStage {
 
   get #open(): boolean {
     const { hush, hour } = this.#sources;
-    return !hush.asleep && !isWithin(PLAY_OVER, hour());
+    return !hush.asleep && !hush.storm && !isWithin(PLAY_OVER, hour());
   }
 
   #isLaden(who: number): boolean {

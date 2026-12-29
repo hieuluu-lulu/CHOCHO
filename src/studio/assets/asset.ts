@@ -8,6 +8,7 @@ import { disposeShapes, type StudioModel } from '../stage/model';
 /** What the assets are sorted by, in the order of their list. */
 export const ASSET_GROUPS = [
   { id: 'people', name: 'Nhân vật' },
+  { id: 'faces', name: 'Nét mặt' },
   { id: 'crowd', name: 'Dân làng' },
   { id: 'dogs', name: 'Chó và cún' },
   { id: 'animals', name: 'Động vật' },

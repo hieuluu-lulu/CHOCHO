@@ -1,5 +1,6 @@
 import { MathUtils } from 'three';
 import { EMOTE_STILL, EMOTE_TIME, type EmoteId } from '../../../data/emotes';
+import type { ExpressionId } from '../../../data/expressions';
 import { PLAYER_CONFIG } from '../../../data/playerConfig';
 import { BICYCLE_SHAPE } from '../Bicycle/bicycleShape';
 import { atBoard, idleSowing, type Sowing } from '../Figure/boardPoses';
@@ -13,9 +14,11 @@ import { lie } from '../Figure/sleepPoses';
 import { wishWell, wrapCake } from '../Figure/tetPoses';
 import { cannonball, holdRing, swim } from '../Figure/swimPoses';
 import { emote } from './emotePoses';
+import { Feelings, type BodyCues, type Deed } from './Feelings';
 import { paddle } from './paddlePose';
 import { RousingGesture } from './RousingGesture';
 import { SneakGestures } from './SneakGestures';
+import { StormGesture } from './StormGesture';
 import { WorkGesture, type Labour } from './WorkGesture';
 import { pluck, PLUCK_DURATION, stoop, STOOP_DURATION } from './workPoses';
 import {
@@ -81,6 +84,18 @@ export interface PlayerMotion {
   readonly armful?: boolean;
   /** With a broom in both hands: the clock by which it goes; null without one. */
   readonly sweeping?: number | null;
+  /** In a storm: whether it rains on them, or on the roof over them, and how a clap scares them. */
+  readonly weather?: Downpour | null;
+  /** What is on their mind, for whenever their body has nothing to say about it. */
+  readonly mood?: ExpressionId | null;
+}
+
+/** Rain, as somebody has it who is out in it or under a roof. */
+export interface Downpour {
+  readonly wet: boolean;
+  readonly dry: boolean;
+  /** From 1, right after a clap overhead, to 0. */
+  readonly fright: number;
 }
 
 /** Joint angles in radians and offsets in meters. Limbs swing forward for positive angles. */
@@ -324,7 +339,22 @@ export class PlayerAnimator {
     wishing: 0,
     wrapping: 0,
   };
+  readonly #feelings = new Feelings();
+  readonly #cues: BodyCues = {
+    held: false,
+    startled: false,
+    covers: false,
+    labour: null,
+    deed: null,
+    emote: null,
+    emoteShare: 0,
+    under: false,
+  };
+  #expression: ExpressionId = 'calm';
+  /** Whether the wave is meant for a dog. */
+  #teases = false;
   readonly #sneak = new SneakGestures();
+  readonly #storm = new StormGesture();
   readonly #rousing = new RousingGesture();
   readonly #work = new WorkGesture();
   #gesture = 0;
@@ -370,9 +400,18 @@ export class PlayerAnimator {
     return this.#water.stroke;
   }
 
-  /** Friendly wave: the visible reaction to "interact" when nothing is in reach. */
-  startWave(): void {
+  /** What is to be read in their face. */
+  get expression(): ExpressionId {
+    return this.#expression;
+  }
+
+  /**
+   * Friendly wave: the visible reaction to "interact" when nothing is in reach. `teases`: it is
+   * less friendly than that, and meant for a dog.
+   */
+  startWave(teases = false): void {
     this.#waveTimer = WAVE_DURATION;
+    this.#teases = teases;
     this.#emoteTime = Infinity;
   }
 
@@ -404,9 +443,9 @@ export class PlayerAnimator {
     this.#still();
   }
 
-  /** Tells somebody off: a finger wags, and the other fist is on the hip. */
-  startScold(): void {
-    this.#sneak.startScold();
+  /** Tells somebody off, for so many seconds: a finger wags, and the other fist is on the hip. */
+  startScold(seconds?: number): void {
+    this.#sneak.startScold(seconds);
     this.#still();
   }
 
@@ -552,6 +591,7 @@ export class PlayerAnimator {
     this.#kick = MathUtils.damp(this.#kick, this.#kickTimer > 0 ? 1 : 0, 30, dt);
     this.#float(dt, player);
     this.#sneak.step(dt, player);
+    this.#storm.step(dt, player);
     this.#rousing.step(dt, speed > EMOTE_STILL);
     this.#work.step(dt, player.sweeping ?? null);
     if (player.grounded && !this.#wasGrounded) this.#squash = 0.16;
@@ -570,7 +610,35 @@ export class PlayerAnimator {
     this.#cover = MathUtils.damp(this.#cover, covers ? 1 : 0, BLEND_DAMPING, dt);
     this.#squash = MathUtils.damp(this.#squash, 0, LANDING_DAMPING, dt);
     this.#headYaw = MathUtils.damp(this.#headYaw, this.#look, HEAD_DAMPING, dt);
+    this.#expression = this.#feelings.step(dt, this.#feel(), player);
     this.#updatePose();
+  }
+
+  /** What the body is in the middle of, for the face. */
+  #feel(): BodyCues {
+    const cues = this.#cues;
+    cues.held = this.#held;
+    cues.startled = this.startled;
+    cues.covers = this.#coverTimer > 0;
+    cues.labour = this.#work.doing;
+    cues.deed = this.#deed;
+    cues.emote = this.emoting ? this.#emote : null;
+    const lasts = EMOTE_TIME[this.#emote];
+    cues.emoteShare = Number.isFinite(lasts) ? Math.min(this.#emoteTime / lasts, 1) : 0;
+    cues.under = this.#dunkTimer > 0;
+    return cues;
+  }
+
+  get #deed(): Deed | null {
+    if (this.#throwTimer > 0) return 'throw';
+    if (this.#kickTimer > 0) return 'kick';
+    if (this.#pointTimer > 0) return 'point';
+    if (this.#sneak.scolding) return 'scold';
+    if (this.#rousing.active) return 'rouse';
+    if (this.#stoopTimer > 0) return 'stoop';
+    if (this.#pluckTimer > 0) return 'pluck';
+    if (this.waving) return this.#teases ? 'tease' : 'wave';
+    return null;
   }
 
   /** In the water: how far they are stretched out in it, and how fast they pull. */
@@ -643,6 +711,7 @@ export class PlayerAnimator {
     if (this.#perch > 1e-3) this.#dangle();
     if (this.#lying > 1e-3) lie(pose, this.#time, this.#lying);
     this.#sneak.pose(pose, this.#stride);
+    this.#storm.pose(pose);
     this.#pray();
     holdOut(pose, this.#arms);
     if (this.#plunge > 1e-3) cannonball(pose, this.#plunge);

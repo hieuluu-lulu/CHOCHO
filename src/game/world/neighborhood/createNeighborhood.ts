@@ -118,7 +118,7 @@ import type { BuildersOf, HouseBuilders } from './compounds';
 import { createOpenHouses, OWN_HOUSE } from './createOpenHouses';
 import { isDug, NEIGHBORHOOD_HOME } from './home';
 import { NEIGHBORHOOD_ANIMALS } from './neighborhoodAnimals';
-import { createHomeRoads } from './homeRoads';
+import { createHomeRoads, createShelters } from './homeRoads';
 import { NEIGHBORHOOD_FOLK } from './neighborhoodFolk';
 import { createNeighborhoodNavigation, NEIGHBORHOOD_DOGS } from './neighborhoodDogs';
 import { NEIGHBORHOOD_FINDS } from './neighborhoodFinds';
@@ -350,6 +350,10 @@ function isRiver(x: number, z: number): boolean {
 
 /** From further away than this no shadow reaches the ground that is lit around the player. */
 const SHADED = NEIGHBORHOOD_LIT.radius + 6;
+/** In a storm whatever the wind moves goes so much faster, and so do the canals. */
+const STORM_HASTE = 1.3;
+/** Under dark clouds about half of the lamps are lit, as on an evening that has come so far. */
+const LAMPS_IN_A_STORM = 0.86;
 /** Tea leaves this much room round whatever is built or grown on its hills. */
 const TEA_ROOM = 0.75;
 /** The bushes have leaves of their own so many times as far as there is grass on the ground. */
@@ -411,7 +415,9 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
   const hedges = createTea(tea, wind, teaReach);
   const garden = createGardenEarth();
   const beach = createBeach();
-  const sea = createSea(COAST, EAST_LAND, wind.uTime);
+  // Whoever swims in it goes by the clock of the scene, which no storm drives on.
+  const swell = { value: 0 };
+  const sea = createSea(COAST, EAST_LAND, swell);
   const craft = new SeaCraft(COAST, materials);
   const crabs = new BeachCrabs(COAST);
   const ball = new BeachBall(COAST);
@@ -489,6 +495,14 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     lights.object,
   );
   const navigation = createNeighborhoodNavigation(world);
+  const roads = createHomeRoads(world, navigation.graph);
+  const under = { dusk: 0, gloom: 0 };
+  /** Water has the sky in it, and lamps are lit whenever it gets dark, be it for a storm. */
+  const dim = (): void => {
+    const { dusk, gloom } = under;
+    for (const water of [river, sea, waters, salt]) water.setDusk(dusk, gloom);
+    for (const lamp of [lights, eaves]) lamp.setDusk(Math.max(dusk, gloom * LAMPS_IN_A_STORM));
+  };
   return {
     object,
     world,
@@ -498,7 +512,8 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     animals: NEIGHBORHOOD_ANIMALS,
     folk: NEIGHBORHOOD_FOLK,
     homeward: {
-      roads: createHomeRoads(world, navigation.graph),
+      roads,
+      shelters: createShelters(world, roads),
       door: { left: buildDoorLeaf(materials, 1), right: buildDoorLeaf(materials, -1) },
     },
     waters: NEIGHBORHOOD_WATERS,
@@ -558,14 +573,17 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     setDusk(dusk) {
       daylight.setDusk(dusk);
       sky.setDusk(dusk);
-      river.setDusk(dusk);
-      sea.setDusk(dusk);
-      waters.setDusk(dusk);
-      salt.setDusk(dusk);
-      lights.setDusk(dusk);
-      eaves.setDusk(dusk);
       house.setDusk(dusk);
       for (const each of neighbours) each.setDusk(dusk);
+      under.dusk = dusk;
+      dim();
+    },
+    setWeather(weather) {
+      daylight.setWeather(weather);
+      sky.setWeather(weather);
+      if (weather.gloom === under.gloom) return;
+      under.gloom = wind.uGale.value = weather.gloom;
+      dim();
     },
     setSlumber(share) {
       // At home the lamp is left on for whoever is still out.
@@ -585,7 +603,8 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
         if (standIn) standIn.visible = away < SHADED;
       }
       vegetation.cull(around.x, around.z, viewDistance * GRASS_REACH);
-      wind.uTime.value = time;
+      wind.uTime.value += Math.max(time - swell.value, 0) * (1 + wind.uGale.value * STORM_HASTE);
+      swell.value = time;
       if (craft.object.visible) craft.pose(time);
       crabs.pose(time, around);
       ball.object.visible = Math.abs(around.z - ball.object.position.z) < viewDistance;

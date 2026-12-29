@@ -9,6 +9,7 @@ import type { Solid } from '../../src/game/physics/Solid';
 import { FolkSystem } from '../../src/game/systems/FolkSystem';
 import { isRiceLand } from '../../src/game/world/neighborhood/buildBackdrop';
 import { FIELD_FOLK, FIELD_LINES } from '../../src/game/world/neighborhood/fieldFolk';
+import { ROADS } from '../../src/game/world/neighborhood/homeRoads';
 import { NEIGHBORHOOD_DOGS } from '../../src/game/world/neighborhood/neighborhoodDogs';
 import { NEIGHBORHOOD_FOLK } from '../../src/game/world/neighborhood/neighborhoodFolk';
 import { createNeighborhoodNav } from './neighborhoodMap';
@@ -310,12 +311,13 @@ describe('the crowd', () => {
 
 describe('when a bicycle rings', () => {
   const RIDE = 6;
+  const SQUARE = { minX: -99, maxX: 99, minZ: -99, maxZ: 99 };
   /** Rides north along x = 0 from z = 14, and says how close anybody's middle came to it. */
   const rideThrough = (
     people: FolkGroup['people'],
     { rings = true, solids = [] as Solid[], speed = RIDE } = {},
   ) => {
-    const world = new CollisionWorld(solids, { minX: -99, maxX: 99, minZ: -99, maxZ: 99 });
+    const world = new CollisionWorld(solids, SQUARE);
     const folk = new FolkSystem(world, [{ id: 'street', people }]);
     const crowd = folk.groups[0]?.people ?? [];
     let closest = Infinity;
@@ -363,6 +365,32 @@ describe('when a bicycle rings', () => {
     }
   });
 
+  it('comes back to whoever gets off right there, but does not walk into them', () => {
+    const seller = { ...standing(0.3), task: 'sell' } as const;
+    const stopAt = (x: number, z: number) => {
+      const folk = new FolkSystem(new CollisionWorld([], SQUARE), [{ id: 'a', people: [seller] }]);
+      const [person] = folk.groups[0]?.people ?? [];
+      if (!person) throw new Error('Nobody there');
+      folk.ring();
+      const riding = { x: 0, z: 1.4, facing: 0, speed: 1, riding: true };
+      for (let i = 0; i < 5 / DT; i += 1) folk.update(DT, riding);
+      const waiting = person.x;
+      let least = Infinity;
+      for (let i = 0; i < 5 / DT; i += 1) {
+        folk.update(DT, { ...riding, x, z, speed: 0, riding: false });
+        least = Math.min(least, Math.hypot(person.x - x, person.z - z));
+      }
+      return { waiting, x: person.x, least };
+    };
+    // For as long as there are wheels in front of it they stay beside their place.
+    const free = stopAt(0, 1.4);
+    expect(free.waiting).toBeGreaterThan(0.7);
+    expect(free.x).toBeCloseTo(0.3, 2);
+    const barred = stopAt(0.3, 0);
+    expect(barred.x).toBeCloseTo(barred.waiting, 2);
+    expect(barred.least).toBeGreaterThan(0.45);
+  });
+
   it('stays where it is without the bell', () => {
     expect(rideThrough([standing(0.4)], { rings: false }).closest).toBeLessThan(0.5);
   });
@@ -383,13 +411,65 @@ describe('when a bicycle rings', () => {
     expect(outmost[0]).toBeLessThan(-0.7);
   });
 
-  it('leaves whoever sells, sits or prays where they are, but they look up', () => {
-    for (const task of ['sell', 'sit', 'kneel', 'chant', 'plant'] as const) {
+  const busy = ['sell', 'sit', 'cook', 'weave', 'plant', 'reap', 'pick', 'bundle', 'rake'] as const;
+  it.each(busy)('has whoever is there to %s get up if it would hit them, and only then', (task) => {
+    const placement = { task, x: 0.3, z: 0, yaw: Math.PI, seed: 1 } as const;
+    const { folk, crowd, closest } = rideThrough([placement]);
+    expect(closest).toBeGreaterThan(0.75);
+    for (let i = 0; i < 6 / DT; i += 1) folk.update(DT, away);
+    // Back at work, and with their hands on it.
+    const [person] = crowd;
+    expect([person?.aside.active, (person?.astir ?? 1) < 0.01]).toEqual([false, true]);
+    expect(Math.abs((person?.x ?? 9) - placement.x)).toBeLessThan(0.6);
+    // The wheel goes by beside them: nobody leaves their work for that.
+    const beside = rideThrough([{ ...placement, x: 1.6 }]);
+    expect(Math.abs(beside.outmost[0] ?? 9)).toBeLessThan(2.2);
+    expect(beside.crowd[0]?.aside.asked).toBe(false);
+  });
+
+  it('leaves whoever prays or sleeps where they are, and whoever is behind a counter', () => {
+    for (const task of ['kneel', 'chant', 'pray', 'sleep'] as const) {
       const placement = { task, x: 0.4, z: 0, yaw: Math.PI, seed: 1 } as const;
-      const { crowd } = rideThrough([placement]);
-      expect(Math.abs((crowd[0]?.x ?? 9) - 0.4), task).toBeLessThan(0.6);
-      expect(crowd[0]?.aside.active, task).toBe(false);
+      const { crowd, outmost } = rideThrough([placement]);
+      expect([outmost[0], crowd[0]?.aside.active], task).toEqual([0.4, false]);
+      expect(crowd[0]?.ease, task).toBe(task === 'sleep' ? null : 'rooted');
     }
+    const counter = {
+      ...({ kind: 'box', x: 0, z: 1, halfX: 1.5, halfZ: 0.3, yaw: 0, minY: 0, maxY: 0.9 } as const),
+    };
+    const seller = { task: 'sell', x: 0.3, z: 0, yaw: Math.PI, seed: 1 } as const;
+    const { outmost } = rideThrough([seller], { solids: [counter], speed: 5 });
+    expect(outmost[0]).toBe(0.3);
+  });
+
+  it('startles whoever hears it, for a moment, but nobody in their sleep', () => {
+    const at = { x: 3, z: 8, yaw: 0, seed: 1 } as const;
+    for (const [task, hears] of [
+      ['chat', true],
+      ['sell', true],
+      ['pray', true],
+      ['sleep', false],
+    ] as const) {
+      const world = new CollisionWorld([], { minX: -99, maxX: 99, minZ: -99, maxZ: 99 });
+      const folk = new FolkSystem(world, [{ id: 'street', people: [{ ...at, task }] }]);
+      const [person] = folk.groups[0]?.people ?? [];
+      const rider: Visitor = { x: 0, z: 14, facing: 0, speed: 0, riding: true };
+      folk.update(DT, rider);
+      expect(person?.alarmed, task).toBe(false);
+      folk.ring();
+      folk.update(DT, rider);
+      expect(person?.alarmed, task).toBe(hears);
+      for (let i = 0; i < 4 / DT; i += 1) folk.update(DT, rider);
+      expect(person?.alarmed, task).toBe(false);
+    }
+  });
+
+  it('sends whoever has a wall on either side a little further along the road', () => {
+    const wall = (x: number): Solid => ({
+      ...({ kind: 'box', x, z: 1, halfX: 0.2, halfZ: 2, yaw: 0, minY: 0, maxY: 3 } as const),
+    });
+    const { closest } = rideThrough([standing(0.1)], { solids: [wall(-0.75), wall(0.75)] });
+    expect(closest).toBeGreaterThan(0.6);
   });
 
   it('sends strollers on along their way afterwards', () => {
@@ -412,6 +492,8 @@ describe('when a bicycle rings', () => {
   describe('in the village', () => {
     /** The village without the people in it. */
     const { world: empty } = createNeighborhoodNav();
+    const floorAt = (x: number, z: number): number =>
+      empty.groundHeight(x, z, 0.1, empty.terrainHeight(x, z) + 0.9);
     /** Rides from one spot straight to another, ringing or not: how many stood in the way. */
     const inTheWay = (
       rings: boolean,
@@ -430,8 +512,9 @@ describe('when a bicycle rings', () => {
         folk.update(DT, { x, z, facing, speed: RIDE, riding: true });
         for (const { people } of folk.groups)
           for (const person of people) {
-            // Whoever sits behind their wares stays there: the rider has to steer.
-            const near = person.nimble && Math.hypot(person.x - x, person.z - z) < 0.55;
+            // Only whoever prays, sleeps or is in the water stays there: the rider has to steer.
+            const stays = person.ease === null || person.ease === 'rooted';
+            const near = !stays && Math.hypot(person.x - x, person.z - z) < 0.55;
             if (near) met.add(person.placement.seed);
             if (!person.aside.active) continue;
             // Wherever they go, they are not in a wall, and on the ground they were on.
@@ -457,6 +540,43 @@ describe('when a bicycle rings', () => {
       // Without the bell somebody is in the way everywhere; with it, nobody.
       expect(silent).toBeGreaterThan(0);
       expect(ringing).toBe(0);
+    });
+
+    it('lets it through every road, lane and street there is, and all are back at their place', () => {
+      const step = 1 / 30;
+      const folk = new FolkSystem(createNeighborhoodNav().world, NEIGHBORHOOD_FOLK);
+      const everybody = folk.groups.flatMap(({ people }) => people);
+      const hit = new Set<string>();
+      let since = 0;
+      for (const road of ROADS)
+        road.slice(1).forEach((to, index) => {
+          const from = road[index] ?? to;
+          const length = Math.hypot(to.x - from.x, to.z - from.z);
+          const facing = yawTowards(to.x - from.x, to.z - from.z);
+          for (let far = 0; far < length; far += RIDE * step) {
+            const share = far / length;
+            const [x, z] = [from.x + (to.x - from.x) * share, from.z + (to.z - from.z) * share];
+            since += step;
+            if (since > 1.2) {
+              since = 0;
+              folk.ring();
+            }
+            folk.update(step, { x, z, facing, speed: RIDE, riding: true });
+            for (const person of everybody) {
+              const { ease, placement, y } = person;
+              if (Math.abs(person.x - x) > 0.55 || Math.abs(person.z - z) > 0.55) continue;
+              if (ease === null || ease === 'rooted' || Math.abs(y - floorAt(x, z)) > 1) continue;
+              if (Math.hypot(person.x - x, person.z - z) < 0.55)
+                hit.add(`${placement.task} ${String(placement.seed)}`);
+            }
+          }
+        });
+      expect([...hit]).toEqual([]);
+      // Gone from one moment to the next, and nobody is left standing beside their place for it.
+      for (let i = 0; i < 8 / step; i += 1)
+        folk.update(step, { x: 0, z: 900, facing: 0, speed: 0, riding: true });
+      const out = everybody.filter(({ aside }) => aside.active);
+      expect(out.map(({ placement: { seed } }) => seed)).toEqual([]);
     });
   });
 });

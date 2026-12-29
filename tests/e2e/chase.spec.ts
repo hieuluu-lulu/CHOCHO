@@ -129,6 +129,9 @@ async function teaseAndEscape(page: Page, mover: Mover, label: string): Promise<
   // The prompt is there while the dog sees the player; a press in a moment when it does not is
   // a wave, so the press is repeated until the dog has taken the bait.
   await expect(async () => {
+    // On a busy machine the key is let go of late, and they are far past the opening.
+    if ((await readTelemetry(page)).z < VANG_GATE - 1)
+      await walk(page, mover, [{ x: 0, z: VANG_GATE + 0.8 }], (t) => t.z > VANG_GATE);
     await waitForTelemetry(page, 'Vàng can be teased', (t) => t.prompt === 'tease', 10_000);
     await expect(prompt(page)).toHaveText(/Chọc Vàng$/, { timeout: 2000 });
     await mover.interact(label);

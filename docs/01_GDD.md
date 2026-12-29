@@ -162,7 +162,8 @@ Five things to come back for, alone or with friends. None is needed for the stor
 - **Dinner.** Playing makes hungry. With an empty belly one only walks, until one has eaten at home with mother.
 - **Buffaloes and cows.** Waved at with a red cloth, one of them comes. Run, climb or jump into the water, or fly into the grass. The animal is never touched.
 - **Leaves of the banyan.** With the second broom of the pagoda one helps the novice sweep the court.
-- **Chance.** A hat on the wind, oranges on the loose, a tàu hũ seller, a shower with a rainbow after it. One at a time, every few minutes, and none has to be answered.
+- **Chance.** A hat on the wind, oranges on the loose, a tàu hũ seller, a thunderstorm with a rainbow after it. One at a time, every few minutes, and none has to be answered.
+- **A storm.** Black clouds, lightning, thunder and a minute of rain, by day only. Everybody drops what they are doing and runs for a roof, and comes back when it is over; whoever has something to tell the player waits under an umbrella. Friends have the same storm.
 - **Kindness.** Cats to be stroked and hens to be fed.
 
 ## 12. NPCs and world life

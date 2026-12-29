@@ -35,6 +35,8 @@ interface Mover {
   readonly roving?: boolean;
   /** Whether it is gone at night: to its coop, or to trees somewhere else. */
   readonly leaves?: boolean;
+  /** Whether it does not mind the rain. */
+  readonly dry?: boolean;
   update(dt: number, visitor: Visitor, dusk?: Dusk): void;
 }
 
@@ -141,7 +143,7 @@ export class FaunaSystem {
       } else if (placement.kind === 'duck') {
         const line = new DuckLine(placement, world, random, call);
         bodies.duck.push(...line.bodies);
-        movers.push(leaving(line));
+        movers.push({ ...leaving(line), dry: true });
       } else if (placement.kind === 'egret') {
         const mount =
           placement.riding === undefined ? null : (bodies.buffalo[placement.riding] ?? null);
@@ -202,13 +204,15 @@ export class FaunaSystem {
 
   /**
    * One step, after the player has moved. `hour` is null where the day stands still; `sees` says
-   * whether the player would notice if an animal came or went somewhere.
+   * whether the player would notice if an animal came or went somewhere. In a `storm` the hens and
+   * the egrets go home as well; ducks are fond of it.
    */
   update(
     dt: number,
     visitor: Visitor,
     hour: VillageHour | null = null,
     sees: Dusk['sees'] = () => false,
+    storm = false,
   ): void {
     const [from, to] = BIRDS_HOME;
     const dusk = this.#dusk;
@@ -220,7 +224,7 @@ export class FaunaSystem {
       const first = bodies[0];
       if (!first) continue;
       for (const body of bodies) body.remember();
-      const late = isWithin([from + lingers, to], hour);
+      const late = isWithin([from + lingers, to], hour) || (storm && mover.dry !== true);
       // Whoever is being watched on the way home gets there first: nobody jumps back from it.
       const watched = each.home && bodies.some(({ away, x, z }) => !away && sees(x, z));
       if (each.home && !late && !watched && mover.leaves === true)

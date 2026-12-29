@@ -10,6 +10,10 @@ const EDGE = 0.45;
 export class Hush {
   /** It is the dead of night, and nothing keeps people up. Whoever knows sets it every step. */
   asleep = false;
+  /** A thunderstorm drives everybody under a roof. Whoever knows sets it every step. */
+  storm = false;
+  /** How much everybody still starts at the last clap right overhead, from 1 to 0. */
+  clap = 0;
   /** The player's own eyes are shut: then everybody comes and goes at once. */
   blind = false;
   #x = 0;

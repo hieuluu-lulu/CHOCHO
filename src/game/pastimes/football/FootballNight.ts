@@ -1,8 +1,7 @@
 import { FOOTBALL_CONFIG } from '../../../data/football';
 import type { Spot } from '../../navigation/Spot';
 import type { Bounds } from '../../physics/CollisionWorld';
-import type { Hush } from '../../systems/Hush';
-import { Homegoers, type WaysHome } from '../group/Homegoers';
+import { Homegoers, type Drenchable, type Heavens, type WaysHome } from '../group/Homegoers';
 import type { Ball } from './Ball';
 import { BodyHome } from '../group/BodyHome';
 import type { Kid } from './Kid';
@@ -21,7 +20,7 @@ export interface FootballNightSources {
   readonly kids: readonly Kid[];
   /** The field without its goals: nobody runs into a net after the ball. */
   readonly field: Bounds;
-  readonly hush: Pick<Hush, 'asleep' | 'blind' | 'sees'>;
+  readonly hush: Heavens;
   /** How they get home; null where no way is laid out. */
   readonly ways: WaysHome | null;
   /** Where one of them stands when they come to play. */
@@ -54,6 +53,10 @@ export class FootballNight {
             if (index === 0) this.#picking = 0;
             sources.onBack(index);
           },
+          // From under a roof they walk back onto the field, and Tèo lets the ball drop.
+          settle: () => {
+            if (index === 0) this.#picking = 0;
+          },
         }),
     );
     this.#homegoers = new Homegoers(this.#people, hush, ways, HOMES);
@@ -81,6 +84,11 @@ export class FootballNight {
 
   isLeaving(index: number): boolean {
     return this.#homegoers.isLeaving(index);
+  }
+
+  /** What a storm has them do. */
+  get drenched(): Drenchable {
+    return this.#homegoers;
   }
 
   /** One step; `late` once it is too dark to see the ball. */
@@ -111,8 +119,9 @@ export class FootballNight {
     return false;
   }
 
-  /** The others look on until he has it. */
+  /** The others look on until he has it; when it storms they are off without him. */
   #wait(kid: Kid, dt: number): boolean {
+    if (this.#sources.hush.storm) return true;
     const [teo] = this.#sources.kids;
     kid.speed = 0;
     if (teo) kid.turnTo(teo.x, teo.z, dt);

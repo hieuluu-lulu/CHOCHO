@@ -19,6 +19,8 @@ export class Chances {
   #last: ChanceId | null = null;
   #left: number;
   #on = false;
+  /** Somebody wants to see this one, before anything else happens. */
+  #wanted: ChanceId | null = null;
 
   constructor(all: readonly Chance[], random: () => number) {
     [this.#all, this.#random] = [all, random];
@@ -56,13 +58,24 @@ export class Chances {
     return true;
   }
 
+  /** Has one of them come first, as soon as the player has eyes for it and there is a place. */
+  want(id: ChanceId): void {
+    this.#wanted = id;
+    this.#left = CONFIG.wanted;
+  }
+
   reset(): void {
     this.#on = false;
-    this.#left = CONFIG.first.least + this.#random() * CONFIG.first.spread;
+    const { first, wanted } = CONFIG;
+    this.#left = this.#wanted ? wanted : first.least + this.#random() * first.spread;
   }
 
   /** Any but the last one, and if there is no place for it, the next. */
   #draw(): void {
+    if (this.#wanted) {
+      if (this.force(this.#wanted)) this.#wanted = null;
+      return;
+    }
     const others = this.#all.filter(({ id }) => id !== this.#last);
     const from = Math.floor(this.#random() * others.length);
     for (let index = 0; index < others.length; index += 1) {

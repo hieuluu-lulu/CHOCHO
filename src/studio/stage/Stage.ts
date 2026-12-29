@@ -115,7 +115,8 @@ export class Stage {
     });
     this.#light.setDusk(this.#dusk);
     this.#scene.add(this.#light.object);
-    if (!keepView) this.#controls.target.copy(frame(this.#camera, box));
+    const { focus } = model;
+    if (!keepView) this.#controls.target.copy(frame(this.#camera, focus?.box ?? box, focus?.from));
     this.#controls.minDistance = this.#camera.near * 3;
     this.#controls.maxDistance = this.#camera.far * 0.5;
     this.#standBeside();
@@ -124,8 +125,10 @@ export class Stage {
   /** Goes and stands on another side of it. */
   lookFrom(angle: AngleId): void {
     const from = ANGLES.find(({ id }) => id === angle)?.from;
-    if (this.#model)
-      this.#controls.target.copy(frame(this.#camera, boxOf(this.#model.object), from));
+    const model = this.#model;
+    if (!model) return;
+    const box = model.focus?.box ?? boxOf(model.object);
+    this.#controls.target.copy(frame(this.#camera, box, from));
   }
 
   /** Shows how it moves from the beginning, and how it was after so many seconds. */

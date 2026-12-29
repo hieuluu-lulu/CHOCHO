@@ -1,7 +1,14 @@
 import { BufferAttribute, Color, type BufferGeometry } from 'three';
 import type { FigureColors, FigureLook } from '../../../data/figureLooks';
 import { createContour } from '../celShading';
-import { createFigureGeometry, type FigureGeometry } from './figureModel';
+import { bindFaces, type FaceModel } from './face/bindFaces';
+import type { FaceCanvas } from './face/FaceCanvas';
+import {
+  bindPosition,
+  createFigureGeometry,
+  FIGURE_BONES,
+  type FigureGeometry,
+} from './figureModel';
 
 /** Width of the dark line around the silhouette. */
 const CONTOUR_WIDTH = 0.012;
@@ -11,12 +18,18 @@ export type Dye = Partial<
   Pick<FigureColors, 'shirt' | 'shorts' | 'sandal' | 'straw' | 'strawShade'>
 >;
 
+/** The head, among the bones, and how high the middle of it is. */
+export const HEAD_BONE = FIGURE_BONES.indexOf('head');
+export const HEAD_HEIGHT = bindPosition('head')[1];
+
 /**
  * What is seen of a person in one look: their body and the contour around it, in the clothes and
- * with the sandals that they have on. Any number of them fit the same skeleton.
+ * with the sandals that they have on, and the face that is painted on it. Any number of them fit
+ * the same skeleton.
  */
 export class FigureSkin {
   readonly contour: BufferGeometry;
+  readonly face: FaceCanvas | null;
   readonly #look: FigureLook;
   readonly #shape: FigureGeometry;
   /**
@@ -28,10 +41,15 @@ export class FigureSkin {
   #dye: Dye = {};
   #sandals = 2;
 
-  constructor(look: FigureLook) {
+  constructor(look: FigureLook, face: FaceModel) {
     this.#look = look;
     this.#shape = createFigureGeometry(look);
     this.contour = createContour(this.#shape.geometry, CONTOUR_WIDTH);
+    const at = { model: face, bone: HEAD_BONE, lift: HEAD_HEIGHT };
+    this.face = bindFaces(this.#shape.geometry, [at])[0] ?? null;
+    // What binds the line to the bones is still that of the body.
+    for (const name of ['skinIndex', 'skinWeight'])
+      this.contour.setAttribute(name, this.#shape.geometry.getAttribute(name));
   }
 
   get body(): BufferGeometry {
@@ -79,6 +97,7 @@ export class FigureSkin {
           else positions.setXYZ(i, built[i * 3] ?? 0, built[i * 3 + 1] ?? 0, built[i * 3 + 2] ?? 0);
         }
         positions.needsUpdate = true;
+        positions.addUpdateRange(range.start * 3, range.count * 3);
       });
     });
   }

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { BICYCLE_LEFT, BICYCLE_RIDDEN, type Motion } from '../../shared/motion';
 import { seatOf } from '../../src/data/company';
+import { EXPRESSION_IDS } from '../../src/data/expressions';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { NEIGHBORHOOD_SPAWN } from '../../src/game/world/neighborhood/layout';
 import { DT, together } from './roomPlay';
@@ -36,8 +37,11 @@ describe('what the others are told of a player', () => {
     run(DT, { interactPressed: true });
     run(0.4);
     expect(Math.max(...reports().map(({ rightArmSpread }) => rightArmSpread))).toBeGreaterThan(1);
+    // Glad to see whoever that is; and nothing on their mind once it is over.
+    expect(EXPRESSION_IDS[reports().at(-1)?.face ?? 0]).toBe('happy');
 
     run(1);
+    expect(EXPRESSION_IDS[reports().at(-1)?.face ?? 0]).toBe('calm');
     run(0.55, { moveX: -1 });
     run(DT, { interactPressed: true });
     run(1, { moveY: 1 });

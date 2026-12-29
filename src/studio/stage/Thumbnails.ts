@@ -66,7 +66,8 @@ export class Thumbnails {
     const model = make(this.#kit);
     model.step?.(1 / 60);
     this.#scene.add(model.object);
-    frame(this.#camera, boxOf(model.object));
+    const { focus } = model;
+    frame(this.#camera, focus?.box ?? boxOf(model.object), focus?.from);
     this.#renderer.render(this.#scene, this.#camera);
     [canvas.width, canvas.height] = [WIDTH * 2, HEIGHT * 2];
     canvas.getContext('2d')?.drawImage(this.#renderer.domElement, 0, 0);

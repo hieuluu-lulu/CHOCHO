@@ -3,11 +3,13 @@ import type { Visitor } from '../game/entities/Fauna/AnimalBody';
 import type { PlayerMotion } from '../game/entities/Player/PlayerAnimator';
 import type { PlayerController } from '../game/entities/Player/PlayerController';
 import type { EncounterSystem } from '../game/systems/EncounterSystem';
+import type { NewsFeed } from '../game/systems/NewsFeed';
 import type { PillionSystem } from '../game/systems/PillionSystem';
 import type { RideSystem } from '../game/systems/RideSystem';
 import type { StorySystem } from '../game/systems/StorySystem';
 import type { Surf } from '../game/world/Area';
 import type { BiteStage } from './BiteStage';
+import { moodOf } from './moodOf';
 import type { PastimeStage } from './PastimeStage';
 
 /** The player as dogs, animals, people and their own animation see them. */
@@ -21,6 +23,7 @@ export interface PresenceSources {
   readonly bite: BiteStage;
   readonly story: StorySystem;
   readonly encounters: EncounterSystem;
+  readonly news: NewsFeed;
   readonly surf: Surf | null;
   /** The clock that moves the sea. */
   readonly now: () => number;
@@ -38,9 +41,11 @@ export function createPresence({
   bite,
   story,
   encounters,
+  news,
   surf,
   now,
 }: PresenceSources): Presence {
+  const mind = { encounters, story, news, pastimes };
   return {
     position: player.position,
     get x() {
@@ -109,6 +114,12 @@ export function createPresence({
     },
     get held() {
       return bite.holding;
+    },
+    get weather() {
+      return pastimes.life.downpour;
+    },
+    get mood() {
+      return moodOf(mind);
     },
     // A dog that only runs away has no part in a run, and lets the runner pass.
     isFamiliarTo: ({ id, reaction }) =>

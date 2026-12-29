@@ -12,10 +12,9 @@ import type { Folk } from '../../entities/Folk/Folk';
 import type { GameBoard } from '../../GameplayHud';
 import type { Spot } from '../../navigation/Spot';
 import type { CollisionWorld, Point3 } from '../../physics/CollisionWorld';
-import type { Hush } from '../../systems/Hush';
 import { away, type OnPastime, type Pastime, type Performer } from '../Pastime';
 import { BoardKeeper } from '../group/BoardKeeper';
-import { Homegoers, walkerGoesHome, type WaysHome } from '../group/Homegoers';
+import { Homegoers, walkerGoesHome, type Heavens, type WaysHome } from '../group/Homegoers';
 import { countSaid } from './hideBoard';
 import { WalkPaths } from '../group/WalkPaths';
 import type { HidePlace } from './HidePlace';
@@ -47,7 +46,7 @@ export interface HideSources {
   readonly fellows: () => readonly HideFellow[];
   /** Whether there are people at the market to hide among. */
   readonly open: () => boolean;
-  readonly hush: Pick<Hush, 'asleep' | 'blind' | 'sees'>;
+  readonly hush: Heavens;
   /** How the children get home; null where no way is laid out. */
   readonly ways: WaysHome | null;
   readonly emit: OnPastime;

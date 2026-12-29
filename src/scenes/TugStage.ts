@@ -9,12 +9,14 @@ import { TugRope } from '../game/entities/Tug/TugRope';
 import { TugTeamView } from '../game/entities/Tug/TugTeamView';
 import type { Fellow } from '../game/pastimes/group/Fellow';
 import type { WaysHome } from '../game/pastimes/group/Homegoers';
+import { passersOf } from '../game/pastimes/group/PassingBody';
 import type { OnPastime } from '../game/pastimes/Pastime';
 import { TugOfWar } from '../game/pastimes/tug/TugOfWar';
 import type { TugPlace } from '../game/pastimes/tug/TugPlace';
 import type { TugRoom } from '../game/pastimes/tug/TugTable';
 import type { CollisionWorld } from '../game/physics/CollisionWorld';
 import type { Hush } from '../game/systems/Hush';
+import type { Passerby } from '../game/systems/Passerby';
 import { createRandom } from '../utils/createRandom';
 import { floorOf } from './floorOf';
 import type { GameStage } from './GameStage';
@@ -52,6 +54,8 @@ export class TugStage implements GameStage {
   readonly #drum: TugDrum;
   readonly #dust: DustPuffs;
   readonly #posts: MovingPosts;
+  /** The children and their drummer, for a bicycle that rings; nobody lets go of the rope. */
+  readonly passersby: readonly Passerby[];
   readonly #middle: Vector3;
   readonly #floorAt: (x: number, z: number) => number;
   #raise = 0;
@@ -66,7 +70,7 @@ export class TugStage implements GameStage {
     this.pastime = new TugOfWar({
       ...{ place, world, random, room: sources.room, fellows: sources.fellows },
       ...{ seat: sources.seat, name: sources.name },
-      open: () => !hush.asleep && !isWithin(PLAY_OVER, hour()),
+      open: () => !hush.asleep && !hush.storm && !isWithin(PLAY_OVER, hour()),
       ...{ hush, ways },
       emit: (event, id) => {
         if (event === 'thump') this.#stamp();
@@ -75,11 +79,16 @@ export class TugStage implements GameStage {
     });
     const { team } = this.pastime;
     const { drum, middle, ground } = place;
-    this.#team = new TugTeamView(team, this.#tones, this.#floorAt);
+    this.#team = new TugTeamView(team, this.#tones, this.#floorAt, this.pastime.homegoers);
     this.#rope = new TugRope(middle, this.#floorAt(middle.x, middle.z), this.#tones);
     this.#drum = new TugDrum(drum, this.#floorAt(drum.x, drum.z), this.#tones);
     this.#dust = new DustPuffs(random);
     this.#posts = new MovingPosts(world, ground, team.kids.length + 1);
+    this.passersby = passersOf<string>([...team.kids, team.drummer], {
+      ...{ seed: TUG_SEED, floorAt: this.#floorAt },
+      gone: (index) => this.pastime.homegoers.isGone(index),
+      ease: { holding: 'rooted', toppled: 'rooted' },
+    });
     this.#middle = new Vector3(middle.x, 0, middle.z);
     const floor = this.#floorAt(drum.x, drum.z);
     world.addMover(

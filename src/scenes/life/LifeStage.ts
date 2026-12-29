@@ -11,7 +11,7 @@ import type { TableSight } from '../../game/camera/TableSight';
 import type { SoundCue } from '../../game/audio/soundCues';
 import type { Folk } from '../../game/entities/Folk/Folk';
 import { HandTools, type Tool } from '../../game/entities/Player/HandTools';
-import type { PlayerAnimator } from '../../game/entities/Player/PlayerAnimator';
+import type { Downpour, PlayerAnimator } from '../../game/entities/Player/PlayerAnimator';
 import type { PlayerController } from '../../game/entities/Player/PlayerController';
 import type { Villager } from '../../game/entities/Villager/Villager';
 import type { Errand } from '../../game/entities/Villager/VillagersView';
@@ -24,9 +24,12 @@ import { Appetite, type Rumble } from '../../game/systems/Appetite';
 import { Chances } from '../../game/systems/Chances';
 import type { FaunaSystem } from '../../game/systems/FaunaSystem';
 import type { Hush } from '../../game/systems/Hush';
+import type { Passerby } from '../../game/systems/Passerby';
 import type { ProgressSystem } from '../../game/systems/ProgressSystem';
+import type { Clap } from '../../game/systems/Storm';
 import { Voices } from '../../game/systems/Voices';
 import type { Area } from '../../game/world/Area';
+import type { Weather } from '../../game/world/weather/weather';
 import { createRandom } from '../../utils/createRandom';
 import type { Dealers } from '../Dealers';
 import { floorOf } from '../floorOf';
@@ -39,7 +42,7 @@ import type { LifePart } from './LifePart';
 import { MealStage } from './MealStage';
 import { PetStage } from './PetStage';
 import { ScoldStage } from './ScoldStage';
-import { ShowerStage } from './ShowerStage';
+import { StormStage, type StormCompany } from './StormStage';
 import { SweepStage } from './SweepStage';
 import { TofuStage } from './TofuStage';
 
@@ -71,6 +74,13 @@ export interface LifeHooks {
   readonly indoors: () => boolean;
   /** Something is heard, over there. */
   readonly onHeard: (cue: SoundCue, spot: Spot, gain?: number) => void;
+  /** It rains, so loud, and it thunders over there. */
+  readonly onRain: (gain: number) => void;
+  readonly onThunder: (clap: Clap, from: Spot) => void;
+  /** The weather that friends have; null for whoever plays alone. */
+  readonly sky: () => StormCompany | null;
+  /** Whoever asked their device for less motion is not dazzled either. */
+  readonly calm: boolean;
   /** Leaves rustle under the player's feet. */
   readonly onRustle: (spot: Spot) => void;
   /** The player is shaken, and cannot go on for so long. */
@@ -120,7 +130,9 @@ export class LifeStage {
   readonly #herd: HerdStage;
   readonly #sweep: SweepStage | null;
   readonly #favours: FavourStage;
+  readonly #tofu: TofuStage;
   readonly #pets: PetStage;
+  readonly #storm: StormStage;
   readonly #parts: readonly LifePart[];
   /** The player has been sent flying, and has not come down yet. */
   #flying = false;
@@ -235,17 +247,22 @@ export class LifeStage {
         hooks.onHeard('gust', spot, 0.7);
       },
     });
-    const tofu = new TofuStage({
+    this.#tofu = new TofuStage({
       ...{ roads: sources.roads, world, lie, player: me, pose: animator.pose, sees },
       ...{ purse: progress.purse, exchange, random, voices, emit },
       onCall: (spot) => {
         hooks.onHeard('clink', spot);
       },
     });
-    const shower = new ShowerStage({
-      ...{ folk, player: position, floorAt, random, voices, indoors: hooks.indoors },
-      onRain: (gain) => {
-        hooks.onHeard('surf', position, gain * 0.5);
+    this.#storm = new StormStage({
+      ...{ folk: hooks.elders, player: position, world, hush, random, voices },
+      ...{ indoors: hooks.indoors, calm: hooks.calm },
+      ...{ onRain: hooks.onRain, onThunder: hooks.onThunder },
+      company: hooks.sky,
+      hour: () => progress.clock.time,
+      festive: () => progress.festive,
+      onGust: (gain) => {
+        hooks.onHeard('gust', position, gain);
       },
     });
     this.#pets = new PetStage({
@@ -258,23 +275,54 @@ export class LifeStage {
       this.#herd,
       this.#sweep,
       this.#favours,
-      tofu,
-      shower,
+      this.#tofu,
+      this.#storm,
       this.#pets,
     ].filter((part) => part !== null);
     this.pastimes = this.#parts.flatMap(({ pastimes }) => pastimes);
     this.#appetite = life.meal ? new Appetite(this.#rumble) : null;
     // Where the day stands still nothing comes along either.
     this.#chances = area.home
-      ? new Chances([...this.#favours.chances, tofu, shower], random)
+      ? new Chances([...this.#favours.chances, this.#tofu, this.#storm], random)
       : null;
     this.object.name = 'life';
     for (const { object } of this.#parts) this.object.add(object);
   }
 
+  /** Whoever comes along the road, for a bicycle that rings. */
+  get passersby(): readonly Passerby[] {
+    return this.#tofu.passersby;
+  }
+
+  /** What the sky does right now. */
+  get weather(): Weather {
+    return this.#storm.weather;
+  }
+
+  /** The storm that is over the village, for whoever tells the others. */
+  get storm(): StormStage['storm'] {
+    return this.#storm.storm;
+  }
+
+  /** What the player has of a storm; null while it neither rains nor thunders. */
+  get downpour(): Downpour | null {
+    const { wet, dry, fright } = this.#storm;
+    return wet || dry || fright > 0 ? this.#storm : null;
+  }
+
   /** What somebody calls out to the player; null while nobody does. */
   get word(): Word | null {
     return this.#voices.word;
+  }
+
+  /** Whether anybody, mother included, is telling the player off right now. */
+  get scolded(): boolean {
+    return this.#scold.scolded;
+  }
+
+  /** Whether mother is: until she has had her say, or the player has said that they are sorry. */
+  get motherIsCross(): boolean {
+    return this.#scold.motherIsCross;
   }
 
   /** How full the player still is, from 0 to 1 in steps; null while that is nothing to speak of. */
@@ -298,12 +346,22 @@ export class LifeStage {
     return this.sweeping === null ? null : SWEEPING_CONFIG.pace.walk;
   }
 
+  /** Whether there is nothing left in the player's belly. */
+  get starving(): boolean {
+    return this.#appetite?.starving === true;
+  }
+
+  /** Whether a buffalo, or a cow, has had enough of the player. */
+  get charged(): boolean {
+    return this.#herd.pastimes[0].animal !== null;
+  }
+
   /** With an empty belly nobody runs, unless they have to. */
   get haste(): number | null {
     if (this.sweeping !== null) return SWEEPING_CONFIG.pace.run;
-    const starving = this.#appetite?.starving === true;
-    const charged = this.#herd.pastimes[0].animal !== null;
-    return starving && !charged && !this.#sources.hooks.hunted() ? PLAYER_CONFIG.walkSpeed : null;
+    return this.starving && !this.charged && !this.#sources.hooks.hunted()
+      ? PLAYER_CONFIG.walkSpeed
+      : null;
   }
 
   /** Whether the player has a hat in their left hand; or both arms full of oranges. */
@@ -317,7 +375,7 @@ export class LifeStage {
 
   /** Where somebody goes who cannot run any more: home, to the table; null if nowhere. */
   get errand(): readonly Spot[] | null {
-    return this.#appetite?.starving === true ? (this.#meal?.spots ?? null) : null;
+    return this.starving ? (this.#meal?.spots ?? null) : null;
   }
 
   /** From where the table is seen while the player eats, or a cat while they stroke it; else null. */
@@ -351,6 +409,11 @@ export class LifeStage {
       else if (id === 'oranges') appetite.feed(orange);
     } else if (event === 'done' && sits) appetite.feed(1);
     else if (event === 'wake' && id === 'sleep') appetite.wake();
+  }
+
+  /** Has something come first that would come by chance, as soon as there is a place for it. */
+  want(id: ChanceId): void {
+    this.#chances?.want(id);
   }
 
   /** Makes something happen right away that would come by chance. Returns whether it does. */
@@ -401,6 +464,7 @@ export class LifeStage {
   /** And they begin all over, with a full belly. */
   restart(): void {
     this.reset();
+    this.#storm.restart();
     this.#appetite?.reset();
     this.#chances?.reset();
   }

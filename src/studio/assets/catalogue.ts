@@ -1,6 +1,7 @@
 import { HOUSE_MODELS, HOUSE_MODULES } from '../../game/world/kit/house/catalogue';
 import { ASSET_GROUPS, AT, built, table, type StudioAsset } from './asset';
 import { BUILDINGS, MARKET } from './buildings';
+import { FACES } from './faces';
 import { FARM, TREES } from './nature';
 import { ANIMALS, CROWD, DOGS, PEOPLE } from './people';
 import { FESTIVE, PAGODA, SCHOOL, SEA } from './sacred';
@@ -34,7 +35,17 @@ const HOUSES = [
 ];
 
 const ALL: readonly StudioAsset[] = [
-  ...[...PEOPLE, ...CROWD, ...DOGS, ...ANIMALS, ...HOUSES, ...BUILDINGS, ...MARKET, ...TREES],
+  ...[
+    ...PEOPLE,
+    ...FACES,
+    ...CROWD,
+    ...DOGS,
+    ...ANIMALS,
+    ...HOUSES,
+    ...BUILDINGS,
+    ...MARKET,
+    ...TREES,
+  ],
   ...[
     ...FARM,
     ...YARD,

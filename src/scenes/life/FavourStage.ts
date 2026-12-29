@@ -23,10 +23,10 @@ import type { Chance } from '../../game/systems/Chances';
 import type { Voices } from '../../game/systems/Voices';
 import { mergeColoredParts, type ColoredPart } from '../../utils/mergeColoredParts';
 import type { LifePart } from './LifePart';
+import { voiceOf } from './voiceOf';
 
 /** Whoever does one of these has a head for a hat, and could stand there without it. */
 const FREE: readonly FolkTask[] = ['stroll', 'chat'];
-const LONG_HAIR = ['bun', 'long', 'bob', 'pigtails'];
 /** Where a hat sits on a head, in its bone; and how it hangs from the hand of whoever brings it. */
 const ON_HEAD = { up: 0.13, back: 0.03, tip: -0.1 } as const;
 const IN_HAND = { below: 0.16, aside: 0.1 } as const;
@@ -375,12 +375,4 @@ export class FavourStage implements LifePart {
       }
     });
   }
-}
-
-/** How one speaks to them, by what they look like. */
-function voiceOf({ placement }: Folk): 'co' | 'chu' | 'ba' | 'ong' {
-  const { hair, top } = createFolkLook(placement);
-  const woman = LONG_HAIR.includes(hair) || top === 'blouse' || top === 'tunic';
-  if (placement.old === true) return woman ? 'ba' : 'ong';
-  return woman ? 'co' : 'chu';
 }

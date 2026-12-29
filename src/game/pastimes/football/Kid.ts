@@ -1,10 +1,17 @@
 import { MathUtils } from 'three';
 import { moveTowardsAngle } from '../../../utils/moveTowardsAngle';
+import { SideStep, type Passer } from '../../entities/Folk/SideStep';
 
 const ACCELERATION = 13;
 const TURN_RATE = 9;
+/** Farther than this from where they went by themselves, somebody has put them elsewhere. */
+const MOVED = 0.02;
 
-/** Somebody on the field: where they are, now and a step ago, and how fast they run. */
+/**
+ * Somebody on the field: where they are, now and a step ago, and how fast they run. While they are
+ * out of a bicycle's way they neither run nor turn as the game would have them; they are back where
+ * they were before it goes on for them.
+ */
 export class Kid {
   x: number;
   z: number;
@@ -21,6 +28,8 @@ export class Kid {
   cheering = 0;
   /** How far the arms are held up, 0 to 1. */
   reaching = 0;
+  /** How far they are out of the way of a bicycle that rings. */
+  readonly aside = new SideStep();
 
   constructor(x: number, z: number, facing: number) {
     [this.x, this.z, this.facing] = [x, z, facing];
@@ -41,11 +50,32 @@ export class Kid {
     this.reaching = MathUtils.damp(this.reaching, this.leaning !== 0 ? 1 : 0, 14, dt);
   }
 
+  /** Whether they have just heard a bell. */
+  get alarmed(): boolean {
+    return this.aside.alarmed;
+  }
+
+  /** One step out of somebody's way, or back. */
+  makeRoom(dt: number, passer: Passer): void {
+    const { aside } = this;
+    if (this.awayFrom(aside.atX, aside.atZ) > MOVED) {
+      aside.cancel();
+      return;
+    }
+    this.remember();
+    aside.step(dt, passer);
+    [this.x, this.z, this.speed] = [aside.atX, aside.atZ, aside.speed];
+    this.facing = moveTowardsAngle(this.facing, aside.heading, TURN_RATE * dt);
+    // Not everybody is asked in every step where they were a step ago.
+    if (!aside.active) this.remember();
+  }
+
   awayFrom(x: number, z: number): number {
     return Math.hypot(this.x - x, this.z - z);
   }
 
   turnTo(x: number, z: number, dt: number): void {
+    if (this.aside.active) return;
     this.facing = moveTowardsAngle(this.facing, Math.atan2(this.x - x, this.z - z), TURN_RATE * dt);
   }
 
@@ -53,6 +83,7 @@ export class Kid {
   runTo(x: number, z: number, fastest: number, dt: number): number {
     const [dx, dz] = [x - this.x, z - this.z];
     const distance = Math.hypot(dx, dz);
+    if (this.aside.active) return distance;
     // They slow down before they get there.
     const wanted = Math.min(fastest, distance * 5);
     this.speed += MathUtils.clamp(wanted - this.speed, -ACCELERATION * dt * 1.6, ACCELERATION * dt);
@@ -70,7 +101,7 @@ export class Kid {
   /** Steps back until they are at least so far from somebody. */
   giveRoom(x: number, z: number, room: number): void {
     const away = this.awayFrom(x, z);
-    if (away >= room) return;
+    if (away >= room || this.aside.active) return;
     const [nx, nz] = away > 1e-6 ? [(this.x - x) / away, (this.z - z) / away] : [1, 0];
     this.x = x + nx * room;
     this.z = z + nz * room;

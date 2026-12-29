@@ -1,4 +1,5 @@
 import { MathUtils, type Camera, type DataTexture, type Matrix4, type Vector3 } from 'three';
+import type { ExpressionId } from '../../../data/expressions';
 import { SCHOOL } from '../../../data/school';
 import { marbleShot, jumpOver, ropeAngle } from '../../school/recessClocks';
 import type { School } from '../../school/School';
@@ -37,12 +38,11 @@ import {
 } from '../Figure/schoolPoses';
 import { wave as waveBack, type FolkPose } from '../Folk/folkPoses';
 import { WalkerCrew, type Gait } from '../Folk/WalkerCrew';
+import { schoolFeeling, SLEEPYHEAD } from './schoolFeelings';
 import { drumstick, keeperLook, pupilLook, teacherLook } from './schoolLooks';
 
 const { smoothstep } = MathUtils;
 
-/** In the last row somebody always nods off over their notebook. */
-const SLEEPYHEAD = 13;
 /** They sit down, or stand up, in so many seconds; and change over to something else in class. */
 const SITS = 0.45;
 const CHANGES = 0.35;
@@ -73,6 +73,7 @@ export class SchoolPeopleView {
       tones,
       floorAt,
       [...SCHOOL.pupils.map(() => []), [], drumstick()],
+      school,
     );
   }
 
@@ -89,7 +90,9 @@ export class SchoolPeopleView {
   }
 
   update(alpha: number, camera: Camera): void {
-    this.#crew.update(alpha, camera, false, this.#pose, (index) => this.#school.isAway(index));
+    this.#crew.update(alpha, camera, false, this.#pose, this.#feeling, (index) =>
+      this.#school.isAway(index),
+    );
   }
 
   spotOn(index: number, bone: FigureBoneName, spot: Vector3, target: Vector3): Vector3 {
@@ -103,6 +106,8 @@ export class SchoolPeopleView {
   dispose(): void {
     this.#crew.dispose();
   }
+
+  readonly #feeling = (index: number): ExpressionId => schoolFeeling(this.#school, index);
 
   readonly #pose = (index: number, pose: FolkPose, gait: Readonly<Gait>): void => {
     if (index === SCHOOL.pupils.length) this.#poseTeacher(pose);

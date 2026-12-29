@@ -1,12 +1,16 @@
 import { Group, MathUtils, Vector3, type Camera, type DataTexture, type Matrix4 } from 'three';
+import type { ExpressionId } from '../../../data/expressions';
 import { FOLK_CONFIG, type FolkLook } from '../../../data/folk';
 import { ViewCuller } from '../../rendering/ViewCuller';
 import { wrapAngle } from '../Fauna/AnimalBody';
 import type { FigureBoneName, FigurePart } from '../Figure/figureModel';
 import { FigureCrew } from '../Figure/FigureCrew';
 import type { Kid } from '../../pastimes/football/Kid';
-import { createFolkGeometry } from './folkModel';
-import { createFolkPose, travelling, type FolkPose } from './folkPoses';
+import type { Drenchable } from '../../pastimes/group/Homegoers';
+import { bellFace } from './bellFace';
+import { DrenchedCrew } from './DrenchedCrew';
+import { folkMember } from './folkFace';
+import { createFolkPose, travelling, walkInstead, type FolkPose } from './folkPoses';
 
 const CULL_RADIUS = 1.8;
 /** Short legs: so far they swing with a meter. */
@@ -20,6 +24,8 @@ export interface Gait {
 
 /** Bends whoever has this number to what they are doing; they walk or stand already. */
 export type CrewPoser = (index: number, pose: FolkPose, gait: Readonly<Gait>) => void;
+/** What is to be read in their face meanwhile. */
+export type CrewFeeling = (index: number, gait: Readonly<Gait>) => ExpressionId;
 /** Whoever is not to be seen just now, though they are there: there is another one of them. */
 export type Unseen = (index: number) => boolean;
 
@@ -30,6 +36,7 @@ export class WalkerCrew {
   readonly #crew: FigureCrew;
   readonly #heightAt: (x: number, z: number) => number;
   readonly #gaits: Gait[];
+  readonly #rain: DrenchedCrew | null;
   readonly #pose = createFolkPose();
   readonly #culler = new ViewCuller();
   readonly #spot = new Vector3();
@@ -44,20 +51,19 @@ export class WalkerCrew {
     heightAt: (x: number, z: number) => number,
     /** What each of them wears or carries besides. */
     worn: readonly (readonly FigurePart[])[] = [],
+    /** Whom of them the rain drives under a roof; left out for whoever has one already. */
+    drenched: Drenchable | null = null,
   ) {
     this.#bodies = bodies;
     this.#heightAt = heightAt;
     this.object.name = name;
     this.#crew = new FigureCrew(
       name,
-      looks.map((look, index) => ({
-        geometry: createFolkGeometry(look, worn[index]),
-        scale: look.scale,
-        headScale: look.headScale,
-      })),
+      looks.map((look, index) => folkMember(look, worn[index])),
       tones,
     );
     this.#gaits = bodies.map(() => ({ stride: 0, pace: 0 }));
+    this.#rain = drenched && new DrenchedCrew(drenched, bodies.length);
     this.object.add(this.#crew.object);
   }
 
@@ -72,6 +78,7 @@ export class WalkerCrew {
 
   step(dt: number): void {
     this.#time += dt;
+    this.#rain?.step(dt);
     this.#bodies.forEach((body, index) => {
       const gait = this.#gaits[index];
       if (!gait) return;
@@ -87,6 +94,7 @@ export class WalkerCrew {
     camera: Camera,
     deserted: boolean,
     poser: CrewPoser,
+    feeling: CrewFeeling,
     unseen?: Unseen,
   ): void {
     this.#culler.set(camera);
@@ -105,9 +113,16 @@ export class WalkerCrew {
       const turn = wrapAngle(body.facing - body.previousFacing);
       this.#crew.place(index, spot.x, spot.y, spot.z, body.previousFacing + turn * alpha);
       const gait = this.#gaits[index] ?? { stride: 0, pace: 0 };
-      travelling(gait, this.#pose, this.clockOf(index));
-      poser(index, this.#pose, gait);
+      const clock = this.clockOf(index);
+      travelling(gait, this.#pose, clock);
+      // Out in the rain nobody goes on with their game.
+      const dry = (this.#rain?.coverOf(index) ?? null) === null;
+      if (dry) poser(index, this.#pose, gait);
+      walkInstead(this.#pose, gait, clock, body.aside.astir);
+      this.#rain?.pose(index, this.#pose, clock);
       this.#crew.pose(index, this.#pose);
+      const feels = this.#rain?.feeling(index, clock) ?? feeling(index, gait);
+      this.#crew.feel(index, bellFace(body.aside) ?? feels, this.#time, away);
     });
     this.#crew.object.visible = nearest < Infinity;
     this.#crew.setDetail(nearest < this.#outlineDistance, nearest < FOLK_CONFIG.shadow);

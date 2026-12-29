@@ -10,7 +10,7 @@ import {
   type GainLike,
 } from './audioEngine';
 import { HeldSounds } from './HeldSounds';
-import { CHANT, FEAST_TUNE, isRecorded, RECORDINGS, type RecordedCue } from './recordings';
+import { CHANT, FEAST_TUNE, isRecorded, RAIN, RECORDINGS, type RecordedCue } from './recordings';
 import { AMBIENCE, MUSIC, SOUND_CUES, type SoundCue } from './soundCues';
 
 export interface Volumes {
@@ -42,6 +42,8 @@ const GLIDE = 0.03;
 const DUCK_GLIDE = 0.35;
 /** Voices that may sound at once. A sound that would take it over the limit is left out. */
 const MAX_VOICES = 32;
+/** In rain that is louder than this no bird sings. */
+const DRIZZLE = 0.08;
 /** What is quieter than this, e.g. from far away, is not worth a voice. */
 const INAUDIBLE = 0.02;
 /**
@@ -380,7 +382,10 @@ export class AudioSystem {
     }
   }
 
-  /** The wind swells and falls, and a bird sings now and then, to the left or to the right. */
+  /**
+   * The wind swells and falls, and a bird sings now and then, to the left or to the right; but
+   * none does in the rain.
+   */
   #scheduleVillage(now: number): void {
     const village = this.#village;
     if (!village) return;
@@ -396,7 +401,8 @@ export class AudioSystem {
     }
     const [shortest, longest] = birds.wait;
     const wait = (): number => shortest + (longest - shortest) * this.#random();
-    if (this.#birdTime === 0 || this.#birdTime < now - longest) this.#birdTime = now + wait();
+    const sings = this.#birdTime > now - longest && this.#held.wanted(RAIN) <= DRIZZLE;
+    if (this.#birdTime === 0 || !sings) this.#birdTime = now + wait();
     while (this.#birdTime < now + LOOKAHEAD) {
       const cue = birds.cues[Math.floor(this.#random() * birds.cues.length)] ?? 'chirp-1';
       const options = { pan: this.#random() * 1.6 - 0.8, rate: 0.9 + this.#random() * 0.3 };

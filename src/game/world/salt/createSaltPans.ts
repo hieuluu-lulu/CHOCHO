@@ -16,8 +16,8 @@ import { mirrorSky, OPEN_WATER } from '../water/openWater';
 
 export interface SaltPans {
   readonly object: Group;
-  /** Colours what of the sky lies in them, from late morning, 0, to evening, 1. */
-  setDusk(dusk: number): void;
+  /** Colours what of the sky lies in them, for a time of the day and so many dark clouds. */
+  setDusk(dusk: number, gloom?: number): void;
 }
 
 /** Pans that are seen or left out together. `bends` is into how many pieces a side is cut. */

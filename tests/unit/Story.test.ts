@@ -376,6 +376,7 @@ describe('telling the story', () => {
       'story.asleep': '',
       'story.home': '',
       'story.walking': '',
+      'story.umbrellas': '',
       'story.things': '',
       'story.news': 'ti,na,bac-tu',
       'story.roused': '',

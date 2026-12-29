@@ -34,6 +34,8 @@ export const GARDEN_LOOKS = 16 ** 6;
 export const FARM_LOOKS = 7 ** 18;
 /** What somebody can have in their hands for their work: a hoe, a broom and the like. */
 export const TOOL_COUNT = 6;
+/** What is to be read in somebody's face; see `EXPRESSION_IDS`. */
+export const EXPRESSION_COUNT = 31;
 /** And which puppy somebody has, how big it is and what it is called; see `puppyCode`. */
 export const PUPPY_LOOKS = 1 + 4 * 4 * 8;
 /** As whom one can go in a game of trốn tìm; see `GUISES`. */

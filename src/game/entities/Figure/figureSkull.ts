@@ -13,11 +13,15 @@ export const HAT_LIFT = 0.115;
 export class Skull {
   readonly x: number;
   readonly y: number;
-  readonly z = HEAD.z;
+  readonly z: number;
   readonly #cheeks: number;
   readonly #jaw: number;
 
-  constructor({ head, cheeks, jaw }: FaceLook) {
+  constructor(
+    { head, cheeks, jaw }: Pick<FaceLook, 'head' | 'cheeks' | 'jaw'>,
+    depth: number = HEAD.z,
+  ) {
+    this.z = depth;
     this.x = HEAD.x * head.width;
     this.y = HEAD.y * head.height;
     this.#cheeks = cheeks;
@@ -26,6 +30,8 @@ export class Skull {
 
   /** Extra width at height `y` from the center, as a factor: cheeks half way down, then the jaw. */
   widthAt(y: number): number {
+    // Nobody in a crowd has either.
+    if (this.#cheeks === 0 && this.#jaw === 0) return 1;
     const down = Math.min(Math.max(-y / this.y, 0), 1);
     return (
       1 +
@@ -36,8 +42,12 @@ export class Skull {
 
   /** Depth of the skin at a point of the face, relative to the center. */
   faceZ(x: number, y: number): number {
-    const across = x / (this.x * this.widthAt(y));
-    return -this.z * Math.sqrt(Math.max(1 - across ** 2 - (y / this.y) ** 2, 0));
+    return this.depthAt(x / (this.x * this.widthAt(y)), y / this.y);
+  }
+
+  /** The same, for a spot in shares of the half-axes. */
+  depthAt(across: number, up: number): number {
+    return -this.z * Math.sqrt(Math.max(1 - across * across - up * up, 0));
   }
 
   /** The head itself, or with `grown` a shell so many meters outside it. */

@@ -1,5 +1,6 @@
 import { Group, Mesh, MeshLambertMaterial, type Camera } from 'three';
-import { createFolkLook, type FolkLook } from '../data/folk';
+import type { ExpressionId } from '../data/expressions';
+import { createFolkLook, FOLK_CONFIG, type FolkLook } from '../data/folk';
 import { TET_FOLK } from '../data/tet';
 import { createToneRamp } from '../game/entities/celShading';
 import { DustPuffs } from '../game/entities/Effects/DustPuffs';
@@ -10,10 +11,12 @@ import { WalkerCrew } from '../game/entities/Folk/WalkerCrew';
 import { HAND_DROP } from '../game/entities/Player/playerRig';
 import { cakeParts } from '../game/entities/Tet/cakeParts';
 import { Kid } from '../game/pastimes/football/Kid';
+import { PassingBody } from '../game/pastimes/group/PassingBody';
 import type { Stand } from '../game/pastimes/group/Stand';
 import type { TetPlaces } from '../game/pastimes/tet/TetPlaces';
-import type { CollisionWorld } from '../game/physics/CollisionWorld';
+import type { Bounds, CollisionWorld } from '../game/physics/CollisionWorld';
 import type { Hush } from '../game/systems/Hush';
+import type { Ease, Passerby } from '../game/systems/Passerby';
 import { tube } from '../game/world/kit/shapes';
 import { CAKE_POT } from '../game/world/kit/newYear';
 import { createRandom } from '../utils/createRandom';
@@ -40,6 +43,12 @@ const STICK: readonly FigurePart[] = limb('right-forearm', [
   },
 ]);
 
+/** Wherever they may step from where they are. */
+function around({ minX, maxX, minZ, maxZ }: Bounds): Bounds {
+  const { room } = FOLK_CONFIG.bell;
+  return { minX: minX - room, maxX: maxX + room, minZ: minZ - room, maxZ: maxZ + room };
+}
+
 function lookOf(role: Role, seed: number): FolkLook {
   const look = createFolkLook({
     ...{ seed, task: 'chat', hold: 'none', old: role !== 'sellers' },
@@ -59,13 +68,16 @@ export class TetFolk {
   readonly #people: readonly { readonly role: Role; readonly body: Kid; there: boolean }[];
   readonly #crew: WalkerCrew;
   readonly #posts: readonly MovingPosts[];
+  /** For a bicycle that rings: they get up from pot, mat and flowers if it would hit them. */
+  readonly passersby: readonly Passerby[];
   readonly #steam: DustPuffs;
   readonly #cakes: readonly Mesh[];
   readonly #pot: TetPlaces['pot'];
   readonly #random = createRandom(STEAM_SEED);
   #sinceSteam = 0;
 
-  constructor(places: TetPlaces, world: CollisionWorld, hush: Hush) {
+  /** `on` is whether it is Tết at all. */
+  constructor(places: TetPlaces, world: CollisionWorld, hush: Hush, on: () => boolean) {
     this.#hush = hush;
     this.#pot = places.pot;
     const stands: Record<Role, readonly Stand[]> = {
@@ -86,9 +98,13 @@ export class TetFolk {
       floorAt,
       this.#people.map(({ role }) => (role === 'stoker' ? STICK : [])),
     );
+    this.passersby = this.#people.map((person, seed) => {
+      const ease = (): Ease | null => (on() && person.there ? 'settled' : null);
+      return new PassingBody(person.body, { seed, floorAt, ease });
+    });
     this.#posts = this.#people.map(({ body: { x, z } }) => {
       const spot = { minX: x, maxX: x, minZ: z, maxZ: z };
-      return new MovingPosts(world, spot, 1);
+      return new MovingPosts(world, around(spot), 1);
     });
     this.#steam = new DustPuffs(this.#random, '#F3F3EC', RISING);
     // What the two on the mat are busy with: one is at the rice, the other has tied hers already.
@@ -119,6 +135,11 @@ export class TetFolk {
     this.#crew.setOutlineDistance(distance);
   }
 
+  /** The days of Tết are over: from now on nobody is in anybody's way here. */
+  leave(): void {
+    for (const post of this.#posts) post.clear();
+  }
+
   step(dt: number): void {
     const { asleep } = this.#hush;
     this.#people.forEach((person, index) => {
@@ -141,7 +162,10 @@ export class TetFolk {
   }
 
   cull(alpha: number, camera: Camera): void {
-    this.#crew.update(alpha, camera, false, this.#pose, (index) => !this.#people[index]?.there);
+    this.#crew.update(
+      ...([alpha, camera, false, this.#pose, this.#feeling] as const),
+      (index) => !this.#people[index]?.there,
+    );
     this.#steam.update();
     for (const cake of this.#cakes) cake.visible = this.wrapping;
   }
@@ -150,6 +174,13 @@ export class TetFolk {
     this.#crew.dispose();
     this.#tones.dispose();
   }
+
+  /** The sellers call out, and those at the pot and on the mat look up from it now and then. */
+  readonly #feeling = (index: number): ExpressionId => {
+    const looksUp = Math.sin(this.#crew.clockOf(index) * 0.7) > 0.5;
+    if (this.#people[index]?.role === 'sellers') return looksUp ? 'chatting' : 'happy';
+    return looksUp ? 'happy' : 'busy';
+  };
 
   readonly #pose = (index: number, pose: FolkPose): void => {
     const clock = this.#crew.clockOf(index);

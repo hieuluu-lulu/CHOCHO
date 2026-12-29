@@ -23,6 +23,8 @@ import { StoryThings } from './StoryThings';
 
 /** How high a speech bubble floats over what somebody stands on. */
 const SIGN_HEIGHT = 1.78;
+/** And so much higher over an umbrella, in meters. */
+const OVER = 0.62;
 /** Right before the camera it would fill the picture: it shrinks from here on, and is gone here. */
 const SIGN_NEAR = { from: 2.4, gone: 1.5 } as const;
 /** How many sheets the wind takes, and for how long they are seen. */
@@ -109,8 +111,9 @@ export class StoryView {
     const pose = this.#pose;
     let signs = false;
     for (let index = 0; index < story.villagers.length; index += 1) {
-      const placement = story.villagers[index]?.placement;
-      if (!placement) continue;
+      const villager = story.villagers[index];
+      if (!villager) continue;
+      const { placement, rain } = villager;
       const { id } = placement;
       const shown = !story.active && story.hasNews(id) && !story.isAway(id);
       signs ||= shown;
@@ -118,7 +121,7 @@ export class StoryView {
       const { sign } = placement;
       pose.position.set(
         sign?.x ?? placement.x,
-        (sign?.y ?? (placement.y ?? 0) + SIGN_HEIGHT) + bob,
+        (sign?.y ?? (placement.y ?? 0) + SIGN_HEIGHT) + bob + (rain === 'umbrella' ? OVER : 0),
         sign?.z ?? placement.z,
       );
       pose.rotation.set(0, cameraYaw + Math.sin(time * 1.6 + index) * 0.3, 0);

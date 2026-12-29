@@ -10,11 +10,13 @@ import type { DogPlacement } from '../entities/Dog/Dog';
 import type { LeafGround } from '../entities/Leaves/LeafFall';
 import type { SpawnPoint } from '../entities/Player/PlayerController';
 import type { HomeRoads } from '../navigation/HomeRoads';
+import type { Shelters } from '../navigation/Shelters';
 import type { Bounds, CollisionWorld, Point3 } from '../physics/CollisionWorld';
 import type { RiverBerth } from '../pastimes/BoatLift';
 import type { RiverPlacement } from '../river/RiverTraffic';
 import type { Surface } from './createGround';
 import type { FleetShapes } from './kit/riverFleet';
+import type { Weather } from './weather/weather';
 import type { LightSpot } from './WorldBuilder';
 import type { Solid } from '../physics/Solid';
 import type { EncounterRules } from '../systems/EncounterSystem';
@@ -163,8 +165,15 @@ export interface Area {
   readonly animals: readonly AnimalPlacement[];
   /** The people who fill fields and streets. */
   readonly folk: readonly FolkGroup[];
-  /** How everybody walks home in the evening, and the doors they go in by; null if nobody does. */
-  readonly homeward: { readonly roads: HomeRoads; readonly door: DoorShapes } | null;
+  /**
+   * How everybody walks home in the evening, the doors they go in by, and where it stays dry when
+   * it rains; null if nobody lives here.
+   */
+  readonly homeward: {
+    readonly roads: HomeRoads;
+    readonly door: DoorShapes;
+    readonly shelters: Shelters;
+  } | null;
   /** Water in which fish can be seen. */
   readonly waters: readonly FishWater[];
   readonly pastimes: AreaPastimes;
@@ -208,6 +217,8 @@ export interface Area {
   setQuality(quality: QualityPreset): void;
   /** Turns the light from late morning, 0, to evening, 1. */
   setDusk(dusk: number): void;
+  /** Clouds, rain and lightning. */
+  setWeather(weather: Weather): void;
   /** The village goes to bed: so many of the lamps behind its windows are out, from 0 to 1. */
   setSlumber(share: number): void;
   /**

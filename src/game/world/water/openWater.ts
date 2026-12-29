@@ -2,25 +2,33 @@ import { Color, type IUniform } from 'three';
 import { PALETTE } from '../../../data/palette';
 import { colorAt, daytimeColors } from '../daytime';
 import { SPOT_NOISE } from '../ground/spotNoise';
+import { overcast, STORM_COLORS } from '../weather/weather';
 
 const HIGH = daytimeColors(PALETTE.skyHigh, PALETTE.duskHigh, PALETTE.nightHigh);
 const LOW = daytimeColors(PALETTE.skyHorizon, PALETTE.duskHorizon, PALETTE.nightHorizon);
 
-/** The two colours of the sky that lie in open water, from late morning, 0, to night, 2. */
+const STORM_HIGH = new Color(STORM_COLORS.zenith);
+const STORM_LOW = new Color(STORM_COLORS.horizon);
+
+/**
+ * The two colours of the sky that lie in open water, from late morning, 0, to night, 2, and under
+ * so many dark clouds, from 0 to 1.
+ */
 export interface MirroredSky {
   readonly uniforms: {
     readonly uSkyLow: IUniform<Color>;
     readonly uSkyHigh: IUniform<Color>;
   };
-  readonly setDusk: (dusk: number) => void;
+  readonly setDusk: (dusk: number, gloom?: number) => void;
 }
 
 export function mirrorSky(): MirroredSky {
   const [low, high] = [new Color(), new Color()];
-  const setDusk = (dusk: number): void => {
-    colorAt(high, HIGH, dusk);
+  const setDusk = (dusk: number, gloom = 0): void => {
+    const storm = overcast(gloom, dusk);
+    colorAt(high, HIGH, dusk).lerp(STORM_HIGH, storm);
     // As pale as the horizon itself, it would look like banks of sand.
-    colorAt(low, LOW, dusk).lerp(high, 0.3);
+    colorAt(low, LOW, dusk).lerp(STORM_LOW, storm).lerp(high, 0.3);
   };
   setDusk(0);
   return { uniforms: { uSkyLow: { value: low }, uSkyHigh: { value: high } }, setDusk };

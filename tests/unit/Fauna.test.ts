@@ -637,6 +637,20 @@ describe('birds in the evening', () => {
     for (const body of flock) expect(Math.hypot(body.x - 35, body.z + 30)).toBeLessThan(6);
   });
 
+  it('go in when it storms, all but the ducks, and are out again after it', () => {
+    const { fauna } = field(BIRDS);
+    const day = { time: 200, wakeful: false };
+    const pass = (seconds: number, storm: boolean): void => {
+      for (let i = 0; i < seconds / DT; i += 1) fauna.update(DT, SOMEBODY, day, () => false, storm);
+    };
+    const out = (kind: 'chicken' | 'duck' | 'egret'): boolean =>
+      fauna.of(kind).some(({ away }) => !away);
+    pass(5, true);
+    expect([out('chicken'), out('duck')]).toEqual([false, true]);
+    pass(25, false);
+    expect([out('chicken'), out('duck'), out('egret')]).toEqual([true, true, true]);
+  });
+
   it('come back also if only some of them had gone, and none leaps before the eyes of anybody', () => {
     const { fauna } = field(BIRDS);
     const flock = fauna.of('egret').slice(0, 3);

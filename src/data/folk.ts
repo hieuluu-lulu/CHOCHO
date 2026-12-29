@@ -209,20 +209,29 @@ export const FOLK_CONFIG = {
     spread: 0.045,
     spare: 0.12,
     /** Where there is not so much room, this much still lets a bicycle through. */
-    narrow: [0.98, 0.8],
+    narrow: [0.98, 0.8, 0.64],
     /** Whoever is this far behind the wheel has nothing to fear from it. */
     behind: -0.4,
-    /** They cross in front of it only if it needs longer than this to reach them. */
-    crossing: 0.9,
+    /** They cross in front of it only if that leaves them so many seconds. */
+    crossing: 0.3,
     /** How long until they see why, at most; how fast they go, and how fast they come back. */
     delay: 0.16,
     hurry: 3.2,
     back: 1.15,
-    /** They stay for so long after the last ring, and while somebody is this close to their place. */
+    /** They stay for so long after the last ring, and while a bicycle is this close to their place. */
     stay: 0.9,
     passing: 2.2,
+    /** For somebody on foot they only wait until their very place, or the way to it, is free. */
+    afoot: 0.8,
     /** The farthest anybody goes. */
     room: 3,
+    /** With no room beside them they look this far along the road, onwards first. */
+    along: [0, 1, -1, 2, -2],
+    /**
+     * Whoever sits, sells or works in a field gets up only for a wheel that would hit them: with
+     * this much less width than the others want, and once it is so many seconds and meters away.
+     */
+    settled: { lane: 0.8, time: 1.7, near: 1.2 },
   },
 } as const;
 

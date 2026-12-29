@@ -154,9 +154,12 @@ describe('mischief', () => {
     wait(0.1);
     expect(scolding.view).toEqual({ who: 'me', about: 'told', level: 3 });
     expect(scolding.cross).toBe(state.mother);
+    // It is in her face, and nobody else shakes a fist.
+    expect([scolding.scolded, scolding.motherIsCross]).toEqual([true, true]);
+    expect(scolding.shouting).toBeNull();
     // Once, and not at every step.
     wait(CONFIG.mother.lasts + 1);
-    expect(scolding.view).toBeNull();
+    expect([scolding.view, scolding.scolded, scolding.motherIsCross]).toEqual([null, false, false]);
   });
 
   it('is forgotten after a while in which one behaves', () => {
@@ -203,6 +206,7 @@ describe('saying sorry', () => {
     wait(0.1);
     scolding.forgive();
     expect(scolding.view).toMatchObject({ who: 'me', about: 'forgiven' });
+    expect([scolding.scolded, scolding.motherIsCross]).toEqual([false, false]);
     wait(20);
     expect([scolding.view, scolding.cross]).toEqual([null, null]);
   });

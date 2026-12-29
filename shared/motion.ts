@@ -1,6 +1,7 @@
 import { across, createTable, line, step, turn, upwards, type Row } from './table.ts';
 import {
   BOAT_COUNT,
+  EXPRESSION_COUNT,
   FIND_COUNT,
   FARM_LOOKS,
   GARDEN_LOOKS,
@@ -108,6 +109,9 @@ const TABLE = createTable({
   /** What time it is with them, a day being once round; and how dark their story wants it. */
   clock: turn,
   hold: step(2),
+  /** The thunderstorm over them, by its seed; 0: none. And how many seconds ago it came up. */
+  storm: step(65_535),
+  stormAt: line(0, 200),
   /** Whether they lie in bed. */
   asleep: step(1),
   /** How they have furnished their home. */
@@ -118,6 +122,8 @@ const TABLE = createTable({
   farm: step(FARM_LOOKS - 1),
   /** What they work with, or wave, by its order among the tools, and one more; 0: nothing. */
   tool: step(TOOL_COUNT),
+  /** What is to be read in their face, by its order among the expressions; 0: nothing special. */
+  face: step(EXPRESSION_COUNT - 1),
   /** Dressed up for trốn tìm: as which of the people of the market; 0 as themselves. */
   guise: step(GUISE_COUNT),
   /** Their puppy, 0 for none; where it is, and what it does. */

@@ -7,7 +7,8 @@ import { wrapAngle, type Visitor } from '../Fauna/AnimalBody';
 import { FigureCrew } from '../Figure/FigureCrew';
 import { giveAway } from '../Figure/hidePoses';
 import { Folk } from '../Folk/Folk';
-import { createFolkGeometry } from '../Folk/folkModel';
+import { folkMember } from '../Folk/folkFace';
+import { feelingOf } from '../Folk/folkFeelings';
 import { createFolkPose, poseFolk } from '../Folk/folkPoses';
 
 /** Farther than this in one step they did not walk: they are somewhere else now. */
@@ -31,6 +32,7 @@ export class GuiseFigure {
   #guise = 0;
   #crew: FigureCrew | null = null;
   #folk: Folk | null = null;
+  #away = 0;
 
   /** `tones` stays with whoever shows them; `heightAt` knows the ground they stand on. */
   constructor(tones: DataTexture, heightAt: (x: number, z: number) => number) {
@@ -72,10 +74,13 @@ export class GuiseFigure {
     poseFolk(folk, this.#pose, time);
     giveAway(this.#pose, folk.clock, tell);
     crew.pose(0, this.#pose);
+    // It is all they can do not to laugh.
+    crew.feel(0, tell > 0.5 ? 'laughing' : feelingOf(folk), time, this.#away);
   }
 
   /** From afar neither an outline nor a shadow can be made out, no more than those of the others. */
   setDetail(away: number, outlineDistance: number): void {
+    this.#away = away;
     this.#crew?.setDetail(away < outlineDistance * 0.6, away < FOLK_CONFIG.shadow);
   }
 
@@ -89,13 +94,7 @@ export class GuiseFigure {
     this.#undress();
     const chosen = GUISES[guise - 1];
     if (!chosen) return;
-    const look = createFolkLook(chosen);
-    const { scale, headScale } = look;
-    this.#crew = new FigureCrew(
-      'guise',
-      [{ geometry: createFolkGeometry(look), scale, headScale }],
-      this.#tones,
-    );
+    this.#crew = new FigureCrew('guise', [folkMember(createFolkLook(chosen))], this.#tones);
     this.object.add(this.#crew.object);
     const [x, z, yaw] = before ? [before.x, before.z, before.yaw] : [0, 0, 0];
     this.#folk = new Folk({ ...chosen, x, z, yaw }, createRandom(chosen.seed), this.#heightAt);

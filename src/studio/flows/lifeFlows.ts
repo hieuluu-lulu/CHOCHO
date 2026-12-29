@@ -1,16 +1,11 @@
 import { APPETITE_CONFIG, DINNER } from '../../data/appetite';
-import {
-  CHANCE_CONFIG,
-  HAT_CONFIG,
-  ORANGE_CONFIG,
-  SHOWER_CONFIG,
-  TOFU_CONFIG,
-} from '../../data/chances';
+import { CHANCE_CONFIG, HAT_CONFIG, ORANGE_CONFIG, TOFU_CONFIG } from '../../data/chances';
 import { DAY_BEGINS, DAY_LENGTH } from '../../data/day';
 import { FARM_ROOM, PATCH_COUNT, PLOT_CROPS, PLOT_IDS, type PlotId } from '../../data/farm';
 import { HERD_CONFIG } from '../../data/herd';
 import { PUPPY_STAGES, PUPPY_TRICKS } from '../../data/puppy';
 import { MISCHIEF, MISCHIEF_MEMORY, SCOLD_CONFIG, TRAMPLE_CONFIG } from '../../data/scolding';
+import { STORM_CONFIG } from '../../data/storm';
 import { SWEEPING_CONFIG } from '../../data/sweeping';
 import { TET_CONFIG } from '../../data/tet';
 import { stringsOf } from '../../ui/strings';
@@ -174,7 +169,10 @@ export const LIFE_FLOWS: readonly Flow[] = [
           FORGOTTEN,
         ],
       }),
-      rule('first', 'Lần đầu: đứng xa la', { note: 'giật mình một cái' }),
+      rule('first', 'Lần đầu: đứng xa la', {
+        note: 'giật mình một cái',
+        facts: [['Thấy', 'mặt giận, giơ nắm tay, dấu ! trên đầu và câu la bằng chữ']],
+      }),
       rule('second', 'Lần nữa: chạy lại gần la'),
       rule('third', `Lần thứ ${String(SCOLD_CONFIG.telling)}: mách mẹ`),
       task('sorry', 'Khoanh tay xin lỗi', { note: 'đứng gần người ta', pastimes: ['sorry'] }),
@@ -286,18 +284,27 @@ export const LIFE_FLOWS: readonly Flow[] = [
       }),
       thing('tofu', about.tofu.title, { note: 'gánh hàng ghé ngang', pastimes: ['tofu'] }),
       task('tofu-eat', 'Mua một chén, ngồi ăn', { note: dong(TOFU_CONFIG.price) }),
-      rule('rain', 'Mưa bóng mây', { note: `${number(SHOWER_CONFIG.lasts)} giây` }),
+      rule('clouds', 'Mây đen, chớp, gió', {
+        note: `${number(STORM_CONFIG.rain.from)} giây thì đổ mưa`,
+      }),
+      rule('rain', 'Mưa giông', {
+        note: `${number(STORM_CONFIG.rain.until - STORM_CONFIG.rain.from)} giây`,
+        facts: [
+          ['Bà con', 'bỏ việc, che đầu chạy vô mái hiên'],
+          ['Giờ nào', 'chỉ ban ngày, không mưa ngày Tết'],
+        ],
+      }),
       reward('thanks', 'Lời cảm ơn'),
       reward('orange', 'Một trái cam ngọt', { note: fills(APPETITE_CONFIG.orange) }),
       reward('full', 'Ấm bụng', { note: fills(APPETITE_CONFIG.tofu) }),
       reward('rainbow', 'Cầu vồng'),
     ],
     edges: [
-      ...fan('chance', 'hat', 'oranges', 'tofu', 'rain'),
+      ...fan('chance', 'hat', 'oranges', 'tofu', 'clouds'),
       ...chain('hat', 'hat-back', 'thanks'),
       ...chain('oranges', 'oranges-back', 'orange'),
       ...chain('tofu', 'tofu-eat', 'full'),
-      ...chain('rain', 'rainbow'),
+      ...chain('clouds', 'rain', 'rainbow'),
     ],
   },
   {

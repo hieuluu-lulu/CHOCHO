@@ -140,7 +140,7 @@ function atTheBoard(fellows: readonly Fellow[] = [], seat: number | null = null)
       get asleep() {
         return night.asleep;
       },
-      blind: false,
+      ...{ blind: false, storm: false, clap: 0 },
       sees: () => night.seen,
     },
     ways: null,

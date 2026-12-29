@@ -11,20 +11,30 @@ import {
   type Color,
   type DataTexture,
   type Object3D,
+  type Vector3,
 } from 'three';
+import type { ExpressionId } from '../../../data/expressions';
 import type { FigureLook } from '../../../data/figureLooks';
+import { hashString } from '../../../utils/hashString';
 import { BODY_ORDER, CONTOUR_ORDER, createToneRamp } from '../celShading';
 import type { PlayerPose } from '../Player/PlayerAnimator';
+import type { FaceModel } from './face/bindFaces';
+import { FaceMind } from './face/FaceMind';
 import { createBones, poseBones } from './figureBones';
+import { faceModelOf } from './figureMember';
 import { FIGURE_BONES, type FigureBoneName } from './figureModel';
 import { FigureSkin, type Dye } from './FigureSkin';
 
 export type { Dye } from './FigureSkin';
 
+/** Whoever has just gone to bed has had their eyes shut for so long: there is no way there. */
+const AT_ONCE = 1;
+
 /**
  * A person as two skinned draw calls: the cel-shaded body and the contour around its silhouette,
  * both on one skeleton. The pieces are rigid, each following a single bone, and meet at shoulders,
- * elbows, hips, knees and the neck. The origin is between the feet and forward is local -Z.
+ * elbows, hips, knees and the neck. The origin is between the feet and forward is local -Z. Their
+ * face shows how they feel, see `feel`.
  */
 export class Figure {
   /** The pure simulation transform; size and pose live below it. */
@@ -39,10 +49,14 @@ export class Figure {
     readonly body: SkinnedMesh<BufferGeometry, MeshToonMaterial>;
     readonly contour: SkinnedMesh;
   };
-  readonly #awake: FigureSkin;
-  /** Bareheaded with their eyes shut, and open; made the first time that they are needed. */
-  #asleep: FigureSkin | null = null;
+  readonly #usual: FigureSkin;
+  /** Without their hat; made the first time that it is needed. */
   #bareheaded: FigureSkin | null = null;
+  readonly #face: FaceModel;
+  readonly #mind: FaceMind;
+  #asleep = false;
+  /** From afar nobody can tell how they feel, but for whether their eyes are open. */
+  #near = true;
   #skin: FigureSkin;
   #dye: Dye = {};
   #sandals = 2;
@@ -58,8 +72,10 @@ export class Figure {
     this.#bones.body.updateMatrixWorld(true);
     this.#skeleton = new Skeleton(FIGURE_BONES.map((bone) => this.#bones[bone]));
 
-    const skin = new FigureSkin(look);
-    [this.#awake, this.#skin] = [skin, skin];
+    this.#face = faceModelOf(look);
+    this.#mind = new FaceMind(hashString(name));
+    const skin = new FigureSkin(look, this.#face);
+    [this.#usual, this.#skin] = [skin, skin];
     this.#paint = new MeshToonMaterial({ vertexColors: true, gradientMap: this.#tones });
     const body = new SkinnedMesh(skin.body, this.#paint);
     body.name = `${name}-body`;
@@ -101,8 +117,17 @@ export class Figure {
     this.#bones[bone].add(object);
   }
 
-  /** From afar the outline is thinner than a pixel, and a shadow falls where none are drawn. */
-  setDetail(outline: boolean, shadow: boolean): void {
+  /** Turns a spot of one of the bones into one of the world, as posed last. */
+  spotOn(bone: FigureBoneName, spot: Vector3): Vector3 {
+    return this.#bones[bone].localToWorld(spot);
+  }
+
+  /**
+   * From afar the outline is thinner than a pixel, a shadow falls where none are drawn, and nobody
+   * sees a `face` blink.
+   */
+  setDetail(outline: boolean, shadow: boolean, face = true): void {
+    this.#near = face;
     this.#meshes.contour.visible = outline;
     this.#meshes.body.castShadow = shadow;
   }
@@ -112,17 +137,47 @@ export class Figure {
     this.#paint.color.copy(light);
   }
 
+  /** What is to be read in their face right now. */
+  get expression(): ExpressionId {
+    return this.#mind.expression;
+  }
+
+  /**
+   * What is on their mind, `seconds` after the last time; `talks` is for whoever is speaking. Call
+   * after `setAsleep`: in their sleep they look asleep, whatever it is.
+   */
+  feel(expression: ExpressionId, seconds: number, talks = false): void {
+    const shown = this.#asleep ? 'asleep' : expression;
+    if (!this.#near && shown === this.#mind.expression) return;
+    const passed = this.#near ? seconds : AT_ONCE;
+    if (this.#mind.update(shown, passed, talks && !this.#asleep)) this.#paintFace();
+  }
+
+  #paintFace(): void {
+    const { painter } = this.#face;
+    const { shown, blink, time } = this.#mind;
+    painter.set(shown, blink, time);
+    this.#skin.face?.repaint(painter.paint);
+  }
+
   /**
    * Whoever goes to bed takes off their hat, and shuts their eyes; `bareheaded` is for whoever has
    * only taken it off.
    */
   setAsleep(asleep: boolean, bareheaded = false): void {
-    let skin = this.#awake;
-    if (asleep)
-      skin = this.#asleep ??= new FigureSkin({ ...this.#look, hat: 'none', asleep: true });
-    else if (bareheaded) skin = this.#bareheaded ??= new FigureSkin({ ...this.#look, hat: 'none' });
-    if (skin === this.#skin) return;
+    const bare = (asleep || bareheaded) && this.#look.hat !== 'none';
+    const skin = bare
+      ? (this.#bareheaded ??= new FigureSkin({ ...this.#look, hat: 'none' }, this.#face))
+      : this.#usual;
+    if (asleep && !this.#asleep) this.#mind.update('asleep', AT_ONCE);
+    const falls = asleep !== this.#asleep;
+    this.#asleep = asleep;
+    if (skin === this.#skin) {
+      if (falls) this.#paintFace();
+      return;
+    }
     this.#skin = skin;
+    this.#paintFace();
     skin.dye(this.#dye);
     skin.setSandals(this.#sandals);
     this.#meshes.body.geometry = skin.body;
@@ -146,8 +201,7 @@ export class Figure {
    * the shading ramp if its own.
    */
   dispose(): void {
-    this.#awake.dispose();
-    this.#asleep?.dispose();
+    this.#usual.dispose();
     this.#bareheaded?.dispose();
     this.#skeleton.dispose();
     if (this.#ownsTones) this.#tones.dispose();

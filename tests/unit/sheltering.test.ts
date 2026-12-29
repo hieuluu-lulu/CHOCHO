@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import type { Visitor } from '../../src/game/entities/Fauna/AnimalBody';
+import type { Folk } from '../../src/game/entities/Folk/Folk';
+import { DoorWatch } from '../../src/game/systems/DoorWatch';
+import { FolkSystem } from '../../src/game/systems/FolkSystem';
+import { Hush } from '../../src/game/systems/Hush';
+import { createHomeRoads, createShelters } from '../../src/game/world/neighborhood/homeRoads';
+import { NEIGHBORHOOD_FOLK } from '../../src/game/world/neighborhood/neighborhoodFolk';
+import { createNeighborhoodNav } from './neighborhoodMap';
+
+const DT = 1 / 30;
+const AWAY: Visitor = { x: 60, z: 0, facing: 0, speed: 0, riding: false };
+
+/** The whole crowd of the village, with somebody who might see all of it. */
+function village() {
+  const { world, nav } = createNeighborhoodNav();
+  const roads = createHomeRoads(world, nav.graph);
+  const shelters = createShelters(world, roads);
+  const hush = new Hush();
+  const folk = new FolkSystem(
+    world,
+    NEIGHBORHOOD_FOLK,
+    undefined,
+    hush,
+    roads,
+    new DoorWatch(),
+    shelters,
+  );
+  const info: Record<string, number | string | boolean> = {};
+  const count = (what: 'exposed' | 'sheltering'): number => {
+    folk.describe(info);
+    return Number(info[`folk.${what}`]);
+  };
+  const run = (seconds: number, each: () => void = () => undefined): void => {
+    for (let time = 0; time < seconds; time += DT) {
+      folk.update(DT, AWAY);
+      each();
+    }
+  };
+  const crowd = folk.groups.flatMap(({ people }) => people);
+  return { world, shelters, hush, folk, crowd, count, run };
+}
+
+describe('the crowd in a thunderstorm', () => {
+  const { shelters, hush, crowd, count, run } = village();
+  const spotOf = ({ x, z, yaw }: Folk) => ({ x, z, yaw });
+
+  it('knows its roofs long before it rains, and that there is room for everybody', () => {
+    run(60);
+    expect(shelters.ready).toBe(true);
+    expect(shelters.room).toBeGreaterThan(count('exposed'));
+  });
+
+  it('runs for a roof, and nobody leaps there', () => {
+    const working = crowd.filter(({ home }) => !home);
+    const before = new Map(working.map((person) => [person, spotOf(person)]));
+    const outside = count('exposed');
+    expect(outside).toBeGreaterThan(200);
+    hush.storm = true;
+    let farthest = 0;
+    let runs = 0;
+    const last = new Map(before);
+    // From the tea hill it is a long run.
+    run(100, () => {
+      let running = 0;
+      for (const person of working) {
+        const was = last.get(person);
+        if (person.shelter === 'runs') running += 1;
+        if (was && !person.home)
+          farthest = Math.max(farthest, Math.hypot(person.x - was.x, person.z - was.z));
+        last.set(person, spotOf(person));
+      }
+      runs = Math.max(runs, running);
+    });
+    expect(runs).toBeGreaterThan(100);
+    // No more than a long step at once, also where many squeeze past each other.
+    expect(farthest).toBeLessThan(0.28);
+    // One who picks tea is hemmed in by the bushes, and holds their hands over their head.
+    const stay = crowd.filter(({ shelter }) => shelter === 'stays');
+    expect(stay.length).toBeLessThanOrEqual(1);
+    expect(count('exposed')).toBe(stay.length);
+    for (const person of working) {
+      if (person.shelter !== 'under' || person.home) continue;
+      const { x, z } = person;
+      expect(shelters.isCovered(x, z), person.placement.task).toBe(true);
+    }
+    // And no two of them stand on the same spot.
+    const under = working.filter(({ shelter, home }) => shelter === 'under' && !home);
+    expect(under.length).toBeGreaterThan(60);
+    under.forEach((one, index) => {
+      for (const other of under.slice(index + 1))
+        expect(Math.hypot(one.x - other.x, one.z - other.z)).toBeGreaterThan(0.5);
+    });
+  });
+
+  it('is back at work once it is over, each where they were', () => {
+    hush.storm = false;
+    // From the farthest fields it is a long walk, and here somebody would see them leap.
+    run(250);
+    expect(count('sheltering')).toBe(0);
+    expect(count('exposed')).toBeGreaterThan(200);
+    for (const person of crowd) {
+      expect(person.shelter).toBeNull();
+      if (person.home || person.walking) continue;
+      const { x, z } = person.placement;
+      expect(Math.hypot(person.x - x, person.z - z), person.placement.task).toBeLessThan(1.6);
+    }
+  });
+});

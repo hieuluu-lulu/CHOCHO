@@ -9,6 +9,7 @@ import { reachFor, VOLLEY_POSTS } from '../../world/sea/volley';
 import type { Folk } from './Folk';
 import { AFLOAT, drift, splashAbout, swimAlong } from './bathing';
 import { pullOf, RAKE_LEVEL } from './raking';
+import { braveStorm } from '../Figure/stormPoses';
 import { strokeOf, SWEEP } from './sweeping';
 import { LEVEL, pourOf, TIP } from './watering';
 
@@ -21,6 +22,8 @@ const { lerp, smoothstep } = MathUtils;
 /** Hip height and how far below the hips one sits. */
 const HIPS = 0.4;
 const SEAT = 0.07;
+/** In water that is no deeper than this one stands up and wades. */
+const WADES = 0.7;
 
 /** Up from work for a breather: 1 for so long, once in every so many seconds. */
 function breather(clock: number, every: number, long: number): number {
@@ -44,12 +47,14 @@ export function poseFolk(folk: Folk, pose: FolkPose, time = 0, water = 0): void 
   POSES[task](folk, pose, folk.clock, time, water);
   // Whoever walks out of the way or greets lets go of their work; on a stool the legs stay put.
   const upright = max(folk.astir, folk.seated ? 0 : folk.heed);
-  const afloat = AFLOAT.includes(task);
+  // Out of the sea they wade, and on land they run like everybody else.
+  const afloat = AFLOAT.includes(task) && (!folk.trip || water > WADES);
   if (upright > 0.01 && !afloat) blend(pose, folk, upright);
   const glance = BUSY.includes(task) ? lerp(0.4, 1, folk.heed) : 1;
   pose.headYaw = pose.headYaw * (1 - folk.heed) + folk.headYaw * glance;
   pose.twist = pose.twist * (1 - folk.heed) + folk.twist;
   holdOut(pose, folk.arms, IN_RIGHT_HAND.includes(folk.hold) ? 'left' : 'both');
+  if (folk.hurried + folk.waiting + folk.fright > 0.01) braveStorm(pose, drenched(folk));
   if (folk.dismay > 0.01) deplore(folk, pose);
   if (folk.anger > 0.01) threaten(folk, pose);
   // Nobody waves in the middle of a stroke.
@@ -57,6 +62,25 @@ export function poseFolk(folk: Folk, pose: FolkPose, time = 0, water = 0): void 
     if (folk.placement.robe === 'monk') bow(folk, pose);
     else wave(folk, pose);
   }
+}
+
+const DRENCHED = {
+  seed: 0,
+  clock: 0,
+  hurried: 0,
+  waiting: 0,
+  fright: 0,
+  free: 'both' as 'left' | 'both',
+};
+
+/** What the rain does to them; the same object for everybody. */
+function drenched(folk: Folk): typeof DRENCHED {
+  const { clock, hurried, waiting, fright, hold, seated, placement } = folk;
+  Object.assign(DRENCHED, { seed: placement.seed, clock, hurried, waiting, fright });
+  DRENCHED.free = IN_RIGHT_HAND.includes(hold) ? 'left' : 'both';
+  // On a stool, and at an oar, only the shoulders jump.
+  if (seated) DRENCHED.fright *= 0.5;
+  return DRENCHED;
 }
 
 /** All that work for nothing: a slow shake of the head, and one hand thrown up. */
@@ -634,6 +658,15 @@ export function travelling(gait: Gait, pose: FolkPose, clock: number): void {
   pose.bob = sin(clock * 1.9) * 0.004;
   stride(gait, pose);
   pose.headYaw = sin(clock * 0.7) * 0.55 * (1 - Math.min(gait.pace, 1));
+}
+
+const ON_FOOT = createFolkPose();
+
+/** `share` of the way from whatever a game has them do to walking: out of a bicycle's way. */
+export function walkInstead(pose: FolkPose, gait: Gait, clock: number, share: number): void {
+  if (share <= 0) return;
+  travelling(gait, ON_FOOT, clock);
+  for (const part of PARTS) pose[part] = lerp(pose[part], ON_FOOT[part], share);
 }
 
 /**

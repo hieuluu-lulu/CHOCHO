@@ -5,7 +5,9 @@ import type { Spot } from '../../navigation/Spot';
 import type { Bounds, Point3 } from '../../physics/CollisionWorld';
 import type { CylinderSolid } from '../../physics/Solid';
 import { Hush } from '../../systems/Hush';
+import type { Ease, Passerby } from '../../systems/Passerby';
 import type { WaysHome } from '../group/Homegoers';
+import { PassingBody } from '../group/PassingBody';
 import type { OnPastime, Pastime, Performer } from '../Pastime';
 import { Ball, type Bystander } from './Ball';
 import { FootballNight } from './FootballNight';
@@ -72,6 +74,7 @@ export class Football implements Pastime {
   /** How they go home when it gets dark. */
   readonly night: FootballNight;
   readonly #open: () => boolean;
+  readonly #hush: Hush;
   /** Whether it is too late for a match: they are off, or about to be. */
   #deserted = false;
   #phase: Phase = 'alone';
@@ -102,6 +105,7 @@ export class Football implements Pastime {
   ) {
     const { x, north, south, halfWidth } = field;
     this.#open = open;
+    this.#hush = hush;
     this.#field = field;
     this.#random = random;
     this.#emit = emit;
@@ -140,6 +144,17 @@ export class Football implements Pastime {
   /** Tèo, Bờm in the northern goal and Nô in the southern. */
   get kids(): readonly [Kid, Kid, Kid] {
     return [this.striker, this.north.kid, this.south.kid];
+  }
+
+  /** The same three for a bicycle that rings; in a match nobody rides, and nobody leaves it. */
+  passersby(floorAt: (x: number, z: number) => number): readonly Passerby[] {
+    return this.kids.map((kid, index) => {
+      const ease = (): Ease | null => {
+        if (this.night.isGone(index)) return null;
+        return this.active ? 'rooted' : 'nimble';
+      };
+      return new PassingBody(kid, { seed: index + 1, floorAt, ease });
+    });
   }
 
   get active(): boolean {
@@ -276,6 +291,8 @@ export class Football implements Pastime {
 
   /** Off the field when it gets dark, and back in the morning. Returns whether that is so. */
   #goToBed(dt: number): boolean {
+    // At dusk a match is still played to its end, but not in the rain.
+    if (this.#hush.storm) this.leave();
     const late = !this.#open() && !this.active;
     if (!late && !this.night.left) {
       this.#deserted = false;

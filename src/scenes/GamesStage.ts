@@ -12,6 +12,7 @@ import type { OnPastime, Pastime } from '../game/pastimes/Pastime';
 import type { RaidRoom } from '../game/pastimes/raid/RaidTable';
 import type { TugRoom } from '../game/pastimes/tug/TugTable';
 import type { Hush } from '../game/systems/Hush';
+import type { Passerby } from '../game/systems/Passerby';
 import type { Area } from '../game/world/Area';
 import type { GameStage } from './GameStage';
 import { HideStage, type HideFigure } from './HideStage';
@@ -67,6 +68,11 @@ export class GamesStage {
     this.#places = { hiding: meeting(hiding), raid: meeting(raid), tug: meeting(tug) };
     this.object.name = 'games';
     for (const { object } of this.#all) this.object.add(object);
+  }
+
+  /** Everybody who waits for a game, or is in one, for a bicycle that rings. */
+  get passersby(): readonly Passerby[] {
+    return [this.hide, this.raid, this.tug].flatMap((stage) => stage?.passersby ?? []);
   }
 
   /** The game that the player is in, for the HUD; null in none. */

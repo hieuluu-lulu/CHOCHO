@@ -246,7 +246,7 @@ On a Mac in Chromium.
 - [x] The belly empties, says so, and with nothing left one walks; the compass leads home, mother sits down at the table as well, and afterwards one runs again. (Unit and play tests; pictures)
 - [x] A buffalo or cow that has seen the red cloth comes, stays in its pasture, and whoever runs gets away; whoever does not flies into the grass. The animal is never touched. (Unit and play tests; pictures)
 - [x] The court of the pagoda can be swept, and the novice says thank you. (Unit and play tests; pictures)
-- [x] Hat, oranges, tàu hũ and shower come by themselves, one at a time, and go by themselves if nobody cares. (Unit and play tests; pictures)
+- [x] Hat, oranges, tàu hũ and storm come by themselves, one at a time, and go by themselves if nobody cares. (Unit and play tests; pictures)
 - [ ] It is as often and as long as is fun: hunger, scolding and chance. (For the owner to say)
 
 ## The studio and the gestures: acceptance (2026-12-28, D-291 to D-294)
@@ -285,6 +285,32 @@ What was covered with Phase 09 (2026-12-23, Windows 11, Core i5-12500H, Iris Xe)
 Playwright's WebKit for Windows is built without Web Audio (D-130), so sound was not checked in WebKit in this phase; on macOS it passed in Phase 08, before the recordings were packed in a new way.
 
 Since then the game is for the PC only (D-132): the phone rows stay as a record and are no longer a condition for a release. Before one, by hand: the whole story on a PC with the sound on, and a look at it in the real Safari if Macs matter.
+
+## Faces and the bell: acceptance (2026-12-29, D-303 to D-307)
+On a PC in Chromium (D-132), on a Mac.
+- [x] Every one of the 31 expressions can be told from the others, on everybody. (Unit tests; pictures of the thirteen people of the story and of the crowd)
+- [x] The player's face goes with what they go through, do, think and how they move, in that order. (Unit tests)
+- [x] Whoever speaks moves their lips and shows the mood of the line; whoever is cross, frightened, at work, at play, in class or asleep looks like it. (Unit tests; pictures in the hamlet, at the market and in the school)
+- [x] A face changes without a jump, blinks, and is not painted at all where nobody sees it. (Unit tests)
+- [x] Friends see each other's faces. (Unit test)
+- [x] Whoever scolds looks cross and shakes a fist for as long as their words stand there; the player starts, and then looks sorry; mother wags a finger. (Unit and play tests; in the browser)
+- [x] With the bell ringing, nobody is hit on any of the 51 roads of the village, in the middle or to either side; everybody goes back to where they were. (Unit test on the real map)
+- [x] Riding at everybody of the crowd who stands about, from eight sides: whoever prays or floats stays, and four who are wedged in between shelves or in a kitchen, none of them on a road, are reached from one or two sides. (Script, once)
+- [x] When Tết is switched off, nobody invisible is left to bump into. (Play test; a fault from before)
+- [ ] The faces are as funny as they should be. (For the owner to say)
+
+## A thunderstorm: acceptance (2026-12-29, D-308 to D-311)
+On a PC in Chromium (D-132), on a Mac.
+- [x] The sky darkens before the first drop, lightning comes before its thunder, it pours, and a rainbow follows. (Unit tests; pictures)
+- [x] No flicker: seconds lie between two flashes, also over forty different storms. (Unit test)
+- [x] Rain falls on roofs and not through them. (Unit test; pictures)
+- [x] Nobody is left working in the rain: of the whole crowd one at the most, who picks tea and is hemmed in by the bushes, holds their hands over their head. (Unit test on the real map; a count in the browser: 284 people in the open before, none who does not run once it pours)
+- [x] The children at trốn tìm, kéo co, hái rau and football, the keeper of the ô ăn quan board and the school are under a roof, and back afterwards. (Unit and play tests; pictures)
+- [x] Whoever has something to tell the player waits with an umbrella, and can be talked to. (Play test; pictures)
+- [x] Nobody runs faster than people run, and no two stand on one spot under a roof. (Unit test on the real map)
+- [x] Friends have the same storm, and nobody has one of their own in a room. (Play tests)
+- [ ] Rain and thunder sound right, and are not too loud. (For the owner to hear)
+- [ ] It comes as often and lasts as long as is fun. (For the owner to say)
 
 ## Performance checks
 Record device/browser, resolution, quality preset, average FPS, worst observed hitch, initial download size and memory trend. Do not claim a target is met without measurement.

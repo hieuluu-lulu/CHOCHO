@@ -1,4 +1,5 @@
 import { MathUtils, type Camera, type DataTexture, type Group } from 'three';
+import type { ExpressionId } from '../../../data/expressions';
 import { createFolkLook, FOLK_CONFIG } from '../../../data/folk';
 import { MANDARIN_CONFIG } from '../../../data/mandarin';
 import type { BoardKeeper } from '../../pastimes/mandarin/BoardKeeper';
@@ -6,7 +7,8 @@ import type { BoardPlace } from '../../pastimes/mandarin/boardPlan';
 import { wrapAngle } from '../Fauna/AnimalBody';
 import { atBoard, type Sowing } from '../Figure/boardPoses';
 import { FigureCrew } from '../Figure/FigureCrew';
-import { createFolkGeometry } from '../Folk/folkModel';
+import { bellFace } from '../Folk/bellFace';
+import { folkMember } from '../Folk/folkFace';
 import { WalkerCrew } from '../Folk/WalkerCrew';
 import { createPose, type PlayerPose } from '../Player/PlayerAnimator';
 import { HIP_HEIGHT, SEAT_DEPTH } from '../Player/playerRig';
@@ -51,10 +53,16 @@ export class KeeperView {
     this.#place = place;
     this.#at = { ...keeper.stool };
     const look = createFolkLook(LOOK);
-    const { scale, headScale } = look;
-    const member = { geometry: createFolkGeometry(look), scale, headScale };
-    this.#crew = new FigureCrew('board-keeper', [member], tones);
-    this.#walker = new WalkerCrew('board-keeper-off', [keeper.body], [look], tones, floorAt);
+    this.#crew = new FigureCrew('board-keeper', [folkMember(look)], tones);
+    this.#walker = new WalkerCrew(
+      'board-keeper-off',
+      [keeper.body],
+      [look],
+      tones,
+      floorAt,
+      [],
+      keeper.drenched,
+    );
   }
 
   get object(): Group {
@@ -83,7 +91,8 @@ export class KeeperView {
     seconds: number,
     time: number,
   ): void {
-    const { here, stool, up: risen } = this.#keeper;
+    const { stool, up: risen, walks } = this.#keeper;
+    const here = this.#keeper.here && !walks;
     this.#crew.object.visible = here;
     if (!here) {
       Object.assign(this.#at, stool);
@@ -121,16 +130,30 @@ export class KeeperView {
       at.yaw,
     );
     this.#crew.pose(0, pose);
+    this.#crew.feel(0, this.#feeling, time, Math.hypot(dx, dz));
   }
 
-  /** One step of the way home. */
+  /** Glad or sorry at the end of a game, and hard at work in the middle of it. */
+  get #feeling(): ExpressionId {
+    const startled = bellFace(this.#keeper.body.aside);
+    if (startled) return startled;
+    if (this.#moved > 0) return this.#glad ? 'laughing' : 'upset';
+    if (this.#thinks > 0.5) return 'focused';
+    return this.#look > 0.5 ? 'happy' : 'curious';
+  }
+
+  /** One step of the way home, or out of the way. */
   step(dt: number): void {
-    if (this.#keeper.leaving) this.#walker.step(dt);
+    if (this.#keeper.walks) this.#walker.step(dt);
   }
 
   /** Shows them on their way. Call after the camera has been placed. */
   cull(alpha: number, camera: Camera): void {
-    this.#walker.update(alpha, camera, !this.#keeper.leaving, () => undefined);
+    this.#walker.update(
+      ...([alpha, camera, !this.#keeper.walks] as const),
+      () => undefined,
+      () => 'calm',
+    );
   }
 
   setDetail(away: number): void {

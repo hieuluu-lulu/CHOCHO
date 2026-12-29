@@ -131,6 +131,37 @@ const MOVES = players('Đi lại', [
   ['nhay-bom', 'Nhảy ùm xuống nước', 3, { motion: () => ({ grounded: false, plunging: true }) }],
 ]);
 
+const OUTDOORS = { wet: false, dry: false, fright: 0 } as const;
+const STORM = players(
+  'Mưa giông',
+  [
+    [
+      'che-dau-chay',
+      'Che đầu chạy mưa',
+      4,
+      { motion: () => ({ horizontalSpeed: 5, weather: { ...OUTDOORS, wet: true } }) },
+    ],
+    [
+      'tru-mua',
+      'Đứng trú mưa',
+      20,
+      { motion: () => ({ horizontalSpeed: 0, weather: { ...OUTDOORS, dry: true } }) },
+    ],
+    [
+      'giat-minh-sam',
+      'Giật mình vì sấm',
+      3,
+      {
+        motion: (time) => ({
+          horizontalSpeed: 0,
+          weather: { ...OUTDOORS, dry: true, fright: Math.max(1 - (time % 3) / 1.5, 0) },
+        }),
+      },
+    ],
+  ],
+  true,
+);
+
 const WORK = players(
   'Làm vườn, làm ruộng',
   [
@@ -436,6 +467,7 @@ const CHILDREN = players('Trẻ con và trò trong xóm', [
     'Đá cầu',
     4,
     {
+      face: 'eager',
       pose: (pose, time) => {
         kickShuttle(pose, Math.max(sin(time * 5), 0), time);
       },
@@ -446,6 +478,7 @@ const CHILDREN = players('Trẻ con và trò trong xóm', [
     'Bắn bi',
     4,
     {
+      face: 'focused',
       pose: (pose, time) => {
         shootMarble(pose, 1, Math.max(sin(time * 2.4), 0), time);
       },
@@ -466,6 +499,7 @@ const CHILDREN = players('Trẻ con và trò trong xóm', [
     'Vỗ tay cổ vũ',
     4,
     {
+      face: 'happy',
       pose: (pose, time) => {
         cheerOn(pose, time);
       },
@@ -476,6 +510,7 @@ const CHILDREN = players('Trẻ con và trò trong xóm', [
     'Đọc sách chung',
     5,
     {
+      face: 'focused',
       pose: (pose, time) => {
         readTogether(pose, true, time);
       },
@@ -486,6 +521,7 @@ const CHILDREN = players('Trẻ con và trò trong xóm', [
     'Oẳn tù tì',
     4,
     {
+      face: 'eager',
       pose: (pose, time) => {
         handGame(pose, time);
       },
@@ -496,6 +532,7 @@ const CHILDREN = players('Trẻ con và trò trong xóm', [
     'Trốn mà khúc khích cười',
     5,
     {
+      face: 'laughing',
       pose: (pose, time) => {
         giveAway(pose, time, 1);
       },
@@ -506,6 +543,7 @@ const CHILDREN = players('Trẻ con và trò trong xóm', [
     'Nhảy cẫng lên',
     4,
     {
+      face: 'happy',
       pose: (pose, time) => {
         jumpForJoy(pose, time);
       },
@@ -516,6 +554,7 @@ const CHILDREN = players('Trẻ con và trò trong xóm', [
     'Chỉ thẳng: thấy rồi',
     3,
     {
+      face: 'happy',
       pose: (pose) => {
         pointAhead(pose, 1);
       },
@@ -526,6 +565,7 @@ const CHILDREN = players('Trẻ con và trò trong xóm', [
     'Che tay ngó quanh',
     5,
     {
+      face: 'curious',
       pose: (pose, time) => {
         lookOut(pose, time, 1);
       },
@@ -536,6 +576,7 @@ const CHILDREN = players('Trẻ con và trò trong xóm', [
     'Vừa đuổi vừa giơ nắm đấm',
     4,
     {
+      face: 'angry',
       motion: () => ({ horizontalSpeed: 4 }),
       pose: (pose, time) => {
         shakeFist(pose, time, 1);
@@ -547,6 +588,7 @@ const CHILDREN = players('Trẻ con và trò trong xóm', [
     'Chống nạnh mắng',
     4,
     {
+      face: 'angry',
       pose: (pose, time) => {
         wagFinger(pose, time, 1);
       },
@@ -557,6 +599,7 @@ const CHILDREN = players('Trẻ con và trò trong xóm', [
     'Chống gối thở dốc',
     5,
     {
+      face: 'tired',
       pose: (pose, time) => {
         pant(pose, time);
       },
@@ -567,6 +610,7 @@ const CHILDREN = players('Trẻ con và trò trong xóm', [
     'Ôm bụng cười',
     4,
     {
+      face: 'laughing',
       pose: (pose, time) => {
         laugh(pose, time);
       },
@@ -804,7 +848,7 @@ const ANIMAL_ACTS: readonly Act[] = ANIMAL_ROWS.map(([id, kind, name, act]) => (
 
 /** Every motion of the game that can be looked at by itself. */
 export const ACTS: readonly Act[] = [
-  ...[...GESTURE_ACTS, ...WORK, ...villagers('Dân làng: tâm trạng', FEELINGS, true)],
+  ...[...GESTURE_ACTS, ...STORM, ...WORK, ...villagers('Dân làng: tâm trạng', FEELINGS, true)],
   ...[...EMOTE_ACTS, ...MOVES, ...DEEDS, ...HOME, ...MISHAPS, ...CHILDREN],
   ...[...villagers('Dân làng: công việc', VILLAGER_ROWS, false), ...DOG_ACTS, ...PUPPY_ACTS],
   ...ANIMAL_ACTS,

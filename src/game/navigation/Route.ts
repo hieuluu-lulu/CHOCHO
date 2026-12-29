@@ -1,6 +1,6 @@
 /** A way to a goal: spots to walk to, in order. Reused between plans, so planning does not allocate. */
 export class Route {
-  /** Whether the route ends on the goal itself. If not, it ends as close as the waypoints get. */
+  /** Whether the route ends on the goal itself. If not, it ends as close as it gets. */
   reachesGoal = false;
   /** Waypoint the route starts with; -1 when it leads straight to the goal. */
   firstWaypoint = -1;

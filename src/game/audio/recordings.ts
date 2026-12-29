@@ -1,5 +1,5 @@
 /**
- * What dogs, cats, cattle, cocks and people sound like is recorded, not synthesised (the band at the feast
+ * What dogs, cats, cattle, cocks, people and storms sound like is recorded, not synthesised (the band at the feast
  * is, but ahead of time): nothing drawn in tones passes for a dog, let alone for a monk at his
  * prayers or a child whose shorts are being torn (`ow`: "Đau!"). Each is a file
  * `public/assets/audio/<name>.wav`, cut from a CC0 recording that `ASSET_CREDITS.md` names, with
@@ -38,6 +38,10 @@ export const RECORDINGS = {
   recess: 0.42,
   recital: 0.4,
   hooray: 0.5,
+  rain: 0.4,
+  'thunder-near': 0.55,
+  'thunder-mid': 0.5,
+  'thunder-far': 0.5,
 } as const satisfies Record<string, number>;
 
 export type RecordedCue = keyof typeof RECORDINGS;
@@ -53,6 +57,14 @@ export const SCHOOL_VOICES = {
   yard: 'recess',
   reading: 'recital',
   cheer: 'hooray',
+} as const satisfies Record<string, RecordedCue>;
+
+/** Rain on leaves and tiles, which goes round; and thunder: overhead, close by, and far away. */
+export const RAIN = 'rain' satisfies RecordedCue;
+export const THUNDER = {
+  near: 'thunder-near',
+  mid: 'thunder-mid',
+  far: 'thunder-far',
 } as const satisfies Record<string, RecordedCue>;
 
 /** The barks of a big and of a small dog: takes of one dog each, so that a dog stays itself. */
@@ -78,17 +90,19 @@ const ALL = Object.keys(RECORDINGS).filter(isRecorded);
 
 const ANIMALS: readonly RecordedCue[] = Object.values(CALLS).flat();
 const PUPILS: readonly RecordedCue[] = Object.values(SCHOOL_VOICES);
-const LATER: readonly RecordedCue[] = [...ANIMALS, ...PUPILS, CHANT, FEAST_TUNE];
+const STORM: readonly RecordedCue[] = [RAIN, ...Object.values(THUNDER)];
+const LATER: readonly RecordedCue[] = [...ANIMALS, ...PUPILS, ...STORM, CHANT, FEAST_TUNE];
 
 /**
  * What is fetched together: the dogs do not wait for the cats and cattle, nor for the monk, the
- * band or the school, each of which is far larger than all of them and far from where the game
- * begins.
+ * band, the school or a storm, each of which is far larger than all of them, and far from where the
+ * game begins, or from when.
  */
 export const BATCHES: readonly (readonly RecordedCue[])[] = [
   ALL.filter((cue) => !LATER.includes(cue)),
   ANIMALS,
   PUPILS,
+  STORM,
   [CHANT],
   [FEAST_TUNE],
 ];

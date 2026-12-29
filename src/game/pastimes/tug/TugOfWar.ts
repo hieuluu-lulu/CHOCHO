@@ -10,10 +10,9 @@ import type { PastimeAction } from '../../../data/pastimes';
 import { pullerName, TUG_CONFIG as CONFIG, type TugLine } from '../../../data/tug';
 import type { GameBoard } from '../../GameplayHud';
 import type { CollisionWorld, Point3 } from '../../physics/CollisionWorld';
-import type { Hush } from '../../systems/Hush';
 import { BoardKeeper } from '../group/BoardKeeper';
 import type { Fellow } from '../group/Fellow';
-import { Homegoers, walkerGoesHome, type WaysHome } from '../group/Homegoers';
+import { Homegoers, walkerGoesHome, type Heavens, type WaysHome } from '../group/Homegoers';
 import type { Stand } from '../group/Stand';
 import { away, type OnPastime, type Pastime, type Performer } from '../Pastime';
 import { beatShare, callAt, effortAt, ropeAt, strainAt } from './tugBeat';
@@ -32,7 +31,7 @@ export interface TugSources {
   readonly fellows: () => readonly Fellow[];
   /** Whether it is day: at night the children are in bed. */
   readonly open: () => boolean;
-  readonly hush: Pick<Hush, 'asleep' | 'blind' | 'sees'>;
+  readonly hush: Heavens;
   /** How the children get home; null where no way is laid out. */
   readonly ways: WaysHome | null;
   readonly emit: OnPastime;

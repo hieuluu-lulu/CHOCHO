@@ -2,7 +2,13 @@ import { DAY_LENGTH } from '../../data/day';
 import { SCHOOL, schoolTime, type SchoolPart, type SchoolTime } from '../../data/school';
 import { createRandom } from '../../utils/createRandom';
 import type { Spot } from '../navigation/Spot';
-import { Homegoers, type Homegoer, type WaysHome } from '../pastimes/group/Homegoers';
+import {
+  Homegoers,
+  type Cover,
+  type Drenchable,
+  type Homegoer,
+  type WaysHome,
+} from '../pastimes/group/Homegoers';
 import type { Stand } from '../pastimes/group/Stand';
 import { Walker } from '../pastimes/group/Walker';
 import { WalkPaths } from '../pastimes/group/WalkPaths';
@@ -56,7 +62,7 @@ const ENGAGED: readonly PupilMood[] = ['rope', 'chase', 'drill'];
  * come in the morning, sit in class or do gymnastics, play in the yard between the lessons, and
  * walk home in the afternoon. All of it goes by the hour; only what the player does upsets it.
  */
-export class School {
+export class School implements Drenchable {
   readonly pupils: readonly Walker<PupilMood>[];
   readonly teacher: Walker<TeacherMood>;
   readonly keeper: Keeper;
@@ -78,6 +84,8 @@ export class School {
   #hour = 0;
   /** Seconds since what everybody has to do changed. */
   #since = Infinity;
+  /** Whether it storms, as of the last step. */
+  #storms = false;
   /** What nine strokes at the wrong time have led to, and for how long that goes on. */
   #prank: { readonly what: 'out' | 'in'; readonly bell: number; at: number } | null = null;
   /** The clock that everybody plays by. */
@@ -147,6 +155,7 @@ export class School {
    */
   get joy(): number {
     const { part } = this.#time;
+    if (this.#storms) return Infinity;
     const out = this.#prank ? this.#prank.what === 'out' : part === 'recess' || part === 'out';
     return out && this.#since < SCHOOL.joy ? this.#since : Infinity;
   }
@@ -155,6 +164,18 @@ export class School {
   get attentive(): boolean {
     const { teacher, classwork } = this;
     return teacher.mood === 'teach' && classwork.greeting === Infinity && this.joy === Infinity;
+  }
+
+  /** Out in the yard they hold their hands over their head on the way in. */
+  coverOf(index: number): Cover | null {
+    const walker = this.everybody[index];
+    if (!this.#storms || walker?.mood !== 'running') return null;
+    return holds(this.#sources.plan.room.within, walker.body) ? null : 'runs';
+  }
+
+  /** The whole class starts at a clap, and only half as much as whoever is out in it. */
+  get clap(): number {
+    return this.#sources.hush.clap / 2;
   }
 
   /** How far somebody has their hand up who waves back, 0 to 1. */
@@ -180,9 +201,11 @@ export class School {
   #regroup(): void {
     for (const group of Object.values(this.#groups)) group.length = 0;
     this.pupils.forEach((walker, index) => {
-      const { mood } = walker;
-      if (mood !== 'idle' && mood !== 'running' && !this.isAway(index))
-        this.#groups[mood].push(walker);
+      const { mood, body } = walker;
+      if (mood === 'idle' || mood === 'running' || this.isAway(index)) return;
+      // Whoever makes way for a bicycle is missed in a game until they are back.
+      const misses = body.aside.active && mood !== 'lesson' && mood !== 'hop';
+      if (!misses) this.#groups[mood].push(walker);
     });
     for (const group of Object.values(this.#groups))
       group.sort((one, other) => this.roleOf(one.who) - this.roleOf(other.who));
@@ -246,6 +269,7 @@ export class School {
       this.#cheer();
     } else this.#since += dt;
     this.#growOut(dt);
+    this.#lookUp();
     this.attendance.step(dt, this.#isLate);
     this.#direct();
     this.#lead();
@@ -274,6 +298,16 @@ export class School {
     this.#since = 0;
   }
 
+  /** When a storm comes up, and when it is over, everybody drops what they are at. */
+  #lookUp(): void {
+    const { storm } = this.#sources.hush;
+    if (storm === this.#storms) return;
+    this.#storms = storm;
+    this.#since = 0;
+    this.#prank = null;
+    if (!storm) this.#cheer();
+  }
+
   readonly #isLate = (index: number): boolean => {
     const { homeward, arrive } = SCHOOL;
     const [from, to] =
@@ -286,6 +320,8 @@ export class School {
   };
 
   #dutyOf(index: number): Duty {
+    // Out of the rain, and into the classroom.
+    if (this.#storms) return this.#roster.inClass(index);
     const prank = this.#prank;
     if (prank?.what === 'out') return this.#roster.play(index, prank.bell);
     if (prank?.what === 'in') return this.#roster.inClass(index);
@@ -309,13 +345,13 @@ export class School {
       sent = true;
       if (quick) this.#place(walker, duty);
       else
-        walker.go(
-          this.#wayTo(walker.body, duty.stand),
-          duty.stand,
-          duty.mood,
-          this.#paces[index] ?? SCHOOL.pace.least,
-        );
+        walker.go(this.#wayTo(walker.body, duty.stand), duty.stand, duty.mood, this.#paceOf(index));
     });
+  }
+
+  #paceOf(index: number): number {
+    const pace = this.#paces[index] ?? SCHOOL.pace.least;
+    return this.#storms ? pace + SCHOOL.pace.storm : pace;
   }
 
   #isHere(index: number): boolean {
@@ -333,14 +369,18 @@ export class School {
     if (prank?.what === 'out') {
       if (prank.at < NOTICES) return;
       mood = 'scold';
-    } else if (this.#time.part === 'lesson' || prank) {
+    } else if (this.#storms || this.#time.part === 'lesson' || prank) {
       mood = 'teach';
       stand = classwork.stage.what === 'write' ? stands.board : stands.class;
     } else if (this.#time.part === 'out') [mood, stand] = ['farewell', stands.yard];
     if (teacher.goal === stand && (teacher.mood === mood || teacher.mood === 'running')) return;
     if (hush.blind || hush.isFar(plan.gate.x, plan.gate.z)) teacher.put(stand, mood);
     else if (teacher.goal === stand && teacher.mood !== 'idle') teacher.stay(mood);
-    else teacher.go(this.#wayTo(teacher.body, stand), stand, mood, SCHOOL.pace.walk);
+    else {
+      const { walk, storm } = SCHOOL.pace;
+      const pace = this.#storms ? walk + storm : walk;
+      teacher.go(this.#wayTo(teacher.body, stand), stand, mood, pace);
+    }
   }
 
   /** Between the yard and the benches one goes through the door and along the aisle. */
@@ -373,7 +413,7 @@ export class School {
         (mood === 'hop' || this.#isUnderWay(who)),
     );
     hoppers.sort((one, two) => this.roleOf(one.who) - this.roleOf(two.who));
-    this.hopscotch.step(dt, hoppers);
+    if (hoppers.every(({ body }) => !body.aside.active)) this.hopscotch.step(dt, hoppers);
     if (this.playing('shuttle').length === plan.games.shuttle.length) this.shuttle.step(dt);
     else this.shuttle.reset();
     const [one, other] = this.playing('chase');

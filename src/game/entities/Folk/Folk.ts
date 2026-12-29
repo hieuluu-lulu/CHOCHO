@@ -10,6 +10,7 @@ import {
 import type { Footing } from '../../navigation/Footway';
 import type { HomeTrip } from '../../navigation/HomeRoads';
 import type { CylinderSolid } from '../../physics/Solid';
+import type { Ease, Passerby } from '../../systems/Passerby';
 import { wrapAngle, yawTowards, type Visitor } from '../Fauna/AnimalBody';
 import { restingArms, type Arms } from '../Figure/dealPoses';
 import { Waking } from '../Villager/Waking';
@@ -36,6 +37,10 @@ const LOADED: readonly FolkTask[] = ['carry'];
 const AFOOT: readonly FolkTask[] = ['stroll', 'carry'];
 /** Nobody looks up from a prayer, or in their sleep. */
 const DEVOUT: readonly FolkTask[] = ['pray', 'kneel', 'chant', 'sleep'];
+/** Seconds that it takes to get over a clap of thunder. */
+const FRIGHT = 1.5;
+/** However fast they run, the legs swing no farther than this many times a stroll. */
+const FASTEST = 1.7;
 /** So far under the ground is the body of somebody who is not there. */
 const NOWHERE = -500;
 /** Whoever stands about like this has their hands and feet free to get out of the way. */
@@ -48,7 +53,7 @@ const NIMBLE: readonly FolkTask[] = ['stroll', 'carry', 'play', 'chat', 'sweep',
  * step aside, watch it go by, and go back to what they were doing. Whoever has something to sell or
  * to pay for does it by hand. In the evening they leave all that and walk home.
  */
-export class Folk {
+export class Folk implements Passerby {
   readonly placement: FolkPlacement;
   readonly hold: FolkHold;
   readonly solid: MovingCylinder;
@@ -82,6 +87,20 @@ export class Folk {
   /** The way home while they are on it, and how much of it lies behind them. */
   #trip: HomeTrip | null = null;
   #walked = 0;
+  /** How fast they go along it. */
+  #tempo: number;
+  /**
+   * It rains: they run for a roof, stand under it, or are on their way back; null while the sky
+   * leaves them in peace.
+   */
+  shelter: 'runs' | 'under' | 'returns' | 'stays' | null = null;
+  /** Which way they look once they are there. */
+  #outlook: number | null = null;
+  /** How much they run with a hand over their head, and wait under a roof, 0 to 1. */
+  hurried = 0;
+  waiting = 0;
+  /** How much a clap of thunder has made them jump, 0 to 1. */
+  fright = 0;
   readonly #footing: Footing = { x: 0, z: 0, yaw: 0 };
   /** The monk has knocked on the wooden fish in this step. */
   knocked = false;
@@ -92,11 +111,6 @@ export class Folk {
   /** How far they have got out of somebody's way, and how much they walk instead of working. */
   readonly aside = new SideStep();
   astir = 0;
-  /** Where they would be if they had not stepped aside. */
-  #spotX = 0;
-  #spotZ = 0;
-  /** For how much longer they listen up. */
-  #alert = 0;
   readonly #speed: number;
   readonly #random: () => number;
   readonly #heightAt: (x: number, z: number, from?: number) => number;
@@ -163,6 +177,7 @@ export class Folk {
         ? homeward.child
         : homeward.least * (slow ? homeward.slow : 1) +
           patienceOf(placement.seed) * homeward.spread;
+    this.#tempo = this.#homeward;
     const { radius, height } = CONFIG;
     this.solid = {
       kind: 'cylinder',
@@ -199,16 +214,42 @@ export class Folk {
   /** Off home, having come so far along the way already. */
   setOff(trip: HomeTrip, walked = 0): void {
     this.#trip = trip;
+    this.#tempo = this.#homeward;
+    this.#outlook = null;
+    this.aside.cancel();
     this.#walked = 0;
     this.#blocked = 0;
     if (walked > 0) this.hurry(walked / this.#homeward);
+  }
+
+  /** Off to a roof, or back from there, so fast; at the end they look that way. */
+  runOff(how: 'runs' | 'returns', trip: HomeTrip, tempo: number, outlook: number | null): void {
+    this.setOff(trip);
+    this.#tempo = tempo;
+    this.#outlook = outlook;
+    this.shelter = how;
+    this.#attending = this.#waving = 0;
+    this.#owesWave = false;
+  }
+
+  /** They have walked back to where they left off, and go on with it. */
+  resume(): void {
+    this.#trip = null;
+    this.shelter = null;
+    this.aside.cancel();
+  }
+
+  /** That was close! */
+  flinch(): void {
+    if (!this.waking && !this.home) this.fright = 1;
   }
 
   /** So many seconds of the way home, with nobody there to see it. */
   hurry(seconds: number): void {
     const trip = this.#trip;
     if (!trip) return;
-    this.#walked = Math.min(this.#walked + this.#homeward * seconds, trip.way.length);
+    this.aside.cancel();
+    this.#walked = Math.min(this.#walked + this.#tempo * seconds, trip.way.length);
     const footing = this.#footing;
     trip.way.at(this.#walked, footing);
     [this.x, this.z, this.yaw] = [footing.x, footing.z, footing.yaw];
@@ -244,18 +285,22 @@ export class Folk {
     [this.x, this.z, this.yaw] = [x, z, yaw];
     this.y = this.#heightAt(x, z);
     [this.pace, this.astir] = [0, 0];
+    this.aside.cancel();
     this.#settle();
   }
 
   /** Back at work in the morning, where they always are. */
   comeBack(): void {
     this.#trip = null;
+    this.shelter = null;
+    this.hurried = this.waiting = 0;
     this.home = false;
     [this.x, this.z, this.yaw] = [this.placement.x, this.placement.z, this.placement.yaw];
     this.y = this.#heightAt(this.x, this.z);
     this.#next = 0;
     this.#step = 1;
     this.astir = 0;
+    this.aside.cancel();
     this.#settle();
     this.rise();
   }
@@ -308,8 +353,8 @@ export class Folk {
     this.knocked =
       this.placement.task === 'chant' && Math.floor(this.clock * CONFIG.knock) !== beat;
     this.#slow = Math.max(this.#slow - dt, 0);
-    if (this.#lead) this.#follow(dt, this.#lead);
-    else if (this.aside.active) this.#makeRoom(dt, visitor);
+    if (this.aside.active) this.#makeRoom(dt, visitor);
+    else if (this.#lead) this.#follow(dt, this.#lead);
     else if (this.attending) this.#attend(dt, visitor);
     else if (this.#trip) this.#walkHome(dt, visitor, this.#trip);
     else if (this.walking) this.#walk(dt, visitor);
@@ -352,7 +397,7 @@ export class Folk {
 
   /** Somebody has greeted them: whoever is near enough turns round and waves back. */
   hail(x: number, z: number): void {
-    if (this.#isDevout) return;
+    if (this.#isDevout || this.shelter === 'runs') return;
     if (Math.hypot(x - this.x, z - this.z) >= CONFIG.greet.hail) return;
     // Some are quicker than others.
     if (this.#attending <= 0) this.#slow = (CONFIG.greet.delay * (this.placement.seed % 5)) / 4;
@@ -396,11 +441,28 @@ export class Folk {
     this.#returnGreeting();
   }
 
-  /** Whether they can get out of the way: nobody runs from their stall, their stool or a prayer. */
+  /** Whether they can get out of the way without leaving anything behind. */
   get nimble(): boolean {
+    return this.ease === 'nimble';
+  }
+
+  /** Nobody runs from a prayer, or out of the water; and whoever sits or sells gets up last. */
+  get ease(): Ease | null {
     const { task } = this.placement;
-    if (this.#trip) return true;
-    return !AFLOAT.includes(task) && (this.walking || NIMBLE.includes(task));
+    if (this.home || this.waking) return null;
+    if (this.#trip) return 'nimble';
+    if (AFLOAT.includes(task) || task === 'row') return 'rooted';
+    if (this.walking || NIMBLE.includes(task)) return 'nimble';
+    return DEVOUT.includes(task) ? 'rooted' : 'settled';
+  }
+
+  get seed(): number {
+    return this.placement.seed;
+  }
+
+  /** Whether they have just heard a bell. */
+  get alarmed(): boolean {
+    return this.aside.alarmed;
   }
 
   get #isDevout(): boolean {
@@ -414,48 +476,28 @@ export class Folk {
     return this.#trip !== null && !AFOOT.includes(this.placement.task);
   }
 
-  /** Where they stand, or will in a moment if they are stepping aside. */
-  get goalX(): number {
-    return this.aside.asked ? this.#spotX + this.aside.toX : this.x;
-  }
-
-  get goalZ(): number {
-    return this.aside.asked ? this.#spotZ + this.aside.toZ : this.z;
-  }
-
   groundAt(x: number, z: number): number {
     return this.#heightAt(x, z);
   }
 
-  /** A bell rings nearby: they look up. */
+  /** A bell rings nearby: they look up, unless they are asleep. */
   hear(): void {
-    this.#alert = CONFIG.bell.lasts;
+    if (!this.waking) this.aside.hear();
   }
 
   /** Out of the way, to there. */
   stepAside(x: number, z: number): void {
-    if (!this.aside.active) [this.#spotX, this.#spotZ] = [this.x, this.z];
-    const [toX, toZ] = [x - this.#spotX, z - this.#spotZ];
-    if (Math.hypot(toX, toZ) > CONFIG.bell.room) return;
-    // Some are quicker than others.
-    this.aside.go(toX, toZ, (CONFIG.bell.delay * (this.placement.seed % 5)) / 4);
+    this.aside.leave(this, x, z, this.placement.seed);
   }
 
   /** A few quick steps to the side, a look at who is passing, and back. */
   #makeRoom(dt: number, visitor: Visitor): void {
     const { aside } = this;
-    const near = Math.hypot(visitor.x - this.#spotX, visitor.z - this.#spotZ);
-    const [fromX, fromZ] = [aside.x, aside.z];
     if (this.#scolding > 0) aside.keep();
-    aside.step(dt, near < CONFIG.bell.passing);
-    [this.x, this.z] = [this.#spotX + aside.x, this.#spotZ + aside.z];
-    // They turn the way they go, and once there to whoever is passing.
-    const towards =
-      aside.speed > 0
-        ? yawTowards(aside.x - fromX, aside.z - fromZ)
-        : yawTowards(visitor.x - this.x, visitor.z - this.z);
+    aside.step(dt, visitor);
+    [this.x, this.z] = [aside.atX, aside.atZ];
     const most = CONFIG.turnRate * (aside.asked ? 2 : 1) * dt;
-    this.yaw += MathUtils.clamp(wrapAngle(towards - this.yaw), -most, most);
+    this.yaw += MathUtils.clamp(wrapAngle(aside.heading - this.yaw), -most, most);
     this.stride += aside.speed * dt * 4.6;
     this.pace = MathUtils.damp(this.pace, Math.min(aside.speed / 1.2, 1.4), 14, dt);
   }
@@ -553,21 +595,22 @@ export class Folk {
   #walkHome(dt: number, visitor: Visitor, { way }: HomeTrip): void {
     const footing = this.#footing;
     way.at(this.#walked, footing);
-    const off = wrapAngle(footing.yaw - this.yaw);
+    const there = this.left <= 0 && this.#outlook !== null;
+    const off = wrapAngle((there ? (this.#outlook ?? 0) : footing.yaw) - this.yaw);
     const most = CONFIG.turnRate * dt;
     this.yaw += MathUtils.clamp(off, -most, most);
     const [x, z] = [visitor.x - this.x, visitor.z - this.z];
     const ahead = -x * Math.sin(footing.yaw) - z * Math.cos(footing.yaw);
     const near = Math.hypot(x, z) < CONFIG.polite.distance && ahead > 0;
     this.#blocked = near ? this.#blocked + dt : 0;
-    const waits = near && this.#blocked < CONFIG.polite.patience;
-    const speed = waits || this.left <= 0 ? 0 : this.#homeward * Math.max(Math.cos(off), 0.1);
+    const waits = near && this.#blocked < (this.shelter === 'runs' ? 0.4 : CONFIG.polite.patience);
+    const speed = waits || this.left <= 0 ? 0 : this.#tempo * Math.max(Math.cos(off), 0.1);
     this.#walked = Math.min(this.#walked + speed * dt, way.length);
     way.at(this.#walked, footing);
     const step = Math.hypot(footing.x - this.x, footing.z - this.z);
     [this.x, this.z] = [footing.x, footing.z];
     this.stride += step * 4.6;
-    this.pace = MathUtils.damp(this.pace, speed / 1.2, 9, dt);
+    this.pace = MathUtils.damp(this.pace, Math.min(speed / 1.2, FASTEST), 9, dt);
   }
 
   #turnCorner(): void {
@@ -606,9 +649,9 @@ export class Folk {
     const away = Math.hypot(dx, dz);
     const aside = wrapAngle(yawTowards(dx, dz) - this.yaw);
     // Nobody looks at what is behind their back, unless it has called out to them.
-    this.#alert = Math.max(this.#alert - dt, 0);
+    this.aside.fade(dt);
     const { attending } = this;
-    const seen = attending || ((away < look || this.#alert > 0) && Math.abs(aside) < 1.9);
+    const seen = attending || ((away < look || this.alarmed) && Math.abs(aside) < 1.9);
     // Whoever greets does it with more than the eyes: the shoulders come round as well.
     const turned =
       attending || (seen && this.#waving > 0) ? MathUtils.clamp(aside, -twist, twist) : 0;
@@ -626,6 +669,12 @@ export class Folk {
     const put = this.#dismayed > 0 && attending && this.#waving <= 0 ? 1 : 0;
     this.dismay = MathUtils.damp(this.dismay, put, 7, dt);
     this.#sinceWave += dt;
+    const { shelter } = this;
+    const covers = shelter === 'stays' || (shelter === 'runs' && this.left > 0.6);
+    this.hurried = MathUtils.damp(this.hurried, covers ? 1 : 0, 7, dt);
+    this.waiting = MathUtils.damp(this.waiting, shelter === 'under' ? 1 : 0, 4, dt);
+    this.fright = Math.max(this.fright - dt / FRIGHT, 0);
+    if (shelter === 'runs') this.#sinceWave = 0;
     if (seen && away < wave && this.#sinceWave > pause && !this.#isDevout) {
       if (this.walking || this.#trip) this.#greet();
       else this.#returnGreeting();

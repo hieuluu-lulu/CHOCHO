@@ -14,8 +14,8 @@ import { playAlone, type Alone } from './playAlone';
 vi.setConfig({ testTimeout: 120_000 });
 
 const { life } = createNeighborhood(createFakeAssets());
-const { farm, meal, broom } = life;
-if (!farm || !meal || !broom) throw new Error('Something of the village is missing');
+const { farm, broom } = life;
+if (!farm || !broom) throw new Error('Something of the village is missing');
 
 const press = ({ run }: Alone): void => {
   run(1 / 60, { interactPressed: true });
@@ -101,6 +101,12 @@ describe('trampling somebody’s vegetables', () => {
     expect(ask('scold.about')).toBe('greens');
     expect(hud().word).toMatchObject({ line: 'greens', tone: 'cross' });
     expect(sounds.some(({ cue }) => cue === 'alert')).toBe(true);
+    // Whoever is shouted at jumps, and is sorry.
+    game.scene.interpolate(1);
+    expect(ask('face')).toBe('scared');
+    run(SCOLD_CONFIG.startle + 0.2);
+    game.scene.interpolate(1);
+    expect(ask('face')).toBe('sorry');
     // Out of the bed, and over to whoever it was.
     until('close enough', () => {
       run(0.1, game.towards(read('scold.x'), read('scold.z')));
@@ -116,35 +122,6 @@ describe('trampling somebody’s vegetables', () => {
     until('forgiven', () => hud().word?.line === 'forgiven', 6);
     expect(read('scold.level')).toBe(0);
     until('said', () => hud().word === null, 8);
-  });
-});
-
-describe('dinner at home', () => {
-  it('is eaten with mother by whoever is worn out, who can run again after it', () => {
-    const [stool] = meal.stools;
-    if (!stool) throw new Error('No stool');
-    const game = playAlone({ x: stool.x, z: stool.z - 0.7, y: stool.floor ?? 0 });
-    const { run, ask, read, hud, until } = game;
-    expect(hud().hunger).toBeNull();
-    // A whole day of play, in which nothing else happens.
-    for (let hours = 0; hours < 40 && read('life.fullness') > 0; hours += 1) run(20);
-    expect(read('life.fullness')).toBe(0);
-    expect(hud().hunger).toBe(0);
-    until('the table is offered', () => {
-      run(0.1, game.towards(stool.x, stool.z));
-      return Math.hypot(stool.x - read('x'), stool.z - read('z')) < 0.8;
-    });
-    press(game);
-    until('mother sits there as well', () => ask('meal.company') === true, 25);
-    expect(ask('meal.mother')).toBe(true);
-    for (let bite = 0; bite < 40 && read('life.fullness') < 1; bite += 1) {
-      press(game);
-      run(0.6);
-    }
-    expect(read('life.fullness')).toBeGreaterThan(0.99);
-    run(1, { moveY: 1 });
-    until('mother is back at her place', () => ask('meal.mother') === false, 40);
-    expect(hud().hunger).toBeNull();
   });
 });
 
@@ -295,18 +272,6 @@ describe('what comes along by chance', () => {
     expect(seen(game, 'tofu')).toBe(false);
   });
 
-  it('it rains with the sun out, and there is a rainbow, and then there is none', () => {
-    const game = playAlone({ x: 20, z: 5 });
-    const { run, ask, hud, until } = game;
-    run(1);
-    bring(game, 'shower');
-    until('it rains', () => Number(ask('shower.rain')) > 0.9, 6);
-    expect(hud().word?.line).toBe('rain');
-    until('there is a rainbow', () => Number(ask('shower.rainbow')) > 0.9, 40);
-    until('it is over', () => ask('chance.on') === '', 90);
-    expect([ask('shower.rain'), ask('shower.rainbow')]).toEqual([0, 0]);
-  });
-
   it('leaves nothing behind when everything begins anew', () => {
     const game = playAlone({ x: 20, z: 5 });
     const { run, scene, ask } = game;
@@ -315,7 +280,7 @@ describe('what comes along by chance', () => {
     run(3);
     scene.restart();
     run(0.1);
-    expect([ask('chance.on'), ask('shower.rain'), ask('life.word')]).toEqual(['', 0, '']);
+    expect([ask('chance.on'), ask('storm.gloom'), ask('life.word')]).toEqual(['', 0, '']);
   });
 });
 

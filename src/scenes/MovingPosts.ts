@@ -34,4 +34,11 @@ export class MovingPosts {
     solid.minY = stands ? 0 : NOWHERE;
     solid.maxY = solid.minY + FOLK_CONFIG.height;
   }
+
+  /** Nobody of them is there any more. */
+  clear(): void {
+    this.#solids.forEach((solid, index) => {
+      this.put(index, solid, false);
+    });
+  }
 }

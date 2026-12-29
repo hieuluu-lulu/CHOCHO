@@ -1,6 +1,7 @@
 import type { Spot } from '../../navigation/Spot';
 import { HomeRoads, type HomeRoadPlan, type HouseDoor } from '../../navigation/HomeRoads';
 import type { NavGraph } from '../../navigation/NavGraph';
+import { Shelters, type ShelterPlan } from '../../navigation/Shelters';
 import type { CollisionWorld } from '../../physics/CollisionWorld';
 import { DONG_FARMS } from '../countryside/buildCountryside';
 import { WEAVER_HOUSE } from '../countryside/buildGrove';
@@ -61,7 +62,8 @@ function throughGate(compound: CompoundOptions): Spot[] {
   });
 }
 
-const ROADS: HomeRoadPlan['roads'] = [
+/** Every road, lane and street that one can ride along, each as a line of spots. */
+export const ROADS: HomeRoadPlan['roads'] = [
   line([ROAD_END.west + 3, MIDDLE], [ROAD_END.east, MIDDLE]),
   DUNE_PATH.map(([x, z]) => ({ x, z })),
   // From the road through the village gate.
@@ -171,4 +173,40 @@ export function createHomeRoads(world: CollisionWorld, lanes: NavGraph): HomeRoa
     doors: HOUSE_DOORS,
     beyond: BEYOND,
   });
+}
+
+/**
+ * Roofs that are everybody's when it rains: where one would run from the squares and the fields. No
+ * trees among them, however broad their crowns are: nobody stands under one in a thunderstorm.
+ */
+const PUBLIC_ROOFS: ShelterPlan['roofs'] = [
+  // The market: its hall with the canopies beside it, the rows of kiosks and the shops by the road.
+  { minX: 45, maxX: 86, minZ: 15, maxZ: 38 },
+  { minX: 45, maxX: 87, minZ: -21, maxZ: 0 },
+  // The communal house, the village hall, the school's porch and the hall of the pagoda.
+  { minX: -31.5, maxX: -16.5, minZ: 22.5, maxZ: 32 },
+  { minX: 26.5, maxX: 38, minZ: -12.4, maxZ: -9.8 },
+  { minX: 118.5, maxX: 146, minZ: -22.5, maxZ: -16 },
+  { minX: 119.5, maxX: 134, minZ: -62.6, maxZ: -43.5 },
+  // On the islet: the tent of the feast, the hall by the landing and the eaves along the street.
+  { minX: -239, maxX: -215, minZ: -21.2, maxZ: -8.2 },
+  { minX: -199, maxX: -190, minZ: 11.8, maxZ: 20.6 },
+  { minX: -265, maxX: -196, minZ: 2.2, maxZ: 3.2 },
+  { minX: -265, maxX: -196, minZ: 8.8, maxZ: 9.8 },
+  { minX: -233, maxX: -221, minZ: -25.4, maxZ: -23.8 },
+  // Out in the country: the weavers' shed, and the huts of fields, salt pans, tea, lake and beach.
+  { minX: 29, maxX: 36.5, minZ: -216.4, maxZ: -204.2 },
+  { minX: -18.4, maxX: -14.6, minZ: -215, maxZ: -212 },
+  { minX: 106.4, maxX: 109, minZ: -28, maxZ: -25 },
+  { minX: 25.4, maxX: 28, minZ: -148, maxZ: -145.4 },
+  { minX: 217, maxX: 221.8, minZ: 35, maxZ: 39.4 },
+  { minX: 197, maxX: 203, minZ: -41.8, maxZ: -35 },
+  { minX: 229.4, maxX: 232.6, minZ: -10, maxZ: -7 },
+  { minX: 270.8, maxX: 272.8, minZ: -7.6, maxZ: -3.8 },
+];
+
+/** Where xóm Quẹo stays dry. */
+export function createShelters(world: CollisionWorld, roads: HomeRoads): Shelters {
+  // Behind Vàng's gate nobody looks for a roof either.
+  return new Shelters(world, roads, { doors: HOUSE_DOORS, roofs: PUBLIC_ROOFS });
 }

@@ -10,6 +10,7 @@ import {
 import type { VillagerBodies, Whereabouts } from '../entities/Villager/VillagerBodies';
 import { Footway, type Footing } from '../navigation/Footway';
 import type { HomeRoads, HouseDoor } from '../navigation/HomeRoads';
+import { isCovered } from '../navigation/Shelters';
 import type { Spot } from '../navigation/Spot';
 import type { CollisionWorld, Point3 } from '../physics/CollisionWorld';
 import { WalkingBody } from '../physics/WalkingBody';
@@ -76,6 +77,10 @@ interface Goer {
   gone: number;
   /** For how long the player has stood in their way. */
   blocked: number;
+  /** Whether they are out of the way of a bicycle just now, and their body with them. */
+  beside: boolean;
+  /** Whether there is a roof over their place; null until it storms for the first time. */
+  dry: boolean | null;
   /** There and back; null for whoever cannot get home on foot, undefined until they try. */
   way:
     { readonly home: Footway; readonly out: Footway; readonly door: HouseDoor } | null | undefined;
@@ -83,6 +88,10 @@ interface Goer {
 
 /** So close to the threshold the door is opened; whoever comes out waits a moment for it. */
 const DOOR = { near: 2.6, wait: 0.55 } as const;
+/** Whatever is no higher than this over the ground is somebody's own head, and no roof. */
+const OVER_HEAD = VILLAGER_SOLID.height + 0.05;
+/** Out of the rain everybody goes so many times as fast as in the evening. */
+const HASTE = 2.1;
 /** At night whoever is still on their way is only looked for from so near. */
 const STRAGGLER = 26;
 /** The player is asked to step aside from so near; after a while they are walked round. */
@@ -124,7 +133,8 @@ export class VillagerRounds {
         home,
         round: ROUNDS[post.id] ?? null,
         body: homeward && home ? new WalkingBody(homeward.world, VILLAGER_SOLID) : null,
-        ...{ at: 'post', walks: null, gone: 0, blocked: 0, way: undefined },
+        ...{ at: 'post', walks: null, gone: 0, blocked: 0, beside: false, way: undefined },
+        dry: null,
       };
     });
   }
@@ -147,25 +157,67 @@ export class VillagerRounds {
   /** One step, before anybody looks up. */
   update(dt: number, player: Point3, life: VillageLife): void {
     for (const goer of this.#goers) {
+      goer.villager.rain = null;
       if (life.isAway(goer.post.id)) {
         // Whoever is called away gets up at once; from a gathering they come back to it.
         const stays = goer.at === 'post' || goer.at === 'gathering';
         if (!stays || goer.walks !== null) this.#settle(goer, 'post');
         continue;
       }
+      // Whoever makes way for a bicycle goes on with everything else when it has passed.
+      if (this.#isBeside(goer)) continue;
       const goal = this.#goalOf(goer, life);
       if (goal !== goer.at || goer.walks !== null) this.#send(goer, goal, player, life);
       if (goer.walks !== null) this.#walk(dt, goer, player, life);
+      if (this.#hush.storm) this.#shield(goer);
     }
     this.#fresh = false;
   }
 
+  /** In a storm whoever is out in the open runs, or stands there with an umbrella. */
+  #shield(goer: Goer): void {
+    const { villager, at, walks } = goer;
+    if (walks !== null) villager.rain = walks === 'home' ? 'runs' : 'umbrella';
+    else if (at === 'gathering' || (at === 'post' && !this.#isDry(goer)))
+      villager.rain = 'umbrella';
+  }
+
+  /** Whether somebody has a roof over their head at their place. */
+  #isDry(goer: Goer): boolean {
+    const world = this.#homeward?.world;
+    const { x, z } = goer.post;
+    return (goer.dry ??= !world || isCovered(world, x, z, OVER_HEAD));
+  }
+
+  /** Whether they are out of somebody's way; if so, what one bumps into is where they are. */
+  #isBeside(goer: Goer): boolean {
+    const { villager, body, beside } = goer;
+    const { active } = villager.aside;
+    if (active) {
+      const { x, y = 0, z } = villager.placement;
+      if (!beside) this.#embody(goer, 'bed');
+      body?.follow(x, y, z);
+    } else if (beside && goer.walks === null) {
+      body?.leave();
+      this.#embody(goer, goer.at === 'post' ? 'home' : goer.at === 'gathering' ? goer.at : 'bed');
+    }
+    goer.beside = active;
+    return active;
+  }
+
   /** Where they ought to be. */
-  #goalOf({ post: { id }, bed, gathering, home, round }: Goer, life: VillageLife): Place {
+  #goalOf(goer: Goer, life: VillageLife): Place {
+    const { bed, gathering, home, round } = goer;
+    const { id } = goer.post;
     if (bed && this.#hush.asleep) return 'bed';
     if (life.festive && gathering) return 'gathering';
     const free = !life.wakeful && !life.festive;
-    if (free && home && round && isHomeTime(round, life.time, !life.hasNews(id))) return 'house';
+    const calm = !life.hasNews(id);
+    if (free && home && round) {
+      if (isHomeTime(round, life.time, calm)) return 'house';
+      // Whoever has something to tell stays where they are found, under an umbrella.
+      if (this.#hush.storm && calm && !this.#isDry(goer)) return 'house';
+    }
     return 'post';
   }
 
@@ -340,7 +392,9 @@ export class VillagerRounds {
     const stops = waits || villager.busy || life.partner === post.id;
     const pace = stops
       ? 0
-      : (round?.pace ?? 1) * Math.max(Math.cos(footing.yaw - villager.facing), 0.15);
+      : (round?.pace ?? 1) *
+        (this.#hush.storm ? HASTE : 1) *
+        Math.max(Math.cos(footing.yaw - villager.facing), 0.15);
     goer.gone = goer.gone < 0 ? Math.min(goer.gone + dt, 0) : goer.gone + pace * dt;
     line.at(goer.gone, footing);
     if (footing.x !== x || footing.z !== z) {

@@ -4,7 +4,12 @@ import { MOVING } from './atlas';
 /** The time that runs in whatever the wind moves. */
 export interface Breeze {
   readonly uTime: IUniform<number>;
+  /** How much of a storm there is in it, from 0 to 1. */
+  readonly uGale: IUniform<number>;
 }
+
+/** A wind that nobody has set going. */
+export const createBreeze = (): Breeze => ({ uTime: { value: 0 }, uGale: { value: 0 } });
 
 /**
  * What everything in the world is painted with that has no texture of its own: flat colour, and
@@ -18,8 +23,9 @@ export function createSheetMaterial(sheet: Texture, breeze: Breeze): MeshLambert
   material.alphaToCoverage = true;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = breeze.uTime;
+    shader.uniforms.uGale = breeze.uGale;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;')
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uGale;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${SWAY}`);
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', LEAF_PICTURE);
   };
@@ -32,10 +38,12 @@ if (uv.y > ${MOVING.toFixed(4)}) {
   float high = clamp((position.y - 0.6) / 7.0, 0.0, 1.0);
   float swing = sin(uTime * 1.1 + position.x * 0.31 + position.z * 0.27);
   swing += 0.5 * sin(uTime * 1.9 + position.x * 0.8 - position.z * 0.6);
-  transformed.x += swing * 0.075 * high;
-  transformed.z += swing * 0.045 * high;
+  // A storm bends them over, and lets go of them, and bends them again.
+  float gale = uGale * high * (1.0 + 0.6 * sin(uTime * 0.83 + position.x * 0.11));
+  transformed.x += swing * 0.075 * high * (1.0 + uGale * 1.7) - gale * 0.34;
+  transformed.z += swing * 0.045 * high * (1.0 + uGale * 1.7) - gale * 0.12;
   float shiver = uTime * 3.4 + position.x * 2.3 + position.y * 3.1 + position.z * 1.7;
-  transformed.y += sin(shiver) * (0.012 + 0.018 * high);
+  transformed.y += sin(shiver) * (0.012 + 0.018 * high) * (1.0 + uGale * 2.0);
 }
 `;
 

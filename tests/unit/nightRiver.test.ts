@@ -126,7 +126,7 @@ describe('the ferry at night', () => {
   it('has its passengers walk home, by a way that leads through a door or out of the village', () => {
     const ferry = launchFerry();
     const doors = new DoorWatch();
-    ferry.crew.homeward = { roads, doors };
+    ferry.crew.homeward = { roads, doors, shelters: null };
     ferry.crew.isSeen = () => true;
     for (let time = 0; time < 5; time += DT) ferry.update(DT, nobody);
     ferry.hushed = true;

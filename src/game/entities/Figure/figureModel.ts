@@ -92,7 +92,7 @@ export interface FigureGeometry {
 }
 
 /** Where a bone is in the bind pose, in the figure's own frame. */
-function bindPosition(name: FigureBoneName): [number, number, number] {
+export function bindPosition(name: FigureBoneName): [number, number, number] {
   let [x, y, z] = [0, 0, 0];
   for (let bone: FigureBoneName | null = name; bone; bone = FIGURE_RIG[bone].parent) {
     const at = FIGURE_RIG[bone];

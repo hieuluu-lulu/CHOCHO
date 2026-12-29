@@ -80,7 +80,7 @@ Three more fields are yours, each with a board that has your name on it: a bed i
 
 Playing makes hungry. When the bowl under the time is empty you cannot run any more, and the compass leads home: sit down at the table in the kitchen, and mother eats with you. A bowl of tàu hũ helps for a while.
 
-Wave a red cloth at a grown buffalo or cow, from a few steps off, and it comes: run out of its pasture, climb onto something or jump into the water. At the pagoda a second broom leans on the banyan for whoever helps to sweep the leaves onto the heap. Cats like to be stroked and hens to be fed. And now and then something happens by itself: a hat flies off, oranges roll away, a seller of tàu hũ comes by, or it rains with the sun out.
+Wave a red cloth at a grown buffalo or cow, from a few steps off, and it comes: run out of its pasture, climb onto something or jump into the water. At the pagoda a second broom leans on the banyan for whoever helps to sweep the leaves onto the heap. Cats like to be stroked and hens to be fed. And now and then something happens by itself: a hat flies off, oranges roll away, a seller of tàu hũ comes by, or a thunderstorm comes up: then everybody runs for the nearest roof, and so may you.
 
 A basket for the feast costs 30,000 to 60,000 đ, and money is earned: sell the fish you have caught to a fish seller at the landing, in the market or on the cồn; plant the plot behind the hamlet and fetch your wages from the farmer; pick tea into a basket from the stall CÂN CHÈ; or take a parcel from GỬI HÀNG by the village gate to whoever waits for it, with something on top if you are quick and no dog gets at the box. What you have shows under the score.
 
@@ -123,6 +123,8 @@ From 23 tháng Chạp to mùng 7 the village celebrates; "Tết xóm Quẹo" in 
 The dike road runs on past the hamlet: west to a meadow with a football field and the river, where Bông leads a round of the field, and east to the market, where little Ú has the biggest bark of all. Right across from the gate lies the yard of the communal house, and three hamlets where the people of the market live stand along the south side. A signpost at the gate points both ways. The road itself is safe everywhere.
 
 The game opens in the hamlet, on the dike road in front of the village gate. `?scene=practice` opens the small walled yard that the tests of the dogs' behaviour and of walking into walls use.
+
+Add `?chance=shower` to the URL and a thunderstorm comes up a few seconds after you begin, instead of some time or other; `hat`, `oranges` and `tofu` bring the other things that happen by chance. A storm comes only by day.
 
 Add `?debug` to the URL for live values such as FPS, position, draw calls and the state of each dog. It also draws what the dogs know into the world: their waypoints, the radii at which they notice and react, and the route they are on.
 

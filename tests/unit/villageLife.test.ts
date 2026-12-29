@@ -9,6 +9,7 @@ import { NEIGHBORHOOD_PASTIMES } from '../../src/game/world/neighborhood/neighbo
 import { NEIGHBORHOOD_BICYCLE } from '../../src/game/world/neighborhood/neighborhoodPlay';
 import { DT, playHamlet } from './hamletPlay';
 import { createNeighborhoodNav } from './neighborhoodMap';
+import { playAlone } from './playAlone';
 
 const { nav } = createNeighborhoodNav();
 const { ferry } = NEIGHBORHOOD_PASTIMES;
@@ -198,5 +199,19 @@ describe('at the pagoda', () => {
     expect(sounds.some(({ cue }) => cue === 'woodfish')).toBe(true);
     // Often enough that it never breaks off.
     expect(sounds.filter(({ cue }) => cue === 'chant').length).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe('Vàng, and whoever presses against the wall beside its gate', () => {
+  it('comes round the wall and has them by the shorts, wherever they stand', () => {
+    for (const [x, z] of [
+      [-2.252, -17.405],
+      [-3, -17.4],
+    ] as const) {
+      const { until, ask, scene } = playAlone({ x, z });
+      until('Vàng has them', () => ask('vang.state') === 'TUG', 8);
+      expect(ask('vang.reason')).toBe('caught');
+      scene.dispose();
+    }
   });
 });

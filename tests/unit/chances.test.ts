@@ -58,6 +58,20 @@ function street(seed: number) {
 }
 
 describe('what happens by chance', () => {
+  it('comes first and soon if somebody asks for it, as soon as there is a place, and only once', () => {
+    const { events, chances, live } = street(5);
+    const shower = events.find(({ id }) => id === 'shower');
+    if (!shower) throw new Error('No storm');
+    chances.want('shower');
+    shower.room = false;
+    expect(live(60)).toEqual([]);
+    shower.room = true;
+    const log = live(400);
+    expect(log[0]?.[1]).toBe('shower');
+    expect(log[0]?.[0]).toBeLessThan(CHANCE_CONFIG.again + 1);
+    expect(log[1]?.[1]).not.toBe('shower');
+  });
+
   it('takes its time, one thing after another, and never the same twice in a row', () => {
     const { live } = street(5);
     const log = live(2_000);

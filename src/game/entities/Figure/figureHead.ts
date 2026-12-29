@@ -32,10 +32,13 @@ export function headParts(look: FigureLook): readonly ColoredPart[] {
   ];
 }
 
-/** Where hair ends over the brow and at the nape, against the middle of the head. */
+/**
+ * Where hair ends over the brow and at the nape, against the middle of the head. Brows that are
+ * raised need some of the forehead.
+ */
 const HAIRLINES: Readonly<Record<FigureLook['hair'], readonly [fringe: number, nape: number]>> = {
-  bowl: [0.3, -0.5],
-  pigtails: [0.3, -0.5],
+  bowl: [0.375, -0.5],
+  pigtails: [0.36, -0.5],
   cropped: [0.52, -0.12],
   crew: [0.44, -0.2],
   receding: [0.86, -0.3],

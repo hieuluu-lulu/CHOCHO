@@ -6,8 +6,8 @@ import { layWater, type InlandWater } from './waterSheet';
 
 export interface InlandWaters {
   readonly object: Group;
-  /** Colours what of the sky lies in them, from late morning, 0, to evening, 1. */
-  setDusk(dusk: number): void;
+  /** Colours what of the sky lies in them, for a time of the day and so many dark clouds. */
+  setDusk(dusk: number, gloom?: number): void;
 }
 
 /**
@@ -61,10 +61,10 @@ export function createInlandWater(
   }
   return {
     object,
-    setDusk(dusk) {
-      sky.setDusk(dusk);
+    setDusk(dusk, gloom = 0) {
+      sky.setDusk(dusk, gloom);
       // The gold of the evening goes again as night falls.
-      uniforms.uGlow.value = dusk - 2 * nightfall(dusk);
+      uniforms.uGlow.value = (dusk - 2 * nightfall(dusk)) * (1 - gloom);
     },
   };
 }

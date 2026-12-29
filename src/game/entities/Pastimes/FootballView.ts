@@ -20,8 +20,10 @@ import { ViewCuller } from '../../rendering/ViewCuller';
 import { mergeColoredParts } from '../../../utils/mergeColoredParts';
 import { createToneRamp } from '../celShading';
 import { FigureCrew } from '../Figure/FigureCrew';
-import { createFigureGeometry } from '../Figure/figureModel';
+import { figureMember } from '../Figure/figureMember';
 import { hugLoad } from '../Figure/raidPoses';
+import { bellFace } from '../Folk/bellFace';
+import { DrenchedCrew } from '../Folk/DrenchedCrew';
 import { PlayerAnimator } from '../Player/PlayerAnimator';
 import { goalNet } from '../../world/kit/playground';
 import { createFootballGeometry } from './footballModel';
@@ -53,6 +55,7 @@ export class FootballView {
   readonly #netAtRest: Float32Array;
   /** Where the first vertex of the second net is. */
   readonly #half: number;
+  readonly #rain: DrenchedCrew;
   readonly #culler = new ViewCuller();
   readonly #center: Vector3;
   #hits = 0;
@@ -78,16 +81,13 @@ export class FootballView {
     floorAt: (x: number, z: number) => number,
   ) {
     this.#football = football;
+    this.#rain = new DrenchedCrew(football.night.drenched, LOOKS.length);
     this.#floorAt = floorAt;
     this.object.name = 'football';
     this.#center = new Vector3(x, 1, (north + south) / 2);
     this.#crew = new FigureCrew(
       'team',
-      LOOKS.map((look) => ({
-        geometry: createFigureGeometry(look).geometry,
-        scale: look.scale,
-        headScale: look.headScale,
-      })),
+      LOOKS.map((look) => figureMember(look)),
       this.#tones,
     );
     this.#ball = new Mesh(
@@ -116,6 +116,7 @@ export class FootballView {
   /** Advances the animations by one simulation step. */
   step(dt: number): void {
     this.#time += dt;
+    this.#rain.step(dt);
     const { night } = this.#football;
     if (night.picks && !this.#picks) this.#animators[0]?.startStoop();
     this.#picks = night.picks;
@@ -129,7 +130,8 @@ export class FootballView {
       this.#kicked[index] = kid.kicking;
       // Whoever has their hands free waves to the others: until tomorrow!
       const leaves = night.isLeaving(index);
-      if (leaves && this.#left[index] !== true && index > 0) animator.startWave();
+      const dry = this.#rain.coverOf(index) === null;
+      if (leaves && dry && this.#left[index] !== true && index > 0) animator.startWave();
       this.#left[index] = leaves;
       animator.step(dt, { horizontalSpeed: kid.speed, grounded: kid.cheering <= 0 });
     });
@@ -191,12 +193,17 @@ export class FootballView {
         pose.leftArmSpread = lerp(pose.leftArmSpread, 2.7 + wave, up);
         pose.rightArmSpread = lerp(pose.rightArmSpread, 2.7 - wave, up);
       }
-      if (index === 0 && night.hug > 0) hugLoad(pose, night.hug);
+      const holds = index === 0 && night.hug > 0;
+      if (holds) hugLoad(pose, night.hug);
+      this.#rain.pose(index, pose, this.#time + index * 1.3, holds ? 'none' : 'both');
       const hop = joy * Math.abs(Math.sin(this.#time * 7 + index)) * 0.32;
       const tilt = kid.tilt * DIVE;
       // Thrown over sideways, they come off the ground a little.
       const y = floor + hop + Math.abs(kid.tilt) * 0.18;
       this.#crew.pose(index, pose);
+      const feels = joy > 0 ? 'laughing' : kid.reaching > 0.3 ? 'straining' : animator.expression;
+      const caught = this.#rain.feeling(index, this.#time);
+      this.#crew.feel(index, bellFace(kid.aside) ?? caught ?? feels, this.#time, away);
       this.#crew.place(index, x, y, z, yaw, -tilt * Math.cos(yaw));
     });
     return nearest;

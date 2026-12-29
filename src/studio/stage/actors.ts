@@ -1,7 +1,8 @@
-import { PerspectiveCamera, Vector3 } from 'three';
+import { Box3, PerspectiveCamera, Vector3 } from 'three';
 import type { AnimalKind } from '../../data/animals';
 import { DOG_LOOKS } from '../../data/dogLooks';
 import { DOG_PROFILES, type DogId } from '../../data/dogs';
+import type { ExpressionId } from '../../data/expressions';
 import { FIGURE_LOOKS, type FigureLookId } from '../../data/figureLooks';
 import { createFolkLook, type FolkPlacement } from '../../data/folk';
 import { DEFAULT_OUTFIT, type OutfitId } from '../../data/outfits';
@@ -15,7 +16,8 @@ import { Figure } from '../../game/entities/Figure/Figure';
 import { liesOnBack } from '../../game/entities/Figure/sleepPoses';
 import { FigureCrew } from '../../game/entities/Figure/FigureCrew';
 import { Folk } from '../../game/entities/Folk/Folk';
-import { createFolkGeometry } from '../../game/entities/Folk/folkModel';
+import { folkMember } from '../../game/entities/Folk/folkFace';
+import { feelingOf, recites } from '../../game/entities/Folk/folkFeelings';
 import { poseFolk } from '../../game/entities/Folk/folkPoses';
 import { HandTools, type Tool } from '../../game/entities/Player/HandTools';
 import {
@@ -55,6 +57,8 @@ export interface PlayerAct {
   /** Set to work on the pose itself, for what only villagers do. */
   readonly pose?: (pose: PlayerPose, time: number) => void;
   readonly asleep?: boolean;
+  /** The face that goes with a pose of villagers; without it, the one the game has for it. */
+  readonly face?: ExpressionId;
   readonly seat?: SeatId;
   /** On the bicycle: how fast. */
   readonly rides?: number;
@@ -130,6 +134,7 @@ export function playerModel(kit: Kit, who: Performer, act: PlayerAct): StudioMod
       const pose = act.pose ? scratch : animator.pose;
       figure.setAsleep(act.asleep === true, liesOnBack(pose));
       figure.applyPose(pose);
+      figure.feel(act.face ?? animator.expression, dt);
       tools?.show(act.tool ?? null, time);
       bicycle?.update(1, time, Infinity);
     },
@@ -144,6 +149,21 @@ export function playerModel(kit: Kit, who: Performer, act: PlayerAct): StudioMod
       figure.dispose();
     },
   };
+}
+
+/** The head and the shoulders of the child, seen a little from the side. */
+const BUST = {
+  box: new Box3(new Vector3(-0.38, 0.72, -0.3), new Vector3(0.38, 1.42, 0.3)),
+  from: new Vector3(-0.28, 0.06, -1).normalize(),
+} as const;
+/** For so long a face has been what it is when one first sees it. */
+const SETTLED = 0.6;
+
+/** The player from close by, with one expression. */
+export function faceModel(kit: Kit, face: ExpressionId): StudioModel {
+  const model = playerModel(kit, 'player', { face });
+  for (let time = 0; time < SETTLED; time += 1 / 30) model.step?.(1 / 30);
+  return { ...model, focus: BUST };
 }
 
 export interface VillagerAct {
@@ -165,12 +185,7 @@ export function villagerModel(
   { at, speed = 0, mood }: VillagerAct,
 ): StudioModel {
   const placement: FolkPlacement = { x: 0, z: 0, yaw: 0, seed, ...at };
-  const look = createFolkLook(placement);
-  const crew = new FigureCrew(
-    'villager',
-    [{ geometry: createFolkGeometry(look), scale: look.scale, headScale: look.headScale }],
-    kit.tones,
-  );
+  const crew = new FigureCrew('villager', [folkMember(createFolkLook(placement))], kit.tones);
   crew.place(0, 0, 0, 0, 0);
   const folk = new Folk(placement, createRandom(seed), () => 0);
   const pose = createPose();
@@ -185,6 +200,7 @@ export function villagerModel(
       mood?.(folk, time);
       poseFolk(folk, pose, time, 0);
       crew.pose(0, pose);
+      crew.feel(0, feelingOf(folk), time, 0, recites(folk));
     },
     dispose() {
       disposeObject3D(crew.object);

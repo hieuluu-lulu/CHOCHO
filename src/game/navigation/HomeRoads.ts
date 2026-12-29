@@ -136,7 +136,7 @@ export class HomeRoads {
    * Null for whoever cannot get anywhere on foot.
    */
   leadHome(from: Spot, random: () => number, taken: (door: HouseDoor) => number): HomeTrip | null {
-    const start = this.#setOut(from);
+    const start = this.setOut(from);
     if (!start) return null;
     let best: { goal: Goal; node: number } | null = null;
     let least = Infinity;
@@ -146,7 +146,7 @@ export class HomeRoads {
       const whim = random();
       const gone = goal.door ? taken(goal.door) : 0;
       if (goal.door && gone >= goal.door.beds) continue;
-      const [node, length] = this.#entry(start, this.#treeOf(goal).far);
+      const [node, length] = entryOf(start, this.#treeOf(goal).far);
       if (length === Infinity) continue;
       const effort = goal.door
         ? length * (0.75 + whim * 0.5) + gone * CROWDED
@@ -170,9 +170,9 @@ export class HomeRoads {
   /** The way from a spot to a door, down the middle of the lanes; null if there is none. */
   leadTo(door: string, from: Spot): HomeTrip | null {
     const goal = this.#goals.find((each) => each.door?.id === door);
-    const start = this.#setOut(from);
+    const start = this.setOut(from);
     if (!goal || !start) return null;
-    const [node, length] = this.#entry(start, this.#treeOf(goal).far);
+    const [node, length] = entryOf(start, this.#treeOf(goal).far);
     return length === Infinity ? null : this.#trip(start, node, goal, 0);
   }
 
@@ -236,12 +236,12 @@ export class HomeRoads {
   }
 
   /** The first steps from a spot: the corners up to where some waypoints can be walked to. */
-  #setOut(from: Spot): Start | null {
+  setOut(from: Spot): Start | null {
     return this.#squeezeOut(from);
   }
 
   /** Every waypoint that can be walked to straight from a spot, and how far it is. */
-  #inSight(from: Spot): [node: number, meters: number][] {
+  inSight(from: Spot): [node: number, meters: number][] {
     const seen: [number, number][] = [];
     for (const node of this.#near(from)) {
       const to = this.graph.waypoints[node];
@@ -282,7 +282,7 @@ export class HomeRoads {
         if (known.has(key)) continue;
         known.add(key);
         const spot = spotOf(here);
-        const nodes = this.#inSight(spot);
+        const nodes = this.inSight(spot);
         if (nodes.length > 0) {
           const corners: Spot[] = [];
           for (let step: Cell | null = here; step; step = step.back) corners.unshift(spotOf(step));
@@ -330,16 +330,6 @@ export class HomeRoads {
     return kept;
   }
 
-  /** By which of the first waypoints a goal is nearest, and how far that is altogether. */
-  #entry({ nodes }: Start, far: Float64Array): readonly [node: number, meters: number] {
-    let [best, least] = [-1, Infinity];
-    for (const [node, meters] of nodes) {
-      const length = meters + (far[node] ?? Infinity);
-      if (length < least) [best, least] = [node, length];
-    }
-    return [best, least];
-  }
-
   #treeOf(goal: Goal): NonNullable<Goal['tree']> {
     if (goal.tree) return goal.tree;
     const far = new Float64Array(this.graph.size).fill(Infinity);
@@ -349,9 +339,19 @@ export class HomeRoads {
     return (goal.tree = { far, next });
   }
 
-  /** Along the waypoints to a goal, as far to the `side`, -1 to 1, as there is room for. */
-  #trip({ corners }: Start, node: number, goal: Goal, side: number): HomeTrip {
-    const { next } = this.#treeOf(goal);
+  /** Along the waypoints to a goal, and in by its door. */
+  #trip(start: Start, node: number, goal: Goal, side: number): HomeTrip {
+    const line = this.follow(start, node, this.#treeOf(goal).next, side);
+    const { door } = goal;
+    if (door) line.push(...inBy(door));
+    return { way: new Footway(line), door };
+  }
+
+  /**
+   * From the first steps on from waypoint to waypoint, each of which knows the `next` one, as far
+   * to the `side`, -1 to 1, as there is room for.
+   */
+  follow({ corners }: Start, node: number, next: Int16Array, side: number): Spot[] {
     const chain: number[] = [];
     for (let at = node; at >= 0; at = next[at] ?? -1) chain.push(at);
     const spots = chain.flatMap((index) => this.graph.waypoints[index] ?? []);
@@ -371,9 +371,7 @@ export class HomeRoads {
       const off = (side * room) / length;
       line.push({ x: spot.x - dz * off, z: spot.z + dx * off });
     });
-    const { door } = goal;
-    if (door) line.push(before(door, DOORWAY.sill), before(door, DOORWAY.inside));
-    return { way: new Footway(line), door };
+    return line;
   }
 
   /** How far to either side of a link one can walk along it. */
@@ -410,15 +408,35 @@ const CROWDED = 7;
  */
 const ELSEWHERE = { effort: 105, near: 50, far: 190 } as const;
 
-interface Start {
+/** The first steps of a way, and the waypoints that can be walked to from the last of them. */
+export interface Start {
   readonly corners: readonly Spot[];
   readonly nodes: readonly (readonly [node: number, meters: number])[];
+}
+
+/** By which of the first waypoints a goal is nearest, and how far that is altogether. */
+export function entryOf(
+  { nodes }: Start,
+  far: Float64Array,
+): readonly [node: number, meters: number] {
+  let [best, least] = [-1, Infinity];
+  for (const [node, meters] of nodes) {
+    const length = meters + (far[node] ?? Infinity);
+    if (length < least) [best, least] = [node, length];
+  }
+  return [best, least];
 }
 
 const squareOf = (x: number, z: number): string =>
   `${String(Math.floor(x / REACH))}|${String(Math.floor(z / REACH))}`;
 
+/** Over the sill of a door, and on until nobody sees one any more. */
+export const inBy = (door: HouseDoor): readonly Spot[] => [
+  before(door, DOORWAY.sill),
+  before(door, DOORWAY.inside),
+];
+
 /** A spot so many meters outside a door. */
-function before({ x, z, yaw }: HouseDoor, meters: number): Spot {
+export function before({ x, z, yaw }: HouseDoor, meters: number): Spot {
   return { x: x - Math.sin(yaw) * meters, z: z - Math.cos(yaw) * meters };
 }

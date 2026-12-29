@@ -25,6 +25,7 @@ import {
   type SandalRow,
 } from '../../shared/village';
 import { angleOf, type Hold } from '../data/day';
+import { EXPRESSION_IDS, type ExpressionId } from '../data/expressions';
 import { OUTFITS, type OutfitId } from '../data/outfits';
 import { GIFTS, type Gift } from '../data/feast';
 import { LANDINGS } from '../data/river';
@@ -39,6 +40,7 @@ import type { BoatLift } from '../game/pastimes/BoatLift';
 import type { Ferry } from '../game/pastimes/Ferry';
 import type { Boat } from '../game/river/Boat';
 import type { RideSystem } from '../game/systems/RideSystem';
+import type { Storm } from '../game/systems/Storm';
 import type { ToldPuppy } from './PuppyStage';
 
 /** What of the player and of the place is told to the others. */
@@ -77,6 +79,8 @@ export interface ReportSources {
     readonly farm: number;
     /** What they work with, or wave. */
     readonly tool: Tool | null;
+    /** What is to be read in the player's face. */
+    readonly face: ExpressionId;
     /** Their puppy, and what it is up to. */
     readonly puppy: Readonly<ToldPuppy> | null;
     /** The game of ô ăn quan that they sit at. */
@@ -85,6 +89,8 @@ export interface ReportSources {
     readonly guise: number;
     readonly hold: Hold;
     readonly time: number;
+    /** The storm that is over them, if one is. */
+    readonly storm: Pick<Storm, 'on' | 'seed' | 'time'>;
   };
   /** Null where there is none. */
   readonly ferry: Ferry | null;
@@ -183,6 +189,7 @@ export class ReportWriter {
     motion.garden = looks.garden;
     motion.farm = looks.farm;
     motion.tool = looks.tool ? TOOLS.indexOf(looks.tool) + 1 : 0;
+    motion.face = EXPRESSION_IDS.indexOf(looks.face);
     const { puppy } = looks;
     motion.puppy = puppy?.code ?? 0;
     motion.puppyX = puppy?.x ?? 0;
@@ -193,6 +200,9 @@ export class ReportWriter {
     motion.guise = looks.guise;
     motion.hold = looks.hold;
     motion.clock = angleOf(looks.time);
+    const { storm } = looks;
+    motion.storm = storm.on ? storm.seed : 0;
+    motion.stormAt = storm.on ? storm.time : 0;
     motion.aboard = looks.behind === null ? 0 : looks.behind + 1;
     motion.held = looks.held ? 1 : 0;
     motion.afloat = ferry?.active === true ? 1 : 0;

@@ -12,6 +12,11 @@ export type TravelStatus = 'idle' | 'moving' | 'arrived' | 'blocked';
 const REPLAN_INTERVAL = 0.3;
 /** A goal that has moved this far since the last plan is planned for at once. */
 const GOAL_SHIFT = 1.5;
+/**
+ * A goal that has moved no farther than this since the last plan stays where it is: then a dog goes
+ * right up to it, also where it does not fit itself. One on the run is worth no such trouble.
+ */
+const GOAL_AT_REST = 0.2;
 /** Passing a waypoint this closely counts as having been there. */
 const WAYPOINT_REACH = 0.4;
 /** Less progress than this in the given time means the way is blocked by something unforeseen. */
@@ -135,10 +140,12 @@ export class DogNavigator {
 
   #plan(x: number, z: number): void {
     this.#replanTimer = REPLAN_INTERVAL;
+    const [movedX, movedZ] = [this.#goalX - this.#plannedGoalX, this.#goalZ - this.#plannedGoalZ];
+    const close = Math.hypot(movedX, movedZ) <= GOAL_AT_REST;
     this.#plannedGoalX = this.#goalX;
     this.#plannedGoalZ = this.#goalZ;
     const preferred = this.#route.firstWaypoint;
-    this.#nav.plan(this.#route, x, z, this.#goalX, this.#goalZ, preferred, this.#avoid);
+    this.#nav.plan(this.#route, x, z, this.#goalX, this.#goalZ, preferred, this.#avoid, close);
   }
 
   /** Tries another way whenever the dog has hardly moved for a while. */

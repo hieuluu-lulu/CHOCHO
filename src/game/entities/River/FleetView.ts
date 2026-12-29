@@ -8,7 +8,7 @@ import { MARKET_OARS, type FleetShapes } from '../../world/kit/riverFleet';
 import { createToneRamp } from '../celShading';
 import { wrapAngle } from '../Fauna/AnimalBody';
 import { FigureCrew } from '../Figure/FigureCrew';
-import { createFolkGeometry } from '../Folk/folkModel';
+import { folkMember } from '../Folk/folkFace';
 import {
   createFolkPose,
   rowing,
@@ -98,11 +98,7 @@ export class FleetView {
     });
     this.#crew = new FigureCrew(
       'river-people',
-      people.map((look) => ({
-        geometry: createFolkGeometry(look),
-        scale: look.scale,
-        headScale: look.headScale,
-      })),
+      people.map((look) => folkMember(look)),
       this.#tones,
     );
     this.object.add(this.#fleet.object, this.#crew.object);
@@ -145,6 +141,8 @@ export class FleetView {
       const greets = boat.greeting > 0.35 ? 1 : 0;
       hand.wave = MathUtils.damp(hand.wave, greets, 7, seconds);
       this.#poseHelm(hand, index, stroke, clock, near);
+      const feels = hand.wave > 0.3 ? 'happy' : boat.moored ? 'calm' : 'busy';
+      if (near) this.#crew.feel(helm, feels, time, away);
       if (guest === null) return;
       if (!near) {
         this.#crew.hide(guest);
@@ -155,6 +153,7 @@ export class FleetView {
       this.#greet(hand, bone.rotation.y);
       this.#seat(guest, bone, GUEST.x, GUEST.y - 0.14, GUEST.z);
       this.#crew.pose(guest, this.#pose);
+      this.#crew.feel(guest, hand.wave > 0.3 ? 'happy' : 'calm', time, away);
     });
     this.object.visible = nearest < Infinity;
     this.#fleet.setShadow(nearest < FOLK_CONFIG.shadow);

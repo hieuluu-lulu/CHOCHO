@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { Footway } from '../../src/game/navigation/Footway';
 import type { HomeTrip, HouseDoor } from '../../src/game/navigation/HomeRoads';
+import type { ShelterTrip } from '../../src/game/navigation/Shelters';
 import type { Spot } from '../../src/game/navigation/Spot';
 import { Football } from '../../src/game/pastimes/football/Football';
 import { grannyGoesHome } from '../../src/game/pastimes/raid/grannyGoesHome';
 import { Granny } from '../../src/game/pastimes/raid/Granny';
-import { Homegoers, walkerGoesHome } from '../../src/game/pastimes/group/Homegoers';
+import { Homegoers, walkerGoesHome, type WaysHome } from '../../src/game/pastimes/group/Homegoers';
 import { Walker } from '../../src/game/pastimes/group/Walker';
 import type { Performer } from '../../src/game/pastimes/Pastime';
 import type { RaidPlace } from '../../src/game/pastimes/raid/RaidPlace';
@@ -40,9 +41,12 @@ function lane(door = true) {
 }
 
 /** What the player sees, told by hand. */
-const sight = (seen = true) => ({ asleep: false, blind: false, sees: () => seen });
+const sight = (seen = true) => ({
+  ...{ asleep: false, blind: false, storm: false, clap: 0 },
+  sees: () => seen,
+});
 
-function company(ways: ReturnType<typeof lane>['ways'] | null, hush = sight()) {
+function company(ways: WaysHome | null, hush = sight()) {
   const walkers = [0, 1, 2].map((who) => new Walker<never>(who, { x: 0, z: who * 2, yaw: 0 }));
   const homegoers = new Homegoers(walkers.map(walkerGoesHome), hush, ways, 5);
   const run = (seconds: number, late: boolean): void => {
@@ -247,5 +251,99 @@ describe('the football field in the evening', () => {
     expect([game.deserted, game.night.picks]).toEqual([false, false]);
     expect(game.solids.every(({ minY }) => minY === 0)).toBe(true);
     expect(Math.abs(game.ball.position.z - (field.north + field.south) / 2)).toBeLessThan(3);
+  });
+});
+
+/** A roof eight meters to the north, with room for so many; the last of them goes in by a door. */
+function roof(room = 3, door = false) {
+  const { ways, opened } = lane();
+  const house: HouseDoor = { id: 'shed', x: 0, z: -9, yaw: 0, beds: 0, swings: true };
+  const taken = new Set<number>();
+  const shelters = {
+    lead: ({ x, z }: Spot, seed: number): ShelterTrip | null => {
+      if (taken.size >= room) return null;
+      taken.add(seed);
+      const way = new Footway([
+        { x, z },
+        { x, z: -8 },
+      ]);
+      return { way, door: door ? house : null, yaw: Math.PI, leave: () => taken.delete(seed) };
+    },
+  };
+  return { ways: { ...ways, shelters }, opened, taken };
+}
+
+describe('whoever plays outside, in a thunderstorm', () => {
+  it('runs for the roof, waits there looking out, and walks back to the game', () => {
+    const { ways, taken } = roof();
+    const { walkers, homegoers, hush, run } = company(ways);
+    hush.storm = true;
+    run(0.3, true);
+    expect(homegoers.coverOf(0)).toBe('runs');
+    const before = walkers[0]?.body.z ?? 0;
+    run(1, true);
+    // Much faster than they walk home in the evening.
+    expect(before - (walkers[0]?.body.z ?? 0)).toBeGreaterThan(3);
+    run(8, true);
+    expect([0, 1, 2].map((index) => homegoers.coverOf(index))).toEqual(['under', 'under', 'under']);
+    expect(walkers.every(({ body }) => Math.abs(body.z + 8) < 0.1)).toBe(true);
+    expect(Math.abs(walkers[0]?.body.facing ?? 0)).toBeCloseTo(Math.PI, 1);
+    expect([homegoers.left, homegoers.isGone(1), taken.size]).toEqual([true, false, 3]);
+
+    hush.storm = false;
+    run(0.1, false);
+    expect(homegoers.coverOf(2)).toBe('under');
+    run(5, false);
+    expect(homegoers.coverOf(2)).toBe('returns');
+    run(20, false);
+    expect([homegoers.left, taken.size]).toEqual([false, 0]);
+    walkers.forEach(({ body, home, mood }) => {
+      expect([body.awayFrom(home.x, home.z) < 0.1, mood]).toEqual([true, 'idle']);
+    });
+  });
+
+  it('goes in by a door if that is nearest, and comes out by it again', () => {
+    const { ways, opened } = roof(3, true);
+    const { homegoers, hush, run } = company(ways);
+    hush.storm = true;
+    run(8, true);
+    expect([0, 1, 2].every((index) => homegoers.isGone(index))).toBe(true);
+    opened.length = 0;
+    hush.storm = false;
+    run(6, false);
+    expect(opened).toContain('shed');
+    expect(homegoers.isGone(0)).toBe(false);
+    run(20, false);
+    expect(homegoers.left).toBe(false);
+  });
+
+  it('holds their hands over their head where there is no room left', () => {
+    const { ways } = roof(2);
+    const { walkers, homegoers, hush, run } = company(ways);
+    hush.storm = true;
+    run(9, true);
+    expect(homegoers.coverOf(2)).toBe('runs');
+    expect(walkers[2]?.body.z).toBe(4);
+    hush.storm = false;
+    run(0.1, false);
+    expect(homegoers.coverOf(2)).toBeNull();
+  });
+
+  it('is back at once where nobody looks, and goes home if it has got dark meanwhile', () => {
+    const { ways, taken } = roof();
+    const unseen = company(ways, sight(false));
+    unseen.hush.storm = true;
+    unseen.run(9, true);
+    unseen.hush.storm = false;
+    unseen.run(4.2, false);
+    expect([unseen.homegoers.left, taken.size]).toEqual([false, 0]);
+
+    const late = company(roof().ways);
+    late.hush.storm = true;
+    late.run(9, true);
+    late.hush.storm = false;
+    late.run(40, true);
+    expect([0, 1, 2].every((index) => late.homegoers.isGone(index))).toBe(true);
+    expect(late.walkers[0]?.body.x).toBeCloseTo(12, 0);
   });
 });

@@ -1,8 +1,10 @@
 import { Group, Vector3, type Camera, type DataTexture } from 'three';
+import type { ExpressionId } from '../../../data/expressions';
 import { createFolkLook, type FolkLook } from '../../../data/folk';
 import { GRANNY_LOOK, RAID_CONFIG, RAID_KIDS } from '../../../data/raid';
 import { RAID_RULES } from '../../../../shared/gardenRaid';
-import type { Granny } from '../../pastimes/raid/Granny';
+import type { Drenchable } from '../../pastimes/group/Homegoers';
+import type { Granny, GrannyMood } from '../../pastimes/raid/Granny';
 import type { RaidCrew } from '../../pastimes/raid/RaidCrew';
 import type { Raider } from '../../pastimes/raid/Raider';
 import { jumpForJoy, pointAhead } from '../Figure/hidePoses';
@@ -23,12 +25,32 @@ import type { FolkPose } from '../Folk/folkPoses';
 import { HeadSigns } from '../Markers/HeadSigns';
 import { stoop } from '../Player/workPoses';
 
-/** Bà Tám comes last in the crew, and twice: with her eyes open, and with her eyes shut. */
+/** Bà Tám comes last in the crew. */
 const HERS = RAID_KIDS.length;
-const HERS_ASLEEP = HERS + 1;
 /** Before the chest of a child, in the measures of its upper body. */
 const CHEST = new Vector3(0, 0.27, -0.27);
 const OVER_HEAD = new Vector3(0, 0.62, 0);
+
+const HER_FEELINGS: Readonly<Record<GrannyMood | 'idle' | 'running', ExpressionId>> = {
+  dozing: 'asleep',
+  waking: 'sleepy',
+  looking: 'curious',
+  alarmed: 'surprised',
+  chasing: 'scolding',
+  running: 'scolding',
+  panting: 'tired',
+  scolding: 'scolding',
+  laughing: 'laughing',
+  idle: 'calm',
+};
+const KID_FEELINGS: Readonly<Record<Raider['mood'], ExpressionId>> = {
+  idle: 'happy',
+  peeking: 'curious',
+  running: 'cheeky',
+  picking: 'focused',
+  sorry: 'sorry',
+  joy: 'laughing',
+};
 
 /** An old woman with her grey hair in a bun, and nothing on her head: it is cool under the gourds. */
 function lookOfGranny(): FolkLook {
@@ -50,7 +72,6 @@ export class RaidCrewView {
   readonly #signs = new HeadSigns();
   readonly #height: number;
   readonly #head = new Vector3();
-  #isGone: Unseen = () => false;
   /** Whether a child has something in their arms. */
   readonly #laden: (who: number) => boolean;
 
@@ -60,20 +81,22 @@ export class RaidCrewView {
     tones: DataTexture,
     heightAt: (x: number, z: number) => number,
     laden: (who: number) => boolean,
+    drenched: Drenchable,
   ) {
     this.#raid = raid;
     this.#laden = laden;
     const { granny, kids } = raid;
     const looks = RAID_KIDS.map(({ seed }) => createFolkLook({ seed, task: 'play', child: true }));
     const hers = lookOfGranny();
-    const asleep: FolkLook = { ...hers, face: { ...hers.face, eyes: 'smiling' } };
     this.#height = bench / hers.scale;
     this.#crew = new WalkerCrew(
       'raid-crew',
-      [...kids, granny, granny].map(({ body }) => body),
-      [...looks, hers, asleep],
+      [...kids, granny].map(({ body }) => body),
+      [...looks, hers],
       tones,
       heightAt,
+      [],
+      drenched,
     );
     this.object.add(this.#crew.object, this.#signs.object);
   }
@@ -88,12 +111,10 @@ export class RaidCrewView {
 
   /** Bà Tám is the last of those who may be gone. */
   update(alpha: number, camera: Camera, isGone: Unseen): void {
-    this.#isGone = isGone;
-    this.#crew.update(alpha, camera, false, this.#pose, this.#isUnseen);
+    this.#crew.update(alpha, camera, false, this.#pose, this.#feeling, isGone);
     const { granny } = this.#raid;
     const { mood, since } = granny;
-    const shut = this.#shutsEyes;
-    this.#crew.spotOn(shut ? HERS_ASLEEP : HERS, 'head', OVER_HEAD, this.#head);
+    this.#crew.spotOn(HERS, 'head', OVER_HEAD, this.#head);
     const sign = mood === 'dozing' ? 'asleep' : mood === 'alarmed' ? 'alarmed' : null;
     const shown = !isGone(HERS) && this.#crew.object.children[0]?.visible === true;
     this.#signs.update(shown ? sign : null, this.#head, since, camera);
@@ -108,19 +129,17 @@ export class RaidCrewView {
     this.#crew.dispose();
   }
 
-  /** While she sleeps, and now and then while she rubs them. */
-  get #shutsEyes(): boolean {
-    const { mood } = this.#raid.granny;
-    return mood === 'dozing' || mood === 'waking' || mood === 'laughing';
-  }
-
-  readonly #isUnseen = (index: number): boolean =>
-    this.#isGone(Math.min(index, HERS)) ||
-    (index >= HERS && (index === HERS_ASLEEP) !== this.#shutsEyes);
+  readonly #feeling = (index: number): ExpressionId => {
+    const { granny, kids } = this.#raid;
+    if (index === HERS) return HER_FEELINGS[granny.mood];
+    const kid = kids[index];
+    if (!kid) return 'calm';
+    return kid.flees ? 'scared' : KID_FEELINGS[kid.mood];
+  };
 
   readonly #pose = (index: number, pose: FolkPose, gait: Readonly<Gait>): void => {
     const clock = this.#crew.clockOf(index);
-    if (index >= HERS) this.#poseGranny(this.#raid.granny, pose, clock);
+    if (index === HERS) this.#poseGranny(this.#raid.granny, pose, clock);
     else {
       const kid = this.#raid.kids[index];
       if (kid) this.#poseKid(kid, pose, gait, clock);

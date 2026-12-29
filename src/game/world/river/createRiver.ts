@@ -21,8 +21,8 @@ export interface RiverPlan {
 
 export interface River {
   readonly object: Mesh;
-  /** Colours what of the sky lies in it, from late morning, 0, to evening, 1. */
-  setDusk(dusk: number): void;
+  /** Colours what of the sky lies in it, for a time of the day and so many dark clouds. */
+  setDusk(dusk: number, gloom?: number): void;
 }
 
 /** Height of the water. */

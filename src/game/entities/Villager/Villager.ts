@@ -5,6 +5,7 @@ import { moveTowardsAngle } from '../../../utils/moveTowardsAngle';
 import type { Footing } from '../../navigation/Footway';
 import type { Point3 } from '../../physics/CollisionWorld';
 import { restingArms, type Arms } from '../Figure/dealPoses';
+import { SideStep, type Passer } from '../Folk/SideStep';
 import { Waking } from './Waking';
 
 /** Where somebody of the village stands. */
@@ -78,6 +79,9 @@ export class Villager {
   /** Where they are while they walk somewhere, and how fast they go right now. */
   readonly #way: Mutable<VillagerPlacement>;
   #speed = 0;
+  /** How far they are out of the way of a bicycle that rings, and where that is. */
+  readonly aside = new SideStep();
+  readonly #beside: Mutable<VillagerPlacement>;
   /** Where they were a step ago. */
   readonly #previous: { x: number; y: number; z: number };
   #indoors = false;
@@ -99,6 +103,7 @@ export class Villager {
     this.post = { x: placement.x, z: placement.z, yaw: placement.facing };
     const { id, x, y = 0, z, facing } = placement;
     this.#way = { id, x, y, z, facing, solid: false };
+    this.#beside = { ...this.#way };
     this.#previous = { x, y, z };
     this.#facing = placement.facing;
     this.#previousFacing = placement.facing;
@@ -117,8 +122,28 @@ export class Villager {
     return this.#bed !== null;
   }
 
+  /** Where they are now, also if that is only for as long as a bicycle passes. */
   get placement(): VillagerPlacement {
-    return this.#placement;
+    return this.aside.active ? this.#beside : this.#placement;
+  }
+
+  /** Whether they have just heard a bell. */
+  get alarmed(): boolean {
+    return this.aside.alarmed;
+  }
+
+  /** One step out of somebody's way, or back; `floorAt` is how high the ground is over there. */
+  makeRoom(dt: number, passer: Passer, floorAt: (x: number, z: number) => number): void {
+    const { aside } = this;
+    const [beside, previous] = [this.#beside, this.#previous];
+    const { y = 0 } = this.#placement;
+    [previous.x, previous.z] = [aside.atX, aside.atZ];
+    previous.y = aside.out ? floorAt(previous.x, previous.z) : y;
+    aside.step(dt, passer);
+    [beside.x, beside.z, beside.facing] = [aside.atX, aside.atZ, aside.heading];
+    beside.y = aside.out ? floorAt(beside.x, beside.z) : y;
+    // Back again: from here on they stand where they always do.
+    if (!aside.active) Object.assign(previous, { x: aside.fromX, y, z: aside.fromZ });
   }
 
   /** Whether there is a door between them and whoever comes: they have a bed that nobody sees. */
@@ -153,6 +178,9 @@ export class Villager {
     return this.#indoors;
   }
 
+  /** What they do about the rain: run home, or hold up an umbrella; null while none falls on them. */
+  rain: 'runs' | 'umbrella' | null = null;
+
   /** They sit at home, where one can walk in; see `VillagerRounds`. */
   atHome = false;
 
@@ -162,12 +190,12 @@ export class Villager {
   }
 
   get speed(): number {
-    return this.#speed;
+    return this.aside.active ? this.aside.speed : this.#speed;
   }
 
-  /** Whether they have somebody to attend to: whoever trades with them, or greeted them. */
+  /** Whether they have somebody to attend to: whoever trades with them, greeted them, or rings. */
   get busy(): boolean {
-    return this.#dealing > 0 || this.#hailed > 0;
+    return this.#dealing > 0 || this.#hailed > 0 || this.aside.active;
   }
 
   /** Whether they get on with their work: with nobody near, where that is. */
@@ -200,6 +228,7 @@ export class Villager {
 
   /** They have walked there, and turn to where they look by and by. */
   arriveAt(placement: VillagerPlacement): void {
+    this.aside.cancel();
     this.#bed = null;
     this.#indoors = false;
     this.atHome = false;
@@ -288,7 +317,7 @@ export class Villager {
     // How far round they would have to look, from the way they stand when alone.
     const off = MathUtils.euclideanModulo(towards - home + Math.PI, Math.PI * 2) - Math.PI;
     // Whoever is greeted turns all the way; whoever walks looks where they are going.
-    const strides = this.#speed > 0;
+    const strides = this.speed > 0;
     const body = near && !strides ? home + off * (hailed ? 1 : BODY_SHARE) : home;
     const rate = strides ? CORNER_RATE : TURN_RATE * (hailed ? 2 : 1);
     this.#facing = moveTowardsAngle(this.#facing, body, rate * dt);

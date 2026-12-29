@@ -12,8 +12,10 @@ import {
   FEAST_TUNE,
   isRecorded,
   loadRecordings,
+  RAIN,
   RECORDINGS,
   SCHOOL_VOICES,
+  THUNDER,
 } from '../../src/game/audio/recordings';
 import { SOUND_CUES } from '../../src/game/audio/soundCues';
 import { FakeAudioEngine } from './fakeAudio';
@@ -22,7 +24,8 @@ const NAMES = Object.keys(RECORDINGS).filter(isRecorded);
 /** Cats, cattle and cocks, who take longer over what they have to say. */
 const ANIMALS = Object.values(CALLS).flat();
 const PUPILS = Object.values(SCHOOL_VOICES);
-const OTHERS: readonly string[] = [...ANIMALS, ...PUPILS, CHANT, FEAST_TUNE];
+const CLAPS = Object.values(THUNDER);
+const OTHERS: readonly string[] = [...ANIMALS, ...PUPILS, RAIN, ...CLAPS, CHANT, FEAST_TUNE];
 const DOGS = NAMES.filter((name) => !OTHERS.includes(name));
 
 /** A file as it is shipped. */
@@ -123,25 +126,71 @@ describe('the recording of the monk', () => {
   });
 });
 
+/** A recording, how long it is, and how loud a stretch of it is; times in seconds. */
+function open(name: string) {
+  const { rate, samples } = unpackAdpcm(fileOf(name));
+  const loudness = (from: number, to: number): number => {
+    const part = samples.subarray(Math.round(from * rate), Math.round(to * rate));
+    return Math.sqrt(part.reduce((sum, sample) => sum + sample * sample, 0) / part.length);
+  };
+  return { samples, loudness, length: samples.length / rate };
+}
+
+/** What goes round takes no bigger a step from its end to its beginning than there is within it. */
+function expectRound(samples: Float32Array): void {
+  let widest = 0;
+  for (let at = 1; at < samples.length; at += 1)
+    widest = Math.max(widest, Math.abs((samples[at] ?? 0) - (samples[at - 1] ?? 0)));
+  expect(Math.abs((samples[0] ?? 1) - (samples.at(-1) ?? 0))).toBeLessThan(widest / 2);
+  expect(samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0)).toBeLessThan(1);
+}
+
+describe('the recordings of a storm', () => {
+  it('are of rain that goes on and on, as loud at its end as at its beginning', () => {
+    const { samples, loudness, length } = open(RAIN);
+    expectRound(samples);
+    expect(length).toBeCloseTo(8, 3);
+    for (let at = 0; at + 1 <= length; at += 1) {
+      const share = loudness(at, at + 1) / loudness(0, length);
+      expect(share, `at ${String(at)} s`).toBeGreaterThan(0.8);
+      expect(share, `at ${String(at)} s`).toBeLessThan(1.25);
+    }
+  });
+
+  it('and of thunder that dies away: overhead it cracks, far away it only rolls', () => {
+    /** How soon it is as loud as it gets, in seconds. */
+    const peaks = CLAPS.map((name) => {
+      const { samples, loudness, length } = open(name);
+      expect(Math.abs(samples[0] ?? 1), name).toBeLessThan(0.02);
+      expect(Math.abs(samples.at(-1) ?? 1), name).toBeLessThan(0.01);
+      expect(length).toBeGreaterThan(4);
+      expect(length).toBeLessThan(7);
+      expect(loudness(length - 0.5, length), name).toBeLessThan(loudness(0, length) / 3);
+      const most = samples.reduce((peak, sample) => Math.max(peak, Math.abs(sample)), 0);
+      expect(most).toBeCloseTo(0.9, 1);
+      return samples.findIndex((sample) => Math.abs(sample) > most * 0.8) / 24000;
+    });
+    const [near = 9, , far = 0] = peaks;
+    expect(near).toBeLessThan(0.6);
+    expect(far).toBeGreaterThan(near);
+  });
+
+  it('come together, and by themselves', () => {
+    const storm = [RAIN, ...CLAPS] as const;
+    expect(BATCHES).toContainEqual(storm);
+    const bytes = storm.reduce((sum, name) => sum + fileOf(name).byteLength, 0);
+    expect(bytes).toBeLessThan(320_000);
+    for (const name of storm)
+      expect(RECORDINGS[name]).toBeLessThanOrEqual(RECORDINGS['bark-big-4']);
+  });
+});
+
 describe('the recordings of the children at school', () => {
   const { yard, reading, cheer } = SCHOOL_VOICES;
-  const open = (name: string) => {
-    const { rate, samples } = unpackAdpcm(fileOf(name));
-    const loudness = (from: number, to: number): number => {
-      const part = samples.subarray(Math.round(from * rate), Math.round(to * rate));
-      return Math.sqrt(part.reduce((sum, sample) => sum + sample * sample, 0) / part.length);
-    };
-    return { samples, loudness, length: samples.length / rate };
-  };
 
   it.each([yard, reading])('%s goes round without a click', (name) => {
     const { samples, length } = open(name);
-    // From its end to its beginning is no bigger a step than there is within it.
-    let widest = 0;
-    for (let at = 1; at < samples.length; at += 1)
-      widest = Math.max(widest, Math.abs((samples[at] ?? 0) - (samples[at - 1] ?? 0)));
-    expect(Math.abs((samples[0] ?? 1) - (samples.at(-1) ?? 0))).toBeLessThan(widest / 2);
-    expect(samples.reduce((most, sample) => Math.max(most, Math.abs(sample)), 0)).toBeLessThan(1);
+    expectRound(samples);
     expect(length).toBeGreaterThan(7.9);
   });
 

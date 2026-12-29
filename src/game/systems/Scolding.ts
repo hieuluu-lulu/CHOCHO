@@ -95,6 +95,15 @@ export class Scolding {
     return this.#saying > 0 ? this.#view : null;
   }
 
+  /** Whether somebody is telling the player off right now, mother included; and whether she is. */
+  get scolded(): boolean {
+    return this.view !== null && this.#view?.about !== 'forgiven';
+  }
+
+  get motherIsCross(): boolean {
+    return this.view?.about === 'told';
+  }
+
   /** How often they have been told off, as long as anybody remembers. */
   get level(): number {
     return this.#level;
@@ -102,7 +111,7 @@ export class Scolding {
 
   /** Whoever shakes a fist right now, for the sign over their head. */
   get shouting(): Elder | null {
-    return this.#saying > 0 && this.#view?.about !== 'forgiven' ? this.#elder : null;
+    return this.scolded ? this.#elder : null;
   }
 
   /** For how long they have. */

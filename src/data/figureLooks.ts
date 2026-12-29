@@ -34,8 +34,6 @@ export interface FigureLook {
    */
   readonly hair: 'bowl' | 'cropped' | 'pigtails' | 'bun' | 'crew' | 'receding';
   readonly face: FaceLook;
-  /** Their eyes are shut. */
-  readonly asleep?: boolean;
   /** Colour of an apron worn over the shirt; null for none. */
   readonly apron: string | null;
   /** Long trousers instead of shorts. */

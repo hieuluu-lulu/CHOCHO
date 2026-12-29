@@ -1,8 +1,8 @@
 # Implementation Status
 
-- Current phase: Phase 09 complete, and after it "Everyday life", "A studio to judge the game in", "Six kinds of houses", "Playing together without a server", "A school with children in it", "Stealing vegetables, tug of war, and Tết", "Hide and seek at the market, and a village for everybody", "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, friends by room code and a village for everybody, nine pastimes, three games for everybody, Tết in its season, and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
+- Current phase: Phase 09 complete, and after it "A thunderstorm", "Faces, and a bell that everybody hears", "Everyday life", "A studio to judge the game in", "Six kinds of houses", "Playing together without a server", "A school with children in it", "Stealing vegetables, tug of war, and Tết", "Hide and seek at the market, and a village for everybody", "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, friends by room code and a village for everybody, nine pastimes, three games for everybody, Tết in its season, and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
 - Current build status: Passing
-- Last updated: 2026-12-28
+- Last updated: 2026-12-29
 
 ## Phase checklist
 - [x] Phase 01 — Foundation
@@ -16,6 +16,46 @@
 - [x] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
 
+## A thunderstorm (2026-12-29, owner request)
+Not a roadmap phase. The owner saw it rain: no dark clouds, no lightning or thunder, and everybody went on working in the open. Decisions D-308 to D-312.
+- [x] Black clouds that roll in, wind, forked lightning, thunder after it by its distance, a minute of rain that splashes on roofs, ground and water, and a rainbow (D-308)
+- [x] The crowd looks up at the first clap, drops what it is doing, runs for the nearest roof or door, waits there, and walks back (D-309)
+- [x] So do the children at their four games, the football match, the keeper of the board, and the school, which goes into class
+- [x] The people of the story run home, or wait under an umbrella if they have something to tell; passengers of the ferry have umbrellas
+- [x] The player runs with a hand over their head, hugs themselves under a roof and starts at a clap, and a grown-up nearby calls everybody in
+- [x] Kites are wound in, hens and egrets go home, no bird sings
+- [x] Friends have the same storm at the same time (D-310; in room protocol 12, which is not released yet)
+- [x] Recorded rain and thunder, CC0 (D-311)
+- [x] `?chance=shower` in the address has a storm come up at once, for whoever wants to see one
+- [x] Three motions for it in the studio, on the shelf "Mưa giông"
+- [x] Bug found on the way, there from before: a dog never got at somebody who pressed against the wall beside its gate (D-312)
+
+| Check, for everything of 2026-12-29 together, the storm included (Apple M4, macOS) | Result |
+|---|---|
+| Typecheck, lint, format, build | Pass |
+| Unit tests | 2,898 pass in 157 files |
+| End-to-end, desktop Chromium, four workers | In the last whole run 59 passed, 19 were skipped (touch) and 1 failed: the test of trốn tìm waited for one number that is on the screen for half a second. It takes any number now, and passed four times out of four; the whole suite was not run again after that. The phone profiles were not run (D-132) |
+| Frame rate, 1280×720, high | 60 fps in the hamlet (at most 267 draw calls, 1.29 million triangles) and at the market (276, 1.51 million) |
+| Frame rate in a storm, at the village gate, while everybody runs and it pours | 60 fps, worst frame 16.8 ms; 300 draw calls and 1.50 million triangles, the overlay of `?debug` included |
+| Download of a first visit | 2,875 kB, of which the four sounds of the storm are 304 kB |
+
+Known limits: dogs, cats, cattle and the boats stay out in the rain. From the tea hill and the farthest fields it is a run of a hundred meters and more, which takes most of the storm. Nobody but a computer has listened to the recordings yet.
+
+## Faces, and a bell that everybody hears (2026-12-29, owner request)
+Not a roadmap phase. The owner marked the player in the studio: no expression in the face for any feeling; then asked for the same for all characters, for people who hear the bicycle bell to make way, all of them, and for being told off by voice and expression instead of text. The voices were built, heard by the owner and taken out again; the words are back. Decisions D-303 to D-307.
+- [x] 31 expressions, with blinking, glances and lips that move, for the player, friends, the thirteen people of the story, the crowd, the school, the children at their games, Tết, the ferry and the boats (D-303, D-304)
+- [x] A shelf "Nét mặt" in the studio with each of them
+- [x] Whoever scolds has a cross face and a fist to go with the words, and mother wags a finger; the player starts, and then looks sorry (D-305)
+- [x] Everybody hears the bell and makes way, whichever part of the game they belong to (D-306)
+- [x] Room protocol 12: friends are told the expression. Somebody with the version before is asked to load the page anew
+- [x] Bug: people who sit, sell, plant or cook, everybody of the story, the school, the games, the ferry and Tết never made way for the bell
+- [x] Bug: whoever switched Tết off in the settings bumped into sellers and a lion that were no longer there
+- [x] Hats and scarves of the crowd sit a little further back, so that brows can be seen
+
+The checks are listed with those of the storm above.
+
+Known limits: four people of the crowd who are wedged in between shelves or in a kitchen corner cannot get out of the way from one or two sides; none of them is on a road. Whoever prays, swims or pulls at a rope stays where they are.
+
 ## Everyday life: told off, a field of one's own, dinner, buffaloes, leaves and chance (2026-12-28, owner request)
 Not a roadmap phase. The owner asked that whoever makes mischief in the fields is told off, that one can grow vegetables, tea and rice like the villagers, that one goes home to eat when tired from playing, that teased buffaloes and cows charge, for more to do and more that happens by chance, and for a broom at the pagoda. Decisions D-296 to D-302.
 - [x] Trampled crops, chased hens, crashes, sandals among people and dogs teased again and again: whoever sees it shouts, comes closer the second time, and tells mother the third time; saying sorry settles it (D-296)
@@ -23,7 +63,7 @@ Not a roadmap phase. The owner asked that whoever makes mischief in the fields i
 - [x] Hunger, and dinner at home with mother (D-298)
 - [x] Buffaloes and cows that charge at a red cloth (D-299)
 - [x] A broom for the leaves of the banyan (D-300)
-- [x] By chance: a hat on the wind, oranges on the loose, a tàu hũ seller, a shower with a rainbow (D-301)
+- [x] By chance: a hat on the wind, oranges on the loose, a tàu hũ seller, a shower with a rainbow (D-301; a thunderstorm since D-308)
 - [x] Cats to stroke and hens to feed (D-302)
 - [x] Friends see the tool in one's hands (room protocol 11)
 - [x] Bug found on the way: hens that came by whoever stood still counted as chased, and in the end mother heard of it. Now only running or riding at them does
@@ -1179,7 +1219,7 @@ Four seeded runs of random play, five simulated minutes each, never put the play
 
 ## Next phase readiness
 Phases 01 to 09 pass their gates, and everything the owner asked for since is in. Next is **the owner's turn to play it with a friend**. After that there are three ways on, all the owner's to order:
-- **More to do together.** What happens by chance (D-301) is each player's own so far.
+- **More to do together.** What happens by chance (D-301) is each player's own so far, all but the storm (D-310).
 - **Friends over the internet.** Nothing has to be set up any more (D-287). Needed: a try between two computers in two homes, see `docs/07_DEPLOYMENT.md` for what may stand in the way.
 - **Phase 10, the release.**
 

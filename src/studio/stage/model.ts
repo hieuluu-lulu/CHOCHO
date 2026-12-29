@@ -12,6 +12,8 @@ import { SHADOW_LAYER } from '../../game/rendering/shadowLayer';
 /** Something of the game that can be put on the stage. */
 export interface StudioModel {
   readonly object: Object3D;
+  /** What of it is to be looked at from close by, and from where; all of it if left out. */
+  readonly focus?: { readonly box: Box3; readonly from: Vector3 };
   /** Whatever moves by itself, `dt` seconds on. */
   step?(dt: number): void;
   dispose(): void;

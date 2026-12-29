@@ -17,6 +17,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../../data/palette';
 import { SKY_ORDER } from '../entities/celShading';
 import { colorAt, daytimeColors, nightfall } from './daytime';
+import { ThunderHead } from './weather/ThunderHead';
+import { FAIR, overcast, SKY_FLASH, STORM_COLORS, type Weather } from './weather/weather';
 
 /** Just inside the camera's far plane, and so behind everything there is. */
 const RADIUS = 180;
@@ -28,32 +30,40 @@ const CLOUD_TINTS = daytimeColors('#FFFFFF', '#FFCFA8', '#33467A');
 const HORIZON = daytimeColors(PALETTE.skyHorizon, PALETTE.duskHorizon, PALETTE.nightHorizon);
 const MIDDLE = daytimeColors(PALETTE.skyHigh, PALETTE.duskHigh, PALETTE.nightHigh);
 const ZENITH = daytimeColors(PALETTE.skyZenith, PALETTE.duskZenith, PALETTE.nightZenith);
+/** What a storm makes of them. */
+const STORM = {
+  horizon: new Color(STORM_COLORS.horizon),
+  middle: new Color(STORM_COLORS.middle),
+  zenith: new Color(STORM_COLORS.zenith),
+  cloud: new Color(STORM_COLORS.cloud),
+} as const;
 const STAR_COUNT = 260;
 /** Where the moon stands: over the river, so that whoever looks out on it has it before them. */
 const TOWARDS_MOON = new Vector3(-0.86, 0.42, 0.18).normalize();
 
 /**
  * Gradient sky dome with slowly drifting low-poly clouds: two draw calls, no textures; at night
- * the moon and the stars are two more. It goes
+ * the moon and the stars are two more, and so are the clouds and the lightning of a storm. It goes
  * with whoever looks at it, so that nobody gets nearer to its edge, let alone past it.
  */
 export class Sky {
   readonly object = new Group();
-  readonly #dome: SphereGeometry;
+  readonly #dome: Mesh<SphereGeometry, MeshBasicMaterial>;
   readonly #clouds: Mesh<BufferGeometry, MeshBasicMaterial>;
   readonly #stars: Points<BufferGeometry, PointsMaterial>;
   readonly #moon: Mesh<CircleGeometry, MeshBasicMaterial>;
+  readonly #storm: ThunderHead;
   #dusk = 0;
+  #weather = FAIR;
 
   constructor(random: () => number) {
     const unlit = { vertexColors: true, fog: false } as const;
-    this.#dome = createDome();
-    const dome = new Mesh(
-      this.#dome,
+    this.#dome = new Mesh(
+      createDome(),
       new MeshBasicMaterial({ ...unlit, side: BackSide, depthWrite: false }),
     );
     // After the scenery: only what it leaves of the picture has to be filled.
-    dome.renderOrder = SKY_ORDER;
+    this.#dome.renderOrder = SKY_ORDER;
     this.#clouds = new Mesh(createClouds(random), new MeshBasicMaterial(unlit));
     this.#stars = createStars(random);
     this.#moon = new Mesh(
@@ -66,25 +76,42 @@ export class Sky {
       light.renderOrder = SKY_ORDER;
       light.visible = false;
     }
+    this.#storm = new ThunderHead(random);
     this.object.name = 'sky';
-    this.object.add(dome, this.#clouds, this.#stars, this.#moon);
+    this.object.add(this.#dome, this.#clouds, this.#stars, this.#moon, this.#storm.object);
   }
 
   /** Turns the sky from late morning, 0, to evening, 1, and night, 2. */
   setDusk(dusk: number): void {
     if (dusk === this.#dusk) return;
     this.#dusk = dusk;
-    paintDome(this.#dome, dusk);
-    colorAt(this.#clouds.material.color, CLOUD_TINTS, dusk);
     const night = nightfall(dusk);
     for (const { material } of [this.#stars, this.#moon]) material.opacity = night;
     this.#stars.visible = this.#moon.visible = night > 0;
+    this.#paint();
+  }
+
+  /** Draws dark clouds over it, and lightning. */
+  setWeather(weather: Weather): void {
+    const { gloom, flash } = this.#weather;
+    this.#weather = weather;
+    this.#storm.show(weather);
+    if (weather.gloom !== gloom || weather.flash !== flash) this.#paint();
+  }
+
+  #paint(): void {
+    const { gloom, flash } = this.#weather;
+    const storm = overcast(gloom, this.#dusk);
+    paintDome(this.#dome.geometry, this.#dusk, storm);
+    this.#dome.material.color.setScalar(1 + flash * SKY_FLASH);
+    colorAt(this.#clouds.material.color, CLOUD_TINTS, this.#dusk).lerp(STORM.cloud, storm);
   }
 
   /** Poses the clouds for a point in simulation time (seconds), over someone at a place. */
   pose(time: number, around: { readonly x: number; readonly z: number }): void {
     this.object.position.set(around.x, 0, around.z);
     this.#clouds.rotation.y = time * CLOUD_DRIFT;
+    this.#storm.pose(time);
   }
 }
 
@@ -92,7 +119,7 @@ function createDome(): SphereGeometry {
   const geometry = new SphereGeometry(RADIUS, 24, 14);
   const { count } = geometry.getAttribute('position');
   geometry.setAttribute('color', new Float32BufferAttribute(new Float32Array(count * 3), 3));
-  paintDome(geometry, 0);
+  paintDome(geometry, 0, 0);
   return geometry;
 }
 
@@ -118,11 +145,11 @@ function createStars(random: () => number): Points<BufferGeometry, PointsMateria
   );
 }
 
-/** Colours the dome from the horizon up, for a time between late morning and night. */
-function paintDome(geometry: SphereGeometry, dusk: number): void {
-  const horizon = colorAt(new Color(), HORIZON, dusk);
-  const middle = colorAt(new Color(), MIDDLE, dusk);
-  const zenith = colorAt(new Color(), ZENITH, dusk);
+/** Colours the dome from the horizon up, for a time between late morning and night, and a storm. */
+function paintDome(geometry: SphereGeometry, dusk: number, storm: number): void {
+  const horizon = colorAt(new Color(), HORIZON, dusk).lerp(STORM.horizon, storm);
+  const middle = colorAt(new Color(), MIDDLE, dusk).lerp(STORM.middle, storm);
+  const zenith = colorAt(new Color(), ZENITH, dusk).lerp(STORM.zenith, storm);
   const color = new Color();
   const positions = geometry.getAttribute('position');
   const colors = geometry.getAttribute('color');

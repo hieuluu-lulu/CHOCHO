@@ -1,11 +1,16 @@
-import { MathUtils, Vector3, type Camera, type DataTexture, type Group } from 'three';
+import { Group, MathUtils, Vector3, type Camera, type DataTexture } from 'three';
 import { createFolkLook, FOLK_CONFIG, holdOf } from '../../../data/folk';
 import { ViewCuller } from '../../rendering/ViewCuller';
+import type { Hush } from '../../systems/Hush';
 import type { FerryPerson } from '../../pastimes/FerryCrew';
 import { createToneRamp } from '../celShading';
 import { FigureCrew } from '../Figure/FigureCrew';
-import { createFolkGeometry } from '../Folk/folkModel';
+import { holdUmbrella } from '../Figure/stormPoses';
+import { bellFace } from '../Folk/bellFace';
+import { folkMember } from '../Folk/folkFace';
 import { createFolkPose, seatedInBoat, travelling, wave } from '../Folk/folkPoses';
+import { HAND_DROP } from '../Player/playerRig';
+import { Umbrellas } from '../Weather/Umbrellas';
 
 /** Who crosses the river, two by two: what each party looks like, by their numbers. */
 const LOOKS = [
@@ -21,11 +26,15 @@ const BENCH = 0.17;
 const SIT_RATE = 9;
 const NOTHING = { hold: 'none' } as const;
 const CULL_RADIUS = 2;
+/** An umbrella is up, or shut again, in about a third of this many seconds. */
+const OPENS = 5;
+/** In the left hand: the right one has a basket. */
+const GRIP = new Vector3(0, -HAND_DROP, 0);
 
 /**
  * The passengers of the ferry, those in the boat and those who wait on either side: one crew, two
  * draw calls. Whoever the camera cannot make out is left out by themselves, since the two
- * landings are far apart.
+ * landings are far apart. The ferry goes also in the rain: then each of them has an umbrella.
  */
 export class FerryCrewView {
   readonly #people: readonly FerryPerson[];
@@ -35,25 +44,29 @@ export class FerryCrewView {
   readonly #culler = new ViewCuller();
   readonly #spot = new Vector3();
   readonly #seated: number[];
+  readonly #hush: Pick<Hush, 'storm' | 'clap'>;
+  readonly #umbrellas: Umbrellas;
+  readonly #hand = new Vector3();
+  #open = 0;
   readonly #looks = LOOKS.map((look) => ({ hold: holdOf(look) }));
+  readonly #object = new Group();
   #time = 0;
 
-  constructor(people: readonly FerryPerson[]) {
+  constructor(people: readonly FerryPerson[], hush: Pick<Hush, 'storm' | 'clap'>) {
     this.#people = people;
+    this.#hush = hush;
+    this.#umbrellas = new Umbrellas(people.length, this.#tones);
     this.#seated = people.map(({ aboard }) => (aboard ? 1 : 0));
-    const members = people.map((_, index) => {
-      const look = createFolkLook(LOOKS[index % LOOKS.length] ?? LOOKS[0]);
-      return {
-        geometry: createFolkGeometry(look),
-        scale: look.scale,
-        headScale: look.headScale,
-      };
-    });
+    const members = people.map((_, index) =>
+      folkMember(createFolkLook(LOOKS[index % LOOKS.length] ?? LOOKS[0])),
+    );
     this.#crew = new FigureCrew('ferry-passengers', members, this.#tones);
+    this.#object.name = 'ferry-crew';
+    this.#object.add(this.#crew.object, this.#umbrellas.object);
   }
 
   get object(): Group {
-    return this.#crew.object;
+    return this.#object;
   }
 
   /** Poses whoever the camera can see. Call after it has been placed. */
@@ -61,6 +74,10 @@ export class FerryCrewView {
     const seconds = Math.max(time - this.#time, 0);
     this.#time = time;
     this.#culler.set(camera);
+    const { storm, clap } = this.#hush;
+    this.#open = MathUtils.damp(this.#open, storm ? 1 : 0, OPENS, seconds);
+    const open = this.#open;
+    this.#umbrellas.begin();
     let nearest = Infinity;
     this.#people.forEach((person, index) => {
       const seated = MathUtils.damp(
@@ -88,14 +105,24 @@ export class FerryCrewView {
         this.#pose.headYaw = this.#pose.headYaw * (1 - person.wave) + person.headYaw;
         wave({ wave: person.wave, clock, hold }, this.#pose);
       }
+      if (open > 0.01) holdUmbrella(this.#pose, clock, open);
       this.#crew.pose(index, this.#pose);
+      if (open > 0.02) {
+        this.#crew.object.updateWorldMatrix(true, true);
+        this.#crew.spotOn(index, 'left-forearm', GRIP, this.#hand);
+        this.#umbrellas.hold(index, this.#hand, yaw, time, open);
+      }
+      const feels = clap > 0.3 ? 'scared' : person.wave > 0.3 ? 'happy' : 'calm';
+      this.#crew.feel(index, bellFace(person.aside) ?? feels, time, away);
     });
+    this.#umbrellas.end();
     this.#crew.object.visible = nearest < Infinity;
     this.#crew.setDetail(nearest < FOLK_CONFIG.shadow, nearest < FOLK_CONFIG.shadow);
   }
 
   dispose(): void {
     this.#crew.dispose();
+    this.#umbrellas.dispose();
     this.#tones.dispose();
   }
 }

@@ -13,6 +13,7 @@ import {
 } from '../../../../shared/motion';
 import { SANDAL_COUNT, type SandalRow } from '../../../../shared/village';
 import type { Team } from '../../../data/company';
+import { EXPRESSION_IDS } from '../../../data/expressions';
 import { GIFTS } from '../../../data/feast';
 import { DEFAULT_OUTFIT, OUTFITS } from '../../../data/outfits';
 import { BicycleView } from '../Bicycle/BicycleView';
@@ -46,6 +47,8 @@ const ON_ROOF = 1;
 const SETTLE = 6;
 /** Beyond this a friend casts no shadow: none are drawn there. */
 const SHADOW_DISTANCE = 45;
+/** Nor does anybody see them blink from farther away than this. */
+const FACE_DISTANCE = 26;
 /** The arcs of a ring of the bell are long gone after so many seconds. */
 const NEVER = 60;
 
@@ -165,6 +168,7 @@ export class FriendView {
     const asleep = motion.asleep === 1;
     this.#character.setAsleep(asleep, liesOnBack(pose));
     this.#character.setSandals(asleep ? 0 : motion.sandals);
+    this.#character.feel(EXPRESSION_IDS[motion.face] ?? 'calm', seconds);
     this.#character.showPatches(motion.patches);
     this.#gift.show(GIFTS[motion.gift - 1] ?? null);
     this.#lantern.object.visible = motion.lantern === 1;
@@ -250,7 +254,11 @@ export class FriendView {
   /** Leaves out what cannot be made out from where the camera is. Call after `update`. */
   cull(camera: Camera, outlineDistance: number): void {
     const distance = this.position.distanceTo(camera.position);
-    this.#character.setDetail(distance < outlineDistance, distance < SHADOW_DISTANCE);
+    this.#character.setDetail(
+      distance < outlineDistance,
+      distance < SHADOW_DISTANCE,
+      distance < FACE_DISTANCE,
+    );
     this.#bicycleView.cull(camera);
     this.#puppy.cull(camera);
   }

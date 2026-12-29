@@ -6,13 +6,16 @@ import { hashString } from '../../utils/hashString';
 import type { Visitor } from '../entities/Fauna/AnimalBody';
 import { Folk } from '../entities/Folk/Folk';
 import type { HomeRoads } from '../navigation/HomeRoads';
+import type { Shelters } from '../navigation/Shelters';
 import type { Spot } from '../navigation/Spot';
 import type { Bounds, CollisionWorld } from '../physics/CollisionWorld';
 import { BellClearing } from './BellClearing';
 import type { DoorWatch } from './DoorWatch';
 import { Homecoming } from './Homecoming';
 import { Hush } from './Hush';
+import type { Passerby } from './Passerby';
 import { Residents } from './Residents';
+import { Sheltering } from './Sheltering';
 
 /** Fixes everything the crowd does at random. */
 const FOLK_SEED = 51;
@@ -38,6 +41,8 @@ export class FolkSystem {
   readonly #clearing: BellClearing;
   readonly #homecoming: Homecoming;
   readonly #residents: Residents;
+  /** Null where there is no roof to run to. */
+  readonly #sheltering: Sheltering | null;
   /** Whether it is dark: then the fields and the beach are left alone. */
   night = false;
   /** Nobody has been seen yet: whoever is out goes without waiting to be out of sight. */
@@ -45,7 +50,8 @@ export class FolkSystem {
 
   /**
    * `onKnock` is told when a monk knocks on the wooden fish, and where. `hush` knows when
-   * everybody goes to bed; `roads` how they get home, and `doors` which of them are open.
+   * everybody goes to bed, and when it storms; `roads` how they get home, `doors` which of them are
+   * open, and `shelters` where it stays dry.
    */
   constructor(
     world: CollisionWorld,
@@ -54,10 +60,12 @@ export class FolkSystem {
     hush = new Hush(),
     roads: HomeRoads | null = null,
     doors: DoorWatch | null = null,
+    shelters: Shelters | null = null,
   ) {
     this.#onKnock = onKnock;
     this.#homecoming = new Homecoming(world, hush, roads, doors);
     this.#residents = new Residents(hush);
+    this.#sheltering = shelters && new Sheltering(world, hush, shelters, doors);
     this.#clearing = new BellClearing(world);
     // Chance of their own: what one company does has nothing to do with who else there is.
     this.groups = groups.map((group) => {
@@ -68,14 +76,11 @@ export class FolkSystem {
         const up = placement.task === 'lounge' ? 0 : STEP_UP;
         const bed = placement.task === 'sleep' ? (placement.seat ?? 0) : 0;
         const floor = level === undefined ? undefined : level + bed;
-        const heightAt = (x: number, z: number, from?: number): number =>
-          floor ??
-          world.groundHeight(
-            x,
-            z,
-            0.1,
-            from === undefined ? world.terrainHeight(x, z) + up : from + CONFIG.step,
-          );
+        const heightAt = (x: number, z: number, from?: number): number => {
+          // On their way somewhere they step down from wherever that is.
+          if (from !== undefined) return world.groundHeight(x, z, 0.1, from + CONFIG.step);
+          return floor ?? world.groundHeight(x, z, 0.1, world.terrainHeight(x, z) + up);
+        };
         return new Folk(placement, random, heightAt);
       });
       return { group, bounds: boundsOf(group), people };
@@ -95,6 +100,7 @@ export class FolkSystem {
         if (group.household === true) continue;
         const afloat = group.distant === true || group.level !== undefined;
         this.#homecoming.add(person, room, group.late === true, afloat);
+        if (group.distant !== true) this.#sheltering?.add(person, room);
       }
       if (group.household === true) this.#residents.add(people);
     }
@@ -113,6 +119,7 @@ export class FolkSystem {
   update(dt: number, visitor: Visitor, hour: VillageHour | null = null): void {
     this.#homecoming.update(dt, visitor, hour, this.night, this.#fresh);
     this.#residents.update(hour, this.#fresh);
+    this.#sheltering?.update(dt, visitor);
     this.#fresh = false;
     const clearing = this.#clearing.begin(dt);
     for (const { group, bounds, people } of this.groups) {
@@ -127,13 +134,26 @@ export class FolkSystem {
         // Whoever is on the way home may be anywhere by now.
         const own = person.trip !== null;
         const here = own ? Math.hypot(person.x - visitor.x, person.z - visitor.z) : away;
-        if (own ? here > CONFIG.reach : !near) continue;
+        // Nobody is left standing beside their work because whoever rang is gone in a flash.
+        const far = own ? here > CONFIG.reach : !near;
+        if (far && !person.aside.active) continue;
         if (clearing && here < CONFIG.bell.hears && group.distant !== true)
           this.#clearing.ask(person, visitor);
         person.update(dt, visitor);
         if (person.knocked) this.#onKnock(person);
       }
     }
+    this.#clearing.attend(dt, visitor);
+  }
+
+  /** Others with their feet on the ground, who are moved elsewhere: they hear the bell as well. */
+  join(people: Iterable<Passerby>): void {
+    this.#clearing.join(people);
+  }
+
+  /** Those who have joined. */
+  get others(): readonly Passerby[] {
+    return this.#clearing.others;
   }
 
   /** The player rings the bell of the bicycle: whoever is in front of it makes way. */
@@ -161,6 +181,13 @@ export class FolkSystem {
       for (const person of people) if (!person.home) person.hail(x, z);
   }
 
+  /** A clap of thunder, right overhead: whoever is so near to a spot jumps. */
+  startle(x: number, z: number, reach: number): void {
+    for (const { people } of this.groups)
+      for (const person of people)
+        if (Math.hypot(person.x - x, person.z - z) < reach) person.flinch();
+  }
+
   /** Everybody who does something, wherever they are. */
   doing(task: FolkTask): Folk[] {
     return this.groups.flatMap(({ people }) =>
@@ -174,6 +201,10 @@ export class FolkSystem {
     const crowd = this.#crowd;
     info['folk.home'] = crowd.filter(({ home }) => home).length;
     info['folk.homeward'] = crowd.filter(({ home, trip }) => !home && trip).length;
+    info['folk.sheltering'] = this.#sheltering?.away ?? 0;
+    info['folk.exposed'] = this.#sheltering?.exposed ?? 0;
+    info['folk.others'] = this.others.length;
+    info['folk.aside'] = [...crowd, ...this.others].filter(({ aside }) => aside.active).length;
     info['folk.asleep'] = this.doing('sleep').filter(({ home }) => !home).length;
   }
 }

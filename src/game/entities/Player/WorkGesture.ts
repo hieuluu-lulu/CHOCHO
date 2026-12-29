@@ -149,6 +149,11 @@ export class WorkGesture {
   #stroke = 0;
   #sweep = 0;
 
+  /** What they are at; null once it is done. */
+  get doing(): Labour | null {
+    return this.#timer > 0 ? this.#what : null;
+  }
+
   start(what: Labour, seconds: number): void {
     this.#what = what;
     this.#timer = this.#lasts = seconds;

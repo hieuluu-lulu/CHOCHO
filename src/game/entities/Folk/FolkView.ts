@@ -10,7 +10,8 @@ import { wrapAngle } from '../Fauna/AnimalBody';
 import { FigureCrew } from '../Figure/FigureCrew';
 import { AFLOAT } from './bathing';
 import type { Folk } from './Folk';
-import { createFolkGeometry } from './folkModel';
+import { feelingOf, recites } from './folkFeelings';
+import { folkMember } from './folkFace';
 import { createFolkPose, poseFolk } from './folkPoses';
 import { lookUp } from './lookUp';
 import { pourOf, SPRINKLER } from './watering';
@@ -49,14 +50,7 @@ export class FolkView {
     this.#surf = surf;
     this.object.name = 'folk';
     this.#crews = folk.groups.map(({ group, bounds }) => {
-      const members = group.people.map((person) => {
-        const look = createFolkLook(person);
-        return {
-          geometry: createFolkGeometry(look),
-          scale: look.scale,
-          headScale: look.headScale,
-        };
-      });
+      const members = group.people.map((person) => folkMember(createFolkLook(person)));
       const crew = new FigureCrew(`folk-${group.id}`, members, this.#tones);
       this.object.add(crew.object);
       const scales = members.map(({ scale }) => scale);
@@ -111,6 +105,10 @@ export class FolkView {
         const { sight } = this;
         if (sight) lookUp(person, this.#pose, sight.x, sight.z, 1);
         crew.pose(number, this.#pose);
+        if (!hidden) {
+          const near = Math.hypot(x - eye.x, y + 1 - eye.y, z - eye.z);
+          crew.feel(number, feelingOf(person), time, near, recites(person));
+        }
         if (away < SPRAY.reach && !hidden) this.#sprinkle(crew, number, person, y);
       });
     });

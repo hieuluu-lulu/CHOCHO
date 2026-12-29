@@ -1,6 +1,8 @@
 import { type Camera, type DataTexture, type Object3D } from 'three';
+import type { ExpressionId } from '../../../data/expressions';
 import { createFolkLook } from '../../../data/folk';
 import { TUG_CONFIG, TUG_DRUMMER, TUG_KIDS } from '../../../data/tug';
+import type { Drenchable } from '../../pastimes/group/Homegoers';
 import type { TugTeam } from '../../pastimes/tug/TugTeam';
 import { handGame, jumpForJoy } from '../Figure/hidePoses';
 import { drumBeat, haul, topple } from '../Figure/ropePoses';
@@ -24,7 +26,12 @@ export class TugTeamView {
   readonly #crew: WalkerCrew;
   #moment: TugMoment = { strain: 0, taut: false };
 
-  constructor(team: TugTeam, tones: DataTexture, heightAt: (x: number, z: number) => number) {
+  constructor(
+    team: TugTeam,
+    tones: DataTexture,
+    heightAt: (x: number, z: number) => number,
+    drenched: Drenchable,
+  ) {
     this.#team = team;
     this.#crew = new WalkerCrew(
       'tug-team',
@@ -34,6 +41,8 @@ export class TugTeamView {
       ),
       tones,
       heightAt,
+      [],
+      drenched,
     );
   }
 
@@ -51,12 +60,30 @@ export class TugTeamView {
 
   update(alpha: number, camera: Camera, isGone: Unseen, moment: TugMoment): void {
     this.#moment = moment;
-    this.#crew.update(alpha, camera, false, this.#pose, isGone);
+    this.#crew.update(alpha, camera, false, this.#pose, this.#feeling, isGone);
   }
 
   dispose(): void {
     this.#crew.dispose();
   }
+
+  readonly #feeling = (index: number): ExpressionId => {
+    const { strain, taut } = this.#moment;
+    if (index === AT_DRUM) return taut ? 'eager' : 'happy';
+    switch (this.#team.kids[index]?.mood) {
+      case 'holding':
+        return strain > 0.35 ? 'straining' : 'determined';
+      // One lands on one's bottom, and laughs about it.
+      case 'toppled':
+      case 'joy':
+        return 'laughing';
+      case 'running':
+        return 'eager';
+      case 'idle':
+      case undefined:
+        return 'happy';
+    }
+  };
 
   readonly #pose = (index: number, pose: FolkPose): void => {
     const { strain, taut } = this.#moment;

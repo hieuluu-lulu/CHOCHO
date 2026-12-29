@@ -1,6 +1,7 @@
 import { MathUtils } from 'three';
 import { LION_HOURS, TET_CONFIG, TROUPE } from '../../../data/tet';
 import { wrapAngle } from '../../entities/Fauna/AnimalBody';
+import { SideStep } from '../../entities/Folk/SideStep';
 import type { Spot } from '../../navigation/Spot';
 import { Kid } from '../football/Kid';
 import { beatAt, type Beat } from './drumTune';
@@ -47,6 +48,8 @@ export class LionTroupe {
   /** What the lion does, eased from one thing to the next. */
   readonly moves = stillLion();
   readonly people: readonly Kid[];
+  /** How far the lion is out of the way of a bicycle that rings; its people see to themselves. */
+  readonly aside = new SideStep();
   readonly #sources: TroupeSources;
   readonly #front: Mutable<LionFeet>;
   readonly #rear: Mutable<LionFeet>;
@@ -170,6 +173,11 @@ export class LionTroupe {
       x += -Math.sin(yaw) * goal.ahead - Math.cos(yaw) * goal.aside;
       z += -Math.cos(yaw) * goal.ahead + Math.sin(yaw) * goal.aside;
     }
+    const { aside } = this;
+    if (aside.active) {
+      [aside.fromX, aside.fromZ] = [x, z];
+      [x, z] = [aside.atX, aside.atZ];
+    }
     this.#tread(dt, x, z, yaw);
     const { moves } = this;
     for (const move of MOVES) moves[move] = MathUtils.damp(moves[move], goal[move], 16, dt);
@@ -191,7 +199,9 @@ export class LionTroupe {
     // On the way it follows; while the front one goes from side to side it only turns a little.
     const [toX, toZ] = [rear.x - front.x, rear.z - front.z];
     const now = Math.atan2(toX, toZ);
-    const wanted = this.dancing || this.#host ? this.#slew(now, yaw) : now;
+    // Out of the way of a bicycle it goes as a whole, and not with the hind feet in the road.
+    const whole = this.dancing || this.#host !== null || this.aside.active;
+    const wanted = whole ? this.#slew(now, yaw) : now;
     const turned = now + MathUtils.clamp(wrapAngle(wanted - now), -2.6 * dt, 2.6 * dt);
     const length = LENGTH - this.moves.lift * 0.62;
     const [goalX, goalZ] = [

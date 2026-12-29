@@ -179,6 +179,22 @@ export class CollisionWorld {
     return height;
   }
 
+  /**
+   * Height of what rain falls on at a spot: a roof, the land, or the water that lies over it. Of
+   * whoever moves about it knows nothing.
+   */
+  skyHeight(x: number, z: number): number {
+    const land = this.surfaceHeight(x, z);
+    const shallow = this.#terrain.waterAt?.(x, z) == null ? this.#terrain.mireAt?.(x, z) : null;
+    let height = Math.max(land, shallow ?? land);
+    for (const solid of this.#near(x, z, 0)) {
+      if (solid.maxY <= height || solid.unseen === true || this.#moving.has(solid)) continue;
+      this.#measure(solid, x, z);
+      if (this.#distance <= 0) height = solid.maxY;
+    }
+    return height;
+  }
+
   /** Height of the lowest underside above the circle that is not below `minHeight`. */
   ceilingHeight(x: number, z: number, radius: number, minHeight: number): number {
     let height = Infinity;
@@ -208,11 +224,22 @@ export class CollisionWorld {
     return nearest;
   }
 
-  /** Whether a circle fits at a spot without touching a solid in the height range. */
-  isCircleFree(x: number, z: number, radius: number, minY: number, maxY: number): boolean {
+  /**
+   * Whether a circle fits at a spot without touching a solid in the height range. `alone` is
+   * without the people who stand about, who are in the way of feet but not of eyes.
+   */
+  isCircleFree(
+    x: number,
+    z: number,
+    radius: number,
+    minY: number,
+    maxY: number,
+    alone = false,
+  ): boolean {
     const reach = radius - CONTACT_SKIN;
     for (const solid of this.#near(x, z, radius)) {
       if (solid.maxY <= minY || solid.minY >= maxY) continue;
+      if (alone && solid.unseen === true) continue;
       this.#measure(solid, x, z);
       if (this.#distance < reach) return false;
     }
@@ -221,7 +248,7 @@ export class CollisionWorld {
 
   /**
    * Whether a circle can slide straight from one spot to another without touching a solid in the
-   * height range. This is how a walker asks if it may cut a corner.
+   * height range. This is how a walker asks if it may cut a corner. `alone` as above.
    */
   isSegmentClear(
     fromX: number,
@@ -231,15 +258,17 @@ export class CollisionWorld {
     radius: number,
     minY: number,
     maxY: number,
+    alone = false,
   ): boolean {
     const length = Math.hypot(toX - fromX, toZ - fromZ);
-    if (length < EPSILON) return this.isCircleFree(fromX, fromZ, radius, minY, maxY);
+    if (length < EPSILON) return this.isCircleFree(fromX, fromZ, radius, minY, maxY, alone);
     const directionX = (toX - fromX) / length;
     const directionZ = (toZ - fromZ) / length;
 
     const stops = (solid: Solid): boolean =>
       solid.maxY > minY &&
       solid.minY < maxY &&
+      !(alone && solid.unseen === true) &&
       this.#stops(solid, fromX, fromZ, directionX, directionZ, length, radius);
     if (radius > CELL_MARGIN) return !this.#solids.some(stops);
     // Whatever stands along the way is filed in one of the squares round it.

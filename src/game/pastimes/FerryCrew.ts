@@ -5,10 +5,13 @@ import { createRandom } from '../../utils/createRandom';
 import { moveTowardsAngle } from '../../utils/moveTowardsAngle';
 import type { Footing } from '../navigation/Footway';
 import type { HomeRoads, HomeTrip } from '../navigation/HomeRoads';
+import type { Shelters } from '../navigation/Shelters';
 import type { Spot } from '../navigation/Spot';
+import { SideStep, type Passer } from '../entities/Folk/SideStep';
 import type { Bounds } from '../physics/CollisionWorld';
 import type { CylinderSolid } from '../physics/Solid';
 import type { DoorWatch } from '../systems/DoorWatch';
+import type { Ease, Passerby } from '../systems/Passerby';
 import type { FerryPlacement, FerrySide, Mooring } from './Ferry';
 
 /** Somewhere to stand, and the way to face there. */
@@ -31,10 +34,11 @@ export interface FerryState {
   readonly night?: boolean;
 }
 
-/** The ways by which passengers walk home, and the doors they go in by. */
+/** The ways by which passengers walk home, the doors they go in by, and where it stays dry. */
 export interface CrewRoads {
   readonly roads: HomeRoads;
   readonly doors: DoorWatch;
+  readonly shelters: Shelters | null;
 }
 
 /** So many passengers go together, and so many such parties there are: one of them aboard. */
@@ -49,6 +53,8 @@ const LANE = 0.34;
 /** The ferryman takes a breath before he goes ashore. */
 const BREATHER = 0.9;
 const BODY = { radius: 0.24, height: 1.7, sunk: -40 } as const;
+/** Whoever has stepped aside is back on their way within so many meters of it. */
+const BACK = 0.8;
 /** How fast somebody turns, in radians per second, and how much ground a stride covers. */
 const TURN_RATE = 7;
 const STRIDE = 4.6;
@@ -58,7 +64,14 @@ const HOMEWARD = { least: 1.15, spread: 0.3, door: 2.6, seed: 517 } as const;
 type MovingCylinder = { -readonly [Key in keyof CylinderSolid]: CylinderSolid[Key] };
 
 /** Somebody who comes and goes with the boat. */
-export class FerryPerson {
+export class FerryPerson implements Passerby {
+  readonly seed: number;
+  /** Height of the ground at a spot. */
+  readonly groundAt: (x: number, z: number) => number;
+  /** How far they are out of the way of a bicycle that rings. */
+  readonly aside = new SideStep();
+  /** Whether they have firm ground under their feet: they wait there, or walk home. */
+  landed = false;
   readonly position = new Vector3();
   readonly previousPosition = new Vector3();
   yaw = 0;
@@ -92,6 +105,57 @@ export class FerryPerson {
     // In the way of feet, not of eyes.
     unseen: true,
   };
+
+  constructor(seed: number, groundAt: (x: number, z: number) => number) {
+    this.seed = seed;
+    this.groundAt = groundAt;
+  }
+
+  get x(): number {
+    return this.position.x;
+  }
+
+  get y(): number {
+    return this.position.y;
+  }
+
+  get z(): number {
+    return this.position.z;
+  }
+
+  /** On the boards there is nowhere to go but into the water. */
+  get ease(): Ease | null {
+    if (this.abed) return null;
+    return this.landed ? 'nimble' : 'rooted';
+  }
+
+  /** Whether they have just heard a bell. */
+  get alarmed(): boolean {
+    return this.aside.alarmed;
+  }
+
+  /** One step out of the way, or back; the crew puts them there. */
+  makeRoom(dt: number, passer: Passer): void {
+    this.aside.step(dt, passer);
+  }
+
+  /**
+   * Puts them as far beside where they ought to be as they have got out of the way. Whoever is
+   * called aboard meanwhile, and has come so many meters, is back on their way before the boards.
+   */
+  shift(come = 0): void {
+    const { aside, position } = this;
+    if (!aside.active) return;
+    const share = Math.max(1 - come / BACK, 0);
+    if (share === 0) {
+      aside.cancel();
+      return;
+    }
+    if (come > 0) aside.recall();
+    [aside.fromX, aside.fromZ] = [position.x, position.z];
+    const [x, z] = [position.x + aside.x * share, position.z + aside.z * share];
+    position.set(x, this.groundAt(x, z), z);
+  }
 }
 
 /** A way over land and boards, from the place in the boat to where somebody stands ashore. */
@@ -118,10 +182,10 @@ function wayOf(points: readonly Spot[], yaw: number): Way {
  * the passengers are follows from the timetable alone. Simulation only.
  */
 export class FerryCrew {
-  readonly ferryman = new FerryPerson();
+  readonly ferryman = new FerryPerson(0, (x, z) => this.#floorAt(x, z));
   readonly passengers: readonly FerryPerson[] = Array.from(
     { length: PARTY * PARTIES },
-    () => new FerryPerson(),
+    (_, index) => new FerryPerson(index + 1, (x, z) => this.#floorAt(x, z)),
   );
   /** How fast each of them walks home, in meters per second. */
   readonly #paces: readonly number[] = this.passengers.map((_, index) => {
@@ -177,7 +241,12 @@ export class FerryCrew {
 
   /** Whether the ferryman stands on his landing, where he can be talked to. */
   get home(): boolean {
-    return this.#ashore >= this.#home.length;
+    return this.#ashore >= this.#home.length && !this.ferryman.aside.active;
+  }
+
+  /** All of them, for a bicycle that rings; at night nobody of them is there to hear it. */
+  get passersby(): readonly Passerby[] {
+    return this.people;
   }
 
   /** Whether the boat can go: everybody who comes along sits down, and he is at the oars. */
@@ -263,15 +332,19 @@ export class FerryCrew {
     person.previousYaw = person.yaw;
     const { door } = HOMEWARD;
     const speed = this.#paces[index] ?? HOMEWARD.least;
-    person.gone = Math.min(person.gone + speed * dt, trip.way.length);
+    const { aside } = person;
+    if (!aside.active) person.gone = Math.min(person.gone + speed * dt, trip.way.length);
     trip.way.at(person.gone, this.#footing);
     position.set(this.#footing.x, 0, this.#footing.z);
     position.y = this.#floorAt(position.x, position.z);
+    person.landed = true;
+    person.shift();
     const moved = Math.hypot(position.x - x, position.z - z);
     if (trip.door && trip.way.length - person.gone < door) this.homeward?.doors.open(trip.door);
-    person.yaw = moveTowardsAngle(person.yaw, this.#footing.yaw, TURN_RATE * dt);
+    const yaw = aside.active ? aside.heading : this.#footing.yaw;
+    person.yaw = moveTowardsAngle(person.yaw, yaw, TURN_RATE * dt);
     person.stride += moved * STRIDE;
-    person.pace = MathUtils.damp(person.pace, arrived ? 0 : 1, 12, dt);
+    person.pace = MathUtils.damp(person.pace, arrived || moved < 1e-4 ? 0 : 1, 12, dt);
     person.aboard = false;
     this.#answer(dt, person);
     // They walk out of where anybody would look for the body of a passenger.
@@ -336,11 +409,14 @@ export class FerryCrew {
     const seat = this.#seatAt(along, aside, this.#seat);
     if (person.aboard) position.copy(seat);
     else this.#follow(way, distance, seat, position);
+    person.landed = distance === way.length;
+    person.shift(way.length - distance);
     const moved = person.aboard ? 0 : Math.hypot(position.x - x, position.z - z);
     const walks = dt > 0 && moved > 1e-4 && moved < 1;
     let yaw = distance < way.length ? person.yaw : way.yaw;
     if (person.greeting > 0 && distance === way.length) yaw = person.yaw + awayFrom(person);
     if (person.aboard) yaw = heading;
+    else if (person.aside.active) yaw = person.aside.heading;
     else if (walks) yaw = Math.atan2(x - position.x, z - position.z);
     // In the boat they turn with it, however fast it does; and at the start they face their way.
     const most = dt === 0 || (person.aboard && person.pace < 0.05) ? Math.PI : TURN_RATE * dt;

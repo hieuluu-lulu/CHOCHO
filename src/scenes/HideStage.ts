@@ -14,9 +14,11 @@ import { HideAndSeek, type HideFellow } from '../game/pastimes/hiding/HideAndSee
 import type { HidePlace } from '../game/pastimes/hiding/HidePlace';
 import type { HideRoom } from '../game/pastimes/hiding/HideTable';
 import type { WaysHome } from '../game/pastimes/group/Homegoers';
+import { passersOf } from '../game/pastimes/group/PassingBody';
 import type { OnPastime } from '../game/pastimes/Pastime';
 import type { CollisionWorld } from '../game/physics/CollisionWorld';
 import type { Hush } from '../game/systems/Hush';
+import type { Passerby } from '../game/systems/Passerby';
 import { createRandom } from '../utils/createRandom';
 import { floorOf } from './floorOf';
 import type { GameStage } from './GameStage';
@@ -68,6 +70,8 @@ export class HideStage implements GameStage {
   readonly #puffs: DustPuffs;
   readonly #marker = new PointMarker();
   readonly #posts: MovingPosts;
+  /** The children, for a bicycle that rings: in disguise they do as everybody at the market. */
+  readonly passersby: readonly Passerby[];
   readonly #floorAt: (x: number, z: number) => number;
   #open = true;
   #worn = 0;
@@ -88,15 +92,25 @@ export class HideStage implements GameStage {
       ...{ place, world, random, crowd: this.#crowd },
       ...{ seat: sources.seat, name: sources.name, room: sources.room, emit: sources.emit },
       ...{ fellows: sources.fellows, onToot: sources.onToot },
-      open: () => this.#open,
+      open: () => this.#open && !hush.storm,
       ...{ hush, ways },
       onPuff: (spot) => {
         this.#puff(spot);
       },
     });
-    this.#kids = new KidTeamView(this.pastime.team.kids, this.#tones, this.#floorAt);
+    this.#kids = new KidTeamView(
+      this.pastime.team.kids,
+      this.#tones,
+      this.#floorAt,
+      this.pastime.homegoers,
+    );
     this.#own = new GuiseFigure(this.#tones, () => player.position.y);
     this.#posts = new MovingPosts(world, place.bounds, KID_COUNT + SEAT_COUNT);
+    this.passersby = passersOf(this.pastime.team.kids, {
+      ...{ seed: HIDE_SEED, floorAt: this.#floorAt },
+      gone: (index) => this.pastime.homegoers.isGone(index),
+      ease: { hidden: 'settled', counting: 'settled' },
+    });
     this.#object.name = 'hide-stage';
     this.#object.add(this.#kids.object, this.#own.object, this.#puffs.object, this.#marker.object);
   }
@@ -122,7 +136,8 @@ export class HideStage implements GameStage {
   /** One simulation step, after that of the pastime. */
   step(dt: number): void {
     const { player, fellows } = this.#sources;
-    const present = this.#crowd.filter((folk) => folk.atWork).length;
+    // Whoever waits out the rain under a roof is still there.
+    const present = this.#crowd.filter((folk) => folk.atWork || folk.shelter !== null).length;
     this.#open = present >= this.#crowd.length * CROWDED;
     this.#puffs.step(dt);
     const { x, z } = player.position;

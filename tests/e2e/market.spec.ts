@@ -35,7 +35,10 @@ test('trốn tìm is played with the children at the market', async ({
   // The face to the pillar: nothing is seen, and what is said aloud is counted in fives.
   const curtain = page.locator('.count-curtain');
   await expect(curtain).toBeVisible();
-  await expect(page.locator('.count-curtain__said')).toHaveText('Hai mươi…');
+  // Each number stands there for half a second only: any of them from twenty on will do.
+  await expect(page.locator('.count-curtain__said')).toHaveText(
+    /^(Hai|Ba|Bốn|Năm|Sáu|Bảy|Tám|Chín) (mươi|lăm)…$/,
+  );
   await expect(roster(page, 'hides')).toHaveCount(4);
   await expect(roster(page, 'seeks')).toHaveCount(1);
   await expect(curtain).toHaveCount(0, { timeout: 12_000 });

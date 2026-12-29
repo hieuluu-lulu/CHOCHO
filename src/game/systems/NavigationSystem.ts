@@ -26,6 +26,12 @@ const RETREAT_EFFORT = 0.4;
 const RETREAT_TOWARDS_THREAT = 10;
 /** A retreat has to be worth running to. */
 const RETREAT_MIN_DISTANCE = 1.5;
+/**
+ * Somebody who presses against a wall stands where no walker fits. A walker comes up to them as far
+ * as it can, from a spot no farther off than `reach` with nothing in between, not even for a `line`
+ * so wide; and that counts if it ends within `near` of them.
+ */
+const APPROACH = { reach: 8, line: 0.05, near: 0.9, halvings: 6 } as const;
 /** A walker this close to a waypoint is on it, and its next stretch is the one after. */
 const ON_WAYPOINT = 0.3;
 
@@ -79,7 +85,8 @@ export class NavigationSystem {
 
   /**
    * Plans the shortest way from a spot to a goal into `route`. A goal that cannot be reached gives
-   * a route that ends at the closest waypoint, with `reachesGoal` false.
+   * a route that ends at the closest waypoint, with `reachesGoal` false; or, for whoever wants to
+   * get `close`, right before the goal, if there is a way to there.
    *
    * `preferred` is the waypoint of the previous plan, which wins against slightly shorter ways so
    * that a walker does not dither between two of them. `avoid` is a waypoint it failed to get to;
@@ -93,6 +100,7 @@ export class NavigationSystem {
     toZ: number,
     preferred = -1,
     avoid = -1,
+    close = false,
   ): void {
     route.clear();
     const { minX, maxX, minZ, maxZ } = this.area;
@@ -127,16 +135,14 @@ export class NavigationSystem {
       end = index;
       shortest = distance + gap;
     }
-    route.reachesGoal = end >= 0;
-    if (end < 0) end = closest;
-
-    const count = this.#trace(end);
-    route.firstWaypoint = this.#chain[count - 1] ?? -1;
-    for (let i = count - 1; i >= 0; i -= 1) {
-      const spot = waypoints[this.#chain[i] ?? -1];
-      if (spot) route.add(spot.x, spot.z);
+    if (end < 0) {
+      if (!close || !this.#planApproach(route, fromX, fromZ, goalX, goalZ))
+        this.#follow(route, closest);
+      return;
     }
-    if (route.reachesGoal) route.add(goalX, goalZ);
+    route.reachesGoal = true;
+    this.#follow(route, end);
+    route.add(goalX, goalZ);
   }
 
   /** Picks a free spot within `radius` of a center. Returns false if none turned up. */
@@ -214,6 +220,60 @@ export class NavigationSystem {
     out.x = spot.x;
     out.z = spot.z;
     return true;
+  }
+
+  /** The shortest way to right before a goal where no walker fits. Returns false if none is near. */
+  #planApproach(route: Route, fromX: number, fromZ: number, goalX: number, goalZ: number): boolean {
+    const { waypoints } = this.graph;
+    let [end, shortest] = [-1, Infinity];
+    // From where the walker stands, and from every waypoint that it gets to.
+    let last = this.#walkable(fromX, fromZ, goalX, goalZ);
+    if (last >= 0) shortest = Math.hypot(goalX - fromX, goalZ - fromZ) * last;
+    for (let index = 0; index < waypoints.length; index += 1) {
+      const waypoint = waypoints[index];
+      const distance = this.#distances[index] ?? Infinity;
+      if (!waypoint || distance >= shortest) continue;
+      const share = this.#walkable(waypoint.x, waypoint.z, goalX, goalZ);
+      if (share < 0) continue;
+      const length = distance + Math.hypot(goalX - waypoint.x, goalZ - waypoint.z) * share;
+      if (length >= shortest) continue;
+      [end, shortest, last] = [index, length, share];
+    }
+    if (last < 0) return false;
+    this.#follow(route, end);
+    const { x, z } = waypoints[end] ?? { x: fromX, z: fromZ };
+    route.add(x + (goalX - x) * last, z + (goalZ - z) * last);
+    return true;
+  }
+
+  /**
+   * How much of the straight way to a goal where no walker fits can be walked, from 0 to 1; -1 if
+   * something stands in between, or if that does not get close to it.
+   */
+  #walkable(fromX: number, fromZ: number, goalX: number, goalZ: number): number {
+    const [dx, dz] = [goalX - fromX, goalZ - fromZ];
+    const gap = Math.hypot(dx, dz);
+    const { reach, line, near, halvings } = APPROACH;
+    if (gap > reach) return -1;
+    if (!this.#world.isSegmentClear(fromX, fromZ, goalX, goalZ, line, this.#minY, this.#maxY))
+      return -1;
+    let [share, beyond] = [0, 1];
+    for (let step = 0; step < halvings; step += 1) {
+      const middle = (share + beyond) / 2;
+      if (this.canWalk(fromX, fromZ, fromX + dx * middle, fromZ + dz * middle)) share = middle;
+      else beyond = middle;
+    }
+    return gap * (1 - share) <= near ? share : -1;
+  }
+
+  /** The way to a waypoint, as the last search has found it. */
+  #follow(route: Route, end: number): void {
+    const count = this.#trace(end);
+    route.firstWaypoint = this.#chain[count - 1] ?? -1;
+    for (let i = count - 1; i >= 0; i -= 1) {
+      const spot = this.graph.waypoints[this.#chain[i] ?? -1];
+      if (spot) route.add(spot.x, spot.z);
+    }
   }
 
   #isInArea(x: number, z: number): boolean {

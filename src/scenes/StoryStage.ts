@@ -1,3 +1,4 @@
+import type { ExpressionId } from '../data/expressions';
 import type { Approach } from '../data/waking';
 import { Group, type Camera, type Color, type Vector3 } from 'three';
 import type { SpeakerId, StoryEvent, StoryThing } from '../data/story';
@@ -35,6 +36,7 @@ export class StoryStage {
   readonly #view: StoryView;
   /** The shading ramp that the people and the story's things share. */
   readonly #tones = createToneRamp();
+  readonly #hush: Hush | null;
 
   constructor(progress: ProgressSystem, story: AreaStory, options: StoryStageOptions = {}) {
     const listener: StoryListener = {
@@ -50,6 +52,7 @@ export class StoryStage {
       },
     };
     const { hush, homeward } = options;
+    this.#hush = hush ?? null;
     this.system = new StorySystem(progress, story, listener, hush, homeward);
     this.#villagers = new VillagersView(this.system.villagers, this.#tones);
     this.#view = new StoryView(this.system, this.#tones, story.festival);
@@ -99,7 +102,7 @@ export class StoryStage {
   /** One simulation step: people look at the player, and things are picked up. */
   step(dt: number, player: Point3): void {
     this.system.update(dt, player);
-    this.#villagers.step(dt);
+    this.#villagers.step(dt, this.#hush?.clap ?? 0);
   }
 
   /**
@@ -107,8 +110,19 @@ export class StoryStage {
    * the camera looks.
    */
   interpolate(alpha: number, time: number, cameraYaw: number): void {
+    this.#villagers.speak(this.system.dialogue);
     this.#villagers.interpolate(alpha);
     this.#view.update(time, cameraYaw);
+  }
+
+  /** For as long as this lasts it is to be read in somebody's face; null puts an end to it. */
+  express(id: SpeakerId, expression: ExpressionId | null): void {
+    this.#villagers.express(id, expression);
+  }
+
+  /** What is to be read in somebody's face right now; null if they are not here. */
+  expressionOf(id: SpeakerId): ExpressionId | null {
+    return this.#villagers.expressionOf(id);
   }
 
   /** Shows somebody elsewhere than at their place; null puts them back. Call after `interpolate`. */

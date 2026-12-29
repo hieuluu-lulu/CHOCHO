@@ -1,6 +1,8 @@
 /* In-game overlay: transparent to pointers except for the controls themselves. */
 .hud {
   --edge: 1rem;
+  /* Where the corner on the right goes on: under score, purse and time of the day. */
+  --under-badges: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 36px + 32px + 1.9rem);
 
   position: fixed;
   inset: 0;

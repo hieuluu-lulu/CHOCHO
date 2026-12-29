@@ -130,8 +130,11 @@
   background: var(--orange-dark);
 }
 
-.hud:has(.hunger-badge) .kit {
-  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 36px + 32px + 32px + 2.4rem);
+/* Whatever hangs under the badges makes room for this one. */
+.hud:has(.hunger-badge) {
+  --under-badges: calc(
+    max(var(--edge), env(safe-area-inset-top)) + 48px + 36px + 32px + 32px + 2.4rem
+  );
 }
 
 @media (height < 30rem) {

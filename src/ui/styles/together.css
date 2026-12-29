@@ -207,7 +207,7 @@
 /* While playing: under the points, the purse and the time of the day, out of the way of what the play has to say. */
 .company {
   position: absolute;
-  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 36px + 32px + 1.9rem);
+  top: var(--under-badges);
   right: max(var(--edge), env(safe-area-inset-right));
   display: grid;
   gap: 0.25rem;
@@ -283,7 +283,7 @@
 /* An upright phone: the mission's panel is right below the buttons, and this one below that. */
 @media (width < 40rem) {
   .company {
-    top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 5.6rem);
+    top: max(var(--under-badges), calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 5.6rem));
   }
 }
 

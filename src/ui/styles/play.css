@@ -260,8 +260,7 @@
 /* Where there is a keyboard: the keys for the sandals and for the bicycle, below the purse. */
 .kit {
   position: absolute;
-  /* Under score, purse and time of the day. */
-  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 36px + 32px + 1.9rem);
+  top: var(--under-badges);
   right: max(var(--edge), env(safe-area-inset-right));
   display: flex;
   flex-wrap: wrap;

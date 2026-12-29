@@ -160,6 +160,42 @@ test('two players meet in a room and see each other walk, wave and ride', async 
   await guest.context().close();
 });
 
+test('in a room nothing in the corner lies over the rest when the player gets hungry', async ({
+  page,
+  browserName,
+  isMobile,
+}) => {
+  test.skip(browserName === 'webkit', NO_WIRES);
+  test.skip(isMobile, 'The line of keys is for a keyboard');
+  await page.goto('/?debug');
+  await expectPhase(page, 'title', LOAD_TIMEOUT);
+  await press(page, 'Chơi cùng bạn', false);
+  await page.getByLabel('Tên của bạn').fill('Tí');
+  await press(page, 'Tạo phòng mới', false);
+  await press(page, 'Vào chơi', false);
+  await expectPhase(page, 'running');
+  await expect(page.locator('.company')).toBeVisible();
+  // It takes minutes of play to get hungry: this is only about where the badge pushes the others.
+  await page.locator('.time-badge').evaluate((time) => {
+    const badge = document.createElement('p');
+    badge.className = 'hunger-badge';
+    time.after(badge);
+  });
+  const corner = ['.hunger-badge', '.company', '.kit'];
+  for (const width of [1280, 860]) {
+    await page.setViewportSize({ width, height: 720 });
+    const boxes = await Promise.all(corner.map((part) => page.locator(part).boundingBox()));
+    const [hunger, company, keys] = boxes.map((box) => ({
+      top: box?.y ?? NaN,
+      bottom: (box?.y ?? NaN) + (box?.height ?? NaN),
+    }));
+    expect(company?.top).toBeGreaterThanOrEqual(hunger?.bottom ?? NaN);
+    expect(keys?.top).toBeGreaterThanOrEqual(company?.bottom ?? NaN);
+    // One line of keys, and not a sheet from top to bottom.
+    expect((keys?.bottom ?? NaN) - (keys?.top ?? NaN)).toBeLessThan(60);
+  }
+});
+
 test('a room is found by its code, and not by another', async ({
   page,
   browser,

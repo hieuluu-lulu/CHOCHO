@@ -1,5 +1,5 @@
 import { FOLK_CONFIG } from '../../data/folk';
-import { isHomeTime, ROUNDS, sinceSettingOff, type Round } from '../../data/rounds';
+import { isHomeTime, outingAt, ROUNDS, sinceSettingOff, type Round } from '../../data/rounds';
 import { STORY_CONFIG, type SpeakerId } from '../../data/story';
 import {
   VILLAGER_SOLID,
@@ -45,6 +45,8 @@ export interface VillagerPlaces {
   /** Where they are by day, in the order of the villagers. */
   readonly posts: readonly VillagerPlacement[];
   readonly gathering: readonly VillagerPlacement[];
+  /** Where some of them stand at the fair, in the evening of one. */
+  readonly fair: readonly VillagerPlacement[];
   readonly beds: readonly VillagerBed[];
   readonly homes: readonly VillagerHome[];
   readonly bodies: VillagerBodies | undefined;
@@ -58,6 +60,8 @@ export interface VillageLife {
   readonly festive: boolean;
   /** The story keeps people up, or holds the day where it is. */
   readonly wakeful: boolean;
+  /** What time it is for the fair while people are out for it; null while they are not. */
+  readonly fair?: number | null;
   /** A talk is going on: nobody disappears in the middle of it. */
   readonly active: boolean;
   /** Whom the player talks with. */
@@ -70,12 +74,20 @@ export interface VillageLife {
   isIdle?(id: SpeakerId): boolean;
 }
 
-type Place = 'post' | 'gathering' | 'house' | 'bed';
+type Place = 'post' | 'gathering' | 'fair' | 'house' | 'bed';
+
+/** The way between a house and some other place, there and back. */
+interface WayHome {
+  readonly home: Footway;
+  readonly out: Footway;
+  readonly door: HouseDoor;
+}
 
 interface Goer {
   readonly villager: Villager;
   post: VillagerPlacement;
   readonly gathering: VillagerPlacement | null;
+  readonly fair: VillagerPlacement | null;
   bed: VillagerBed | null;
   home: VillagerHome | null;
   readonly round: Round | null;
@@ -84,6 +96,8 @@ interface Goer {
   at: Place;
   /** Whether they walk, out of the house or home, and how far they have come. */
   walks: 'out' | 'home' | null;
+  /** Between their house and which place that is. */
+  far: 'post' | 'fair';
   gone: number;
   /** For how long the player has stood in their way. */
   blocked: number;
@@ -93,9 +107,8 @@ interface Goer {
   fresh: boolean;
   /** Whether there is a roof over their place; null until it storms for the first time. */
   dry: boolean | null;
-  /** There and back; null for whoever cannot get home on foot, undefined until they try. */
-  way:
-    { readonly home: Footway; readonly out: Footway; readonly door: HouseDoor } | null | undefined;
+  /** Null for whoever cannot get home from there on foot, left out until they try. */
+  ways: { post?: WayHome | null; fair?: WayHome | null };
 }
 
 /** So close to the threshold the door is opened; whoever comes out waits a moment for it. */
@@ -111,7 +124,8 @@ const { distance: NEAR, patience: PATIENCE } = FOLK_CONFIG.polite;
 
 /**
  * Where the people of the story are, at every hour: at their place by day, down at the river on the
- * night of the lanterns, at home in the evening, and in bed at night. Where there are roads they
+ * night of the lanterns, at home in the evening, and in bed at night. When there is a fair some of
+ * them go out to it once they have eaten, and home again when it is over. Where there are roads they
  * walk home and back, and can be spoken to on the way. Everything else happens where nobody looks:
  * nobody is seen to vanish.
  */
@@ -124,7 +138,7 @@ export class VillagerRounds {
 
   constructor(
     villagers: readonly Villager[],
-    { posts, gathering, beds, homes, bodies }: VillagerPlaces,
+    { posts, gathering, fair, beds, homes, bodies }: VillagerPlaces,
     hush: Hush,
     homeward: Homeward | null,
   ) {
@@ -139,12 +153,13 @@ export class VillagerRounds {
         villager,
         post,
         gathering: gathering.find(isTheirs) ?? null,
+        fair: fair.find(isTheirs) ?? null,
         bed: beds.find(isTheirs) ?? null,
         home,
         round: ROUNDS[post.id] ?? null,
         body: homeward && home ? new WalkingBody(homeward.world, VILLAGER_SOLID) : null,
-        ...{ at: 'post', walks: null, gone: 0, blocked: 0, beside: false, way: undefined },
-        ...{ fresh: true, dry: null },
+        ...{ at: 'post', walks: null, far: 'post', gone: 0, blocked: 0, beside: false },
+        ...{ fresh: true, dry: null, ways: {} },
       };
     });
   }
@@ -152,7 +167,8 @@ export class VillagerRounds {
   /** Whether somebody has left their place for the day: they are at home, or on the way there. */
   hasLeft(id: SpeakerId): boolean {
     const goer = this.#goers.find(({ post }) => post.id === id);
-    return goer !== undefined && (goer.walks !== null || goer.at === 'house' || goer.at === 'bed');
+    if (!goer) return false;
+    return goer.walks !== null || (goer.at !== 'post' && goer.at !== 'gathering');
   }
 
   /** Starts over, with nobody there to see it: the next step has everybody where the hour does. */
@@ -176,7 +192,7 @@ export class VillagerRounds {
       if (!bed) continue;
       goer.bed = bed;
       if (goer.home) goer.home = homes.find((each) => each.id === id) ?? null;
-      [goer.way, goer.dry, goer.fresh] = [undefined, null, true];
+      [goer.ways, goer.dry, goer.fresh] = [{}, null, true];
       if (id === mother.id) {
         goer.post = mother;
         goer.villager.rehouse(mother);
@@ -232,23 +248,22 @@ export class VillagerRounds {
       const { x, y = 0, z } = villager.placement;
       if (!beside) this.#embody(goer, 'bed');
       body?.follow(x, y, z);
-    } else if (beside && goer.walks === null) {
-      body?.leave();
-      this.#embody(goer, goer.at === 'post' ? 'home' : goer.at === 'gathering' ? goer.at : 'bed');
-    }
+    } else if (beside && goer.walks === null) this.#ground(goer);
     goer.beside = active;
     return active;
   }
 
   /** Where they ought to be. */
   #goalOf(goer: Goer, life: VillageLife): Place {
-    const { bed, gathering, home, round } = goer;
+    const { bed, gathering, fair, home, round } = goer;
     const { id } = goer.post;
     if (bed && this.#hush.asleep) return 'bed';
     if (life.festive && gathering) return 'gathering';
     const free = !life.wakeful && !life.festive;
     const calm = !life.hasNews(id);
     if (free && home && round) {
+      const outing = fair && outingAt(round, life.fair ?? null);
+      if (outing) return outing;
       if (isHomeTime(round, life.time, calm)) return 'house';
       // Whoever has something to tell stays where they are found, under an umbrella.
       if (this.#hush.storm && calm && !this.#isDry(goer)) return 'house';
@@ -270,7 +285,8 @@ export class VillagerRounds {
     if (goal === 'bed') {
       if (this.#canLieDown(goer, player, life)) this.#settle(goer, 'bed');
       else if (walks === 'out') this.#turnRound(goer);
-      else if (!under && at === 'post' && !villager.busy) this.#setOff(goer, 'home');
+      else if (!under && (at === 'post' || at === 'fair') && !villager.busy)
+        this.#setOff(goer, 'home', at);
       return;
     }
     if (at === 'bed' && !under) {
@@ -284,20 +300,23 @@ export class VillagerRounds {
       return;
     }
     if (under) {
-      if ((walks === 'out') !== (goal === 'post')) this.#turnRound(goer);
+      if ((walks === 'out') !== (goal === goer.far)) this.#turnRound(goer);
       return;
     }
     if (villager.busy) return;
-    if (!this.#setOff(goer, goal === 'post' ? 'out' : 'home') && this.#isUnseen(goer, goal))
+    // From one place to another one goes home first.
+    const leaves = at === 'post' || at === 'fair';
+    const far = leaves ? at : goal === 'fair' ? goal : 'post';
+    if (!this.#setOff(goer, leaves ? 'home' : 'out', far) && this.#isUnseen(goer, goal))
       this.#settle(goer, goal);
   }
 
   /** Has whoever set off only a moment ago be as far on their way as they are by now. */
   #catchUp(goer: Goer, time: number): boolean {
     const { round } = goer;
-    if (!round || !this.#setOff(goer, 'home')) return false;
+    if (!round || !this.#setOff(goer, 'home', 'post')) return false;
     goer.gone = sinceSettingOff(round, time) * round.pace;
-    return goer.gone < (goer.way?.home.length ?? 0);
+    return goer.gone < (goer.ways.post?.home.length ?? 0);
   }
 
   /** Up in the morning: out by the door, or, for whoever has no way to go, once nobody looks. */
@@ -309,7 +328,8 @@ export class VillagerRounds {
     // One can be seen in bed, and at the seat that one gets up to.
     const begin = home?.within?.place;
     const seen = !isHidden && [bed, begin].some((spot) => spot && this.#hush.sees(spot.x, spot.z));
-    if (!blind && !goer.fresh && !life.festive && !seen && this.#setOff(goer, 'out')) return;
+    if (!blind && !goer.fresh && !life.festive && !seen && this.#setOff(goer, 'out', 'post'))
+      return;
     if (blind || goer.fresh || (!seen && !this.#hush.sees(goer.post.x, goer.post.z)))
       this.#settle(goer, 'post');
   }
@@ -339,12 +359,14 @@ export class VillagerRounds {
     );
   }
 
-  #placeOf({ post, gathering, bed, home }: Goer, place: Place): VillagerPlacement {
+  #placeOf({ post, gathering, fair, bed, home }: Goer, place: Place): VillagerPlacement {
     switch (place) {
       case 'post':
         return post;
       case 'gathering':
         return gathering ?? post;
+      case 'fair':
+        return fair ?? post;
       case 'house':
         return home?.within?.place ?? bed ?? post;
       case 'bed':
@@ -354,46 +376,57 @@ export class VillagerRounds {
 
   /** They are there now; `walked` for whoever has got there on foot. */
   #settle(goer: Goer, place: Place, walked = false): void {
-    const { villager, bed, home, body } = goer;
+    const { villager, bed, home } = goer;
     const there = this.#placeOf(goer, place);
     if (place === 'bed' && bed) villager.goToBed(bed);
     else if (place === 'house' && bed && !home?.within) villager.goInside(bed);
     else if (walked) villager.arriveAt(there);
     else villager.moveTo(there);
     villager.atHome = place === 'house' && !villager.indoors;
+    villager.atFair = place === 'fair';
     goer.at = place;
     goer.walks = null;
-    body?.leave();
-    this.#embody(goer, place === 'post' ? 'home' : place === 'gathering' ? place : 'bed');
+    this.#ground(goer);
+  }
+
+  /** What one bumps into is where they stand now: at the fair they take it along. */
+  #ground(goer: Goer): void {
+    const { at, body } = goer;
+    const { x, y = 0, z } = this.#placeOf(goer, at);
+    if (at === 'fair') body?.follow(x, y, z);
+    else body?.leave();
+    this.#embody(goer, at === 'post' ? 'home' : at === 'gathering' ? at : 'bed');
   }
 
   #embody({ post }: Goer, place: Whereabouts): void {
     this.#bodies?.move(post.id, place);
   }
 
-  /** Off they go. Returns whether there is a way. */
-  #setOff(goer: Goer, direction: 'out' | 'home'): boolean {
-    const { villager, at } = goer;
+  /** Off they go, between their house and the `far` end of a way. Returns whether there is one. */
+  #setOff(goer: Goer, direction: 'out' | 'home', far: Goer['far']): boolean {
+    const { villager, at, body } = goer;
     if (!goer.home) return false;
     // Nobody finds the way out of their own body.
     this.#embody(goer, 'bed');
-    goer.way ??= this.#findWay(goer);
-    const { way } = goer;
+    body?.leave();
+    const way = (goer.ways[far] ??= this.#findWay(goer, far));
     if (!way) {
-      if (at === 'post') this.#embody(goer, 'home');
+      if (at === 'post' || at === 'fair') this.#ground(goer);
       return false;
     }
+    goer.far = far;
     const from = direction === 'out' && !goer.home.within ? -DOOR.wait : 0;
     [goer.walks, goer.gone, goer.blocked] = [direction, from, 0];
     way[direction].at(0, this.#footing);
-    const { y = 0 } = direction === 'out' ? this.#placeOf(goer, 'house') : goer.post;
+    const { y = 0 } = this.#placeOf(goer, direction === 'out' ? 'house' : far);
     villager.setOut(this.#footing, y);
     return true;
   }
 
-  #findWay({ home, post, way }: Goer): Goer['way'] {
-    if (way !== undefined || !home || !this.#homeward) return null;
-    const trip = this.#homeward.roads.leadTo(home.door, post);
+  #findWay(goer: Goer, far: Goer['far']): WayHome | null {
+    const { home, ways } = goer;
+    if (ways[far] !== undefined || !home || !this.#homeward) return null;
+    const trip = this.#homeward.roads.leadTo(home.door, this.#placeOf(goer, far));
     if (!trip?.door) return null;
     const corners = [...trip.way.corners, ...(home.within?.way ?? [])];
     return {
@@ -404,14 +437,16 @@ export class VillagerRounds {
   }
 
   #turnRound(goer: Goer): void {
-    const { walks, way } = goer;
+    const { walks, far } = goer;
+    const way = goer.ways[far];
     if (!way || walks === null) return;
     goer.gone = way.home.length - Math.max(goer.gone, 0);
     goer.walks = walks === 'out' ? 'home' : 'out';
   }
 
   #walk(dt: number, goer: Goer, player: Point3, life: VillageLife): void {
-    const { villager, way, walks, round, body, post } = goer;
+    const { villager, walks, far, round, body, post } = goer;
+    const way = goer.ways[far];
     if (!way || walks === null || !this.#homeward) return;
     const { world, doors } = this.#homeward;
     const footing = this.#footing;
@@ -439,6 +474,6 @@ export class VillagerRounds {
     const isNear = Math.hypot(footing.x - way.door.x, footing.z - way.door.z) < DOOR.near;
     if (isNear) doors.open(way.door);
     body?.follow(footing.x, villager.placement.y ?? 0, footing.z);
-    if (goer.gone >= line.length) this.#settle(goer, walks === 'out' ? 'post' : 'house', true);
+    if (goer.gone >= line.length) this.#settle(goer, walks === 'out' ? far : 'house', true);
   }
 }

@@ -24,6 +24,7 @@ import type { OnPastime, Pastime, PastimeEvent, Performer } from '../../game/pas
 import { Appetite, type Rumble } from '../../game/systems/Appetite';
 import { Chances } from '../../game/systems/Chances';
 import type { FaunaSystem } from '../../game/systems/FaunaSystem';
+import type { FairNight } from '../../game/systems/FairNight';
 import type { Hush } from '../../game/systems/Hush';
 import type { Passerby } from '../../game/systems/Passerby';
 import type { ProgressSystem } from '../../game/systems/ProgressSystem';
@@ -108,6 +109,7 @@ export interface LifeStageSources {
   readonly fauna: FaunaSystem;
   readonly progress: ProgressSystem;
   readonly hush: Hush;
+  readonly night: Pick<FairNight, 'out'>;
   readonly roads: HomeRoads | null;
   readonly dealers: Dealers;
   readonly folk: readonly Folk[];
@@ -120,6 +122,8 @@ export interface LifeStageSources {
   /** Whether the player has work, or a game, to do in a field. */
   readonly excused: (crop: FieldCrop) => boolean;
   readonly hooks: LifeHooks;
+  /** What a game puts into the player's hand meanwhile. */
+  readonly lent: () => Tool | null;
   readonly emit: OnPastime;
 }
 
@@ -277,7 +281,7 @@ export class LifeStage {
       ...{ onRain: hooks.onRain, onThunder: hooks.onThunder },
       company: hooks.sky,
       hour: () => progress.clock.time,
-      festive: () => progress.festive,
+      festive: () => progress.festive || sources.night.out,
       onGust: (gain) => {
         hooks.onHeard('gust', position, gain);
       },
@@ -398,7 +402,7 @@ export class LifeStage {
 
   /** What the player has in their hand to work with. */
   get tool(): Tool | null {
-    const tool = this.#farm?.tool ?? this.#herd.tool ?? this.#sweep?.tool ?? null;
+    const tool = this.#farm?.tool ?? this.#herd.tool ?? this.#sweep?.tool ?? this.#sources.lent();
     return tool ?? (this.#sources.animator.showing === 'peace' ? 'fingers' : null);
   }
 

@@ -289,6 +289,10 @@ export const enStory: UiStrings['story'] = {
     'home-ong-lai-1':
       'The ferry is tied up, and the tea is on. Tomorrow I’ll take you across again.',
     // Woken up at night.
+    'fair-ti-1':
+      'Hey, {name}! It’s the fair tonight! Go and sit in one of the huts, it’s such fun!',
+    'fair-na-1':
+      'I did the dishes and ran all the way here. So many people! Have you made a lantern yet?',
     'abed-ti-1': '(yawns) Huh… {name}? I was just scoring against Bờm in my dream…',
     'abed-ti-2': 'It is so late. Let’s play tomorrow. Back to sleep… zzz…',
     'abed-na-1': 'Shh… not so loud, {name}. Everybody here is asleep.',

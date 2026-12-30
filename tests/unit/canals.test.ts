@@ -8,6 +8,7 @@ import { NEIGHBORHOOD_GROUND } from '../../src/game/world/neighborhood/ground';
 import { DITCH } from '../../src/game/world/neighborhood/layout';
 import { CANAL_LEVEL, depthInBounds, insideOf } from '../../src/game/world/terrain/Channel';
 import { LANE_CROSSINGS } from '../../src/game/world/countryside/hamletLayout';
+import { FAIR_CROSSING } from '../../src/game/world/countryside/southLayout';
 import { createBanks } from '../../src/game/world/terrain/createBanks';
 import type { Canal } from '../../src/game/world/water/waterSheet';
 import { createNeighborhoodNav, roam } from './neighborhoodMap';
@@ -24,10 +25,12 @@ describe('canals and ditches', () => {
       const [middle, z] = [(canal.minX + canal.maxX) / 2, (canal.minZ + canal.maxZ) / 2];
       // Not where a path is carried over it.
       const x =
-        [middle, middle + 6, middle + 12].find(
+        [middle, middle + 6, middle + 12, middle - 6].find(
           (at) =>
             land.distanceToWay(at, z) > 4 &&
-            !LANE_CROSSINGS.some(({ west, east }) => at > west - 1 && at < east + 1),
+            ![...LANE_CROSSINGS, FAIR_CROSSING].some(
+              ({ west, east }) => at > west - 1 && at < east + 1,
+            ),
         ) ?? middle;
       expect(land.heightAt(x, z)).toBeLessThan(CANAL_LEVEL - 0.2);
       expect(land.isMire(x, z)).toBe(true);

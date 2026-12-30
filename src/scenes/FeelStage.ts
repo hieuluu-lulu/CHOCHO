@@ -319,17 +319,21 @@ export class FeelStage {
   }
 
   /** The drum of the lion troupe, its rim, and the cymbals: all the road hears them. */
-  drummed(what: Beat, spot: Spot): void {
+  drummed(what: Beat, spot: Spot, loud = 1): void {
     const rate = this.#sounds.vary(0.04);
     switch (what) {
       case 'drum':
-        this.#sounds.at('lion-drum', spot, { gain: 0.8, rate, reach: FEEL.parade });
+        this.#sounds.at('lion-drum', spot, { gain: 0.8 * loud, rate, reach: FEEL.parade });
         break;
       case 'rim':
-        this.#sounds.at('step-wood', spot, { gain: 0.8, rate: rate * 1.7, reach: FEEL.parade });
+        this.#sounds.at('step-wood', spot, {
+          gain: 0.8 * loud,
+          rate: rate * 1.7,
+          reach: FEEL.parade,
+        });
         break;
       case 'cymbals':
-        this.#sounds.at('cymbals', spot, { gain: 0.6, rate, reach: FEEL.parade });
+        this.#sounds.at('cymbals', spot, { gain: 0.6 * loud, rate, reach: FEEL.parade });
         break;
     }
   }
@@ -505,7 +509,8 @@ export class FeelStage {
           id === 'worship' ||
           id === 'puppy' ||
           id === 'wish' ||
-          id === 'cake'
+          id === 'cake' ||
+          id === 'lantern'
         )
           this.#sounds.near('chime');
         break;
@@ -590,7 +595,7 @@ export class FeelStage {
         this.#sounds.near('whoosh', { gain: 0.4, rate: rate * 1.3 });
         break;
       case 'mistaken':
-        this.#sounds.near('blip', { rate: rate * 0.6 });
+        play('blip', { rate: rate * 0.6 });
         break;
       case 'spotted':
         this.#sounds.near('chime', { gain: 0.7 });
@@ -612,8 +617,17 @@ export class FeelStage {
         this.#sounds.near('chime', { gain: 0.7 });
         break;
       case 'chant':
-        // Hò, dô: on the rim of the drum.
-        play('step-wood', { gain: 0.9, rate: 1.5 });
+        // Hò, dô: on the rim of the drum. At bài chòi it is two slats of wood, under a verse.
+        play('step-wood', id === 'choi' ? { gain: 0.4, rate: 2.1 } : { gain: 0.9, rate: 1.5 });
+        break;
+      case 'tap':
+        play('lion-drum', { gain: 0.32, rate: 1.12 });
+        break;
+      case 'strike':
+        play('woodfish', { rate });
+        break;
+      case 'rung':
+        this.#sounds.near('step-wood', { gain: 0.6, rate });
         break;
       case 'thump':
         play('drum');
@@ -739,6 +753,7 @@ export class FeelStage {
         this.#sounds.near(CALLS.crow[0], { gain: 0.7 });
         break;
       case 'dinner':
+      case 'fair':
         this.#sounds.near('loudspeaker');
         break;
       case 'dusk':

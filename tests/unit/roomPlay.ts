@@ -1,3 +1,4 @@
+import type { ChoiState } from '../../shared/baiChoi';
 import type { Object3D } from 'three';
 import type { MatchRequest, MatchState } from '../../shared/footballMatch';
 import type { RaceRequest, RaceState } from '../../shared/boatRace';
@@ -16,7 +17,7 @@ import type { Area } from '../../src/game/world/Area';
 import { createNeighborhood } from '../../src/game/world/neighborhood/createNeighborhood';
 import type { Company, Friend, FriendCamera, Saying } from '../../src/net/Company';
 import { RemoteTrack } from '../../src/net/RemoteTrack';
-import { AreaScene } from '../../src/scenes/AreaScene';
+import { AreaScene, type AreaSceneOptions } from '../../src/scenes/AreaScene';
 import { actionsWith } from './actionsWith';
 import { createFakeAssets } from './fakeAssets';
 
@@ -27,9 +28,13 @@ export type Guest = { -readonly [Key in keyof Friend]: Friend[Key] };
 
 /**
  * The hamlet with a room that the test fills, and what the scene reports to it. The player starts
- * out at `spawn`, or else by the gate.
+ * out at `spawn`, or else by the gate; `more` is what else the scene is told from outside.
  */
-export function together(seat: number | null = 0, spawn?: Area['spawn']) {
+export function together(
+  seat: number | null = 0,
+  spawn?: Area['spawn'],
+  more: Partial<AreaSceneOptions> = {},
+) {
   const told: Report[] = [];
   const sounds: SoundRequest[] = [];
   const room: {
@@ -43,12 +48,22 @@ export function together(seat: number | null = 0, spawn?: Area['spawn']) {
     match: MatchState | null;
     race: RaceState | null;
     bikes: BikeState | null;
+    choi: ChoiState | null;
     open: boolean;
     clock: number | null;
     cameras: readonly FriendCamera[];
   } = {
     ...{ seat, friends: [], keepers: null, said: null, open: false, clock: null },
-    ...{ hide: null, raid: null, tug: null, match: null, race: null, bikes: null, cameras: [] },
+    ...{
+      hide: null,
+      raid: null,
+      tug: null,
+      match: null,
+      race: null,
+      bikes: null,
+      choi: null,
+      cameras: [],
+    },
   };
   /** The dogs that the scene has asked for, and the sandals it told others of. */
   const taken: number[] = [];
@@ -139,12 +154,17 @@ export function together(seat: number | null = 0, spawn?: Area['spawn']) {
     askBikes: (request) => {
       raced.push(request);
     },
+    get choi() {
+      return room.choi;
+    },
+    askChoi: () => undefined,
   };
   const compass: CompassView[] = [];
   const huds: GameplayHud[] = [];
   const progress = new ProgressSystem();
   const area = createNeighborhood(createFakeAssets());
   const scene = new AreaScene(spawn ? { ...area, spawn } : area, {
+    ...more,
     company,
     progress,
     playerName: () => 'Tí',

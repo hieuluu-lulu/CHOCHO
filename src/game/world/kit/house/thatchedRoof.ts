@@ -1,11 +1,9 @@
 import { PALETTE } from '../../../../data/palette';
-import { CELLS } from '../../foliage/atlas';
-import type { PropBuilder } from '../../WorldBuilder';
 import { COUNTRY_HOUSE_VERANDA, OVERHANG, type CountryHouseFrame } from '../countryHouseFrame';
 import type { RoofPlan } from '../countryParts';
-import { loft, shaded, wrap } from '../loft';
-import { tube, type Point } from '../shapes';
+import { tube } from '../shapes';
 import { addThatch } from '../thatch';
+import { addHips } from '../thatchHips';
 import type { HouseModule } from './site';
 
 /** Underside of the thatch at its edge, the same all round, and its rise per meter. */
@@ -37,28 +35,6 @@ function planOf({ width, depth }: CountryHouseFrame): RoofPlan {
   return { minX: -half, maxX: half, halfZ, rise, ridge: [-ridge, ridge] };
 }
 
-/** Rolls of straw down the hips, where the rows of two slopes meet. */
-function addHips(prop: PropBuilder, { maxX, halfZ, rise, ridge }: RoofPlan): void {
-  const top = ridge[1];
-  for (const side of [-1, 1])
-    for (const end of [-1, 1]) {
-      const roll = [0, 0.33, 0.66, 1].map((share) => ({
-        at: [
-          side * (top + (maxX + 0.04 - top) * share),
-          THATCH_EAVE + rise * (1 - share) + 0.09 + Math.sin(share * Math.PI) * 0.06,
-          end * (halfZ + 0.04) * share,
-        ] as Point,
-        wide: 0.19 - share * 0.04,
-        up: 0.12 - share * 0.03,
-      }));
-      const straw = wrap(loft(roll, { sides: 6 }), CELLS.straw, 3);
-      prop.sheet(
-        shaded(straw, ({ y }) => 0.84 + ((y - THATCH_EAVE) / rise) * 0.3),
-        PALETTE.thatch,
-      );
-    }
-}
-
 /**
  * Mái lá: one great roof of thatch over the house and its veranda, level all round and hipped at
  * both ends. A pole and pairs of crossed sticks hold down the ridge.
@@ -73,7 +49,7 @@ export const thatchedRoof: HouseModule = (world, { frame, solid }) => {
       });
     const ridge =
       THATCH_EAVE + addThatch(prop, plan, { y: THATCH_EAVE }, { hollow: true, large: 1.22 }) + POLE;
-    addHips(prop, plan);
+    addHips(prop, plan, THATCH_EAVE);
     const [from, to] = plan.ridge;
     prop.shape(tube([from - 0.25, ridge, 0], [to + 0.25, ridge, 0], POLE, 6), PALETTE.bambooOld);
     const pairs = Math.max(Math.round((to - from) / 0.9), 2);

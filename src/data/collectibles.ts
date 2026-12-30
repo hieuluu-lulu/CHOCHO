@@ -53,6 +53,7 @@ export const PLACE_IDS = [
   'salt-fields',
   'lighthouse',
   'egret-garden',
+  'fair-ground',
 ] as const;
 export type PlaceId = (typeof PLACE_IDS)[number];
 

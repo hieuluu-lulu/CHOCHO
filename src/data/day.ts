@@ -36,9 +36,9 @@ export const DARKNESS: readonly (readonly [time: number, dusk: number])[] = [
 /**
  * What of the day is told to whoever plays: the sun comes up; it goes down, and later, once the
  * list hangs at the crossroads, the loudspeaker calls to dinner then; and it is dark. At Tết there
- * are fireworks as soon as it is.
+ * are fireworks as soon as it is. On the evening of a fair the loudspeaker calls everybody to that.
  */
-export type DayTurn = 'morning' | 'dusk' | 'dinner' | 'night' | 'fireworks';
+export type DayTurn = 'morning' | 'dusk' | 'dinner' | 'night' | 'fireworks' | 'fair';
 
 /** How dark an evening of the story wants it: not at all, golden, or night. */
 export type Hold = 0 | 1 | 2;

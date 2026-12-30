@@ -1,3 +1,4 @@
+import { LANTERN_STEPS } from '../../src/data/fair';
 import { MathUtils, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
@@ -777,6 +778,21 @@ describe('what is said of it', () => {
         ...['called', 'waiting', 'choosing', 'rolling', 'steady', 'early', 'pushed', 'race'],
         ...['draft', 'puffed', 'lost', 'sprint', 'giveUp', 'home', 'nextRace'],
         ...['first', 'podium', 'cheered', 'again', 'called-off'],
+      ],
+      choi: [
+        ...['called', 'waiting', 'full', 'ready', 'listen', 'mine', 'flag', 'early', 'wrong'],
+        ...['theirs', 'nobody', 'missed', 'last', 'late', 'nextRound', 'won', 'lost'],
+        'brokenOff',
+      ],
+      lantern: [
+        'choosing',
+        ...LANTERN_STEPS,
+        'made',
+        'soon',
+        'join',
+        'walking',
+        'walked',
+        'without',
       ],
       wish: ['bow', ...Array.from({ length: WISHES }, (_, index) => `told-${String(index + 1)}`)],
       cake: [...CAKE_STEPS, 'boil', 'made'],

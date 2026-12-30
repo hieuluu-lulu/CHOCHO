@@ -19,6 +19,7 @@ import { isWhole, type Fields } from './reading.ts';
 import { readReport, writeReport, type Report } from './report.ts';
 import { cleanName } from './roomCode.ts';
 import { cleanSaying } from './saying.ts';
+import { readChoiRequest, readChoiState, type ChoiRequest, type ChoiState } from './baiChoi.ts';
 import { readRaceRequest, readRaceState, type RaceRequest, type RaceState } from './boatRace.ts';
 import { readBikeRequest, readBikeState, type BikeRequest, type BikeState } from './bikeRace.ts';
 import { readTugRequest, readTugState, type TugRequest, type TugState } from './tugOfWar.ts';
@@ -31,7 +32,7 @@ import { DAY_LENGTH, DOG_COUNT, KEPT_COUNT, PHRASE_COUNT, SEAT_COUNT } from './v
  */
 
 /** Goes up whenever the messages change, so that an old page and a new one notice. */
-export const PROTOCOL = 13;
+export const PROTOCOL = 14;
 /** Reports of a player's motion in a second. */
 export const REPORT_RATE = 20;
 /** For how long the place of somebody whose connection broke is kept, in seconds. */
@@ -90,7 +91,7 @@ export type ClientMessage =
   | { readonly type: 'say'; readonly text: string }
   /** One of the things that can be said anywhere, by its order in `PHRASES`. */
   | { readonly type: 'phrase'; readonly phrase: number }
-  /** Something about trốn tìm, hái trộm rau, kéo co or đua xe đạp: the room keeps all of them. */
+  /** Something about trốn tìm, hái trộm rau, kéo co and the like: the room keeps all of them. */
   | ({ readonly type: 'hide' } & HideRequest)
   | ({ readonly type: 'raid' } & RaidRequest)
   | ({ readonly type: 'tug' } & TugRequest)
@@ -102,6 +103,7 @@ export type ClientMessage =
   /** Something about the camera of the player: it stands there, it is set off, it is put away. */
   | ({ readonly type: 'photo' } & PhotoRequest)
   | ({ readonly type: 'bikes' } & BikeRequest)
+  | ({ readonly type: 'choi' } & ChoiRequest)
   | { readonly type: 'away'; readonly away: boolean }
   /** What the player calls their puppy from now on; see `MemberInfo`. */
   | { readonly type: 'puppy'; readonly name: string }
@@ -142,6 +144,7 @@ export type ServerMessage =
   /** The same about the camera of whoever has this place. */
   | ({ readonly type: 'photographing'; readonly seat: number } & PhotoRequest)
   | { readonly type: 'biking'; readonly game: BikeState | null }
+  | { readonly type: 'choi'; readonly game: ChoiState | null }
   | Lure;
 
 export function writeMessage(message: ClientMessage | ServerMessage): string {
@@ -253,6 +256,10 @@ export function readClientMessage(text: string): ClientMessage | null {
       const request = readBikeRequest(sent);
       return request && { type, ...request };
     }
+    case 'choi': {
+      const request = readChoiRequest(sent);
+      return request && { type, ...request };
+    }
     case 'away':
       return typeof away === 'boolean' ? { type, away } : null;
     case 'puppy':
@@ -344,6 +351,10 @@ export function readServerMessage(text: string): ServerMessage | null {
     }
     case 'biking': {
       const game = readBikeState(sent.game);
+      return game || sent.game === null ? { type, game } : null;
+    }
+    case 'choi': {
+      const game = readChoiState(sent.game);
       return game || sent.game === null ? { type, game } : null;
     }
     case 'lure':

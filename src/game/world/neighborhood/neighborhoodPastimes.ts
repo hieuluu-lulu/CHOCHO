@@ -16,6 +16,7 @@ import { GAME_BOARD } from './buildCommunalYard';
 import { RACE_GROUND } from './raceGround';
 import { TUG_GROUND } from './tugGround';
 import { BIKE_GROUND } from './bikeGround';
+import { NEIGHBORHOOD_FAIR } from './fairGround';
 import { GIFT_SPOTS } from './giftStalls';
 import { MARKET_HIDING } from './marketHiding';
 import { FACING, MEADOW } from './layout';
@@ -119,4 +120,5 @@ export const NEIGHBORHOOD_PASTIMES: Omit<AreaPastimes, 'boat' | 'tea'> = {
   tug: TUG_GROUND,
   race: RACE_GROUND,
   bikes: BIKE_GROUND,
+  fair: NEIGHBORHOOD_FAIR,
 };

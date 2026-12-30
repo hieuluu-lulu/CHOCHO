@@ -85,7 +85,7 @@ describe('the village notice board', () => {
   const [board] = NEIGHBORHOOD_NOTICES;
 
   it('stands by the gate, off the way in, and can be walked up to from the road', () => {
-    expect(NEIGHBORHOOD_NOTICES).toHaveLength(1);
+    expect(NEIGHBORHOOD_NOTICES.map(({ id }) => id)).toEqual(['village-board', 'fair-board']);
     const { radius, height } = PLAYER_CONFIG;
     // Solid where it stands, free in front of it. The probe is a finger's width in front of the
     // bamboo, so it is the board that stops it: beside the board the same probe goes through.
@@ -105,8 +105,8 @@ describe('the village notice board', () => {
     );
   });
 
-  it('has a text', () => {
-    const text = strings.play.notices[board?.id ?? ''];
+  it.each(NEIGHBORHOOD_NOTICES)('has a text, as $id has', ({ id }) => {
+    const text = strings.play.notices[id];
     expect(text?.title.length).toBeGreaterThan(3);
     expect(text?.lines.length).toBeGreaterThanOrEqual(3);
   });
@@ -176,7 +176,7 @@ describe('playing in the hamlet', () => {
       keepsakes: { found: 0, total: KEEPSAKE_IDS.length },
       objective: { mission: 'first-steps', done: 0, total: 5, lesson: 'walk', waits: false },
       sandals: 2,
-      time: { part: 'morning', day: 1 },
+      time: { part: 'morning', day: 1, fair: false },
     });
     step({ interactPressed: true });
     expect(info()).toMatchObject({ waving: true, prompt: '', encounter: 'none', score: 0 });

@@ -23,6 +23,17 @@
   bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 12.2rem);
 }
 
+/* An upright phone: over the thumbs and over the pill with what the button does, not under them. */
+@media (width < 40rem) and (height >= 30rem) {
+  .hud:has(.touch-controls) .word-place {
+    bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 14.4rem);
+  }
+
+  .hud:has(.touch-controls):has(:is(.bikes-gauge, .race-gauge, .rope-gauge)) .word-place {
+    bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 24rem);
+  }
+}
+
 /* The board of gestures takes the same place while it is open. */
 .hud:has(.gestures) .word-place {
   display: none;

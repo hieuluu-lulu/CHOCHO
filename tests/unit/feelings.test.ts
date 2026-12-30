@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EXPRESSION_IDS, type ExpressionId } from '../../src/data/expressions';
 import { WINDED } from '../../src/data/feelings';
-import type { FolkPlacement, FolkTask } from '../../src/data/folk';
+import { FOLK_CONFIG, type FolkPlacement, type FolkTask } from '../../src/data/folk';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { createToneRamp } from '../../src/game/entities/celShading';
 import type { Visitor } from '../../src/game/entities/Fauna/AnimalBody';
@@ -193,6 +193,38 @@ describe('the faces of the people of the story', () => {
     view.dispose();
     tones.dispose();
   });
+
+  it.each(['standing', 'walking'])(
+    'are drawn where they go for a bell, in every picture: %s',
+    (how) => {
+      const ti = new Villager(TI);
+      if (how === 'walking') {
+        ti.setOut({ x: TI.x, z: TI.z, yaw: 0 }, 0);
+        ti.walkTo({ x: TI.x, z: TI.z - 0.02, yaw: 0 }, 0, 1.2);
+      }
+      const { x, z } = ti.placement;
+      ti.aside.leave({ x, z }, x + 1.2, z, 0);
+      const drawn = { x, y: 0, z };
+      const seen: number[] = [];
+      // So that a picture falls now here and now there between two steps, and some steps have none.
+      for (let step = 0, time = 0; time < 4; time += DT * 0.9) {
+        for (; step * DT <= time; step += 1)
+          ti.makeRoom(DT, { x, z: z + (time < 1.5 ? 1 : 30), riding: true }, () => 0);
+        ti.positionAt(time / DT - (step - 1), drawn);
+        expect(drawn.z).toBeCloseTo(z);
+        seen.push(drawn.x - x);
+      }
+      const farthest = seen.indexOf(Math.max(...seen));
+      expect(seen[farthest]).toBeCloseTo(1.2);
+      // Out in one go and back in one go, never to and fro.
+      const strides = seen.slice(1).map((at, index) => at - (seen[index] ?? 0));
+      expect(Math.min(...strides.slice(0, farthest))).toBeGreaterThan(-1e-9);
+      expect(Math.max(...strides.slice(farthest))).toBeLessThan(1e-9);
+      expect(Math.max(...strides.map(Math.abs))).toBeLessThan(FOLK_CONFIG.bell.hurry * DT * 1.01);
+      expect(ti.aside.active).toBe(false);
+      expect(seen.at(-1)).toBeCloseTo(0);
+    },
+  );
 
   it('show what is on their heart until it is over', () => {
     const { view, run, done } = showing();

@@ -59,6 +59,7 @@ const PLACES = {
   'salt-fields': 'Ruộng muối',
   lighthouse: 'Hải đăng',
   'egret-garden': 'Vườn cò',
+  'fair-ground': 'Bãi hội',
 } as const satisfies Record<PlaceId, string>;
 
 interface MissionText {
@@ -211,6 +212,14 @@ const MISSIONS = {
     title: 'Đua xe đạp vòng làng',
     hint: 'Trên đường đê gần cổng làng: ghi tên ở bảng cạnh vạch xuất phát, rồi đua một chuyến tới đích.',
   },
+  'bai-choi': {
+    title: 'Bài chòi đêm hội',
+    hint: 'Cách một ngày có một đêm hội ở bãi cạnh đình: lên chòi nghe hát, đoán ra thẻ của mình thì gõ mõ.',
+  },
+  'lantern-parade': {
+    title: 'Rước đèn quanh làng',
+    hint: 'Đêm hội, ngồi chiếu làm một cái lồng đèn, rồi xách đèn đi rước với cả xóm.',
+  },
   'village-loop': {
     title: 'Đạp xe quanh làng',
     hint: 'Ở cột cờ phía tây cổng làng: đạp một vòng qua đê, lò gạch, cầu tre và xóm Đồng.',
@@ -351,6 +360,14 @@ const LESSONS = {
       'Ở vạch xuất phát trên đường đê, bấm E để ghi tên, bấm E khi cờ phất. Giữ Shift để nước rút.',
     touch:
       'Ở vạch xuất phát trên đường đê, bấm Đua xe, bấm Đạp! khi cờ phất. Bấm Chạy nhanh để nước rút.',
+  },
+  'play-choi': {
+    desktop: 'Đêm hội, tới chân chòi bấm E để lên. Trúng thẻ của mình thì bấm E gõ mõ.',
+    touch: 'Đêm hội, tới chân chòi bấm Bài chòi để lên. Trúng thẻ của mình thì bấm Gõ mõ!',
+  },
+  'carry-lantern': {
+    desktop: 'Đêm hội, ra chiếu bấm E làm lồng đèn, rồi xách đèn đi theo đoàn rước.',
+    touch: 'Đêm hội, ra chiếu bấm Làm đèn, rồi xách đèn đi theo đoàn rước.',
   },
   'visit-pagoda': {
     desktop: 'Ở chùa Sen, bấm E để thắp hương ở lư, lạy Phật ba lạy và dâng mâm cúng dường.',
@@ -584,6 +601,7 @@ export const viProgress = {
       dusk: { title: 'Chiều xuống rồi', detail: 'Đèn trong làng sắp lên' },
       fireworks: { title: 'Pháo hoa đêm Tết!', detail: 'Bắn ngoài đồng phía nam, ra đê mà coi' },
       dinner: { title: 'Loa xóm báo giờ cơm', detail: 'Khói bếp lên khắp xóm rồi kìa' },
+      fair: { title: 'Loa xóm: tối nay có hội!', detail: 'Bài chòi, lồng đèn ở bãi cạnh đình' },
       night: { title: 'Khuya rồi, cả xóm đi ngủ', detail: 'Có việc gấp thì vào tận nhà mà gọi' },
     },
   },

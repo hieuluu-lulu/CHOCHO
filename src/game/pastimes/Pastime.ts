@@ -158,6 +158,13 @@ export type PastimeEvent =
   | 'applaud'
   /** The parents of a friend are greeted, with folded arms. */
   | 'greet'
+  /**
+   * Bài chòi: a foot on a rung of the ladder, a knock on the mõ, and a stroke on the drum of the
+   * band, softly, under a verse.
+   */
+  | 'rung'
+  | 'strike'
+  | 'tap'
   /** It has been done the way it is done: worth remembering. */
   | 'done';
 export type OnPastime = (event: PastimeEvent, id: PastimeId) => void;

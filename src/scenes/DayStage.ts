@@ -1,5 +1,6 @@
 import type { DayPart, DayTurn, Hold } from '../data/day';
 import { Fireflies } from '../game/entities/Night/Fireflies';
+import type { FairNight } from '../game/systems/FairNight';
 import type { ProgressSystem } from '../game/systems/ProgressSystem';
 import type { StorySystem } from '../game/systems/StorySystem';
 
@@ -13,6 +14,8 @@ const HEARSAY = 2;
 export interface DayCompany {
   /** The time in the window that keeps it for all; null if that is this one. */
   readonly told: number | null;
+  /** Whether there is a fair tonight in that window; null if it is this one. */
+  readonly fair: boolean | null;
   /** The darkest that the story of any of them wants. */
   readonly hold: Hold;
   /** Whether they are strangers: an evening of the player's own story is then for them alone. */
@@ -28,6 +31,8 @@ export interface DaySources {
   readonly landAt: (x: number, z: number) => number | null;
   /** Whether it is an evening on which everybody stays up for the fireworks. */
   readonly celebrating: () => boolean;
+  /** Whether there is a fair tonight, and whether it keeps the village from going to sleep. */
+  readonly fair: Pick<FairNight, 'tonight' | 'staysUp'>;
   /** Told when another part of the day begins, for whoever makes it heard. */
   readonly onTurn: (turn: DayTurn) => void;
 }
@@ -61,7 +66,7 @@ export class DayStage {
    * miss.
    */
   get asleep(): boolean {
-    return this.#sources.progress.clock.isNight && !this.wakeful;
+    return this.#sources.progress.clock.isNight && !this.wakeful && !this.#sources.fair.staysUp;
   }
 
   /** Whether the story, or Tết, keeps everybody up, whatever the hour is. */
@@ -114,9 +119,11 @@ export class DayStage {
 
   /** An evening of the story has things of its own to tell. */
   #turnOf(part: DayPart): DayTurn | null {
-    const { progress, story } = this.#sources;
+    const { progress, story, fair } = this.#sources;
     if (part === 'morning') return 'morning';
     if (story.hold !== 0 || story.restless) return null;
+    // Nobody goes to bed at the hour at which they do otherwise, and dinner waits at home.
+    if (fair.tonight) return part === 'evening' ? 'fair' : null;
     // The loudspeaker is what everybody hurries for in the first part of the story: not before it.
     if (part === 'evening') return progress.hasFlag('list-pinned') ? 'dinner' : 'dusk';
     // Whoever sleeps through it need not be told.

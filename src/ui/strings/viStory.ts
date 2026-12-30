@@ -247,6 +247,8 @@ const LINES: Readonly<Record<DialogueLine['textKey'], string | undefined>> = {
   'home-ba-sau-1': 'Mệ đang đếm tiền hàng, con kêu một cái là quên sạch! Thôi, đếm lại chơ răng.',
   'home-ong-lai-1': 'Ôn cột đò xong rồi, đang nhóm bếp nấu ấm chè. Mai lại chở con qua sông hí.',
   // Woken up at night.
+  'fair-ti-1': 'Ê {name}! Tối ni hội mà, tui coi từ nãy chừ. Mi lên chòi ngồi thử đi, vui lắm!',
+  'fair-na-1': 'Tui rửa chén xong là chạy ra liền đó. Đông ghê hí! Bạn làm lồng đèn chưa?',
   'abed-ti-1': '(ngáp) Ơ… {name} hả? Tui đang mơ sút tung lưới thằng Bờm…',
   'abed-ti-2': 'Khuya rồi, mai chơi tiếp hí. Tui ngủ đây… khò… khò…',
   'abed-na-1': 'Suỵt… nói nhỏ thôi {name}, cả nhà tui ngủ hết rồi.',

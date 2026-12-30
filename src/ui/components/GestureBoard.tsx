@@ -72,7 +72,7 @@ export function GestureBoard({ controls, touch }: GestureBoardProps) {
           }}
         >
           <Icon name="wave" />
-          {open ? text.close : text.open}
+          <span>{open ? text.close : text.open}</span>
         </button>
       )}
       {open && (

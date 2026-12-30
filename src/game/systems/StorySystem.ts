@@ -67,6 +67,8 @@ export interface AreaStory {
   readonly board: (Point3 & { readonly yaw: number }) | null;
   /** Where everybody stands on the night by the river; those who are left out stay at home. */
   readonly gathering?: readonly VillagerPlacement[];
+  /** Where some of them stand on the evening of a fair. */
+  readonly fair?: readonly VillagerPlacement[];
   /** Where everybody sleeps; those who are left out stay up all night. */
   readonly beds?: readonly VillagerBed[];
   /** By which door they go home in the evening; those who are left out stay where they are. */
@@ -168,7 +170,7 @@ export class StorySystem {
   #talk: StoryDialogue | null = null;
   /** Whom the player talks with. */
   #partner: SpeakerId | null = null;
-  /** Whether what is being said is only what somebody says who has been called to their door. */
+  /** Whether it is only what somebody says first who was called to their door, or met at the fair. */
   #waking = false;
   /** Who has been shaken, or knocked for, and is not awake enough yet to listen. */
   #roused: Villager | null = null;
@@ -176,6 +178,8 @@ export class StorySystem {
   #view: DialogueView | null = null;
   /** Seconds until somebody can be spoken to again: a second tap on "done" is not a new hello. */
   #rest = 0;
+  /** How late it is for the fair while people are out for it; null while they are not. */
+  fairTime: number | null = null;
   /** Who is not at their place now, like the ferryman out on the river. */
   readonly #out = new Map<SpeakerId, boolean>();
   readonly #evenings: readonly Evening[];
@@ -213,8 +217,8 @@ export class StorySystem {
         return isShown(thing);
       },
     }));
-    const { villagers: posts, gathering = [], beds = [], homes = [], bodies } = story;
-    const places = { posts, gathering, beds, homes, bodies };
+    const { villagers: posts, gathering = [], fair = [], beds = [], homes = [], bodies } = story;
+    const places = { posts, gathering, fair, beds, homes, bodies };
     this.#rounds = new VillagerRounds(this.villagers, places, hush, homeward);
     this.#life = this.#watchLife();
     const world = homeward?.world;
@@ -385,25 +389,22 @@ export class StorySystem {
 
   /**
    * Starts the talk that somebody has to offer now, whether they are awake or not. Returns false
-   * unless the story is `ready`. Whoever was woken up for it, or called on at home, says so first;
-   * with nothing new to tell that is all there is.
+   * unless the story is `ready`. Whoever was woken up for it, called on at home, or met at the fair
+   * says so first; with nothing new to tell that is all there is.
    */
   talkTo(id: SpeakerId): boolean {
     if (!this.ready || this.isAway(id)) return false;
     this.#refresh();
     const offer = this.#offers.get(id);
-    const [asleep, indoors] = [this.isAsleep(id), this.isAtHome(id)];
-    const waking =
-      asleep || indoors
-        ? TALKS.find((talk) => talk[asleep ? 'abed' : 'indoors'] === true && talk.by.includes(id))
-        : undefined;
+    const where = this.#unusual(id);
+    const waking = TALKS.find((talk) => where && talk[where] === true && talk.by.includes(id));
     const talk = waking && offer?.news !== true ? waking : offer?.talk;
     if (!talk) return false;
     this.#talk = talk;
     this.#partner = id;
     this.#waking = waking !== undefined && talk !== waking;
     this.#say(`${(waking ?? talk).id}-1`);
-    if (!waking) this.#listener.onGreeting?.(id);
+    if (!waking || where === 'outing') this.#listener.onGreeting?.(id);
     return true;
   }
 
@@ -503,7 +504,10 @@ export class StorySystem {
         .join(',');
     info['story.asleep'] = idsOf(({ asleep }) => asleep);
     info['story.roused'] = idsOf(({ waking }) => waking.up > 0);
-    info['story.home'] = idsOf(({ placement, walking }) => !walking && this.hasLeft(placement.id));
+    info['story.home'] = idsOf(
+      ({ placement, walking, atFair }) => !walking && !atFair && this.hasLeft(placement.id),
+    );
+    info['story.fair'] = idsOf(({ atFair }) => atFair);
     info['story.walking'] = idsOf(({ walking }) => walking);
     info['story.umbrellas'] = idsOf(({ rain }) => rain === 'umbrella');
     info['story.things'] = this.#things
@@ -511,6 +515,14 @@ export class StorySystem {
       .map(({ rule }) => rule.flag)
       .join(',');
     info['story.news'] = idsOf(({ placement }) => this.hasNews(placement.id));
+  }
+
+  /** Where somebody is met who says so first; null for whoever is where they always are. */
+  #unusual(id: SpeakerId): 'abed' | 'indoors' | 'outing' | null {
+    if (this.isAsleep(id)) return 'abed';
+    if (this.isAtHome(id)) return 'indoors';
+    const isOut = this.villagers.some(({ placement, atFair }) => atFair && placement.id === id);
+    return isOut ? 'outing' : null;
   }
 
   /** Whether somebody is up and about here, and sees whoever comes near. */
@@ -525,6 +537,7 @@ export class StorySystem {
     const isFestive = (): boolean => this.festive;
     const isActive = (): boolean => this.active || this.rousing;
     const partnerOf = (): SpeakerId | null => this.#roused?.placement.id ?? this.#partner;
+    const fairTimeOf = (): number | null => this.fairTime;
     return {
       get time() {
         return clock.time;
@@ -534,6 +547,9 @@ export class StorySystem {
       },
       get wakeful() {
         return isWakeful();
+      },
+      get fair() {
+        return fairTimeOf();
       },
       get active() {
         return isActive();
@@ -597,11 +613,12 @@ export class StorySystem {
     }
   }
 
-  #holds({ after = [], since, done, dark, abed, indoors }: StoryCondition): boolean {
+  #holds({ after = [], since, done, dark, abed, indoors, outing }: StoryCondition): boolean {
     const progress = this.#progress;
     return (
       abed === undefined &&
       indoors === undefined &&
+      outing === undefined &&
       after.every((flag) => progress.hasFlag(flag)) &&
       (since === undefined || progress.isOpen(since)) &&
       (done === undefined || progress.isDone(done)) &&

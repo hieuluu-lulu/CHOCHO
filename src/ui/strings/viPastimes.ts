@@ -1,3 +1,4 @@
+import { viFair } from './viFair';
 import type { PastimeId } from '../../data/pastimes';
 import { viLifePastimes } from './viLife';
 
@@ -48,6 +49,8 @@ export const viPastimes = {
     rice: 'ruộng lúa',
     tea: 'chè',
   } as Readonly<Record<string, string>>,
+  /** The kinds of lanterns that can be made at the fair. */
+  lanterns: viFair.lanterns as Readonly<Record<string, string>>,
   /** What a red cloth is waved at. */
   cattle: { buffalo: 'con trâu', cow: 'con bò' } as Readonly<Record<string, string>>,
   /** The parents of a friend, whom one greets in their house. */
@@ -550,6 +553,8 @@ export const viPastimes = {
         brokenOff: 'Có người nghỉ chèo, vòng này bỏ. Đua lại hí!',
       },
     },
+    choi: viFair.choi,
+    lantern: viFair.lantern,
     bikes: {
       title: 'Đua xe đạp',
       lines: {

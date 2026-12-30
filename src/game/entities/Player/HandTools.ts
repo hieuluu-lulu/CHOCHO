@@ -12,6 +12,7 @@ import {
 import { PLAYER_COLORS } from '../../../data/playerColors';
 import { mergeColoredParts, type ColoredPart } from '../../../utils/mergeColoredParts';
 import { BODY_ORDER, createToneRamp } from '../celShading';
+import { beaterParts } from '../Fair/choiProps';
 import { createBroom } from '../Folk/broom';
 import { createSeedlings, createSickle } from '../Folk/handTools';
 import { createWateringCan } from '../Folk/watering';
@@ -21,9 +22,12 @@ import { HAND_DROP } from './playerRig';
 
 /**
  * What the player works with, or waves; `seedlings` are held in the left hand. `fingers` is no
- * tool: the two of a mitten hand that stand up for a photo.
+ * tool: the two of a mitten hand that stand up for a photo. `beater`: the stick for a mõ.
  */
-export const TOOLS = ['hoe', 'can', 'sickle', 'seedlings', 'broom', 'cloth', 'fingers'] as const;
+export const TOOLS = [
+  ...(['hoe', 'can', 'sickle', 'seedlings', 'broom', 'cloth', 'fingers'] as const),
+  'beater',
+] as const;
 export type Tool = (typeof TOOLS)[number];
 
 export const CLOTH_RED = '#D8352A';
@@ -62,6 +66,7 @@ export class HandTools {
       ['seedlings', createSeedlings()],
       ['broom', createBroom()],
       ['fingers', createFingers()],
+      ['beater', beaterParts()],
     ];
     for (const [tool, made] of parts)
       this.#add(tool, new Mesh(mergeColoredParts(made), this.#paint));

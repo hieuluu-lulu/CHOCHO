@@ -6,6 +6,7 @@ import type { Tumbling } from '../../ditch/Tumble';
 import { BICYCLE_SHAPE } from '../Bicycle/bicycleShape';
 import { atBoard, idleSowing, type Sowing } from '../Figure/boardPoses';
 import { holdOut, restingArms, type Arms } from '../Figure/dealPoses';
+import { poseInHut } from '../Figure/choiPoses';
 import { countAtPillar, pointAhead } from '../Figure/hidePoses';
 import { holdInPrayer, kneelInPrayer, reachInPrayer, standInPrayer } from '../Figure/prayerPoses';
 import { foldArms, hideEyes } from '../Figure/raidPoses';
@@ -21,11 +22,13 @@ import {
   type Pedalling,
 } from '../Figure/saddlePoses';
 import { lie } from '../Figure/sleepPoses';
+import { craftLantern } from '../Figure/lanternPoses';
 import { wishWell, wrapCake } from '../Figure/tetPoses';
 import { cannonball, holdRing, swim } from '../Figure/swimPoses';
 import { emote } from './emotePoses';
 import { Feelings, type BodyCues, type Deed } from './Feelings';
 import { paddle } from './paddlePose';
+import type { HutActing } from '../../pastimes/fair/choiActing';
 import { easyStroke } from '../../pastimes/race/raceBeat';
 import type { RaceMoment } from '../../pastimes/race/raceDoing';
 import { crewPose } from '../Race/racePoses';
@@ -52,21 +55,23 @@ import {
  * ground; or in a boat, with a paddle.
  * `pillion`: astride the rack of a bicycle, holding on to whoever rides it. `lying`: in bed, on
  * one's back. At the pagoda: the palms together, on one's feet or knees, or both hands around
- * something that is offered and then put down.
+ * something that is offered and then put down. `hutted`: in a hut of bài chòi, or on its ladder.
  */
 export type Posture =
-  'perched' | 'angling' | 'dining' | 'paddling' | 'playing' | 'pillion' | 'lying' | DevoutPosture;
+  | ('perched' | 'angling' | 'dining' | 'paddling' | 'playing' | 'pillion' | 'lying' | 'hutted')
+  | DevoutPosture;
 /**
  * With the whole body: at the pagoda, and with the face to a pillar, counting. `dozing`: on the edge
  * of bà Tám's bed, with both hands over the eyes. `sorry`: with folded arms. `hauling`: on a rope;
  * and `toppled`, once there is nobody left who holds on to its other end. `wishing`: a bow with
- * folded arms, for somebody old; and `wrapping` cakes, on a mat.
+ * folded arms, for somebody old; `wrapping` cakes, or `crafting` a lantern, on a mat.
  */
 export type DevoutPosture = (typeof DEVOUT_POSTURES)[number];
 
 const DEVOUT_POSTURES = [
   ...(['praying', 'kneeling', 'offering', 'reaching', 'counting'] as const),
-  ...(['dozing', 'sorry', 'hauling', 'toppled', 'wishing', 'wrapping'] as const),
+  ...(['dozing', 'sorry', 'hauling', 'toppled', 'wishing'] as const),
+  ...(['wrapping', 'crafting'] as const),
 ] as const;
 
 /** What the animation is derived from; a `PlayerController` provides the first two. */
@@ -109,6 +114,8 @@ export interface PlayerMotion {
   readonly tumbling?: Tumbling | null;
   /** They pull somebody else out of one; null for whoever helps nobody. */
   readonly helping?: Helping | null;
+  /** In a hut of bài chòi, or on the ladder up to it: what they do there; null anywhere else. */
+  readonly choi?: Readonly<HutActing> | null;
   /** What is on their mind, for whenever their body has nothing to say about it. */
   readonly mood?: ExpressionId | null;
 }
@@ -176,6 +183,7 @@ const DEVOUT: Readonly<Record<DevoutPosture, (pose: PlayerPose, share: number) =
   toppled: topple,
   wishing: wishWell,
   wrapping: wrapCake,
+  crafting: craftLantern,
 };
 /** The edge of a day bed, behind whoever stands before it. */
 const DAY_BED = { height: 0.42, behind: 0.3 } as const;
@@ -326,6 +334,9 @@ export class PlayerAnimator {
   #strokeTimer = 0;
   #race: RaceMoment | null = null;
   #pillion = 0;
+  /** What they do in a hut, or did there last; and how much of that is to be seen. */
+  #inHut: Readonly<HutActing> | null = null;
+  #hutted = 0;
   /** How much of each posture of prayer there is, and how far that goes. */
   readonly #prayer: Record<DevoutPosture, number> = {
     praying: 0,
@@ -339,6 +350,7 @@ export class PlayerAnimator {
     toppled: 0,
     wishing: 0,
     wrapping: 0,
+    crafting: 0,
   };
   readonly #feelings = new Feelings();
   readonly #cues: BodyCues = {
@@ -568,7 +580,10 @@ export class PlayerAnimator {
     const held = (what: number, which: Posture): number =>
       MathUtils.damp(what, posture === which ? 1 : 0, 16, dt);
     const devout = posture !== null && posture in DEVOUT;
-    const sits = posture !== null && !devout && !pillion && !lying;
+    const hutted = posture === 'hutted';
+    const sits = posture !== null && !devout && !pillion && !lying && !hutted;
+    this.#inHut = player.choi ?? this.#inHut;
+    this.#hutted = held(this.#hutted, 'hutted');
     this.#perch = MathUtils.damp(this.#perch, sits ? 1 : 0, 16, dt);
     this.#lying = MathUtils.damp(this.#lying, lying ? 1 : 0, lying ? 5 : 16, dt);
     this.#pillion = held(this.#pillion, 'pillion');
@@ -735,6 +750,7 @@ export class PlayerAnimator {
     this.#sneak.pose(pose, this.#stride);
     this.#storm.pose(pose);
     this.#pray();
+    this.#sitInHut();
     holdOut(pose, this.#arms);
     if (this.#plunge > 1e-3) cannonball(pose, this.#plunge);
     if (this.#swim > 1e-3) swim(pose, this.#water, this.#swim);
@@ -821,6 +837,14 @@ export class PlayerAnimator {
       DEVOUT[which](devout, this.#gesture);
       this.#blend(devout, DEVOUT_JOINTS, share);
     }
+  }
+
+  /** Up the ladder of a hut, and in it: with the whole body, and with the head. */
+  #sitInHut(): void {
+    if (this.#hutted < 1e-3 || !this.#inHut) return;
+    const goal = Object.assign(this.#devout, this.pose);
+    poseInHut(goal, this.#inHut, this.#time, false);
+    this.#blend(goal, SCRAMBLE_JOINTS, this.#hutted);
   }
 
   /** On the rack behind somebody: feet on the pegs, both hands at the rider's waist. */

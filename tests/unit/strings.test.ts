@@ -79,10 +79,10 @@ describe('the English words', () => {
       .filter(([path, text]) => path !== 'play.money' && diacritics.test(text))
       .map(([path]) => path);
     // What is left in Vietnamese are names: the game, the hamlet, people, dogs, Tết and its
-    // cakes, the other language, and what one sings to a rope.
+    // cakes, bài chòi, the other language, and what one sings to a rope or calls out at "tới".
     for (const path of vietnamese) {
       expect(en.get(path), path).toMatch(
-        /CHỌC CHÓ|Xóm Quẹo|Tí|Tư|Bảy|Hạnh|Sáu|Lái|Vện|Vàng|Mực|Ú|Bông|Lu|Đốm|Mít|Bờm|Tèo|Nô|Bin|Thơm|Năm|Địa|Sún|Tết|bánh chưng|xóm Đồng|dô|Tiếng Việt/,
+        /CHỌC CHÓ|Xóm Quẹo|Tí|Tư|Bảy|Hạnh|Sáu|Lái|Vện|Vàng|Mực|Ú|Bông|Lu|Đốm|Mít|Bờm|Tèo|Nô|Bin|Thơm|Năm|Địa|Sún|Tết|bánh chưng|xóm Đồng|dô|Tiếng Việt|Hiệu|Bé Cam|[Bb]ài chòi|TỚI/,
       );
     }
   });

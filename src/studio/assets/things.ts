@@ -5,6 +5,7 @@ import {
   createOrange,
   createTofuPole,
 } from '../../game/entities/Chances/props';
+import { CRAFTED_KINDS } from '../../data/fair';
 import { CATCHES, type CatchId } from '../../data/pastimes';
 import { KEEPSAKE_IDS } from '../../data/collectibles';
 import { GIFTS, type Gift } from '../../data/feast';
@@ -42,6 +43,7 @@ import {
 import { vestParts } from '../../game/entities/Player/Bib';
 import { createParkedGeometry } from '../../game/entities/Bicycle/ParkedBicycles';
 import { CLOTH_RED, createCloth } from '../../game/entities/Player/HandTools';
+import { lanternShape } from '../../game/entities/Fair/LanternShapes';
 import { createDarkLamp, createRiverLantern } from '../../game/entities/Story/lanternModels';
 import { createStoryThing } from '../../game/entities/Story/storyModels';
 import { cakeParts } from '../../game/entities/Tet/cakeParts';
@@ -54,12 +56,19 @@ import { giftParts } from '../../game/world/kit/gifts';
 import { addBoat } from '../../game/world/kit/riverside';
 import { addSeaBoat } from '../../game/world/kit/seaBoat';
 import { beachBallParts, swimRingParts } from '../../game/world/kit/bathing';
+import { viFair } from '../../ui/strings/viFair';
 import { viProgress } from '../../ui/strings/viProgress';
 import { oldCamera } from '../stage/oldCamera';
 import { AT, built, parted, shaped, table, type StudioAsset } from './asset';
 
 /** What the chance meetings of the day bring along. */
 const CHANCES = 'entities/Chances/props.ts';
+const LANTERN_FILES: Readonly<Record<(typeof CRAFTED_KINDS)[number], string>> = {
+  star: 'entities/Fair/starLantern.ts',
+  carp: 'entities/Fair/carpLantern.ts',
+  rabbit: 'entities/Fair/petLanterns.ts',
+  dog: 'entities/Fair/petLanterns.ts',
+};
 /** A cloth hangs from a hand, which is this high above the ground. */
 const CLOTH_HELD = 0.75;
 
@@ -288,6 +297,15 @@ export const ITEMS: readonly StudioAsset[] = table('items', [
     shaped(createDarkLamp),
   ],
   ['hoa-dang', 'Hoa đăng thả sông', 'entities/Story/lanternModels.ts', shaped(createRiverLantern)],
+  ...CRAFTED_KINDS.map(
+    (kind) =>
+      [
+        `long-den-${kind}`,
+        `Lồng đèn: ${viFair.lanterns[kind]}`,
+        LANTERN_FILES[kind],
+        shaped(() => lanternShape(kind).shape),
+      ] as const,
+  ),
 ]);
 
 const CAKE_NAMES = [

@@ -16,7 +16,16 @@ function show(finish: readonly number[], order: readonly number[]): string[] {
     })),
   };
   const board: GameBoard = {
-    ...{ game: 'bikes', phase: 'race', seconds: 20, blind: null, rope: null, race: null, bikes },
+    ...{
+      game: 'bikes',
+      phase: 'race',
+      seconds: 20,
+      blind: null,
+      rope: null,
+      race: null,
+      choi: null,
+      bikes,
+    },
     roster: NAMES.map((name, who) => ({ who, name, role: 'rides', points: 0, me: who === 0 })),
   };
   render(<BikesPanel board={board} bikes={bikes} />);

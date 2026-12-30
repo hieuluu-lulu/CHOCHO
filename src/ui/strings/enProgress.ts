@@ -82,6 +82,7 @@ export const enProgress: UiStrings['progress'] = {
     'salt-fields': 'Salt fields',
     lighthouse: 'Lighthouse',
     'egret-garden': 'Egret garden',
+    'fair-ground': 'Fair ground',
   },
   missions: {
     'first-steps': { title: 'Getting to know the hamlet', hint: 'Try each of the controls.' },
@@ -254,6 +255,14 @@ export const enProgress: UiStrings['progress'] = {
       title: 'A picture to remember',
       hint: 'Put up the camera near a villager, a friend or your puppy, and take a picture together.',
     },
+    'bai-choi': {
+      title: 'Bài chòi at the fair',
+      hint: 'Every other evening there is a fair beside the communal house: climb into a hut, listen to the verses, and strike the block for your own cards.',
+    },
+    'lantern-parade': {
+      title: 'The lantern walk',
+      hint: 'At the fair, sit down on the mat, make a lantern, and carry it round the village with everybody.',
+    },
     'bike-race': {
       title: 'A bike race round the village',
       hint: 'On the dike road near the village gate, sign up on the board by the line and ride a race to the end.',
@@ -416,6 +425,17 @@ export const enProgress: UiStrings['progress'] = {
     'group-photo': {
       desktop: 'Near somebody, press P to put up the camera, get into the frame and press E.',
       touch: 'Near somebody, press Camera, get into the frame and press Timer.',
+    },
+    'play-choi': {
+      desktop:
+        'At the fair, press E at the foot of a hut to climb up. Strike with E when your card is called.',
+      touch:
+        'At the fair, press Bài chòi at the foot of a hut. Press Strike! when your card is called.',
+    },
+    'carry-lantern': {
+      desktop:
+        'At the fair, sit down on the mat and make a lantern with E. Then walk along with the others.',
+      touch: 'At the fair, sit down on the mat and press Lantern. Then walk along with the others.',
     },
     'race-bikes': {
       desktop:
@@ -637,6 +657,10 @@ export const enProgress: UiStrings['progress'] = {
       fireworks: {
         title: 'Fireworks for Tết!',
         detail: 'Over the fields in the south: watch from the dike',
+      },
+      fair: {
+        title: 'The loudspeaker: a fair tonight!',
+        detail: 'Bài chòi and lanterns beside the communal house',
       },
       dinner: {
         title: 'The loudspeaker calls to dinner',

@@ -193,10 +193,12 @@ function living(time: number, company: DayCompany | null = null) {
   const turns: DayTurn[] = [];
   progress.clock.restore({ day: 1, time });
   const tet = { wakeful: false };
+  const fair = { tonight: false, staysUp: false };
   const stage = new DayStage({
     progress,
     story,
     celebrating: () => tet.wakeful,
+    fair,
     company: () => company,
     landAt: () => 0,
     onTurn: (turn) => turns.push(turn),
@@ -204,7 +206,7 @@ function living(time: number, company: DayCompany | null = null) {
   const run = (seconds: number): void => {
     for (let step = 0; step < Math.round(seconds / DT); step += 1) stage.step(DT);
   };
-  return { progress, story, tet, turns, stage, run };
+  return { progress, story, tet, fair, turns, stage, run };
 }
 
 describe('the day in the village', () => {
@@ -242,6 +244,24 @@ describe('the day in the village', () => {
     expect(stage.asleep).toBe(true);
   });
 
+  it('calls everybody to the fair, and has nobody go to bed before that is over', () => {
+    const { progress, fair, stage, turns, run } = living(DAY_BEGINS.evening - 1);
+    progress.mark('list-pinned');
+    [fair.tonight, fair.staysUp] = [true, true];
+    run(2);
+    expect(turns).toEqual(['fair']);
+    expect(progress.takeNews()).toEqual({ kind: 'day', turn: 'fair', day: 1 });
+    progress.clock.restore({ day: 1, time: DAY_BEGINS.night - 1 });
+    run(2);
+    // Nobody says that the village has gone to sleep while it plays bài chòi.
+    expect([turns, stage.asleep, stage.wakeful]).toEqual([['fair'], false, false]);
+    fair.staysUp = false;
+    expect(stage.asleep).toBe(true);
+    progress.clock.restore({ day: 1, time: DAY_LENGTH - 1 });
+    run(2);
+    expect(turns).toEqual(['fair', 'morning']);
+  });
+
   it('leaves an evening to the story, and does not talk to whoever sleeps', () => {
     const evening = living(DAY_BEGINS.evening - 1);
     evening.story.hold = 1;
@@ -254,16 +274,16 @@ describe('the day in the village', () => {
   });
 
   it('goes by the clock of the room, and by the darkest evening of all in it', () => {
-    const follower = living(100, { told: 640, hold: 0, open: false });
+    const follower = living(100, { told: 640, fair: null, hold: 0, open: false });
     follower.run(DT);
     expect(follower.progress.clock.time).toBe(640);
-    const keeper = living(100, { told: null, hold: 2, open: false });
+    const keeper = living(100, { told: null, fair: null, hold: 2, open: false });
     keeper.run(3);
     expect(keeper.progress.clock.time).toBeGreaterThan(DAY_CONFIG.sunset);
   });
 
   it('goes by the clock of xóm chung, but for an evening of the player’s own story', () => {
-    const { progress, story, run } = living(100, { told: 640, hold: 0, open: true });
+    const { progress, story, run } = living(100, { told: 640, fair: null, hold: 0, open: true });
     run(DT);
     expect(progress.clock.time).toBe(640);
     story.hold = 2;
@@ -275,7 +295,12 @@ describe('the day in the village', () => {
   });
 
   it('lets the morning come although friends still speak of last night', () => {
-    const company: { told: null; hold: Hold; open: boolean } = { told: null, hold: 2, open: false };
+    const company: { told: null; fair: null; hold: Hold; open: boolean } = {
+      told: null,
+      fair: null,
+      hold: 2,
+      open: false,
+    };
     const { progress, run } = living(DAY_CONFIG.held[2], company);
     run(5);
     const held = progress.clock.time;

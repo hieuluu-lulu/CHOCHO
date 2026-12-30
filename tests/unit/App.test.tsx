@@ -761,10 +761,13 @@ describe('progress', () => {
   it('shows what time of the day it is, and tells of a new one', () => {
     const { play } = renderApp({ phase: 'running' });
     expect(document.querySelector('.time-badge')).toBeNull();
-    play({ time: { part: 'morning', day: 1 } });
+    play({ time: { part: 'morning', day: 1, fair: false } });
     const badge = document.querySelector('.time-badge');
     expect(badge?.textContent).toBe('SángNgày 1');
-    play({ time: { part: 'night', day: 2 }, news: { kind: 'day', turn: 'night', day: 2 } });
+    play({
+      time: { part: 'night', day: 2, fair: false },
+      news: { kind: 'day', turn: 'night', day: 2 },
+    });
     expect(badge?.textContent).toBe('ĐêmNgày 2');
     expect(badge?.className).toContain('time-badge--dark');
     expect(document.querySelector('.toast--news')?.textContent).toMatch(
@@ -873,7 +876,7 @@ describe('progress', () => {
     expect(section('Nhiệm vụ')).toMatch(/Nhà sưu tầm nhí.*Chưa mở/);
     expect(section('Kỷ vật (1/16)')).toContain('Diều giấy');
     expect(section('Kỷ vật (1/16)')).not.toContain('Bi ve');
-    expect(section('Địa điểm (4/28)')).toContain('Tạp hóa');
+    expect(section('Địa điểm (4/29)')).toContain('Tạp hóa');
     expect(section('Kỷ lục')).toMatch(/Thoát khỏi Vàng130 điểm.*Theo kịp MựcChưa có/);
     expect(dialog.textContent).toContain('không gửi đi đâu');
 

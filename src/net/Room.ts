@@ -12,6 +12,7 @@ import type { HideRequest } from '../../shared/hideAndSeek';
 import { framesFor, type Boot, type PitchFrame } from '../../shared/pitch';
 import { Tripods, type PhotoRequest } from '../../shared/photo';
 import type { Report } from '../../shared/report';
+import type { ChoiRequest } from '../../shared/baiChoi';
 import type { BikeRequest } from '../../shared/bikeRace';
 import type { RaceRequest } from '../../shared/boatRace';
 import type { TugRequest } from '../../shared/tugOfWar';
@@ -325,6 +326,10 @@ export class Room {
 
   bikes(member: Member, request: BikeRequest): void {
     if (this.#members.get(member.seat) === member) this.#games.bikes(member.seat, request);
+  }
+
+  choi(member: Member, request: ChoiRequest): void {
+    if (this.#members.get(member.seat) === member) this.#games.choi(member.seat, request);
   }
 
   /** Time passes for whatever goes on in this room. */

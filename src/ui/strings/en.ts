@@ -1,3 +1,4 @@
+import { enFair } from './enFair';
 import { enLife } from './enLife';
 import { enMenu } from './enMenu';
 import { enPastimes } from './enPastimes';
@@ -181,6 +182,15 @@ export const en: UiStrings = {
       feedHens: 'Feed',
       pullOut: 'Pull out',
       greetHost: 'Greet',
+      callChoi: 'Bài chòi',
+      joinChoi: 'Join in',
+      startChoi: 'Go now',
+      againChoi: 'Once more',
+      leaveChoi: 'Climb down',
+      strikeMo: 'Strike!',
+      sitToCraft: 'Lantern',
+      nextLantern: 'Another',
+      makeLantern: 'Go on',
       wish: 'Wish well',
       sitAtMat: 'Wrap cakes',
       wrapCake: 'Go on',
@@ -395,6 +405,15 @@ export const en: UiStrings = {
       feedHens: 'Strew grain for the hens',
       pullOut: 'Pull {name} out',
       greetHost: 'Greet {name}',
+      callChoi: 'Climb up and play bài chòi',
+      joinChoi: 'Climb up and join in',
+      startChoi: 'Begin now, no more waiting',
+      againChoi: 'Play another round',
+      leaveChoi: 'Climb down and stop playing',
+      strikeMo: 'Strike the block, if it is yours',
+      sitToCraft: 'Sit down and make a lantern',
+      nextLantern: 'Look at another lantern',
+      makeLantern: 'Make the lantern',
       wish: 'Bow, and wish them a good year',
       sitAtMat: 'Sit down to wrap a bánh chưng',
       wrapCake: 'Go on wrapping',
@@ -485,6 +504,7 @@ export const en: UiStrings = {
         together: 'All together!',
         efforts: { great: 'Right on the beat!', good: 'Nice', poor: 'Off the beat', none: 'Row!' },
       },
+      choi: { ...enFair.game, cards: enFair.cards },
       bikes: {
         label: 'Bike race: who is in it',
         phases: {
@@ -528,6 +548,7 @@ export const en: UiStrings = {
       dawn: 'Before dawn',
     },
     day: 'Day {day}',
+    fair: 'Fair tonight',
     purse: 'Money in your pocket: {amount}',
     creel: 'Fish in your creel: {count}',
     basket: 'Vegetables in your basket: {count}',
@@ -632,6 +653,7 @@ export const en: UiStrings = {
           'You can fish from any jetty. Out in the fields wait a gentle buffalo, a plot to plant and kite wind.',
         ],
       },
+      'fair-board': enFair.board,
       postcard: {
         title: 'Xóm Quẹo, a summer evening',
         lines: [

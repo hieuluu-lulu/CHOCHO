@@ -2,12 +2,14 @@ import { LOAN_COUNT, LOAN_LEFT, LOAN_NONE, LOAN_RIDDEN } from './loans.ts';
 import { across, createTable, line, step, turn, upwards, type Row } from './table.ts';
 import {
   BOAT_COUNT,
+  CRAFT_LOOKS,
   EXPRESSION_COUNT,
   FIND_COUNT,
   FARM_LOOKS,
   GARDEN_LOOKS,
   GUISE_COUNT,
   HOME_LOOKS,
+  LANTERN_COUNT,
   LANDING_COUNT,
   PUPPY_DOING_COUNT,
   PUPPY_LOOKS,
@@ -94,8 +96,10 @@ const TABLE = createTable({
   waves: step(65_535),
   /** What of the story they have found themselves in this visit: a bit for each thing. */
   finds: step(2 ** FIND_COUNT - 1),
-  /** Whether they carry a lantern, and whether they swim. */
-  lantern: step(1),
+  /** Which lantern they carry, by its order among the kinds, 0 for none; and whether they swim. */
+  lantern: step(LANTERN_COUNT),
+  /** The one that they make at the fair, how far that is; 0: none. */
+  craft: step(CRAFT_LOOKS - 1),
   swimming: step(1),
   /** On the rack of whose bicycle they sit: that place in the room, and one more. 0: nobody's. */
   aboard: step(SEAT_COUNT),
@@ -113,6 +117,8 @@ const TABLE = createTable({
   /** The thunderstorm over them, by its seed; 0: none. And how many seconds ago it came up. */
   storm: step(65_535),
   stormAt: line(0, 200),
+  /** Whether there is a fair this evening. */
+  fair: step(1),
   /** Whether they lie in bed. */
   asleep: step(1),
   /** How they have furnished their home. */

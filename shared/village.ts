@@ -33,7 +33,13 @@ export const GARDEN_LOOKS = 16 ** 6;
 /** The patches in the fields that are their own; see `farmCode`. As many as a double can tell. */
 export const FARM_LOOKS = 7 ** 18;
 /** What somebody can have in their hands for their work: a hoe, a broom, two fingers and the like. */
-export const TOOL_COUNT = 7;
+export const TOOL_COUNT = 8;
+/** The lanterns that somebody can carry; see `LANTERN_KINDS`. */
+export const LANTERN_COUNT = 5;
+/** How far somebody is with one that they make: of which kind, and what is on it; `craftCode`. */
+export const CRAFT_KIND_COUNT = 4;
+export const CRAFT_SHARES = 200;
+export const CRAFT_LOOKS = 1 + CRAFT_KIND_COUNT * (CRAFT_SHARES + 1);
 /** What is to be read in somebody's face; see `EXPRESSION_IDS`. */
 export const EXPRESSION_COUNT = 32;
 /** And which puppy somebody has, how big it is and what it is called; see `puppyCode`. */

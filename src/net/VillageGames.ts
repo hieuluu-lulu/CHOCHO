@@ -3,6 +3,7 @@ import { isVillager, playRaid, RaidGame, type RaidRequest } from '../../shared/g
 import { HideGame, isKid, playHide, type HideRequest } from '../../shared/hideAndSeek';
 import type { ServerMessage } from '../../shared/protocol';
 import type { Report } from '../../shared/report';
+import { ChoiGame, playChoi, type ChoiRequest } from '../../shared/baiChoi';
 import { BikeGame, playBikes, type BikeRequest } from '../../shared/bikeRace';
 import { playRace, RaceGame, type RaceRequest } from '../../shared/boatRace';
 import { playTug, TugGame, type TugRequest } from '../../shared/tugOfWar';
@@ -54,8 +55,8 @@ const matchAsOfNow = (match: MatchGame) => {
 
 /**
  * The games of a room, of which the room is the referee: trốn tìm at the market, hái trộm rau
- * in the garden, kéo co before the communal house, đá banh and đua ghe by the river, and đua xe đạp
- * round the village. All of them can go on at once.
+ * in the garden, kéo co before the communal house, đá banh and đua ghe by the river, đua xe đạp
+ * round the village, and bài chòi at the fair. All of them can go on at once.
  */
 export class VillageGames {
   readonly #options: GamesOptions;
@@ -65,6 +66,7 @@ export class VillageGames {
   readonly #match: MatchGame;
   readonly #race: RaceGame;
   readonly #bikes: BikeGame;
+  readonly #choi: ChoiGame;
   readonly #tables: readonly Table[];
 
   constructor(options: GamesOptions) {
@@ -82,6 +84,8 @@ export class VillageGames {
     ];
     [this.#hide, this.#raid, this.#tug] = [hide, raid, tug];
     [this.#match, this.#race, this.#bikes] = [match, race, bikes];
+    const choi = new ChoiGame({ random, present });
+    this.#choi = choi;
     this.#tables = [
       {
         game: hide,
@@ -111,6 +115,11 @@ export class VillageGames {
       {
         game: bikes,
         message: (now) => ({ type: 'biking', game: now ? asOfNow(bikes) : bikes.state }),
+        told: null,
+      },
+      {
+        game: choi,
+        message: (now) => ({ type: 'choi', game: now ? asOfNow(choi) : choi.state }),
         told: null,
       },
     ];
@@ -166,6 +175,11 @@ export class VillageGames {
 
   bikes(seat: number, request: BikeRequest): void {
     playBikes(this.#bikes, seat, request);
+    this.tell();
+  }
+
+  choi(seat: number, request: ChoiRequest): void {
+    playChoi(this.#choi, seat, request);
     this.tell();
   }
 

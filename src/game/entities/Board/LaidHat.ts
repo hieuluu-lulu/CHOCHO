@@ -1,4 +1,4 @@
-import { DoubleSide, Mesh, MeshToonMaterial, type DataTexture } from 'three';
+import { DoubleSide, Mesh, MeshToonMaterial, type Color, type DataTexture } from 'three';
 import type { OutfitId } from '../../../data/outfits';
 import type { Stool } from '../../pastimes/mandarin/boardPlan';
 import { createLaidHat } from '../Home/homeModels';
@@ -41,6 +41,11 @@ export class LaidHat {
     this.#outfit = outfit;
     this.object.geometry.dispose();
     this.object.geometry = createLaidHat(outfit);
+  }
+
+  /** What its colours are multiplied by: the light in which it lies. */
+  setLight(light: Color): void {
+    this.#material.color.copy(light);
   }
 
   dispose(): void {

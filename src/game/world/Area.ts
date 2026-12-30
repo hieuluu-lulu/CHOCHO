@@ -39,9 +39,12 @@ import type { DeliveryPlaces } from '../pastimes/Delivery';
 import type { HidePlace } from '../pastimes/hiding/HidePlace';
 import type { RaidPlace } from '../pastimes/raid/RaidPlace';
 import type { RacePlace } from '../pastimes/race/RacePlace';
+import type { FairPlace } from '../pastimes/fair/FairPlace';
 import type { TugPlace } from '../pastimes/tug/TugPlace';
 import type { BikePlace } from '../pastimes/bikes/BikePlace';
+import type { PaperLantern } from '../entities/Fair/PaperLanterns';
 import type { TetPlaces } from '../pastimes/tet/TetPlaces';
+import type { Hanging } from './kit/lanternLine';
 import type { SchoolPlan } from '../school/SchoolPlan';
 import type { BoardPlace } from '../pastimes/mandarin/boardPlan';
 import type { AreaLife } from './AreaLife';
@@ -107,6 +110,8 @@ export interface AreaPastimes {
   readonly race: RacePlace | null;
   /** Where đua xe đạp starts and ends; null where there is no race. */
   readonly bikes: BikePlace | null;
+  /** Where the fair is held, with bài chòi and lanterns; null where there is none. */
+  readonly fair: FairPlace | null;
 }
 
 export const NO_PASTIMES: AreaPastimes = {
@@ -132,6 +137,7 @@ export const NO_PASTIMES: AreaPastimes = {
   tug: null,
   race: null,
   bikes: null,
+  fair: null,
 };
 
 /** What is put up in an area for Tết, and where it is celebrated. */
@@ -139,6 +145,17 @@ export interface AreaTet {
   readonly places: TetPlaces;
   /** Builds all of it, for a year that is called this; whoever asks for it sees to the rest. */
   readonly raise: (year: string) => BuiltArea & { readonly lights: readonly LightSpot[] };
+}
+
+/** What is put up in an area for a night fair. */
+export interface AreaFair {
+  /** Builds all of it but the lanterns, which hang where it says; whoever asks sees to the rest. */
+  readonly raise: () => BuiltArea & {
+    readonly lights: readonly LightSpot[];
+    readonly lanterns: readonly PaperLantern[];
+    /** Where the air is warm with the light of a lamp. */
+    readonly shine: readonly Hanging[];
+  };
 }
 
 /** A river with boats on it: where they go, what they look like, and where plants drift down it. */
@@ -193,6 +210,8 @@ export interface Area {
   readonly school: SchoolPlan | null;
   /** Tết; null where it is not celebrated. */
   readonly tet: AreaTet | null;
+  /** The night fair; null where there is none. */
+  readonly fair: AreaFair | null;
   /** Whose field is whose, where the player has their own, and where the family eats. */
   readonly life: AreaLife;
   /** Old trees that shed their leaves; null where there are none. */

@@ -1,0 +1,472 @@
+/*
+ * Bài chòi: a verse on a strip of paper above, three cards of bamboo below, and at the side the
+ * huts with their flags. The middle of the picture is left to the fair.
+ */
+.choi-verse,
+.choi-hand {
+  --print: #241a17;
+  --print-red: #b32a1b;
+  --print-paper: #fbeecb;
+
+  position: absolute;
+  left: 50%;
+  color: var(--print);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.choi-verse {
+  z-index: 2;
+  width: min(34rem, calc(100% - 2rem));
+  filter: drop-shadow(0 3px 0 rgb(var(--shade) / 35%));
+}
+
+/* A strip that has been torn off at either end, with a red line above and below the words. */
+.choi-verse__paper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.65rem 1.7rem 0.55rem;
+  background: var(--print-paper);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    calc(100% - 0.5rem) 14%,
+    100% 28%,
+    calc(100% - 0.6rem) 44%,
+    100% 58%,
+    calc(100% - 0.45rem) 73%,
+    100% 87%,
+    calc(100% - 0.4rem) 100%,
+    0.3rem 100%,
+    0 86%,
+    0.6rem 70%,
+    0 56%,
+    0.5rem 41%,
+    0 27%,
+    0.55rem 12%
+  );
+}
+
+.choi-verse__paper::before {
+  position: absolute;
+  inset: 0.28rem 0.9rem;
+  border: solid var(--print-red);
+  border-width: 2px 0;
+  content: '';
+}
+
+/* Room for both lines from the beginning: nothing moves when the second one comes. */
+.choi-verse__lines {
+  --size: 1.4rem;
+
+  display: grid;
+  flex: 1;
+  grid-auto-rows: 1.3em;
+  align-content: start;
+  justify-items: center;
+  height: 2.6em;
+  margin: 0;
+  font-size: var(--size);
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.choi-verse__line {
+  animation: verse-in 0.45s ease-out both;
+}
+
+/* As it is sung: from its beginning to its end. */
+@keyframes verse-in {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0 -5% 0 0);
+  }
+}
+
+/* The rules are read, not sung; where they need more lines, each sentence begins a new one. */
+.choi-verse--rules .choi-verse__lines {
+  --size: 1.08rem;
+}
+
+.choi-verse__sentence {
+  display: inline-block;
+}
+
+/* The card in his hand: with its back to everybody, until he has said what it is. */
+.choi-verse__card {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 3.1rem;
+  height: 3.9rem;
+  border: 2px solid var(--print);
+  border-radius: 0.35rem;
+  background: repeating-linear-gradient(45deg, #c9301f 0 5px, #b32a1b 5px 10px);
+  color: var(--print-paper);
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1;
+  overflow: hidden;
+  place-items: center;
+}
+
+.choi-verse__card--named {
+  background: var(--print-paper);
+  animation: card-turn 0.3s ease-out both;
+}
+
+@keyframes card-turn {
+  from {
+    scale: 0 1;
+  }
+}
+
+.choi-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.choi-verse__card .choi-picture {
+  width: auto;
+  height: 100%;
+}
+
+/* The name hangs from the strip like a banner, in the middle; who has struck stands beside it. */
+.choi-verse__after {
+  position: absolute;
+  top: calc(100% - 0.35rem);
+  right: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.choi-verse__name {
+  grid-column: 2;
+  padding: 0.24rem 1.3rem 0.1rem;
+  border-radius: 0 0 0.7rem 0.7rem;
+  background: var(--print-red);
+  color: #fff6e0;
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  animation: play-pop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.choi-verse__struck {
+  display: grid;
+  grid-row: 1;
+  grid-column: 3;
+  justify-self: start;
+  margin-top: 0.55rem;
+  padding: 0.2rem 0.9rem 0.12rem;
+  border-radius: 1rem;
+  background: rgb(253 246 231 / 97%);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  animation: play-pop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.choi-verse__struck--me {
+  background: #2f6b4f;
+  color: #f4fff2;
+}
+
+.choi-verse__struck small {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* The three cards, as one holds them. */
+.choi-hand {
+  --card: 5.1rem;
+  --name: 0.95rem;
+  --long-name: 0.78rem;
+}
+
+.choi-hand__cards {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choi-hand__cards li:first-child {
+  transform: rotate(-4deg) translateY(0.2rem);
+}
+
+.choi-hand__cards li:last-child {
+  transform: rotate(4deg) translateY(0.2rem);
+}
+
+.choi-card {
+  position: relative;
+  display: block;
+  width: var(--card);
+  transition: translate 0.2s ease-out;
+}
+
+.choi-card__wood {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 3px 0 rgb(var(--shade) / 35%));
+}
+
+.choi-card__paddle {
+  fill: #dcab5e;
+  stroke: #59371b;
+  stroke-width: 3.4;
+}
+
+.choi-card__grain {
+  fill: none;
+  stroke: #b07c35;
+  stroke-width: 2;
+}
+
+.choi-card__paper {
+  position: absolute;
+  top: 4%;
+  right: 9%;
+  left: 9%;
+  display: grid;
+  border-radius: 0.3rem 0.3rem 0.6rem 0.6rem;
+  background: var(--print-paper);
+  overflow: hidden;
+}
+
+/* The three suits: a red foot, a black one, and one of paper. */
+.choi-card__name {
+  display: grid;
+  height: 1.95rem;
+  padding: 0.1rem 0.1rem 0;
+  background: var(--print-red);
+  color: #fff6e0;
+  font-size: var(--name);
+  font-weight: 800;
+  line-height: 0.95;
+  place-items: center;
+  text-align: center;
+}
+
+.choi-card__name--long {
+  font-size: var(--long-name);
+}
+
+.choi-card--van-two .choi-card__name {
+  background: var(--print);
+}
+
+.choi-card--sach .choi-card__name {
+  border-top: 2px solid var(--print);
+  background: var(--print-paper);
+  color: var(--print);
+}
+
+.choi-card__flag {
+  position: absolute;
+  top: -1.1rem;
+  right: -0.65rem;
+  width: 2.5rem;
+  transform-origin: 20% 95%;
+  animation: flag-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+
+@keyframes flag-in {
+  from {
+    opacity: 0;
+    rotate: -50deg;
+    translate: 0 -1rem;
+  }
+}
+
+.choi-card__pole {
+  fill: none;
+  stroke: #59371b;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+}
+
+.choi-card__cloth {
+  fill: #e0321f;
+  stroke: #fff6e0;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+/* What has its flag is done with: the others are what one listens for. */
+.choi-card--flagged .choi-card__paper {
+  opacity: 0.62;
+}
+
+.choi-card--called {
+  translate: 0 -0.7rem;
+}
+
+.choi-card--called .choi-card__paddle {
+  fill: #ffc94a;
+  stroke: #a3271a;
+  stroke-width: 5;
+}
+
+.choi-card--called .choi-card__wood {
+  animation: card-calls 0.42s ease-in-out infinite alternate;
+}
+
+@keyframes card-calls {
+  to {
+    filter: drop-shadow(0 0 0.7rem #ffd35c);
+  }
+}
+
+/* Struck for somebody else's card: the hands are off them for a while. */
+.choi-hand--barred .choi-card {
+  translate: 0 1.1rem;
+  filter: grayscale(0.85) brightness(0.8);
+}
+
+.choi-hand__note {
+  position: absolute;
+  bottom: calc(100% - 0.5rem);
+  left: 50%;
+  z-index: 1;
+  width: max-content;
+  margin: 0;
+  padding: 0.24rem 0.95rem 0.14rem;
+  border: 2px solid var(--brick);
+  border-radius: 1rem;
+  background: rgb(255 240 228 / 98%);
+  color: var(--brick);
+  font-weight: 800;
+  line-height: 1.2;
+  transform: translateX(-50%);
+}
+
+/* The huts: whose they are, and the flags on them. */
+.choi-panel {
+  width: 17rem;
+  max-width: 17rem;
+}
+
+.choi-huts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.18rem 0.5rem;
+  margin: 0;
+  padding: 0.35rem 0 0;
+  border-top: 2px dashed var(--paper-edge);
+  list-style: none;
+}
+
+.choi-hut {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.06rem 0.35rem 0;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.choi-hut__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.choi-hut__flags {
+  display: flex;
+  gap: 2px;
+}
+
+/* A little flag, or the place that is kept for one. */
+.choi-hut__flags i {
+  width: 0.68rem;
+  height: 0.78rem;
+  background: rgb(var(--shade) / 22%);
+  clip-path: polygon(0 0, 100% 32%, 26% 62%, 26% 100%, 0 100%);
+}
+
+.choi-hut__flags i[data-on='true'] {
+  background: #cf2f1d;
+}
+
+.choi-hut__waits {
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.choi-hut--me {
+  background: rgb(var(--shade) / 12%);
+  font-weight: 800;
+}
+
+.choi-hut--close {
+  background: #fbdc9a;
+}
+
+.choi-hut--struck {
+  background: #2f6b4f;
+  color: #f4fff2;
+}
+
+.choi-hut--struck .choi-hut__flags i[data-on='false'] {
+  background: rgb(255 255 255 / 30%);
+}
+
+.choi-hut--struck .choi-hut__flags i[data-on='true'] {
+  background: #ffb3a2;
+}
+
+/* For whoever stands by: smaller. */
+.choi-verse--aside .choi-verse__paper {
+  gap: 0.6rem;
+  padding: 0.5rem 1.4rem 0.4rem;
+}
+
+.choi-verse--aside .choi-verse__lines {
+  --size: 1.08rem;
+}
+
+.choi-verse--aside .choi-verse__card {
+  width: 2.35rem;
+  height: 2.95rem;
+  font-size: 1.4rem;
+}
+
+.choi-verse--aside .choi-verse__name {
+  padding-inline: 1rem;
+  font-size: 1.15rem;
+}
+
+/* That there is a fair tonight, beside the day. */
+.time-badge__fair {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-left: 0.15rem;
+  color: var(--brick);
+}
+
+.time-badge .time-badge__fair .icon {
+  color: var(--brick);
+}

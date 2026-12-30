@@ -7,6 +7,7 @@ import { STREET } from '../countryside/isletLayout';
 import { BRIDGE, MOUND } from '../countryside/layout';
 import { BEACH, LIGHTHOUSE } from '../countryside/seaLayout';
 import { JETTY_HEIGHT } from '../kit/riverside';
+import { FAIR_LANE } from './fairGround';
 
 /**
  * What there is to find in Xóm Quẹo and around it. Ten keepsakes lie in the yards, gardens and
@@ -49,6 +50,7 @@ export const NEIGHBORHOOD_FINDS: AreaFinds = {
     { id: 'areca-grove', x: 17.4, z: -28, radius: 2.6 },
     // Across the dike road the yard of the communal house, and east along it the market.
     { id: 'communal-house', x: -24, z: 18.4, radius: 3.6 },
+    { id: 'fair-ground', x: FAIR_LANE, z: 19, radius: 5 },
     { id: 'market', x: 65, z: -10, radius: 3.4 },
     { id: 'bike-repair', x: 81.6, z: -3.4, radius: 2.6 },
     // West along it: the football field by the river, and the landing at the end of the road.

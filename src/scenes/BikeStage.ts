@@ -28,6 +28,7 @@ import type { Fellow } from '../game/pastimes/group/Fellow';
 import { passersOf } from '../game/pastimes/group/PassingBody';
 import type { OnPastime } from '../game/pastimes/Pastime';
 import type { CollisionWorld } from '../game/physics/CollisionWorld';
+import type { FairNight } from '../game/systems/FairNight';
 import type { Hush } from '../game/systems/Hush';
 import type { Passerby } from '../game/systems/Passerby';
 import { createRandom } from '../utils/createRandom';
@@ -52,6 +53,7 @@ export interface BikeStageSources {
   readonly place: BikePlace;
   readonly world: CollisionWorld;
   readonly hush: Hush;
+  readonly night: Pick<FairNight, 'late'>;
   readonly player: PlayerController;
   readonly animator: PlayerAnimator;
   readonly name: () => string;
@@ -126,7 +128,8 @@ export class BikeStage implements GameStage {
       ...{ place, world, random, times, sees },
       ...{ seat: sources.seat, name: sources.name, room: sources.room },
       ...{ fellows: sources.fellows, saddle: sources.saddle, wet: sources.wet },
-      open: () => !hush.asleep && !hush.storm,
+      // Nobody rides round the village at the hour of the lanterns, though nobody sleeps yet.
+      open: () => !hush.asleep && !hush.storm && !sources.night.late,
       storm: () => hush.storm,
       wanted: () => sources.talking(),
       onBell: sources.onBell,

@@ -188,6 +188,9 @@ export class Villager {
   /** They sit at home, where one can walk in; see `VillagerRounds`. */
   atHome = false;
 
+  /** They have come to the fair for the evening, and stand there. */
+  atFair = false;
+
   /** Whether they are on their way somewhere, and how fast they walk right now. */
   get walking(): boolean {
     return this.#placement === this.#way;
@@ -244,6 +247,7 @@ export class Villager {
     this.#bed = null;
     this.#indoors = false;
     this.atHome = false;
+    this.atFair = false;
     this.waking.reset();
     this.#along = 0;
     this.#speed = 0;
@@ -273,7 +277,7 @@ export class Villager {
   /** Where they are `alpha` of the way between the last two steps. */
   positionAt(alpha: number, out: { x: number; y: number; z: number }): void {
     const { lerp } = MathUtils;
-    const { x, y = 0, z } = this.#placement;
+    const { x, y = 0, z } = this.placement;
     const { x: fromX, y: fromY, z: fromZ } = this.#previous;
     [out.x, out.y, out.z] = [lerp(fromX, x, alpha), lerp(fromY, y, alpha), lerp(fromZ, z, alpha)];
     out.x += Math.cos(this.#facing) * this.#along;

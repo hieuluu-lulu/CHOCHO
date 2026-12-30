@@ -175,6 +175,15 @@ const ACTION_ICONS: Readonly<Record<InteractionAction, IconName>> = {
   feedHens: 'sprout',
   pullOut: 'wave',
   greetHost: 'chat',
+  callChoi: 'hut',
+  joinChoi: 'hut',
+  startChoi: 'flag',
+  againChoi: 'star',
+  leaveChoi: 'dismount',
+  strikeMo: 'mo',
+  sitToCraft: 'lantern',
+  nextLantern: 'back',
+  makeLantern: 'lantern',
 };
 
 /**

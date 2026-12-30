@@ -4,7 +4,6 @@ import { FIELD_PATH, SOUTH } from '../countryside/southLayout';
 import { addFieldHut } from '../kit/fieldHut';
 import { addScarecrow } from '../kit/fieldProps';
 import { addBananaPlant } from '../kit/banana';
-import { addTree } from '../kit/plants';
 import { addReeds } from '../kit/riverside';
 import type { Offset, WorldBuilder } from '../WorldBuilder';
 import { seal } from './barriers';
@@ -28,7 +27,7 @@ export function buildSouthWest(world: WorldBuilder): void {
   at(-4.4, 26.6, (spot) => {
     addScarecrow(world, { ...spot, yaw: 0.25 });
   });
-  at(-43.6, 31, (spot) => {
+  at(-49.6, 37, (spot) => {
     addScarecrow(world, { ...spot, yaw: 1.4 });
   });
   at(FIELD_PATH.x + 3.6, 30.2, (spot) => {
@@ -36,9 +35,6 @@ export function buildSouthWest(world: WorldBuilder): void {
   });
   at(-5.4, BUND, (spot) => {
     addBananaPlant(world, { ...spot, yaw: -5.4, scale: 1.6, solid: true });
-  });
-  at(-45, BUND + 0.2, (spot) => {
-    addTree(world, { ...spot, scale: 1.4, solid: true });
   });
   addHarvest(world, ({ front, minZ }) => minZ > ROAD.south && front < MIDDLE);
   for (let x = -74; x < 40; x += 9.5)

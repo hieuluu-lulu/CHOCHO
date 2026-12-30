@@ -51,6 +51,12 @@ const THEMES: readonly Theme[] = [
     ],
   },
   {
+    id: 'village-fair',
+    title: 'Đêm hội',
+    about: 'Cách một tối có hội ở bãi cạnh sân đình. Chơi thử một ván, làm thử một cây đèn.',
+    missions: ['bai-choi', 'lantern-parade'],
+  },
+  {
     id: 'with-dogs',
     title: 'Chó trong xóm',
     about: 'Vàng và Ú thì rượt mình, Mực và Bông thì dụ mình chạy theo.',

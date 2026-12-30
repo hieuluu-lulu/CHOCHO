@@ -11,6 +11,7 @@ import type {
   GameBoard,
   InteractionAction,
   PastimeView,
+  SungVerse,
 } from '../GameplayHud';
 import type { PhotoView } from '../photo/PhotoView';
 import type { ProgressNews, ProgressView } from '../ProgressView';
@@ -28,13 +29,15 @@ export interface HudSources {
   readonly ride: { readonly riding: boolean };
   readonly story: { readonly dialogue: DialogueView | null };
   readonly pastimes: { readonly view: PastimeView | null };
-  /** The game that the player plays with others; null where none is played. */
-  readonly games: { readonly board: GameBoard | null };
+  /** The game that the player plays with others, and what they hear of one that others play. */
+  readonly games: { readonly board: GameBoard | null; readonly verse: SungVerse | null };
   readonly pillion: { readonly riding: boolean };
   /** What a dog is up to with a friend; the same object until that changes. */
   readonly friends: { readonly plight: FriendPlight | null };
   /** Null where nobody lives, and the day stands still. */
   readonly clock: { readonly part: DayPart; readonly day: number } | null;
+  /** Whether there is a fair tonight that is not over yet. */
+  readonly fair: { readonly ahead: boolean };
   /** What somebody calls out, the same object until that changes; and how full the player is. */
   readonly life: { readonly word: Word | null; readonly hunger: number | null };
   /** The camera on its tripod; the same object until something of it changes. */
@@ -69,10 +72,12 @@ export class HudReporter {
   #dialogue: DialogueView | null = null;
   #pastime: PastimeView | null = null;
   #game: GameBoard | null = null;
+  #verse: SungVerse | null = null;
   #pillion = false;
   #plight: FriendPlight | null = null;
   #part: DayPart | null = null;
   #day = 0;
+  #fair = false;
   #word: Word | null = null;
   #hunger: number | null = null;
   #photo: PhotoView | null = null;
@@ -101,11 +106,12 @@ export class HudReporter {
     const { riding } = this.#sources.ride;
     const { dialogue } = this.#sources.story;
     const pastime = this.#sources.pastimes.view;
-    const game = this.#sources.games.board;
+    const { board: game, verse } = this.#sources.games;
     const pillion = this.#sources.pillion.riding;
     const { plight } = this.#sources.friends;
     const part = this.#sources.clock?.part ?? null;
     const day = this.#sources.clock?.day ?? 0;
+    const fair = this.#sources.fair.ahead;
     const { word, hunger } = this.#sources.life;
     const photo = this.#sources.photo.view;
 
@@ -130,10 +136,12 @@ export class HudReporter {
       dialogue === this.#dialogue &&
       pastime === this.#pastime &&
       game === this.#game &&
+      verse === this.#verse &&
       pillion === this.#pillion &&
       plight === this.#plight &&
       part === this.#part &&
       day === this.#day &&
+      fair === this.#fair &&
       word === this.#word &&
       hunger === this.#hunger &&
       photo === this.#photo;
@@ -159,10 +167,12 @@ export class HudReporter {
     this.#dialogue = dialogue;
     this.#pastime = pastime;
     this.#game = game;
+    this.#verse = verse;
     this.#pillion = pillion;
     this.#plight = plight;
     this.#part = part;
     this.#day = day;
+    this.#fair = fair;
     this.#word = word;
     this.#hunger = hunger;
     this.#photo = photo;
@@ -200,9 +210,10 @@ export class HudReporter {
       dialogue,
       pastime,
       game,
+      verse,
       pillion,
       plight,
-      time: part === null ? null : { part, day },
+      time: part === null ? null : { part, day, fair },
       word,
       hunger,
       photo,

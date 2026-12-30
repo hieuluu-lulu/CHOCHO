@@ -156,6 +156,14 @@ export class PropBuilder {
     return this;
   }
 
+  /** Such a barrier round a small room, through whose far wall the camera does not back out. */
+  hollowBox(width: number, height: number, depth: number, at: Offset = {}): this {
+    this.barrierBox(width, height, depth, at);
+    const room = this.solids.pop();
+    if (room) this.solids.push({ ...room, hollow: true });
+    return this;
+  }
+
   /** Invisible upright cylinder that blocks movement and the camera. */
   solidCylinder(radius: number, height: number, { x = 0, y = 0, z = 0 }: Offset = {}): this {
     this.solids.push({ kind: 'cylinder', x, z, radius, minY: y, maxY: y + height });

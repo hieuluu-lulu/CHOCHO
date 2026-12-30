@@ -312,6 +312,25 @@ On a PC in Chromium (D-132), on a Mac.
 - [ ] Rain and thunder sound right, and are not too loud. (For the owner to hear)
 - [ ] It comes as often and lasts as long as is fun. (For the owner to say)
 
+## Seven things to do together: acceptance (2026-12-29, D-313 to D-335)
+On a PC in Chromium (D-132), on a Mac. Friends are windows on one machine; nothing here was tried over a real internet line.
+- [x] Football in a room: calling, joining, changing sides, passing, a steal, goals and full time are the same in every window, also when the window that keeps the ball goes. (Unit and play tests; three windows in the browser)
+- [x] Every bicycle that stands about can be asked for, ridden and brought back; two who ask at once never both get it. (Unit and play tests)
+- [x] The boat race can be won and lost alone, and is the same race in two windows. (Unit and play tests; pictures)
+- [x] A photo shows whoever is before the camera and no names, marks or rings; everybody in it gets the card. (Unit tests; pictures)
+- [x] All three bicycle courses can be ridden to the end, by the village as well; nobody wins who has left out a gate. (Unit and play tests; the two long ones ridden in the built game)
+- [x] Whoever falls into a ditch always gets out on dry land, wherever that is; none is fallen into at a crossing. (Unit test along all channels)
+- [x] With two or three players in a room each has a house with their own name, bed, table and family; a guest is offered neither dinner nor bed and is not called con. (Play tests)
+- [x] From the first dark cloud no boat casts off or comes when called; a ferry on its way finishes the crossing. (Unit and play tests)
+- [x] On the whole map everybody of the crowd is through a door by nightfall, whoever lives beyond the village is past the last house while it is light, nobody vanishes on the way, and no house takes more than it has room for. (Unit test on the real map, as seen from the islet, the market and the village gate)
+- [x] Somebody who stares at the end of a road all evening, from afar or from right beside it, sees people walk on along it: nobody stands about there, nobody vanishes in sight, and by night the road is empty. (Unit test; pictures)
+- [x] A race is long enough to be one: a minute and a half round the fields, two and a half round the village, a minute in the boats. (Measured in the built game, 2026-12-30)
+- [x] What people call out during a race is above the bar with one's place, not behind it. (Measured in the built game; found in a picture)
+- [x] On the board of the bicycle race nobody has a place that is counted twice when several come in at once. (Unit test; found in a picture)
+- [x] Whoever is rowed over is never taken round in a circle, from any of the seven landings. (Unit test, 28 trips)
+- [ ] The two races, the photo and the falls are as funny as they should be. (For the owner to say)
+- [ ] The lines sound like central Vietnam. (For somebody from there to say)
+
 ## Performance checks
 Record device/browser, resolution, quality preset, average FPS, worst observed hitch, initial download size and memory trend. Do not claim a target is met without measurement.
 

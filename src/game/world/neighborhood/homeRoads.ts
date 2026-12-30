@@ -8,7 +8,8 @@ import { WEAVER_HOUSE } from '../countryside/buildGrove';
 import { HALL_YARD } from '../countryside/civicLayout';
 import { MELONS } from '../countryside/coastFields';
 import { HAMLET_FRONT, HAMLET_SITES, XOM_DUOI } from '../countryside/hamletLayout';
-import { PAGODA } from '../countryside/eastLayout';
+import { PAGODA, PLANK_BRIDGE } from '../countryside/eastLayout';
+import { FRIENDS_LANE, LANE_GAP } from '../countryside/friendsLaneLayout';
 import {
   BANYAN_SQUARE,
   CROSS_LANES,
@@ -19,9 +20,11 @@ import {
   SOUTH_LANE,
   STREET,
 } from '../countryside/isletLayout';
-import { COUNTRY_WAYS, FARMS } from '../countryside/layout';
+import { GROVE_BRIDGE } from '../countryside/groveLayout';
+import { BRIDGE, COUNTRY_WAYS, FARMS } from '../countryside/layout';
 import { PAGODA_GATE } from '../countryside/pagodaLayout';
-import { DUNE_PATH } from '../countryside/seaLayout';
+import { BEACH_SHELTERS, DUNE_PATH } from '../countryside/seaLayout';
+import { BEACH_SHELTER } from '../kit/beachShelter';
 import { ISLET_HOMES } from '../islet/buildHomes';
 import { stationsOf } from '../terrain/Way';
 import { doorOf, frontOf } from './bedrooms';
@@ -30,6 +33,7 @@ import { FISHER_HUT } from './buildRiverside';
 import { HOUSE_F, HOUSE_H } from './buildVillageYard';
 import { COMPOUND_C, COMPOUND_D, COMPOUND_E, HOME_COMPOUND, POND_COMPOUND } from './compoundPlan';
 import { onMap, type CompoundOptions } from './compounds';
+import { FRIEND_COMPOUNDS } from './friendsLane';
 import { HAMLETS, HAMLET_COMPOUNDS } from './hamlets';
 import { DITCH, EDGE, MARKET_SOUTH, PRECINCT, ROAD, ROAD_END } from './layout';
 
@@ -37,6 +41,8 @@ import { DITCH, EDGE, MARKET_SOUTH, PRECINCT, ROAD, ROAD_END } from './layout';
 const STATIONS = 4;
 /** On a straight one so many meters apart. */
 const PACE = 7.5;
+/** So far from the end of a bridge one steps onto it without lifting a foot. */
+const RAMP = 1.5;
 
 /** A straight line of waypoints from one spot to another. */
 function line([x1, z1]: readonly [number, number], [x2, z2]: readonly [number, number]): Spot[] {
@@ -79,9 +85,22 @@ export const ROADS: HomeRoadPlan['roads'] = [
     [XOM_DUOI.grounds.maxX - 1, (DITCH.south + HAMLET_FRONT) / 2],
   ),
   ...HAMLET_COMPOUNDS.map(throughGate),
+  // The lane of the friends: up from the road, along their gates, and in from the cross lane.
+  line([FRIENDS_LANE.passage, MIDDLE], [FRIENDS_LANE.passage, LANE_GAP.z]),
+  line([FRIENDS_LANE.x, LANE_GAP.z], [FRIENDS_LANE.x, FRIENDS_LANE.north]),
+  line([EDGE.east - 1.6, LANE_GAP.z], [FRIENDS_LANE.x, LANE_GAP.z]),
+  ...FRIEND_COMPOUNDS.map(throughGate),
   ...COUNTRY_WAYS.map((way) => {
     const stations = stationsOf(way);
     return stations.filter((_, index) => index % STATIONS === 0 || index === stations.length - 1);
+  }),
+  // Over the bridges, from where the ramp is as high as the deck.
+  ...[BRIDGE, PLANK_BRIDGE, GROVE_BRIDGE].map(({ x, z, length }) => {
+    const half = length / 2 + RAMP;
+    return [
+      { x: x - half, z },
+      { x: x + half, z },
+    ];
   }),
   // Through the pagoda's gate into its court.
   line([159, PAGODA_GATE.z], [142, PAGODA_GATE.z]),
@@ -107,6 +126,9 @@ const house = (
   swings,
 });
 
+/** So many of the crowd live in a house: whole families, from the great-grandmother down. */
+const BEDS = { hamlet: 11, islet: 9, weavers: 8 } as const;
+
 /** The front doors that people go home by. Behind Vàng's nobody dares to. */
 export const HOUSE_DOORS: readonly HouseDoor[] = [
   house('home', doorOf(HOME_COMPOUND), 0, false),
@@ -117,19 +139,29 @@ export const HOUSE_DOORS: readonly HouseDoor[] = [
   house('k', doorOf(POND_COMPOUND), 0, false),
   house('f', frontOf(HOUSE_F), 0, false),
   house('h', frontOf(HOUSE_H), 0, false),
+  // And those of the player's own friends, whose doors nobody else goes in by.
+  ...FRIEND_COMPOUNDS.map((each, index) =>
+    house(`friend-${String(index + 1)}`, doorOf(each), 0, false),
+  ),
   // Ông Lái's hut has room for nobody else.
   house('hut', FISHER_HUT, 0, false),
-  ...DONG_FARMS.map((farm, index) => house(`dong-${String(index + 1)}`, doorOf(farm), 8)),
+  ...DONG_FARMS.map((farm, index) => house(`dong-${String(index + 1)}`, doorOf(farm), BEDS.hamlet)),
   ...Object.entries(HAMLETS).flatMap(([id, compounds]) =>
-    compounds.map((each, index) => house(`${id}-${String(index + 1)}`, doorOf(each), 8)),
+    compounds.map((each, index) => house(`${id}-${String(index + 1)}`, doorOf(each), BEDS.hamlet)),
   ),
-  house('weavers', frontOf(WEAVER_HOUSE), 6),
-  ...ISLET_HOMES.map((home, index) => house(`islet-${String(index + 1)}`, frontOf(home), 7)),
+  house('weavers', frontOf(WEAVER_HOUSE), BEDS.weavers),
+  ...ISLET_HOMES.map((home, index) =>
+    house(`islet-${String(index + 1)}`, frontOf(home), BEDS.islet),
+  ),
 ];
 
-/** Beyond the country that one can walk about in there are other hamlets, along these roads. */
+/**
+ * Beyond the country that one can walk about in there are other hamlets, along these roads. All of
+ * these spots lie on a road that goes on from there, for whoever is still seen walks on: none is
+ * where a road ends. There is none on the islet: round it is only the river, and everybody there
+ * has a house of their own.
+ */
 const BEYOND: HomeRoadPlan['beyond'] = [
-  { id: 'east', x: ROAD_END.east - 4, z: MIDDLE },
   { id: 'lake', x: 233, z: -61 },
   { id: 'hill', x: 180, z: -147.5 },
   { id: 'pagoda', x: 160, z: -66 },
@@ -139,10 +171,6 @@ const BEYOND: HomeRoadPlan['beyond'] = [
   { id: 'south', x: -48, z: 34.4 },
   { id: 'south-gate', x: 26, z: 36 },
   { id: 'south-east', x: 121, z: 32 },
-  { id: 'grove', x: -8, z: -228.4 },
-  { id: 'islet-west', x: -282, z: -18 },
-  { id: 'islet-north', x: -222, z: -74 },
-  { id: 'islet-south', x: -234, z: 53.5 },
 ];
 
 /** The ways home of xóm Quẹo, over whatever is solid in it; `lanes` are those the dogs run on. */
@@ -203,6 +231,12 @@ const PUBLIC_ROOFS: ShelterPlan['roofs'] = [
   { minX: 197, maxX: 203, minZ: -41.8, maxZ: -35 },
   { minX: 229.4, maxX: 232.6, minZ: -10, maxZ: -7 },
   { minX: 270.8, maxX: 272.8, minZ: -7.6, maxZ: -3.8 },
+  ...BEACH_SHELTERS.map(({ x, z }) => ({
+    minX: x - BEACH_SHELTER.z,
+    maxX: x + BEACH_SHELTER.z,
+    minZ: z - BEACH_SHELTER.x,
+    maxZ: z + BEACH_SHELTER.x,
+  })),
 ];
 
 /** Where xóm Quẹo stays dry. */

@@ -15,6 +15,8 @@ export interface PuppyOwner {
   /** What takes both of them along: a bicycle, with the puppy in its basket, or a boat. */
   readonly seat: 'basket' | 'boat' | null;
   readonly asleep: boolean;
+  /** They have fallen into a ditch: it keeps its paws dry, and has something to say about it. */
+  readonly tumbled?: boolean;
 }
 
 /** In a boat it sits so far to the right of them, and ahead. */
@@ -29,6 +31,10 @@ const PROGRESS = 0.12;
 /** Beside whoever gets off something, in one of these directions from the way they face. */
 const ASIDE = [Math.PI * 0.75, -Math.PI * 0.75, Math.PI / 2, -Math.PI / 2, Math.PI, 0] as const;
 const ASIDE_REACH = 0.62;
+/** Out of a bicycle that falls over it jumps this far, clear of the wheels. */
+const JUMP_REACH = 1.6;
+/** So high over the ground it sits in a basket, and so far ahead of the saddle. */
+const IN_BASKET = { y: 0.55, ahead: 0.42 } as const;
 /** It turns to whoever it looks at once they are this far to one side. */
 const TURN_FROM = 0.35;
 /** It faces what it is about to do something with when it is off by no more than this. */
@@ -73,6 +79,8 @@ export class PuppyWalker {
   #left = 0;
   #lasts = 0;
   #errand: Errand | null = null;
+  /** What it looks at while it does something; null for whoever it belongs to. */
+  #sight: Spot | null = null;
   #hop: {
     readonly from: Vector3;
     readonly to: Vector3;
@@ -122,6 +130,7 @@ export class PuppyWalker {
   /** Does something right here, for so long. */
   perform(doing: PuppyDoing, seconds: number): void {
     this.#errand = null;
+    this.#sight = null;
     this.#begin(doing, seconds);
   }
 
@@ -159,7 +168,8 @@ export class PuppyWalker {
     if (this.#riding) {
       this.#riding = false;
       this.#forget();
-      this.#sitBeside(owner);
+      if (owner.tumbled === true) this.#jumpOff(owner);
+      else this.#sitBeside(owner);
     }
     if (along) this.#note(owner);
     else this.#trail.clear();
@@ -172,25 +182,39 @@ export class PuppyWalker {
   }
 
   /** Beside whoever has got off something, or has just been put here, wherever there is room. */
-  #sitBeside({ position, facing }: PuppyOwner): void {
+  #sitBeside({ position, facing }: PuppyOwner, reach: number = ASIDE_REACH): void {
     const { x, y, z } = position;
     const { radius, climb, height } = PUPPY_BODY;
     const spot = this.#spot.copy(position);
     for (const aside of ASIDE) {
       const heading = facing + aside;
-      const [sideX, sideZ] = [
-        x - Math.sin(heading) * ASIDE_REACH,
-        z - Math.cos(heading) * ASIDE_REACH,
-      ];
+      const [sideX, sideZ] = [x - Math.sin(heading) * reach, z - Math.cos(heading) * reach];
       if (!this.#world.isCircleFree(sideX, sideZ, radius, y + climb, y + height)) continue;
       const floor = this.#world.groundHeight(sideX, sideZ, radius, y + climb);
       // Not down from a jetty, or off a wall.
       if (y - floor > climb) continue;
-      spot.set(sideX, floor, sideZ);
+      const place = { x: sideX, y: floor, z: sideZ };
+      // Nor over a fence, however far it can jump.
+      if (reach > ASIDE_REACH && !this.#isOpen(position, place)) continue;
+      spot.copy(place);
       break;
     }
     this.body.placeAt(spot, facing);
     this.#doing = 'sits';
+  }
+
+  /** Out of the basket in one bound, onto dry land behind whoever flies on without it. */
+  #jumpOff(owner: PuppyOwner): void {
+    const { facing } = this.body;
+    const { y, ahead } = IN_BASKET;
+    const from = this.body.position.clone();
+    from.x -= Math.sin(facing) * ahead;
+    from.y += y;
+    from.z -= Math.cos(facing) * ahead;
+    this.#sitBeside(owner, JUMP_REACH);
+    const to = this.body.position.clone();
+    this.body.placeAt(from, facing);
+    this.#hopTo(to);
   }
 
   /** In its bed, wherever it was. */
@@ -216,8 +240,8 @@ export class PuppyWalker {
   }
 
   /** Lays the next crumb of the way that its owner goes, on the ground below them. */
-  #note({ position, swimming }: PuppyOwner): void {
-    if (swimming) {
+  #note({ position, swimming, tumbled }: PuppyOwner): void {
+    if (swimming || tumbled === true) {
       this.#swam = true;
       return;
     }
@@ -277,7 +301,7 @@ export class PuppyWalker {
     const way = trail.length * WALK.crumb;
     const near = away < WALK.stop && way < WALK.stop * 3;
     // Whoever walks on is walked with; it stops when they do.
-    const waits = trail.length === 0 && owner.swimming;
+    const waits = trail.length === 0 && (owner.swimming || owner.tumbled === true);
     if ((near && pace < WALK.slowest / 2) || waits || this.#apart) {
       this.#follows = false;
       if (near) trail.clear();
@@ -344,6 +368,7 @@ export class PuppyWalker {
       return;
     }
     this.#errand = null;
+    this.#sight = errand.look;
     if (errand.seconds > 0) this.#begin(errand.doing, errand.seconds);
     else this.#idle = 0;
   }
@@ -367,8 +392,8 @@ export class PuppyWalker {
       return;
     }
     const looks = this.#doing !== 'eats' && this.#doing !== 'lies';
-    if (looks && Math.abs(body.bearingTo(owner.x, owner.z)) > TURN_FROM)
-      body.turnTowards(dt, owner.x, owner.z);
+    const { x, z } = this.#sight ?? owner;
+    if (looks && Math.abs(body.bearingTo(x, z)) > TURN_FROM) body.turnTowards(dt, x, z);
     else body.halt(dt);
   }
 

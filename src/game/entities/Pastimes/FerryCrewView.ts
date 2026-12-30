@@ -9,8 +9,7 @@ import { holdUmbrella } from '../Figure/stormPoses';
 import { bellFace } from '../Folk/bellFace';
 import { folkMember } from '../Folk/folkFace';
 import { createFolkPose, seatedInBoat, travelling, wave } from '../Folk/folkPoses';
-import { HAND_DROP } from '../Player/playerRig';
-import { Umbrellas } from '../Weather/Umbrellas';
+import { UMBRELLA_GRIP, Umbrellas } from '../Weather/Umbrellas';
 
 /** Who crosses the river, two by two: what each party looks like, by their numbers. */
 const LOOKS = [
@@ -28,13 +27,12 @@ const NOTHING = { hold: 'none' } as const;
 const CULL_RADIUS = 2;
 /** An umbrella is up, or shut again, in about a third of this many seconds. */
 const OPENS = 5;
-/** In the left hand: the right one has a basket. */
-const GRIP = new Vector3(0, -HAND_DROP, 0);
 
 /**
  * The passengers of the ferry, those in the boat and those who wait on either side: one crew, two
  * draw calls. Whoever the camera cannot make out is left out by themselves, since the two
- * landings are far apart. The ferry goes also in the rain: then each of them has an umbrella.
+ * landings are far apart. A storm
+ * may catch them on the way, or while they wait: then each of them has an umbrella.
  */
 export class FerryCrewView {
   readonly #people: readonly FerryPerson[];
@@ -109,7 +107,7 @@ export class FerryCrewView {
       this.#crew.pose(index, this.#pose);
       if (open > 0.02) {
         this.#crew.object.updateWorldMatrix(true, true);
-        this.#crew.spotOn(index, 'left-forearm', GRIP, this.#hand);
+        this.#crew.spotOn(index, 'left-forearm', UMBRELLA_GRIP, this.#hand);
         this.#umbrellas.hold(index, this.#hand, yaw, time, open);
       }
       const feels = clap > 0.3 ? 'scared' : person.wave > 0.3 ? 'happy' : 'calm';

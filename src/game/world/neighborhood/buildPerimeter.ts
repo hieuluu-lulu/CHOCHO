@@ -6,7 +6,8 @@ import { addSignpost } from '../kit/signs';
 import { addStoneBench } from '../kit/props';
 import { addTeaStall, TEA_STALL_DEPTH } from '../kit/teaStall';
 import type { WorldBuilder } from '../WorldBuilder';
-import { HALL_GATE, SCHOOL_GATE } from '../countryside/civicLayout';
+import { HALL_GATE, HALL_YARD, SCHOOL_GATE } from '../countryside/civicLayout';
+import { LANE_GAP } from '../countryside/friendsLaneLayout';
 import { BACK_GAP, LOOP_EAST, LOOP_WEST } from '../countryside/layout';
 import { viewFence } from './barriers';
 import {
@@ -92,9 +93,11 @@ export function buildFront(world: WorldBuilder): void {
       sizeZ: BAMBOO,
     });
   }
-  // East and north: woven bamboo, and the paddies beyond.
+  // East and north: woven bamboo, and the paddies beyond. At the end of the cross lane one goes
+  // through to the lane of the friends.
   const east = EDGE.east + FENCE / 2;
-  viewFence(world, run(east, EDGE.north, east, ROADSIDE.north));
+  viewFence(world, run(east, EDGE.north, east, LANE_GAP.z - LANE_GAP.half));
+  viewFence(world, run(east, LANE_GAP.z + LANE_GAP.half, east, ROADSIDE.north));
   // In the middle of the northern one is the gap by which the path through the fields sets out.
   const north = EDGE.north - FENCE / 2;
   viewFence(world, run(-NORTH_VIEW, north, BACK_GAP.x - BACK_GAP.half, north));
@@ -139,8 +142,9 @@ export function buildRoad(world: WorldBuilder, side: 'west' | 'east'): void {
         [LOOP_WEST + WAY_GAP, OUTER.west] as const,
       ]
     : [
-        // Between the hamlet and the market it opens towards the village hall.
-        [EDGE.east + FENCE, HALL_GATE.x - HALL_GATE.half] as const,
+        // Between the hamlet and the market it opens towards the lane of the friends, and towards
+        // the village hall.
+        [HALL_YARD.minX - FENCE / 2, HALL_GATE.x - HALL_GATE.half] as const,
         [HALL_GATE.x + HALL_GATE.half, MARKET.west + FENCE] as const,
         [MARKET.east - FENCE, LOOP_EAST - WAY_GAP] as const,
         // Farther out the road runs open between the fields.

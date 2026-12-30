@@ -57,7 +57,7 @@ describe('playing among strangers in xóm chung', () => {
     expect(figures().map(({ visible }) => visible)).toEqual([false, true]);
     expect(compass.at(-1)?.friends.map(({ seat }) => seat)).toEqual([1]);
     // And it looks as the player has furnished it, with their name at the gate.
-    expect(scene.debugInfo()).toMatchObject({ 'home.visiting': false, 'home.name': 'Tí' });
+    expect(scene.debugInfo()).toMatchObject({ 'home.house': 'home', 'home.name': 'Tí' });
   });
 
   it('does not share what anybody finds for the story, as friends do', () => {

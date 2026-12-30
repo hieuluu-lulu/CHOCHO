@@ -49,7 +49,7 @@ export interface FigureBone {
 }
 
 /** The torso is a little flatter than it is wide. */
-const TORSO_DEPTH = 0.84;
+export const TORSO_DEPTH = 0.84;
 
 /** Where every bone is, the same for everybody: looks differ in size, not in build. */
 export const FIGURE_RIG: Readonly<Record<FigureBoneName, FigureBone>> = {

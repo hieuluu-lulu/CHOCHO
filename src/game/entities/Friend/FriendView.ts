@@ -1,9 +1,10 @@
 import { Group, MathUtils, type Camera, type Color, type Object3D, type Vector3 } from 'three';
+import { LOAN_ASKED, LOAN_NONE } from '../../../../shared/loans';
 import {
   BASKET_QUARTERS,
   BICYCLE_LEFT,
   BICYCLE_NONE,
-  BICYCLE_RIDDEN,
+  isRiding,
   LOAD_BASKET,
   LOAD_DENTED,
   LOAD_NONE,
@@ -12,10 +13,15 @@ import {
   type Motion,
 } from '../../../../shared/motion';
 import { SANDAL_COUNT, type SandalRow } from '../../../../shared/village';
+import type { MatchSide } from '../../../../shared/footballMatch';
 import type { Team } from '../../../data/company';
+import type { SoakLevel } from '../../../data/ditch';
 import { EXPRESSION_IDS } from '../../../data/expressions';
 import { GIFTS } from '../../../data/feast';
+import { TEAM_COLORS } from '../../../data/football';
 import { DEFAULT_OUTFIT, OUTFITS } from '../../../data/outfits';
+import { easyStroke, strokeAt } from '../../pastimes/race/raceBeat';
+import type { RaceMoment } from '../../pastimes/race/raceDoing';
 import { BicycleView } from '../Bicycle/BicycleView';
 import type { Wearer } from '../Cloth/Tug';
 import { liesOnBack } from '../Figure/sleepPoses';
@@ -25,6 +31,7 @@ import { createPose } from '../Player/PlayerAnimator';
 import { PlayerCharacter } from '../Player/PlayerCharacter';
 import { GiftBasket } from '../Pastimes/GiftBasket';
 import { HandPaddle } from '../Pastimes/HandPaddle';
+import { crewPose } from '../Race/racePoses';
 import { SandalView } from '../Sandals/SandalView';
 import { HandLantern } from '../Story/HandLantern';
 import { createToneRamp } from '../celShading';
@@ -49,6 +56,9 @@ const SETTLE = 6;
 const SHADOW_DISTANCE = 45;
 /** Nor does anybody see them blink from farther away than this. */
 const FACE_DISTANCE = 26;
+/** In a race: an arm that is up like this pulls a paddle, and whoever has not for so long rests. */
+const REACHES = 1.3;
+const IDLE = 1.8;
 /** The arcs of a ring of the bell are long gone after so many seconds. */
 const NEVER = 60;
 
@@ -69,6 +79,9 @@ export class FriendView {
   readonly #character = new PlayerCharacter();
   readonly #bicycle = new ReportedBicycle();
   readonly #bicycleView = new BicycleView(this.#bicycle);
+  /** One that they have borrowed; made for whoever does. */
+  readonly #loan = new ReportedBicycle();
+  #loanView: BicycleView | null = null;
   readonly #sandals = Array.from({ length: SANDAL_COUNT }, () => new ReportedSandal());
   readonly #sandalView = new SandalView(this.#sandals, { rings: false });
   readonly #paddle = new HandPaddle();
@@ -88,8 +101,14 @@ export class FriendView {
   #bells: number | null = null;
   #sinceBell = NEVER;
   #time = 0;
+  /** When they last reached out with their paddle, in a race. */
+  #rowed = -Infinity;
   /** Whether they hide from whoever looks: then nothing says who they are. */
   nameless = false;
+  /** Whether somebody else has their bicycle, with whom it is drawn. */
+  lends = false;
+  /** The colour of the bicycle that they have borrowed; null for one that is not theirs to have. */
+  borrows: string | null = null;
 
   constructor(name: string, team: Team) {
     this.#team = team;
@@ -112,6 +131,13 @@ export class FriendView {
   /** The light of a lamp they stand in, by which their colours are multiplied. */
   setLight(light: Color): void {
     this.#character.setLight(light);
+    this.#tools?.setLight(light);
+  }
+
+  /** On the football field: the vest of their side, and their name in the same colour. */
+  set side(side: MatchSide | null) {
+    this.#character.wearBib(side);
+    this.#tag.team = side === null ? null : TEAM_COLORS[side];
   }
 
   /** What they said last: it hangs over them for a while, if it is news. */
@@ -129,9 +155,13 @@ export class FriendView {
     return this.#character;
   }
 
-  /** Their bicycle as it is drawn, for whoever sits behind them. */
+  /** The bicycle that they ride as it is drawn, for whoever sits behind them. */
   get rack(): Object3D {
-    return this.#bicycleView.object;
+    return this.#ridden.object;
+  }
+
+  get #ridden(): BicycleView {
+    return this.#loan.ridden && this.#loanView ? this.#loanView : this.#bicycleView;
   }
 
   /**
@@ -149,7 +179,7 @@ export class FriendView {
     this.#time = time;
     this.#bubble.update(seconds);
     this.#paddle.object.visible = false;
-    const riding = motion.bicycle === BICYCLE_RIDDEN;
+    const riding = isRiding(motion);
     // In the saddle, behind somebody, on a stool or on their knees they stay as they are.
     const stands = silent && !riding && motion.settled === 0;
     this.#rest = MathUtils.clamp(this.#rest + (stands ? SETTLE : -SETTLE) * seconds, 0, 1);
@@ -170,6 +200,7 @@ export class FriendView {
     this.#character.setSandals(asleep ? 0 : motion.sandals);
     this.#character.feel(EXPRESSION_IDS[motion.face] ?? 'calm', seconds);
     this.#character.showPatches(motion.patches);
+    this.#character.soak(motion.soak as SoakLevel);
     this.#gift.show(GIFTS[motion.gift - 1] ?? null);
     this.#lantern.object.visible = motion.lantern === 1;
     this.#shoulder(motion.load);
@@ -187,12 +218,32 @@ export class FriendView {
     const rang = this.#bells !== null && this.#bells !== motion.bells;
     if (rang) this.#sinceBell = 0;
     this.#bells = motion.bells;
-    this.#bicycleView.object.visible = motion.bicycle !== BICYCLE_NONE;
+    this.#bicycleView.object.visible = motion.bicycle !== BICYCLE_NONE && !this.lends;
     if (this.#bicycleView.object.visible) this.#bicycleView.update(1, time, this.#sinceBell);
+    this.#showLoan(motion, time);
     this.#puppy.update(motion, seconds);
-    this.#puppy.goAlong(motion, object.position, riding ? this.#bicycleView.basket : null);
+    this.#puppy.goAlong(motion, object.position, riding ? this.#ridden.basket : null);
     this.#disguise(motion.guise > 0);
     return rang;
+  }
+
+  /** The bicycle that they have borrowed, ridden or left wherever it is. */
+  #showLoan(motion: Readonly<Motion>, time: number): void {
+    const { borrows } = this;
+    const has = motion.loan !== LOAN_NONE && motion.loanState !== LOAN_ASKED;
+    this.#loan.readLoan(motion);
+    if (!has || borrows === null) {
+      this.#loan.ridden = false;
+      if (this.#loanView) this.#loanView.object.visible = false;
+      return;
+    }
+    if (!this.#loanView) {
+      this.#loanView = new BicycleView(this.#loan);
+      this.object.add(this.#loanView.object);
+    }
+    this.#loanView.paint(borrows);
+    this.#loanView.object.visible = true;
+    this.#loanView.update(1, time, this.#sinceBell);
   }
 
   /**
@@ -219,12 +270,11 @@ export class FriendView {
   /** They stand on a boat, here, and their bicycle, if they have it along, there. */
   board(berth: Readonly<Vector3>, rack: Readonly<Vector3>, heading: number, told: Motion): void {
     const { object } = this.#character;
-    const apart = Math.hypot(told.bicycleX - told.x, told.bicycleZ - told.z);
     object.position.copy(berth);
     object.rotation.set(0, heading, 0, 'YXZ');
     this.#place(TAG_HEIGHT);
     this.#puppy.goAlong(told, berth, null);
-    if (apart <= ON_BOARD) this.#stow(rack, heading, told);
+    this.#stow(rack, heading, told, -Infinity);
   }
 
   /** They sit in a boat that takes them along, here, and row; their bicycle is on its roof. */
@@ -235,15 +285,41 @@ export class FriendView {
     this.#paddle.hold(seat, heading, this.#pose);
     this.#place(PILLION_TAG_HEIGHT);
     this.#puppy.goAlong(told, seat, null);
-    const apart = Math.hypot(told.bicycleX - told.x, told.bicycleZ - told.z);
-    if (apart <= ON_BOARD && told.bicycleY > ON_ROOF) this.#stow(rack, heading, told);
+    this.#stow(rack, heading, told, ON_ROOF);
   }
 
-  /** Their bicycle goes along in the boat, just as here. */
-  #stow(rack: Readonly<Vector3>, heading: number, { bicycle }: Motion): void {
-    if (bicycle !== BICYCLE_LEFT) return;
-    this.#bicycle.standAt(rack, heading);
-    this.#bicycleView.update(1, this.#time, this.#sinceBell);
+  /**
+   * They sit in a boat of the race, here, and row with everybody else: to this window's own drum,
+   * since what they report comes a moment late. Whoever has not touched their paddle for a while
+   * is not made to look as if they had.
+   */
+  rowIn(seat: Readonly<Vector3>, heading: number, moment: RaceMoment, beat: number | null): void {
+    const { object } = this.#character;
+    const pose = this.#pose;
+    if (Math.max(pose.leftArm, pose.rightArm) > REACHES) this.#rowed = this.#time;
+    const rows = beat !== null && this.#time - this.#rowed < IDLE;
+    const stroke = rows ? strokeAt(beat) : moment.doing === 'home' ? easyStroke(this.#time) : 0;
+    crewPose(pose, moment, stroke, this.#time);
+    this.#character.applyPose(pose);
+    object.position.copy(seat);
+    object.rotation.set(0, heading, 0, 'YXZ');
+    this.#paddle.hold(seat, heading, pose, moment.port);
+    this.#place(PILLION_TAG_HEIGHT);
+  }
+
+  /** The bicycle that they have with them goes along in the boat, just as here. */
+  #stow(rack: Readonly<Vector3>, heading: number, told: Motion, least: number): void {
+    const loan = this.#loanView?.object.visible === true ? this.#loanView : null;
+    for (const [view, shown] of [
+      [loan, this.#loan],
+      [told.bicycle === BICYCLE_LEFT ? this.#bicycleView : null, this.#bicycle],
+    ] as const) {
+      const { x, y, z } = shown.position;
+      if (!view || y <= least || Math.hypot(x - told.x, z - told.z) > ON_BOARD) continue;
+      shown.standAt(rack, heading);
+      view.update(1, this.#time, this.#sinceBell);
+      return;
+    }
   }
 
   /** Their name is faint while they are in a menu or out of reach. */
@@ -260,6 +336,7 @@ export class FriendView {
       distance < FACE_DISTANCE,
     );
     this.#bicycleView.cull(camera);
+    this.#loanView?.cull(camera);
     this.#puppy.cull(camera);
   }
 
@@ -267,6 +344,7 @@ export class FriendView {
   dispose(): void {
     this.#character.dispose();
     this.#bicycleView.dispose();
+    this.#loanView?.dispose();
     this.#sandalView.dispose();
     this.#paddle.dispose();
     this.#gift.dispose();

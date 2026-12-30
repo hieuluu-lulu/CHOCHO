@@ -76,7 +76,7 @@ export const flatRoof: HouseModule = (world, site) => {
     prop.box(PALETTE.wallWhite, half * 2 + 0.08, 0.07, 0.21, { ...rear, y: y + PARAPET });
     addWaterTank(prop, { x: side * (width / 2 - 1.15), y, z: depth / 2 - 0.85 });
     const line = [side * (0.7 - width / 2), side * (width / 2 - 2.4)] as const;
-    addWashingLine(prop, [line[0], 0.3], [line[1], 0.3], y, Math.round(width));
+    if (look.washing) addWashingLine(prop, [line[0], 0.3], [line[1], 0.3], y, Math.round(width));
     const rail = { x: side * (half - 0.9), y: y + RAIL_HEIGHT, z: before - 0.02 };
     addBougainvillea(prop, rail, '#D8437F');
     addWallLadder(prop, -side * (width / 2 - 0.7), depth / 2, wallHeight + 0.6);

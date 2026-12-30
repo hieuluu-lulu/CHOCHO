@@ -1,5 +1,6 @@
 import { Color, PerspectiveCamera, Scene } from 'three';
 import { createRenderer } from '../../game/rendering/createRenderer';
+import { showHints } from '../../game/rendering/hints';
 import { createDaylight } from '../../game/world/createDaylight';
 import type { Kit } from './kit';
 import { boxOf, type StudioModel } from './model';
@@ -30,6 +31,7 @@ export class Thumbnails {
 
   constructor(kit: Kit) {
     this.#kit = kit;
+    showHints(this.#camera);
     this.#renderer.setPixelRatio(1);
     this.#renderer.setSize(WIDTH * 2, HEIGHT * 2, false);
     this.#renderer.shadowMap.enabled = false;

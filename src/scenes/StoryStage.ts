@@ -1,4 +1,5 @@
 import type { ExpressionId } from '../data/expressions';
+import type { Spot } from '../game/navigation/Spot';
 import type { Approach } from '../data/waking';
 import { Group, type Camera, type Color, type Vector3 } from 'three';
 import type { SpeakerId, StoryEvent, StoryThing } from '../data/story';
@@ -118,6 +119,11 @@ export class StoryStage {
   /** For as long as this lasts it is to be read in somebody's face; null puts an end to it. */
   express(id: SpeakerId, expression: ExpressionId | null): void {
     this.#villagers.express(id, expression);
+  }
+
+  /** Something over there is very funny, to whoever is so near, for so long. */
+  amuse(at: Spot, reach: number, seconds: number): void {
+    this.#villagers.amuse(at, reach, seconds);
   }
 
   /** What is to be read in somebody's face right now; null if they are not here. */

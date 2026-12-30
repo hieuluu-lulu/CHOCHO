@@ -63,6 +63,8 @@ export interface FeelSources {
   readonly now: () => number;
   /** Whether the player sits behind a friend, and has their feet off the ground. */
   readonly carried: () => boolean;
+  /** The lens of a camera that the player looks into; null while there is none. */
+  readonly lensOf: () => Spot | null;
 }
 
 export interface FeelOptions {
@@ -371,7 +373,9 @@ export class FeelStage {
       case 'stroke':
         play('oar', { gain: 0.75, rate });
         break;
+      // An arm goes up, and the ball is all that answers.
       case 'hail':
+      case 'callBall':
         break;
       case 'paddle':
         this.#sounds.near('oar', { gain: 0.6, rate: rate * 1.2 });
@@ -475,6 +479,9 @@ export class FeelStage {
         break;
       case 'strew':
         this.#sounds.near('rustle', { gain: 0.7, rate: rate * 1.4 });
+        break;
+      case 'greet':
+        this.#sounds.near('blip', { gain: 0.7, rate });
         break;
       case 'harvest':
         this.#sounds.near('pluck', { rate });
@@ -627,6 +634,16 @@ export class FeelStage {
       case 'cheer':
         play(SCHOOL_VOICES.cheer, { reach: FEEL.hooray });
         break;
+      case 'gate':
+        this.#sounds.near('pickup', { gain: 0.55, rate: 1.15 });
+        break;
+      case 'ribbon':
+        this.#sounds.near('flutter', { rate: rate * 1.2 });
+        this.#sounds.near('win', { gain: 0.8 });
+        break;
+      case 'applaud':
+        play(SCHOOL_VOICES.cheer, { gain: 0.8, reach: FEEL.hooray });
+        break;
       case 'snap':
         this.#sounds.near('slap', { rate: rate * 1.2 });
         this.#sounds.near('chime');
@@ -650,6 +667,12 @@ export class FeelStage {
   /** A friend who plays along rings theirs, over there. */
   friendRang(spot: Spot): void {
     this.#sounds.at('bell', spot, { key: 'friend-bell', every: 0.12 });
+  }
+
+  /** Those who stand by the road call out to whoever races past. */
+  racedBy(spot: Spot): void {
+    const rate = this.#sounds.vary(0.14);
+    this.#sounds.at(SCHOOL_VOICES.cheer, spot, { key: 'raced-by', every: 5, gain: 0.5, rate });
   }
 
   /** Somebody goes through dry leaves, or a broom does. */
@@ -955,6 +978,7 @@ export class FeelStage {
     const { animator, player, story, encounters } = this.#sources;
     const speaker = story.dialogue?.speaker;
     const who: Spot | undefined =
+      this.#sources.lensOf() ??
       story.villagers.find(({ placement }) => placement.id === speaker)?.placement ??
       (encounters.warningDog ?? encounters.dog)?.body.position;
     if (!who) {

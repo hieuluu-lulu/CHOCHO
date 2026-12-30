@@ -35,6 +35,8 @@ export class ThirdPersonCamera {
   #out = 1;
   /** Whether it comes closer, to show what somebody does with their hands. */
   closeUp = false;
+  /** So many times as long as usual its arm is: to see more than one boat on the river. */
+  reach = 1;
   /** So much higher than usual it looks: over the water, for somebody who swims. */
   lift = 0;
   /** Whether it is between the walls of a room, with its target. */
@@ -143,7 +145,7 @@ export class ThirdPersonCamera {
     pivot.z = MathUtils.damp(pivot.z, target.z, horizontalDamping, dt);
 
     const { closeUp, closeUpDamping } = this.#config;
-    this.#out = MathUtils.damp(this.#out, this.closeUp ? closeUp : 1, closeUpDamping, dt);
+    this.#out = MathUtils.damp(this.#out, this.closeUp ? closeUp : this.reach, closeUpDamping, dt);
     const { climbDamping, lengthDamping } = this.#config.indoors;
     this.#length = MathUtils.damp(this.#length, this.#wantedLength, lengthDamping, dt);
     this.#climb = MathUtils.damp(this.#climb, this.#wantedClimb(), climbDamping, dt);

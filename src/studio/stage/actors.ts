@@ -5,6 +5,7 @@ import { DOG_PROFILES, type DogId } from '../../data/dogs';
 import type { ExpressionId } from '../../data/expressions';
 import { FIGURE_LOOKS, type FigureLookId } from '../../data/figureLooks';
 import { createFolkLook, type FolkPlacement } from '../../data/folk';
+import { HOST_LOOKS } from '../../data/hostLooks';
 import { DEFAULT_OUTFIT, type OutfitId } from '../../data/outfits';
 import type { PuppyDoing, PuppyLook } from '../../data/puppy';
 import { BicycleView } from '../../game/entities/Bicycle/BicycleView';
@@ -13,6 +14,7 @@ import { DogCharacter } from '../../game/entities/Dog/DogCharacter';
 import { AnimalBody } from '../../game/entities/Fauna/AnimalBody';
 import { FaunaView } from '../../game/entities/Fauna/FaunaView';
 import { Figure } from '../../game/entities/Figure/Figure';
+import { swayOf } from '../../game/entities/Figure/saddlePoses';
 import { liesOnBack } from '../../game/entities/Figure/sleepPoses';
 import { FigureCrew } from '../../game/entities/Figure/FigureCrew';
 import { Folk } from '../../game/entities/Folk/Folk';
@@ -37,9 +39,16 @@ import type { SeatId } from './seats';
 /** People, dogs and animals of the game, put through their paces on the stage. */
 
 /** Who can stand in for the player: they are all built on the same bones. */
-export type Performer = FigureLookId | `outfit:${OutfitId}`;
+export type Performer = FigureLookId | `outfit:${OutfitId}` | HostActor;
+/** One of the parents of a friend, by which of the houses these live in. */
+export type HostActor = `host:${'mother' | 'father'}:${string}`;
 
 export function createPerformer(kit: Kit, who: Performer): Figure {
+  if (who.startsWith('host:')) {
+    const looks = HOST_LOOKS[Number(who.split(':').at(-1))];
+    const look = who.startsWith('host:mother') ? looks?.mother : looks?.father;
+    return new Figure(who, look ?? FIGURE_LOOKS.mother, kit.tones);
+  }
   if (who !== 'player' && !who.startsWith('outfit:'))
     return new Figure(who, FIGURE_LOOKS[who as FigureLookId], kit.tones);
   const player = new PlayerCharacter();
@@ -74,6 +83,7 @@ class ParkedRide {
   readonly position = new Vector3();
   readonly ridden = true;
   readonly loaded = false;
+  readonly fallen = 0;
   readonly pitch = 0;
   lean = 0;
   steering = 0;
@@ -120,13 +130,18 @@ export function playerModel(kit: Kit, who: Performer, act: PlayerAct): StudioMod
       }
       time += dt;
       ride?.step(dt, act.rides ?? 0, time);
+      const motion = act.motion?.(time);
+      // Whoever waits at a line has a pedal where they want it.
+      if (ride && act.rides === 0) [ride.crank, ride.steering] = [motion?.crank ?? 0, 0];
       const riding = ride && { riding: true, crank: ride.crank, steering: ride.steering };
       animator.step(dt, {
         ...STILL,
         ...(ride && { horizontalSpeed: act.rides ?? 0 }),
         ...riding,
-        ...act.motion?.(time),
+        ...motion,
       });
+      // Up on the pedals it swings from side to side, bicycle and all.
+      if (ride) figure.object.rotation.z = swayOf(ride.crank, motion?.cycling?.risen ?? 0);
       if (act.pose) {
         Object.assign(scratch, animator.pose);
         act.pose(scratch, time);

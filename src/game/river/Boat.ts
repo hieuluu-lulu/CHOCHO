@@ -162,6 +162,19 @@ export class Boat implements Spot {
     return nearest;
   }
 
+  /** Where it puts in next, written into `out`; false for one that goes to no landing. */
+  goalAt(out: Spot): boolean {
+    const { route } = this;
+    let [nearest, goal] = [Infinity, 0];
+    for (const berth of route.berths) {
+      const left = route.ahead(this.along, berth);
+      if (left < nearest) [nearest, goal] = [left, berth];
+    }
+    if (nearest === Infinity) return false;
+    route.at(goal, out);
+    return true;
+  }
+
   /** Whoever takes somebody along puts their back into it, and does not dawdle. */
   hurry(share: number): void {
     this.haste = Math.max(this.haste, share);

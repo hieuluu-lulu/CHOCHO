@@ -42,10 +42,11 @@ const OVERHEAD = { low: 1.75, high: 7, floor: 0.9 } as const;
 const BODY = { radius: 0.27, step: 0.45, height: 1.5 } as const;
 /** Before a house: so far from the wall, and so far to either side of its door. */
 const EAVES = { out: [0.62, 1.15], along: [0.95, 1.8, 2.65, -0.95, -1.8, -2.65] } as const;
-/** Under a large roof people stand near its edge, in rows that are not quite straight. */
-const EDGE = [0.7, 1.3, 1.9] as const;
+/** Under a large roof people stand where they can look out, in rows that are not quite straight. */
+const EDGE = [1.3, 1.9, 2.6] as const;
 const ROW = { pitch: 1.05, crooked: 0.24 } as const;
 const WAYS_OUT = 12;
+const WAYS_IN = 8;
 /** So many of those who live behind a door go in rather than stand before it. */
 const GO_IN = 0.4;
 /** So many spots are looked at in one step. */
@@ -54,15 +55,19 @@ const LOOKS = 10;
 const LAND = { reach: 70, step: 2, ways: 16 } as const;
 const SEED = 919;
 
-/** Whether there is something over a spot that keeps the rain off, higher than `low` over it. */
+/**
+ * Whether there is something over a spot that keeps the rain off, higher than `low` over it: the
+ * rain that is drawn has to agree.
+ */
 export function isCovered(
-  world: Pick<CollisionWorld, 'groundHeight' | 'terrainHeight' | 'isCircleFree'>,
+  world: Pick<CollisionWorld, 'groundHeight' | 'terrainHeight' | 'isCircleFree' | 'skyHeight'>,
   x: number,
   z: number,
   low: number = OVERHEAD.low,
 ): boolean {
   const floor = world.groundHeight(x, z, 0.1, world.terrainHeight(x, z) + OVERHEAD.floor);
-  return !world.isCircleFree(x, z, 0.05, floor + low, floor + OVERHEAD.high);
+  if (world.isCircleFree(x, z, 0.05, floor + low, floor + OVERHEAD.high)) return false;
+  return world.skyHeight(x, z) > floor + low;
 }
 
 /**
@@ -200,7 +205,7 @@ export class Shelters {
 
   /** Under a large roof: whoever can stand at a spot gets there from the nearest waypoint. */
   #findNode(at: Spot): void {
-    const yaw = this.#isDry(at) ? this.#wayOut(at) : null;
+    const yaw = this.#isDry(at) && this.#isWellIn(at) ? this.#wayOut(at) : null;
     if (yaw === null) return;
     let [node, least] = [-1, Infinity];
     for (const [each, meters] of this.#roads.inSight(at))
@@ -228,6 +233,16 @@ export class Shelters {
     const y = world.groundHeight(x, z, 0.1, world.terrainHeight(x, z) + OVERHEAD.floor);
     if (world.isMire({ x, y, z })) return false;
     return world.isCircleFree(x, z, BODY.radius, y + BODY.step, y + BODY.height);
+  }
+
+  /** Whether the roof goes on for a while on all sides: at its very edge one gets wet all the same. */
+  #isWellIn({ x, z }: Spot): boolean {
+    for (let way = 0; way < WAYS_IN; way += 1) {
+      const angle = (way / WAYS_IN) * Math.PI * 2;
+      const { inside } = CONFIG;
+      if (!this.isCovered(x + Math.cos(angle) * inside, z + Math.sin(angle) * inside)) return false;
+    }
+    return true;
   }
 
   /** Which way one looks out into the rain; null for a spot that is too far in for it. */

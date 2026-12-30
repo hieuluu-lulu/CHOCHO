@@ -177,7 +177,7 @@ export class ScoldStage implements LifePart {
 }
 
 /** How somebody is spoken to, by what they look like. */
-function nameOf(person: Folk): Scolder {
+export function nameOf(person: Folk): Scolder {
   if (person.placement.robe === 'monk') return 'thay';
   return voiceOf(person);
 }

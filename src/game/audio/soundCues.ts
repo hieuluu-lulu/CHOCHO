@@ -351,6 +351,13 @@ export const SOUND_CUES = {
     { noise: 'bandpass', frequency: 1150, q: 1.2, at: 0.03, duration: 0.04, level: 0.12 },
     { noise: 'bandpass', frequency: 1900, q: 1.3, at: 0.055, duration: 0.03, level: 0.1 },
   ],
+  /** An old shutter opens and shuts, and the bulb of the flash puffs. */
+  shutter: [
+    { noise: 'bandpass', frequency: 3200, q: 1.4, at: 0, duration: 0.03, level: 0.26 },
+    { wave: 'triangle', frequency: 880, slideTo: 420, at: 0, duration: 0.03, level: 0.16 },
+    { noise: 'lowpass', frequency: 1500, at: 0.02, duration: 0.2, level: 0.16 },
+    { noise: 'bandpass', frequency: 2300, q: 1.6, at: 0.11, duration: 0.035, level: 0.24 },
+  ],
   /** Chopsticks against the rim of a china bowl. */
   clink: [
     { wave: 'sine', frequency: 2650, slideTo: 2600, at: 0, duration: 0.11, level: 0.07 },

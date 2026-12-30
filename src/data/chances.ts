@@ -2,7 +2,7 @@
  * What happens by chance on an ordinary day. Lengths in meters, times in seconds, speeds in meters
  * per second. Which of them comes, and when, is up to chance with a seed.
  */
-export const CHANCES = ['hat', 'oranges', 'tofu', 'shower'] as const;
+export const CHANCES = ['hat', 'oranges', 'tofu', 'shower', 'ditch'] as const;
 export type ChanceId = (typeof CHANCES)[number];
 
 export const CHANCE_CONFIG = {

@@ -1,9 +1,11 @@
 import {
   BY_DAY,
-  GOING_HOME,
+  goesBy,
+  INDOORS,
   leavesAt,
   LINGERING,
   patienceOf,
+  PLANNING,
   type VillageHour,
 } from '../../data/evening';
 import { DAY_BEGINS } from '../../data/day';
@@ -11,7 +13,7 @@ import { FOLK_CONFIG as CONFIG, type FolkTask } from '../../data/folk';
 import { createRandom } from '../../utils/createRandom';
 import type { Visitor } from '../entities/Fauna/AnimalBody';
 import type { Folk } from '../entities/Folk/Folk';
-import type { HomeRoads, HouseDoor } from '../navigation/HomeRoads';
+import type { HomeRoads, HomeTrip, HouseDoor } from '../navigation/HomeRoads';
 import type { Bounds, CollisionWorld } from '../physics/CollisionWorld';
 import type { DoorWatch } from './DoorWatch';
 import type { Hush } from './Hush';
@@ -21,30 +23,48 @@ import { LooseBody } from './LooseBody';
 interface Commuter {
   readonly person: Folk;
   readonly byDay: boolean;
-  /** At this time of the day they set off. */
+  /** At this time of the day they set off, unless they have far to go. */
   readonly leaves: number;
+  /** So many seconds they leave themselves for the way. */
+  readonly spare: number;
+  /** Which side of the road they keep to, from -1 to 1. */
+  readonly side: number;
   /** What one bumps into. */
   readonly body: LooseBody;
   /** There is no way home for them on foot: they go once nobody looks. */
   stuck: boolean;
+  /** Where they live tonight, and when they have to go to be there in time; null until known. */
+  plan: { readonly trip: HomeTrip; readonly leaves: number } | null;
+  /** The end of the road that they go to, or past; null for whoever has a door. */
+  end: string | null;
+  /** They are past that end, and walk on until they are out of sight. */
+  goesOn: boolean;
 }
 
+const REST = { plan: null, end: null, goesOn: false } as const;
 /** They swim, or pray in the hall over the steps: they go once nobody looks. */
 const STAYING: readonly FolkTask[] = ['swim', 'float', 'kneel', 'chant'];
 /** So close to the end of the way the door is opened. */
 const AT_DOOR = 2.6;
-/** Late at night, once everybody sleeps, whoever is still out is only looked for from so near. */
-const STRAGGLER = 26;
-/** Nobody has to see where all of them were later than so long after the last has set off. */
-const SETTLED = GOING_HOME.late[1] + 100;
+/** Later than this all of them are at home already, for whoever only comes to the village then. */
+const SETTLED = INDOORS.door;
 /** Ways home that are looked for in one step. */
 const PLANS = 2;
+/** They leave so many seconds for whatever is in the way, and do not all arrive at once. */
+const SPARE = { least: 6, spread: 38, guests: 12 } as const;
+/** Whoever walks on past the end of a road is lost sight of so far from the player. */
+const PARTING = 40;
+/** Whoever has moved farther than this from where their way home begins looks for another. */
+const STRAYED = 0.3;
 
 /**
- * Sees everybody of the crowd home in the evening. Each of them sets off at a time of their own and
- * walks, wherever that can be seen, to the door of their house or out along a road; far from the
- * player they are as far on their way as the hour says. In the morning they are back, where nobody
- * looks. Without roads, or for whoever cannot get to one, home is where nobody looks as well.
+ * Sees everybody of the crowd home in the evening. In the afternoon it is settled who lives where;
+ * each of them sets off at a time of their own, early enough to be there before it is dark, and
+ * walks all the way to the door of their house, or out along a road, on and on for as long as
+ * somebody looks after them; far
+ * from the player they are as far on their way as the hour says. In the morning they are back,
+ * where nobody looks. Without roads, or for whoever cannot get to one, home is where nobody looks
+ * as well.
  */
 export class Homecoming {
   readonly #world: CollisionWorld;
@@ -52,7 +72,7 @@ export class Homecoming {
   readonly #hush: Hush;
   readonly #doors: DoorWatch | null;
   readonly #commuters: Commuter[] = [];
-  /** How many have gone in by each door. */
+  /** How many live behind each door tonight. */
   readonly #within = new Map<HouseDoor, number>();
   /** Until when the village has stayed up tonight; 0 if nothing keeps it. */
   #kept = 0;
@@ -73,7 +93,9 @@ export class Homecoming {
     // Monks live where they are, and nobody walks away from where there is only water.
     const stuck = robe === 'monk' || afloat || STAYING.includes(task);
     const body = new LooseBody(this.#world, person, room);
-    this.#commuters.push({ person, byDay, leaves, body, stuck });
+    const spare = SPARE.least + (late ? SPARE.guests : SPARE.spread) * patienceOf(seed + 2);
+    const side = createRandom(seed)() * 2 - 1;
+    this.#commuters.push({ person, byDay, leaves, spare, side, body, stuck, ...REST });
   }
 
   /**
@@ -84,14 +106,15 @@ export class Homecoming {
     this.#plans = PLANS;
     // Long before the first of them sets off.
     this.#roads?.prepare();
-    if (hour) {
-      if (hour.time < GOING_HOME.outdoors[0]) this.#kept = 0;
-      else if (hour.wakeful) this.#kept = hour.time;
-    }
+    const evening = hour !== null && hour.time >= PLANNING && hour.time < DAY_BEGINS.dawn;
+    if (!evening) this.#forget();
+    else if (hour.wakeful) this.#kept = hour.time;
     for (const commuter of this.#commuters) {
       const { person } = commuter;
       // Whoever has run from the rain is seen to elsewhere until they are back.
       if (person.shelter !== null) continue;
+      if (evening && person.atWork && (!fresh || hour.time <= SETTLED))
+        this.#settle(commuter, fresh);
       const due = this.#isDue(commuter, hour, dark);
       if (due && person.atWork) this.#sendHome(commuter, hour, fresh);
       else if (!due && !person.atWork) this.#callBack(commuter, fresh);
@@ -102,15 +125,45 @@ export class Homecoming {
   /** Whether it is time to go, or to be, home. */
   #isDue(commuter: Commuter, hour: VillageHour | null, dark: boolean): boolean {
     const { byDay } = commuter;
+    const leaves = this.#timeOf(commuter);
     if (!hour) return this.#hush.asleep || (dark && byDay);
     const { time, wakeful } = hour;
-    if (byDay) return time >= commuter.leaves && (time < DAY_BEGINS.dawn || dark);
-    return !wakeful && time >= this.#timeOf(commuter) && time < DAY_BEGINS.dawn;
+    if (byDay) return time >= leaves && (time < DAY_BEGINS.dawn || dark);
+    return !wakeful && time >= leaves && time < DAY_BEGINS.dawn;
   }
 
-  #timeOf({ byDay, leaves, person }: Commuter): number {
-    if (byDay || this.#kept === 0) return leaves;
-    return Math.max(leaves, this.#kept + LINGERING * patienceOf(person.placement.seed + 1));
+  #timeOf({ byDay, leaves, person, plan }: Commuter): number {
+    const least = Math.min(leaves, plan?.leaves ?? Infinity);
+    if (byDay || this.#kept === 0) return least;
+    return Math.max(least, this.#kept + LINGERING * patienceOf(person.placement.seed + 1));
+  }
+
+  /** Finds out where somebody lives, a few of them in a step. */
+  #settle(commuter: Commuter, fresh: boolean): void {
+    if (!this.#roads || commuter.plan || commuter.stuck) return;
+    if (this.#plans <= 0 && !fresh) return;
+    this.#plans -= 1;
+    const { person } = commuter;
+    const { seed, task } = person.placement;
+    const taken = (door: HouseDoor): number => this.#within.get(door) ?? 0;
+    // Whoever keeps a stall lives near it, and keeps it open for as long as there is any light.
+    const trip = this.#roads.leadHome(person, createRandom(seed), taken, task !== 'sell');
+    if (!trip) {
+      commuter.stuck = true;
+      return;
+    }
+    if (trip.door) this.#within.set(trip.door, taken(trip.door) + 1);
+    const seconds = trip.way.length / person.homeward + commuter.spare;
+    const leaves = goesBy(seconds, trip.door === null);
+    commuter.plan = { trip, leaves };
+  }
+
+  /** It is a new day: in the evening they look for their ways home from wherever they are then. */
+  #forget(): void {
+    this.#kept = 0;
+    if (this.#within.size === 0) return;
+    this.#within.clear();
+    for (const commuter of this.#commuters) commuter.plan = null;
   }
 
   #sendHome(commuter: Commuter, hour: VillageHour | null, fresh: boolean): void {
@@ -122,14 +175,13 @@ export class Homecoming {
       return;
     }
     if (this.#roads && hour && !commuter.stuck) {
-      if (this.#plans <= 0 && !fresh) return;
-      this.#plans -= 1;
-      const random = createRandom(person.placement.seed);
-      const trip = this.#roads.leadHome(person, random, (door) => this.#within.get(door) ?? 0);
+      // It is not known yet where they live: that takes a moment.
+      if (!commuter.plan) return;
+      const trip = this.#wayOf(commuter, commuter.plan.trip);
       if (trip) {
-        if (trip.door) this.#within.set(trip.door, (this.#within.get(trip.door) ?? 0) + 1);
         const far = this.#hush.isFar(person.x, person.z);
         const since = fresh || far ? hour.time - this.#timeOf(commuter) : 0;
+        [commuter.end, commuter.goesOn] = [trip.door ? null : trip.to, false];
         person.setOff(trip);
         person.hurry(since);
         commuter.body.sink();
@@ -140,6 +192,13 @@ export class Homecoming {
     if (fresh || !this.#hush.sees(person.x, person.z)) this.#vanish(commuter);
   }
 
+  /** The way home that was found, from where they are by now. */
+  #wayOf({ person, side }: Commuter, trip: HomeTrip): HomeTrip | null {
+    const [from] = trip.way.corners;
+    const strayed = !from || Math.hypot(person.x - from.x, person.z - from.z) > STRAYED;
+    return strayed ? (this.#roads?.leadTo(trip.to, person, side) ?? null) : trip;
+  }
+
   /** On the way: near the player they walk by themselves, and elsewhere time passes for them. */
   #seeHome(dt: number, commuter: Commuter, visitor: Visitor, fresh: boolean): void {
     const { person } = commuter;
@@ -148,13 +207,24 @@ export class Homecoming {
     const away = Math.hypot(person.x - visitor.x, person.z - visitor.z);
     if (away > CONFIG.reach) person.hurry(dt);
     commuter.body.follow(away);
-    const { blind, asleep } = this.#hush;
+    const { blind } = this.#hush;
     const unseen = !this.#hush.sees(person.x, person.z);
     const arrived = person.left <= 0;
     if (trip.door && person.left < AT_DOOR && !fresh) this.#doors?.open(trip.door);
-    // Through the door they are gone; whoever lives beyond walks on once nobody looks.
-    const gone = arrived && (trip.door !== null || unseen);
-    if (blind || gone || (asleep && unseen && away > STRAGGLER)) this.#vanish(commuter);
+    // Through the door they are gone. On the way nobody is lost sight of, wherever the player looks
+    // meanwhile; only past the end of the road, and there not from close by.
+    const parted = unseen && (arrived || (commuter.goesOn && away > PARTING));
+    if (blind || (trip.door ? arrived : parted)) this.#vanish(commuter);
+    else if (arrived) this.#walkOn(commuter);
+  }
+
+  /** Somebody still looks after them: then they do not stand there, but follow the road. */
+  #walkOn(commuter: Commuter): void {
+    const { person, side, end } = commuter;
+    const on = end === null ? null : this.#roads?.leadOn(end, person, person.yaw, side);
+    if (!on) return;
+    [commuter.end, commuter.goesOn] = [on.to, true];
+    person.setOff(on);
   }
 
   #callBack(commuter: Commuter, fresh: boolean): void {
@@ -162,8 +232,6 @@ export class Homecoming {
     const { x, z } = person.placement;
     const seen = this.#hush.sees(x, z) || (!person.home && this.#hush.sees(person.x, person.z));
     if (seen && !fresh) return;
-    const door = person.trip?.door;
-    if (door) this.#within.set(door, (this.#within.get(door) ?? 1) - 1);
     person.comeBack();
     body.settle();
   }

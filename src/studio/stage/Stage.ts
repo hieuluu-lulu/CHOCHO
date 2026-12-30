@@ -17,6 +17,7 @@ import { FIGURE_LOOKS } from '../../data/figureLooks';
 import { Figure } from '../../game/entities/Figure/Figure';
 import { createPose } from '../../game/entities/Player/PlayerAnimator';
 import { createRenderer } from '../../game/rendering/createRenderer';
+import { showHints } from '../../game/rendering/hints';
 import { createDaylight, type Daylight } from '../../game/world/createDaylight';
 import { disposeObject3D } from '../../utils/disposeObject3D';
 import type { Pin } from '../review/reviewStore';
@@ -74,6 +75,7 @@ export class Stage {
   constructor(canvas: HTMLCanvasElement) {
     this.#canvas = canvas;
     this.#renderer = createRenderer(canvas);
+    showHints(this.#camera);
     this.#controls = new OrbitControls(this.#camera, canvas);
     this.#controls.enableDamping = true;
     this.#controls.dampingFactor = 0.12;

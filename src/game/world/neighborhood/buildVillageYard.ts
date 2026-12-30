@@ -1,5 +1,4 @@
 import { PALETTE } from '../../../data/palette';
-import { addBicycle } from '../kit/bicycle';
 import { addCountryGate, COUNTRY_GATE_PILLAR } from '../kit/countryGate';
 import { COUNTRY_HOUSE_VERANDA } from '../kit/countryHouse';
 import { addClayJar, addHaystack } from '../kit/farmyard';
@@ -64,7 +63,7 @@ export function buildVillageYard(world: WorldBuilder, open: BuildersOf): void {
   addLowWall(world, run(-8.4, CROSS.north - FENCE / 2, -4.6, CROSS.north - FENCE / 2));
   addLowWall(world, run(-MAIN - FENCE / 2, -29.6, -MAIN - FENCE / 2, -25));
   addStoneBench(world, { x: -3.2, z: -27.3, yaw: FACING.west });
-  addBicycle(world, { x: -9.2, z: H_FRONT + 0.5, yaw: Math.PI / 2, color: PALETTE.plasticRed });
+  world.stand({ x: -9.2, z: H_FRONT + 0.5, yaw: Math.PI / 2, color: PALETTE.plasticRed });
 
   // The nook south of house F, behind a hedge on the cross lane.
   const nook = F.z + F.width / 2;

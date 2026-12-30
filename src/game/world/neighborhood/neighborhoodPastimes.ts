@@ -10,10 +10,12 @@ import { FEAST_GIVING, FEAST_SPEAKER, FEAST_STOOLS } from '../islet/feastPlan';
 import { SCHOOL_DRUM_HEIGHT } from '../kit/schoolhouse';
 import type { AreaPastimes } from '../Area';
 import { POND_FISHING } from './buildPondBlock';
-import { FERRYMAN, FIELD, FISHING_JETTY, LANDING } from './buildRiverside';
+import { FERRYMAN, FIELD, FIELD_FANS, FISHING_JETTY, LANDING } from './buildRiverside';
 import { GARDEN_RAID } from '../countryside/gardenRaid';
 import { GAME_BOARD } from './buildCommunalYard';
+import { RACE_GROUND } from './raceGround';
 import { TUG_GROUND } from './tugGround';
+import { BIKE_GROUND } from './bikeGround';
 import { GIFT_SPOTS } from './giftStalls';
 import { MARKET_HIDING } from './marketHiding';
 import { FACING, MEADOW } from './layout';
@@ -98,7 +100,7 @@ export const NEIGHBORHOOD_PASTIMES: Omit<AreaPastimes, 'boat' | 'tea'> = {
     stand: { x: SCHOOL_DRUM.x, z: SCHOOL_DRUM.z + 1.2, yaw: FACING.north },
   },
   planting: { plot: PLANTING_PLOT, farmer: WAGES_SPOT },
-  football: FIELD,
+  football: { ...FIELD, fans: FIELD_FANS },
   feast: FEAST_STOOLS,
   gifts: { stalls: GIFT_SPOTS, altar: FEAST_GIVING },
   speaker: { ...FEAST_SPEAKER, y: ISLET.height, yaw: FACING.south },
@@ -115,4 +117,6 @@ export const NEIGHBORHOOD_PASTIMES: Omit<AreaPastimes, 'boat' | 'tea'> = {
   hiding: MARKET_HIDING,
   raid: GARDEN_RAID,
   tug: TUG_GROUND,
+  race: RACE_GROUND,
+  bikes: BIKE_GROUND,
 };

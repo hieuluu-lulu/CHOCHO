@@ -7,6 +7,7 @@ import {
   addThatchedParasol,
 } from '../kit/bathing';
 import { addBasketBoat } from '../kit/basketBoat';
+import { addBeachShelter } from '../kit/beachShelter';
 import { addDeckchair, addDriftwood, addSandcastle } from '../kit/beachThings';
 import { addCoconutStall } from '../kit/coconutStall';
 import { addDivingJetty } from '../kit/divingJetty';
@@ -23,6 +24,7 @@ import {
   BEACH_HUTS,
   BEACH_KITES,
   BEACH_NET,
+  BEACH_SHELTERS,
   COCONUT_STALL,
   LIGHTHOUSE,
   LOOKOUT,
@@ -68,6 +70,7 @@ export function buildBathingBeach(world: WorldBuilder): void {
     addKiteStand(world, BEACH_KITES);
   });
   layChairs(world, (z) => z < 0);
+  raiseShelter(world, 0);
   onLand(world, SANDCASTLE, () => {
     addSandcastle(world, { ...SANDCASTLE, yaw: 0.5 });
   });
@@ -94,6 +97,7 @@ export function buildJettyBeach(world: WorldBuilder): void {
     addLookout(world, { ...LOOKOUT, yaw: FACING.east });
   });
   layChairs(world, (z) => z > 0 && z < 42);
+  raiseShelter(world, 1);
   layFlotsam(world, 6, 40);
 }
 
@@ -101,6 +105,7 @@ export function buildJettyBeach(world: WorldBuilder): void {
 export function buildFarSouthBeach(world: WorldBuilder): void {
   plantDune(world, 'far-south');
   layChairs(world, (z) => z > 42);
+  raiseShelter(world, 2);
   onLand(world, BEACH_NET, () => {
     addBeachNet(world, { ...BEACH_NET, yaw: 0 });
   });
@@ -111,6 +116,14 @@ export function buildFarSouthBeach(world: WorldBuilder): void {
     addDriftwood(world, { ...at, yaw: 0.9 });
   });
   layFlotsam(world, 44, BAY.south - 8);
+}
+
+/** The long roof of one part of the beach, looking at the sea. */
+function raiseShelter(world: WorldBuilder, index: 0 | 1 | 2): void {
+  const spot = BEACH_SHELTERS[index];
+  onLand(world, spot, () => {
+    addBeachShelter(world, { ...spot, yaw: FACING.east });
+  });
 }
 
 /** Parasols, each between two chairs; every other pair sits in the shade of palm leaves. */

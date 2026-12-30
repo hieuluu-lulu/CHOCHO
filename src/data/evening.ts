@@ -12,8 +12,18 @@ type Hours = readonly [from: number, to: number];
 export const GOING_HOME: Readonly<Record<'outdoors' | 'street' | 'late', Hours>> = {
   outdoors: [556, 668],
   street: [606, 738],
-  late: [712, 756],
+  late: [684, 716],
 };
+
+/**
+ * They set off sooner than that if they have far to go: by then whoever has a house in the village
+ * is through its door, before it is night, and whoever lives beyond the last house has left the
+ * country behind, while it is still light.
+ */
+export const INDOORS = { door: 744, beyond: 694 } as const;
+
+/** Where everybody lives is worked out from here on, before the first of them sets off. */
+export const PLANNING = 430;
 
 /**
  * Between these the landings are closed: whoever is still out on the river puts in, and nobody
@@ -38,11 +48,17 @@ export const COCK_CROW = {
   leap: 2,
 } as const;
 
-/** By then the last children who play have gone home, and bà Tám has left her bed in the garden. */
-export const PLAY_OVER: Hours = [690, 1020];
+/** By then the last children who play go home, and bà Tám leaves her bed in the garden. */
+export const PLAY_OVER: Hours = [656, 1020];
+
+/** The guests of the feast say goodbye from then on, and the hosts clear the tables. */
+export const FEAST_OVER: Hours = [656, 1020];
 
 /** The ball is taken home sooner: nobody can see it any more. */
 export const BALL_OVER: Hours = [624, 1020];
+
+/** The last boats race while one still sees the post; whoever is at the paddles finishes first. */
+export const RACE_OVER: Hours = [620, 1020];
 
 /** Families are at the table at noon, and from the evening on until they go to bed. */
 export const MEAL_TIMES: readonly Hours[] = [
@@ -80,3 +96,7 @@ export function leavesAt(task: FolkTask, seed: number, late = false): number {
   const [from, to] = GOING_HOME[late ? 'late' : BY_DAY.includes(task) ? 'outdoors' : 'street'];
   return from + (to - from) * patienceOf(seed);
 }
+
+/** When they have to go at the latest, with a way of so many seconds before them. */
+export const goesBy = (seconds: number, beyond: boolean): number =>
+  (beyond ? INDOORS.beyond : INDOORS.door) - seconds;

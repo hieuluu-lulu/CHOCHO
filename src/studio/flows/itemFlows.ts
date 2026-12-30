@@ -1,3 +1,4 @@
+import { BORROW_CONFIG } from '../../data/borrowing';
 import { BASKET_ROOM, CROPS } from '../../data/garden';
 import { FURNISHINGS, FURNISHING_SPOTS } from '../../data/furnishings';
 import { OUTFITS } from '../../data/outfits';
@@ -36,10 +37,24 @@ export const ITEM_FLOWS: readonly Flow[] = [
     id: 'item-bicycle',
     group: 'items',
     title: 'Xe đạp',
-    about: 'Lấy ở trước cổng làng. Đi nhanh hơn, bấm chuông được, chở được bạn.',
+    about:
+      'Xe của mình để trước cổng làng; xe dựng quanh làng thì hỏi mượn, đi xong nhớ trả. Đi nhanh hơn, bấm chuông được, chở được bạn.',
     nodes: [
       place('gate', 'Trước cổng làng', { place: 'game-bicycle' }),
+      place('stand', 'Xe dựng quanh làng', { ...anyOf('game-borrow-') }),
+      rule('anybody', 'Có ai gần đó không?', { note: 'khuya hay mưa giông thì không' }),
+      task('ask', 'Hỏi mượn xe', { note: 'miễn phí, mỗi lần một chiếc' }),
+      rule('nobody', 'Không ai để hỏi', { note: 'bữa khác mượn' }),
+      task('friend', 'Mượn xe của bạn', { note: 'cần chơi chung, không có ở xóm chung' }),
       thing('bicycle', 'Xe đạp'),
+      task('back', 'Đem xe trả về chỗ cũ', { note: 'được cám ơn' }),
+      rule('left', 'Bỏ xe giữa đường', {
+        facts: [
+          ['Chủ xe hỏi', `sau ${String(BORROW_CONFIG.left.missed)} giây`],
+          ['Xe về chỗ cũ', `sau ${String(BORROW_CONFIG.left.fetched)} giây, lúc không ai nhìn`],
+          ['Để dưới nước', 'bị la một câu'],
+        ],
+      }),
       task('bell', 'Bấm chuông', { note: 'người ta né đường' }),
       task('pillion', 'Chở bạn ngồi sau', { note: 'cần chơi chung' }),
       task('ferry', 'Dắt lên đò sang cồn', { place: 'game-ferry-village', pastimes: ['ferry'] }),
@@ -51,6 +66,11 @@ export const ITEM_FLOWS: readonly Flow[] = [
     ],
     edges: [
       ...chain('gate', 'bicycle'),
+      ...chain('stand', 'anybody'),
+      when('anybody', 'có', 'ask'),
+      when('anybody', 'không', 'nobody'),
+      ...join('bicycle', 'ask', 'friend'),
+      ...fan('bicycle', 'back', 'left'),
       ...fan('bicycle', 'bell', 'pillion', 'ferry', 'course'),
       ...chain('course', 'dogs'),
       ...chain('bell', 'crash'),

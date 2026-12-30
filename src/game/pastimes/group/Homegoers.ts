@@ -1,7 +1,7 @@
 import { FOLK_CONFIG } from '../../../data/folk';
 import { SHELTER_CONFIG } from '../../../data/storm';
 import { createRandom } from '../../../utils/createRandom';
-import type { HomeRoads, HomeTrip, HouseDoor } from '../../navigation/HomeRoads';
+import type { HomeRoads, Trip, HouseDoor } from '../../navigation/HomeRoads';
 import type { Shelters, ShelterTrip } from '../../navigation/Shelters';
 import type { Spot } from '../../navigation/Spot';
 import type { DoorWatch } from '../../systems/DoorWatch';
@@ -63,7 +63,7 @@ interface Outing {
   /** Whether it is time to be off, and since when it is, or is not any more. */
   goes: boolean;
   since: number;
-  trip: HomeTrip | null;
+  trip: Trip | null;
   /** The roof they have run to; theirs until they are back. */
   refuge: ShelterTrip | null;
   /** There is no way to anywhere dry: they stay, and hold their hands over their head. */
@@ -278,14 +278,13 @@ export class Homegoers implements Drenchable {
 
   #seeHome({ body, arrived }: Homegoer, outing: Outing): void {
     const { trip } = outing;
-    const { blind, asleep } = this.#hush;
+    const { blind } = this.#hush;
     const unseen = !this.#hush.sees(body.x, body.z);
     const end = trip?.way.corners.at(-1);
     if (trip?.door && end && body.awayFrom(end.x, end.z) < AT_DOOR)
       this.#ways?.doors.open(trip.door);
     // Whoever lives beyond the last house walks on once nobody looks.
-    if (blind || (unseen && asleep) || (arrived && (trip?.door != null || unseen)))
-      outing.at = 'gone';
+    if (blind || (arrived && (trip?.door != null || unseen))) outing.at = 'gone';
   }
 
   #callBack(person: Homegoer, outing: Outing): void {

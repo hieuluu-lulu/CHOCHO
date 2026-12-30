@@ -12,7 +12,7 @@ export interface LyingPlace extends Spot {
   readonly out: Spot & { readonly yaw: number };
 }
 
-/** Where the player lives: what of it they use, and where. */
+/** Where the player, or a friend of theirs, lives: what of it they use, and where. */
 export interface HomePlaces {
   /** In the yard, before the house: the way home leads there. */
   readonly yard: Spot;
@@ -28,15 +28,13 @@ export interface HomePlaces {
   /** The rooms into which it is divided by walls: nobody reaches through one. */
   readonly rooms: readonly Bounds[];
   readonly floor: number;
-  /** Two find room on the bed, and two more on a mat beside it. */
   readonly bed: LyingPlace;
-  readonly mat: LyingPlace;
   /** In front of the wardrobe. */
   readonly wardrobe: Spot;
   /** Where the shelf for what they have found stands. */
   readonly shelf: Fixture;
-  /** The pegs for the hats of whoever sleeps, by their place in the room of friends. */
-  readonly hats: readonly Fixture[];
+  /** The peg for the hat of whoever sleeps. */
+  readonly hat: Fixture;
   /** What the home can be furnished with: where each thing goes. */
   readonly furnishings: Readonly<Record<FurnishingSpot, FurnishingPlace>>;
   /** The vegetable beds in the yard: the middle of each, in their order, and the way they lie. */

@@ -25,6 +25,7 @@ import {
   type SandalRow,
 } from '../../shared/village';
 import { angleOf, type Hold } from '../data/day';
+import type { SoakLevel } from '../data/ditch';
 import { EXPRESSION_IDS, type ExpressionId } from '../data/expressions';
 import { OUTFITS, type OutfitId } from '../data/outfits';
 import { GIFTS, type Gift } from '../data/feast';
@@ -39,6 +40,7 @@ import type { Sandal } from '../game/entities/Sandals/Sandal';
 import type { BoatLift } from '../game/pastimes/BoatLift';
 import type { Ferry } from '../game/pastimes/Ferry';
 import type { Boat } from '../game/river/Boat';
+import type { ToldLoan } from '../game/systems/Borrowing';
 import type { RideSystem } from '../game/systems/RideSystem';
 import type { Storm } from '../game/systems/Storm';
 import type { ToldPuppy } from './PuppyStage';
@@ -49,6 +51,8 @@ export interface ReportSources {
   /** How the player is posed; the same object, posed anew every step. */
   readonly pose: Readonly<PlayerPose>;
   readonly ride: RideSystem;
+  /** The bicycle that they have borrowed, and to whom they have lent their own. */
+  readonly loans: { readonly told: Readonly<ToldLoan>; readonly lent: number };
   readonly dogs: readonly Dog[];
   readonly sandals: readonly Sandal[];
   readonly looks: {
@@ -81,12 +85,18 @@ export interface ReportSources {
     readonly tool: Tool | null;
     /** What is to be read in the player's face. */
     readonly face: ExpressionId;
+    /** How wet they are, whether they sit in a ditch, and whom they pull out of one: by place. */
+    readonly soak: SoakLevel;
+    readonly sunk: boolean;
+    readonly pulls: number | null;
     /** Their puppy, and what it is up to. */
     readonly puppy: Readonly<ToldPuppy> | null;
     /** The game of ô ăn quan that they sit at. */
     readonly sitting: Sitting | null;
     /** As whom they go in a game of trốn tìm; 0 as themselves. */
     readonly guise: number;
+    /** How far their bicycle swings to a side under them, on top of how it leans into a bend. */
+    readonly sway: number;
     readonly hold: Hold;
     readonly time: number;
     /** The storm that is over them, if one is. */
@@ -190,6 +200,9 @@ export class ReportWriter {
     motion.farm = looks.farm;
     motion.tool = looks.tool ? TOOLS.indexOf(looks.tool) + 1 : 0;
     motion.face = EXPRESSION_IDS.indexOf(looks.face);
+    motion.soak = looks.soak;
+    motion.sunk = looks.sunk ? 1 : 0;
+    motion.pulls = looks.pulls === null ? 0 : looks.pulls + 1;
     const { puppy } = looks;
     motion.puppy = puppy?.code ?? 0;
     motion.puppyX = puppy?.x ?? 0;
@@ -215,20 +228,34 @@ export class ReportWriter {
   }
 
   #readBicycle(): void {
-    const { bicycle } = this.#sources.ride;
+    const { ride, loans } = this.#sources;
+    const { bicycle } = ride;
     if (!bicycle) return;
     const motion = this.#motion;
-    const { position, ridden } = bicycle;
-    motion.bicycle = ridden ? BICYCLE_RIDDEN : BICYCLE_LEFT;
+    const { position } = bicycle;
+    motion.bicycle = bicycle.ridden ? BICYCLE_RIDDEN : BICYCLE_LEFT;
     motion.bicycleX = position.x;
     motion.bicycleY = position.y;
     motion.bicycleZ = position.z;
     motion.bicycleFacing = bicycle.facing;
-    motion.steering = bicycle.steering;
-    motion.crank = bicycle.crank;
-    motion.wheel = wheelAngle(bicycle.rolledAt(1));
-    motion.pitch = bicycle.pitch;
-    motion.roll = ridden ? bicycle.lean : 0;
+    motion.lent = loans.lent;
+    const { loan, state, at, facing } = loans.told;
+    motion.loan = loan;
+    motion.loanState = state;
+    motion.loanX = at.x;
+    motion.loanY = at.y;
+    motion.loanZ = at.z;
+    motion.loanFacing = facing;
+    // Whichever they sit on, or else the one that they have borrowed.
+    const { ridden, borrowed } = ride;
+    const shown = ridden ?? borrowed ?? bicycle;
+    const { steering, crank, pitch, fallen } = shown;
+    motion.steering = steering;
+    motion.crank = crank;
+    motion.wheel = wheelAngle(shown.rolledAt(1));
+    motion.pitch = pitch;
+    motion.roll = ridden ? ridden.lean + this.#sources.looks.sway : 0;
+    motion.fallen = fallen;
   }
 }
 

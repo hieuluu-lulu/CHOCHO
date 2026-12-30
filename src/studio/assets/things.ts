@@ -15,6 +15,8 @@ import {
   createSandalGeometry,
 } from '../../game/entities/Keepsakes/keepsakeModels';
 import { createBroom } from '../../game/entities/Folk/broom';
+import { createArch, createScoreboard } from '../../game/entities/Bikes/archModel';
+import { createBale, createGateFlag } from '../../game/entities/Bikes/courseModel';
 import { createSeedlings, createSickle } from '../../game/entities/Folk/handTools';
 import { createSaltRake } from '../../game/entities/Folk/raking';
 import { createWateringCan } from '../../game/entities/Folk/watering';
@@ -37,6 +39,8 @@ import {
   createSatchel,
   createShuttlecock,
 } from '../../game/entities/School/schoolThings';
+import { vestParts } from '../../game/entities/Player/Bib';
+import { createParkedGeometry } from '../../game/entities/Bicycle/ParkedBicycles';
 import { CLOTH_RED, createCloth } from '../../game/entities/Player/HandTools';
 import { createDarkLamp, createRiverLantern } from '../../game/entities/Story/lanternModels';
 import { createStoryThing } from '../../game/entities/Story/storyModels';
@@ -51,6 +55,7 @@ import { addBoat } from '../../game/world/kit/riverside';
 import { addSeaBoat } from '../../game/world/kit/seaBoat';
 import { beachBallParts, swimRingParts } from '../../game/world/kit/bathing';
 import { viProgress } from '../../ui/strings/viProgress';
+import { oldCamera } from '../stage/oldCamera';
 import { AT, built, parted, shaped, table, type StudioAsset } from './asset';
 
 /** What the chance meetings of the day bring along. */
@@ -58,10 +63,36 @@ const CHANCES = 'entities/Chances/props.ts';
 /** A cloth hangs from a hand, which is this high above the ground. */
 const CLOTH_HELD = 0.75;
 
+/** The bicycle that one rides, and that stands about in the village to be borrowed. */
+export const VILLAGE_RIDES: readonly StudioAsset[] = table(
+  'rides',
+  [
+    [
+      'xe-dap-muon',
+      'Xe đạp để đi, mượn được',
+      'entities/Bicycle/ParkedBicycles.ts',
+      shaped(createParkedGeometry),
+    ],
+  ],
+  true,
+);
+
+/** What is put up for đua xe đạp. */
+export const BIKE_RACE_THINGS: readonly StudioAsset[] = table(
+  'rides',
+  [
+    ['cong-dua-xe', 'Cổng chào vạch đua', 'entities/Bikes/archModel.ts', shaped(createArch)],
+    ['bang-dua-xe', 'Bảng kỷ lục', 'entities/Bikes/archModel.ts', shaped(createScoreboard)],
+    ['co-cong-dua', 'Cờ dẫn đường', 'entities/Bikes/courseModel.ts', shaped(createGateFlag)],
+    ['cuon-rom', 'Cuộn rơm chặn khúc cua', 'entities/Bikes/courseModel.ts', shaped(createBale)],
+  ],
+  true,
+);
+
 export const RIDES: readonly StudioAsset[] = table('rides', [
   [
     'xe-dap',
-    'Xe đạp',
+    'Xe đạp dựng trong nhà',
     'world/kit/bicycle.ts',
     built((w) => {
       addBicycle(w, { color: '#3F7FA6' });
@@ -130,6 +161,7 @@ export const TOOLS: readonly StudioAsset[] = [
         'entities/Player/HandTools.ts',
         parted(() => [{ geometry: createCloth().translate(0, CLOTH_HELD, 0), color: CLOTH_RED }]),
       ],
+      ['may-anh', 'Máy ảnh thùng, chân gỗ', 'entities/Photo/tripodModel.ts', oldCamera],
     ],
     true,
   ),
@@ -240,6 +272,8 @@ export const ITEMS: readonly StudioAsset[] = table('items', [
   ),
   ['bo-rau', 'Bó rau đem bán', 'entities/Pastimes/tradeGoods.ts', parted(greensParts)],
   ['trai-banh', 'Trái banh', 'entities/Pastimes/footballModel.ts', shaped(createFootballGeometry)],
+  ['ao-doi-do', 'Áo đội đỏ', 'entities/Player/Bib.ts', parted(() => vestParts(0))],
+  ['ao-doi-xanh', 'Áo đội xanh', 'entities/Player/Bib.ts', parted(() => vestParts(1))],
   ['banh-bai-bien', 'Banh bãi biển', 'world/kit/bathing.ts', parted(beachBallParts)],
   [
     'dieu',

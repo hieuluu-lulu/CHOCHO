@@ -199,6 +199,18 @@ const MISSIONS = {
     title: 'Kéo co sân đình',
     hint: 'Ra sân đình, rủ tụi nhỏ kéo co một hiệp.',
   },
+  'boat-race': {
+    title: 'Đua ghe bãi sông',
+    hint: 'Ra bến bè tre ở bãi sông phía tây xóm, lên ghe đua một vòng quanh tiêu. Trời dông thì ghe nghỉ.',
+  },
+  'group-photo': {
+    title: 'Tấm hình kỷ niệm',
+    hint: 'Dựng máy ảnh chỗ nào có người, có bạn hay có cún, rồi chụp chung một tấm.',
+  },
+  'bike-race': {
+    title: 'Đua xe đạp vòng làng',
+    hint: 'Trên đường đê gần cổng làng: ghi tên ở bảng cạnh vạch xuất phát, rồi đua một chuyến tới đích.',
+  },
   'village-loop': {
     title: 'Đạp xe quanh làng',
     hint: 'Ở cột cờ phía tây cổng làng: đạp một vòng qua đê, lò gạch, cầu tre và xóm Đồng.',
@@ -296,8 +308,8 @@ const LESSONS = {
     touch: 'Lại gần một con trâu lớn, bấm Cưỡi trâu rồi cho nó đi dạo.',
   },
   'play-football': {
-    desktop: 'Vào sân, bấm E để chơi. Chạy vào banh để dẫn, bấm E để sút.',
-    touch: 'Vào sân, bấm Đá banh. Chạy vào banh để dẫn, bấm Sút để sút.',
+    desktop: 'Vào sân, bấm E để chơi. Chạy vào banh để dẫn, bấm E để sút, F để chuyền.',
+    touch: 'Vào sân, bấm Đá banh. Chạy vào banh để dẫn, bấm Sút để sút, Chuyền để chuyền.',
   },
   'hide-and-seek': {
     desktop: 'Ở cổng chợ, bấm E rủ tụi nhỏ chơi trốn tìm, rồi tìm ra đứa nào giả làm người đi chợ.',
@@ -325,6 +337,20 @@ const LESSONS = {
   'tug-of-war': {
     desktop: 'Ở sân đình, bấm E để kéo co, rồi bấm E đúng nhịp hò dô ta.',
     touch: 'Ở sân đình, bấm Rủ kéo co, rồi bấm Kéo! đúng nhịp hò dô ta.',
+  },
+  'boat-race': {
+    desktop: 'Ở bến bè tre bãi sông, bấm E để rủ đua ghe, rồi bấm E đúng tiếng trống để chèo.',
+    touch: 'Ở bến bè tre bãi sông, bấm Rủ đua ghe, rồi bấm Chèo! đúng tiếng trống.',
+  },
+  'group-photo': {
+    desktop: 'Đứng gần ai đó, bấm P dựng máy ảnh, đứng vô khung rồi bấm E hẹn giờ.',
+    touch: 'Đứng gần ai đó, bấm nút Máy ảnh, đứng vô khung rồi bấm Hẹn giờ.',
+  },
+  'race-bikes': {
+    desktop:
+      'Ở vạch xuất phát trên đường đê, bấm E để ghi tên, bấm E khi cờ phất. Giữ Shift để nước rút.',
+    touch:
+      'Ở vạch xuất phát trên đường đê, bấm Đua xe, bấm Đạp! khi cờ phất. Bấm Chạy nhanh để nước rút.',
   },
   'visit-pagoda': {
     desktop: 'Ở chùa Sen, bấm E để thắp hương ở lư, lạy Phật ba lạy và dâng mâm cúng dường.',

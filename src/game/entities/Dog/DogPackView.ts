@@ -1,6 +1,7 @@
 import { Group, type Camera, type Object3D } from 'three';
 import { DOG_LOOKS } from '../../../data/dogLooks';
 import { QUALITY_PRESETS } from '../../../data/settings';
+import type { Spot } from '../../navigation/Spot';
 import { ViewCuller } from '../../rendering/ViewCuller';
 import { createToneRamp } from '../celShading';
 import type { Dog } from './Dog';
@@ -15,6 +16,8 @@ const CULL_RADIUS = 4;
 const DRAW_DISTANCE = 70;
 /** A shadow is only cast where the light around the player reaches. */
 const SHADOW_DISTANCE = 40;
+/** Something odd is of interest from no farther than this. */
+const ODD = 9;
 
 interface DogView {
   readonly dog: Dog;
@@ -31,9 +34,13 @@ export class DogPackView {
   readonly object = new Group();
   /** One shading ramp for all dogs, and for what they have in their mouths. */
   readonly tones = createToneRamp();
+  /** Something very odd that goes on over there: whoever is near looks at it, head to one side. */
+  oddity: Spot | null = null;
   readonly #views: readonly DogView[];
   readonly #culler = new ViewCuller();
   #outlineDistance: number = QUALITY_PRESETS.high.outlineDistance;
+  /** Something that dogs at rest look up at, if it is not far; null for nothing. */
+  #curious: { readonly x: number; readonly z: number; readonly reach: number } | null = null;
 
   constructor(dogs: readonly Dog[]) {
     this.object.name = 'dogs';
@@ -51,17 +58,42 @@ export class DogPackView {
     this.#outlineDistance = distance;
   }
 
+  /**
+   * Something is worth a look, for dogs at rest that are no farther away from it than `reach`: ears
+   * up, and a tilted head. Null once it is not any more.
+   */
+  lookAt(spot: { readonly x: number; readonly z: number; readonly reach: number } | null): void {
+    this.#curious = spot;
+  }
+
   /** Advances the animations by one simulation step. Call after the dogs have been stepped. */
   step(dt: number): void {
     for (const { dog, animator, motion } of this.#views) {
       motion.state = dog.brain.state;
       motion.speed = dog.body.speed;
       motion.turnSpeed = dog.body.turnSpeed;
-      motion.attention = dog.attention;
+      motion.attention = dog.attention ?? this.#glanceOf(dog);
+      motion.curious = dog.attention === null && motion.attention !== null;
       motion.trophy = dog.brain.hasTrophy;
       motion.asleep = dog.asleep;
+      motion.puzzled = false;
+      const { oddity } = this;
+      if (oddity) {
+        const { x, z } = dog.body.position;
+        motion.puzzled = Math.hypot(oddity.x - x, oddity.z - z) < ODD;
+        if (motion.puzzled) motion.attention = dog.body.bearingTo(oddity.x, oddity.z);
+      }
       animator.step(dt, motion);
     }
+  }
+
+  /** Where a dog finds what is worth a look; null while it has something better to do. */
+  #glanceOf({ asleep, body, brain }: Dog): number | null {
+    const spot = this.#curious;
+    if (!spot || asleep || brain.state !== 'IDLE') return null;
+    const { x, z } = body.position;
+    if (Math.hypot(spot.x - x, spot.z - z) > spot.reach) return null;
+    return body.bearingTo(spot.x, spot.z);
   }
 
   /** Between the teeth of a dog, as last drawn. */

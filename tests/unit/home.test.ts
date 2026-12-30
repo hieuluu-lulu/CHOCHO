@@ -9,7 +9,7 @@ import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { HomeView, type Sleeper } from '../../src/game/entities/Home/HomeView';
 import { isInside, shareRoom, type HomePlaces } from '../../src/game/pastimes/HomePlaces';
 import type { PastimeEvent } from '../../src/game/pastimes/Pastime';
-import { hasBed, Sleep, type Household } from '../../src/game/pastimes/Sleep';
+import { Sleep, type Household } from '../../src/game/pastimes/Sleep';
 import { Wardrobe } from '../../src/game/pastimes/Wardrobe';
 import { DayClock } from '../../src/game/systems/DayClock';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
@@ -30,27 +30,24 @@ const HOME: HomePlaces = {
   ],
   floor: 0,
   bed: { x: 0, z: 1.4, yaw: Math.PI / 2, floor: 0.3, height: 0.5, out: { x: 0, z: 0, yaw: 0 } },
-  mat: { x: 4, z: 1.4, yaw: Math.PI / 2, floor: 0.3, height: 0.1, out: { x: 4, z: 0, yaw: 0 } },
   wardrobe: { x: -3, z: 0 },
   shelf: { x: -5, z: 2, y: 0.3, yaw: 0 },
-  hats: [0, 1, 2, 3].map((x) => ({ x, y: 1.7, z: 3, yaw: 0 })),
+  hat: { x: 0, y: 1.7, z: 3, yaw: 0 },
   furnishings: NEIGHBORHOOD_HOME.furnishings,
   garden: NEIGHBORHOOD_HOME.garden,
   puppy: NEIGHBORHOOD_HOME.puppy,
 };
 
 interface Room {
-  seat: number | null;
   restless: boolean;
   keeps: boolean;
   rests: boolean;
-  others: { seat: number; asleep: boolean }[];
+  others: { asleep: boolean }[];
 }
 
 /** Somebody beside the bed, at an hour of the day; `room` is who else there is. */
 function atHome(time: number, room: Partial<Room> = {}) {
   const household: Room = {
-    seat: null,
     restless: false,
     keeps: true,
     rests: false,
@@ -64,7 +61,7 @@ function atHome(time: number, room: Partial<Room> = {}) {
     events.push(event),
   );
   const child = new Child();
-  child.goTo(hasBed(household.seat) ? HOME.bed.out : HOME.mat.out);
+  child.goTo(HOME.bed.out);
   const wait = (seconds: number, steering = STILL): void => {
     for (let step = 0; step < Math.round(seconds / DT); step += 1) {
       clock.step(DT);
@@ -141,18 +138,19 @@ describe('going to bed', () => {
     child.goTo({ x: 0, z: -1.1 });
     expect(sleep.distanceFrom(child.position, false)).toBe(Infinity);
     // Nor from the next room, however close that is.
-    household.seat = 2;
+    const besideWall = { ...HOME, bed: { ...HOME.bed, x: 4, out: { x: 4, z: 0, yaw: 0 } } };
+    const next = new Sleep(besideWall, new DayClock(), household, () => undefined);
     child.goTo({ x: 4.4, z: 0 });
-    expect(sleep.distanceFrom(child.position, false)).toBeLessThan(0.5);
+    expect(next.distanceFrom(child.position, false)).toBeLessThan(0.5);
     child.goTo({ x: 4.6, z: 0 });
-    expect(sleep.distanceFrom(child.position, false)).toBe(Infinity);
+    expect(next.distanceFrom(child.position, false)).toBe(Infinity);
   });
 });
 
 describe('going to bed among friends', () => {
   it('waits until everybody lies in bed, and lets one get up again until then', () => {
-    const friend = { seat: 1, asleep: false };
-    const { clock, sleep, child, wait } = atHome(NIGHT, { seat: 0, others: [friend] });
+    const friend = { asleep: false };
+    const { clock, sleep, child, wait } = atHome(NIGHT, { others: [friend] });
     sleep.interact(child);
     wait(20);
     expect([sleep.line, sleep.action, clock.day]).toEqual(['wait', 'getUp', 1]);
@@ -162,7 +160,7 @@ describe('going to bed among friends', () => {
   });
 
   it('leaves the hours to the window that keeps them, and gets up when it is morning there', () => {
-    const room = { seat: 1, keeps: false, others: [{ seat: 0, asleep: true }] };
+    const room = { keeps: false, others: [{ asleep: true }] };
     const { clock, events, sleep, child, wait } = atHome(NIGHT, room);
     sleep.interact(child);
     wait(LAIN + 3);
@@ -181,20 +179,6 @@ describe('going to bed among friends', () => {
     sleep.interact(child);
     wait(0.5);
     expect([sleep.active, clock.day]).toEqual([false, 1]);
-  });
-
-  it('has a place for each of four: two on the bed, side by side, and two on the mat', () => {
-    const spots = [0, 1, 2, 3].map((seat) => {
-      const { sleep, child, wait } = atHome(NIGHT, { seat, others: [{ seat: 9, asleep: false }] });
-      sleep.interact(child);
-      wait(SLEEP_CONFIG.lieDown + 0.1);
-      expect(sleep.asleep, String(seat)).toBe(true);
-      return child.position.clone();
-    });
-    for (const [index, spot] of spots.entries())
-      for (const other of spots.slice(index + 1))
-        expect(spot.distanceTo(other)).toBeGreaterThan(SLEEP_CONFIG.abreast * 1.9);
-    expect(spots.map(({ y }) => y > 0.6)).toEqual([true, true, false, false]);
   });
 });
 
@@ -236,13 +220,12 @@ describe('the home in the village', () => {
   const { radius, height, stepHeight } = PLAYER_CONFIG;
   // Xóm Quẹo as far as the player's gate, their yard, and through the door into the house.
   const land = roam(world, stepHeight, { minX: -18, maxX: 3, minZ: -20, maxZ: 6 });
-  const { bed, mat, wardrobe } = NEIGHBORHOOD_HOME;
+  const { bed, wardrobe } = NEIGHBORHOOD_HOME;
   const mother = NEIGHBORHOOD_STORY.villagers.find(({ id }) => id === 'mother');
 
   it('has free ground wherever one gets up, or changes, and a way there', () => {
     for (const [name, { x, z }] of Object.entries({
       bed: bed.out,
-      mat: mat.out,
       wardrobe,
     })) {
       const y = world.groundHeight(x, z, radius, 0.5);
@@ -274,31 +257,25 @@ describe('the home in the village', () => {
       return count;
     };
     view.stock(() => false);
-    view.update(DT, []);
+    view.update(DT, null);
     const empty = drawn();
     view.stock((id) => id === KEEPSAKE_IDS[0]);
-    view.update(DT, []);
+    view.update(DT, null);
     const one = drawn();
     expect(one).toBeGreaterThan(empty);
     view.stock(() => true);
-    view.update(DT, []);
+    view.update(DT, null);
     const full = drawn();
     expect(full).toBeGreaterThan(one);
-    const barefoot: Sleeper = { seat: 0, sandals: 1, outfit: DEFAULT_OUTFIT };
-    view.update(1, [barefoot]);
+    const barefoot: Sleeper = { sandals: 1, outfit: DEFAULT_OUTFIT };
+    view.update(1, barefoot);
     const net = drawn();
     expect(net).toBeGreaterThan(full);
     // A pair stands by the bed, but nobody puts a single one there.
-    view.update(1, [{ ...barefoot, sandals: 2 }]);
-    const pair = drawn();
-    expect(pair).toBeGreaterThan(net);
-    view.update(1, [
-      { ...barefoot, sandals: 2 },
-      { seat: 2, sandals: 2, outfit: DEFAULT_OUTFIT },
-    ]);
-    expect(drawn()).toBeGreaterThan(pair);
+    view.update(1, { ...barefoot, sandals: 2 });
+    expect(drawn()).toBeGreaterThan(net);
     // Up again: hats and sandals are back on, and the net is drawn up.
-    view.update(1, []);
+    view.update(1, null);
     expect(drawn()).toBe(full);
     view.dispose();
   });

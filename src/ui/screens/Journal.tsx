@@ -13,6 +13,9 @@ import {
   SecretList,
   StoryList,
 } from '../components/JournalSections';
+import { AlbumSection } from '../photo/AlbumSection';
+import { PhotoDialog } from '../photo/PhotoDialog';
+import { usePhotos } from '../photo/PhotosContext';
 import { fill, strings } from '../strings';
 import { PuppyNameScreen } from './PuppyNameScreen';
 
@@ -29,6 +32,9 @@ const text = strings.progress;
 export function Journal({ progress, onWear, onRenamePuppy, onClose }: JournalProps) {
   const { puppy } = progress;
   const [naming, setNaming] = useState(false);
+  const { cards } = usePhotos().album;
+  const [opened, setOpened] = useState<number | null>(null);
+  const card = cards.find(({ id }) => id === opened);
   if (naming && puppy !== null)
     return (
       <PuppyNameScreen
@@ -36,6 +42,16 @@ export function Journal({ progress, onWear, onRenamePuppy, onClose }: JournalPro
         onRename={onRenamePuppy}
         onClose={() => {
           setNaming(false);
+        }}
+      />
+    );
+  if (card)
+    return (
+      <PhotoDialog
+        card={card}
+        backTo="journal"
+        onClose={() => {
+          setOpened(null);
         }}
       />
     );
@@ -62,6 +78,7 @@ export function Journal({ progress, onWear, onRenamePuppy, onClose }: JournalPro
         <MissionList missions={progress.missions} />
         <SecretList secrets={progress.secrets} />
         <KeepsakeGrid keepsakes={progress.keepsakes} />
+        <AlbumSection onOpen={setOpened} />
         <PlaceList places={progress.places} />
         <RecordList records={progress.records} />
         {puppy !== null && (

@@ -45,7 +45,10 @@ const THEMES: readonly Theme[] = [
     id: 'with-children',
     title: 'Chơi với tụi nhỏ',
     about: 'Mỗi trò chơi thử một ván là xong nhiệm vụ. Bạn trong phòng chơi chung được.',
-    missions: ['football', 'hide-and-seek', 'garden-raid', 'tug-of-war'],
+    missions: [
+      ...(['football', 'hide-and-seek', 'garden-raid', 'tug-of-war'] as const),
+      ...(['boat-race', 'bike-race', 'group-photo'] as const),
+    ],
   },
   {
     id: 'with-dogs',

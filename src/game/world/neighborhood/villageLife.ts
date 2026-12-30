@@ -2,7 +2,7 @@ import { CROPS } from '../../../data/crops';
 import type { FieldCrop } from '../../../data/scolding';
 import type { Spot } from '../../navigation/Spot';
 import type { FeastSpot } from '../../pastimes/Feast';
-import type { AreaLife } from '../AreaLife';
+import type { AreaLife, HomeMeal } from '../AreaLife';
 import { COUNTRY_LANDSCAPE } from '../countryside/fields';
 import { GARDEN_BEDS } from '../countryside/gardenLayout';
 import { BANYAN, PAGODA_LEAVES } from '../countryside/pagodaLayout';
@@ -10,8 +10,7 @@ import { VERANDA_FLOOR } from '../kit/countryHouseFrame';
 import { BED } from '../kit/gardenBed';
 import { MEAL_TABLE } from '../kit/mealTable';
 import { isRiceLand, NEIGHBORHOOD_PADDIES } from './buildBackdrop';
-import { HOME_COMPOUND } from './compoundPlan';
-import { onMap } from './compounds';
+import { onMap, type CompoundOptions } from './compounds';
 import { HOME } from './homePlan';
 import { isOwnGround, OWN_PATCHES, ownBoards } from './ownFarm';
 
@@ -40,24 +39,6 @@ const isGreens = (x: number, z: number): boolean =>
     (bed) => Math.abs(z - bed.z) < BED.width / 2 - SHOULDER && x > bed.minX && x < bed.maxX,
   );
 
-/** A spot in the player's own compound, on the map. */
-function atHome(x: number, z: number): Spot {
-  const { minX, minZ } = onMap(HOME_COMPOUND, x, z, x, z);
-  return { x: minX, z: minZ };
-}
-
-/** A stool at the table at home: where whoever sits there sits, and gets up again behind it. */
-function stool(x: number, z: number, yaw: number): FeastSpot {
-  const middle = atHome(HOME.meal.x, HOME.meal.z);
-  return {
-    ...atHome(HOME.meal.x + x, HOME.meal.z + z),
-    yaw: HOME_COMPOUND.yaw + yaw,
-    floor: VERANDA_FLOOR,
-    height: MEAL_TABLE.seat,
-    table: { ...middle, y: VERANDA_FLOOR + MEAL_TABLE.height, ring: DISHES },
-  };
-}
-
 /**
  * From where mother stands, through the door to the kitchen, and round behind whoever sits at the
  * table to her own stool.
@@ -70,6 +51,34 @@ const MOTHERS_WAY: readonly (readonly [x: number, z: number])[] = [
   [HOME.meal.x + 0.5, HOME.meal.z + 1.15],
   [HOME.meal.x + MEAL_TABLE.stool, HOME.meal.z + 0.66],
 ];
+
+/** The table in the kitchen of a house that is laid out like the player's. */
+export function mealIn(compound: CompoundOptions): HomeMeal {
+  const at = (x: number, z: number): Spot => {
+    const { minX, minZ } = onMap(compound, x, z, x, z);
+    return { x: minX, z: minZ };
+  };
+  const { x: tableX, z: tableZ } = HOME.meal;
+  /** A stool at it: where whoever sits there sits, and gets up again behind it. */
+  const stool = (x: number, z: number, yaw: number): FeastSpot => ({
+    ...at(tableX + x, tableZ + z),
+    yaw: compound.yaw + yaw,
+    floor: VERANDA_FLOOR,
+    height: MEAL_TABLE.seat,
+    table: { ...at(tableX, tableZ), y: VERANDA_FLOOR + MEAL_TABLE.height, ring: DISHES },
+  });
+  return {
+    views: ROUND_THE_TABLE.map((yaw) => compound.yaw + yaw),
+    // Beside the way in, and behind the table. The one at the wall is mother's.
+    stools: [stool(-MEAL_TABLE.stool, 0, -Math.PI / 2), stool(0.02, MEAL_TABLE.stool, 0)],
+    seats: [
+      {
+        stool: stool(MEAL_TABLE.stool, 0.04, Math.PI / 2),
+        way: MOTHERS_WAY.map(([x, z]) => at(x, z)),
+      },
+    ],
+  };
+}
 
 /** It leans on the trunk of the old cây đa, on the side of the heap. */
 const BROOM = ((): Spot & { readonly yaw: number } => {
@@ -90,17 +99,6 @@ export function createVillageLife(isTea: (x: number, z: number) => boolean): Are
     farm: {
       patches: OWN_PATCHES,
       boards: ownBoards((x, z) => COUNTRY_LANDSCAPE.heightAt(x, z)),
-    },
-    meal: {
-      views: ROUND_THE_TABLE.map((yaw) => HOME_COMPOUND.yaw + yaw),
-      // Beside the way in, and behind the table. The one at the wall is mother's.
-      stools: [stool(-MEAL_TABLE.stool, 0, -Math.PI / 2), stool(0.02, MEAL_TABLE.stool, 0)],
-      seats: [
-        {
-          stool: stool(MEAL_TABLE.stool, 0.04, Math.PI / 2),
-          way: MOTHERS_WAY.map(([x, z]) => atHome(x, z)),
-        },
-      ],
     },
     broom: BROOM,
   };

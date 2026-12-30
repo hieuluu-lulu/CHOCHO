@@ -32,7 +32,7 @@ function lane(door = true) {
           { x: x + 6, z },
           { x: x + 12, z },
         ]);
-        return { way, door: door ? house : null };
+        return { to: door ? house.id : 'beyond', way, door: door ? house : null };
       },
     },
     doors: { open: ({ id }: HouseDoor) => opened.push(id) },

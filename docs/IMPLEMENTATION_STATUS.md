@@ -1,8 +1,8 @@
 # Implementation Status
 
-- Current phase: Phase 09 complete, and after it "A thunderstorm", "Faces, and a bell that everybody hears", "Everyday life", "A studio to judge the game in", "Six kinds of houses", "Playing together without a server", "A school with children in it", "Stealing vegetables, tug of war, and Tết", "Hide and seek at the market, and a village for everybody", "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, friends by room code and a village for everybody, nine pastimes, three games for everybody, Tết in its season, and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
+- Current phase: Phase 09 complete, and after it "Seven things to do together", "A thunderstorm", "Faces, and a bell that everybody hears", "Everyday life", "A studio to judge the game in", "Six kinds of houses", "Playing together without a server", "A school with children in it", "Stealing vegetables, tug of war, and Tết", "Hide and seek at the market, and a village for everybody", "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, friends by room code and a village for everybody, nine pastimes, three games for everybody, Tết in its season, and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
 - Current build status: Passing
-- Last updated: 2026-12-29
+- Last updated: 2026-12-30
 
 ## Phase checklist
 - [x] Phase 01 — Foundation
@@ -16,6 +16,38 @@
 - [x] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
 
+## Seven things to do together (2026-12-29, owner requests)
+Not a roadmap phase. The owner asked for a boat race, a group photo, football with real people, other people's bicycles to ride, a bicycle race, falling into the ditch, and a house for every player in which guests are guests. While that was built they reported: people in the rain, a ferry that runs in a storm, boats that come round in a circle before they lie at a wharf, and people who are still out at night and then vanish. Decisions D-315 to D-335.
+- [x] Football in a room: two teams of up to four, vests, passing, points; Tèo makes up the smaller side (D-317 to D-319)
+- [x] 27 bicycles about the village to borrow, and those of friends (D-320, D-321)
+- [x] Đua ghe with the drum, alone or with friends (D-322 to D-324)
+- [x] Chụp hình chung with an old camera on a tripod, and a postcard for everybody in the picture (D-325, D-326)
+- [x] Đua xe đạp on three courses, with podium and best times (D-327, D-328)
+- [x] Té xuống mương, on foot and from the saddle, and somebody who pulls one out (D-329, D-330)
+- [x] A house for each of eight players, with a family of their own; guests are not family (D-331 to D-333)
+- [x] What people say aloud is in the manner of central Vietnam (D-314)
+- [x] Rain: everybody runs from the first clouds, and no boat runs in a storm (D-315, D-316)
+- [x] Evening: everybody walks home and is through a door before it is dark (D-334)
+- [x] Boats do not come round in circles any more (D-335)
+- [x] Longer races (2026-12-30, "đường đua gì ngắn thế e"): the bicycle race goes round the fields, 601 m, or round the village, 973 m, with the 325 m of before as the short one; the boats go 210 m instead of 138 (D-323, D-328)
+- [x] Bug: what people called out during a race was hidden behind the bar with one's place
+- [x] Bugs found while checking all of it together: 15 people who live elsewhere stood in a heap where a road leaves the village for as long as one looked that way; and the board of the bicycle race gave the last of five the seventh place for a moment
+- [x] Bug: the hunger badge pushed the friends' panel out of shape (D-313)
+- [x] Save version 8 (best times); room protocol 13. Somebody with the version before is asked to load the page anew
+
+| Check, on all of it together (Apple M4, macOS) | Result |
+|---|---|
+| Typecheck, lint, format, build | Pass |
+| Unit tests | 3,202 pass in 185 files, all in one run (2026-12-30, with the longer races) |
+| End-to-end, desktop Chromium, four workers | 61 passed, 19 were skipped (touch), none failed. Two runs before that had one failure each. In the first a rider steered into the ditch on a busy machine, which one can now; the test gets back on the bicycle. In the second the news that it was morning waited behind some twenty others for almost a minute; the time of day is told first now. The phone profiles were not run (D-132) |
+| Frame rate, 1280×720 and 2560×1440, high | 60 fps in the hamlet (at most 299 draw calls, 1.48 million triangles) and at the market (309, 1.68 million) |
+| Frame rate, 1280×720, high, in Ngõ Mới with eight players in the room, in a bicycle race of five, in the boat race and on the tea hill | 60 fps, worst frame 16.8 ms |
+| Pictures of the built game | The evening from four places, both long bicycle races from the line to the podium, the boat race out to the post and home, and visits to two friends' houses and one's own |
+
+None of the new games has an end-to-end test of its own; they are covered by unit and play tests and by pictures.
+
+Known limits: friends' windows on a slow line (more than about 0.3 s one way) can disagree for a moment about who has the ball. What stands on a friend's shelf of keepsakes is not shown to guests, nor are friends' patches in the fields. From the ninth player on one lives by the gate for oneself, as when alone. Postcards are gone when the page is closed, unless they were saved. The child who slips into the ditch by chance is in one window only. Nobody from Quảng Trị or Huế has read the lines yet.
+
 ## A thunderstorm (2026-12-29, owner request)
 Not a roadmap phase. The owner saw it rain: no dark clouds, no lightning or thunder, and everybody went on working in the open. Decisions D-308 to D-312.
 - [x] Black clouds that roll in, wind, forked lightning, thunder after it by its distance, a minute of rain that splashes on roofs, ground and water, and a rainbow (D-308)
@@ -24,7 +56,7 @@ Not a roadmap phase. The owner saw it rain: no dark clouds, no lightning or thun
 - [x] The people of the story run home, or wait under an umbrella if they have something to tell; passengers of the ferry have umbrellas
 - [x] The player runs with a hand over their head, hugs themselves under a roof and starts at a clap, and a grown-up nearby calls everybody in
 - [x] Kites are wound in, hens and egrets go home, no bird sings
-- [x] Friends have the same storm at the same time (D-310; in room protocol 12, which is not released yet)
+- [x] Friends have the same storm at the same time (D-310; room protocol 12)
 - [x] Recorded rain and thunder, CC0 (D-311)
 - [x] `?chance=shower` in the address has a storm come up at once, for whoever wants to see one
 - [x] Three motions for it in the studio, on the shelf "Mưa giông"
@@ -39,7 +71,7 @@ Not a roadmap phase. The owner saw it rain: no dark clouds, no lightning or thun
 | Frame rate in a storm, at the village gate, while everybody runs and it pours | 60 fps, worst frame 16.8 ms; 300 draw calls and 1.50 million triangles, the overlay of `?debug` included |
 | Download of a first visit | 2,875 kB, of which the four sounds of the storm are 304 kB |
 
-Known limits: dogs, cats, cattle and the boats stay out in the rain. From the tea hill and the farthest fields it is a run of a hundred meters and more, which takes most of the storm. Nobody but a computer has listened to the recordings yet.
+Known limits: dogs, cats and cattle stay out in the rain. From the tea hill and the farthest fields it is a run of a hundred meters and more, which takes most of the storm. Nobody but a computer has listened to the recordings yet.
 
 ## Faces, and a bell that everybody hears (2026-12-29, owner request)
 Not a roadmap phase. The owner marked the player in the studio: no expression in the face for any feeling; then asked for the same for all characters, for people who hear the bicycle bell to make way, all of them, and for being told off by voice and expression instead of text. The voices were built, heard by the owner and taken out again; the words are back. Decisions D-303 to D-307.

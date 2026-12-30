@@ -1,5 +1,4 @@
 import { PALETTE } from '../../../data/palette';
-import { addBicycle } from '../kit/bicycle';
 import { addClayJar, addDryingTray } from '../kit/farmyard';
 import { addCounter, addMarketHall, COUNTERS, MARKET_HALL } from '../kit/marketHall';
 import { addMarketStall, type StallGoods } from '../kit/marketStall';
@@ -103,5 +102,5 @@ function addBehind(world: WorldBuilder): void {
     [53.4, PALETTE.accentTurquoise],
     [54.2, PALETTE.gold],
   ] as const)
-    addBicycle(world, { x, z: 12.9, yaw: 0.12, color });
+    world.stand({ x, z: 12.9, yaw: 0.12, color });
 }

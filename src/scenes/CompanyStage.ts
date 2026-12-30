@@ -1,4 +1,6 @@
 import { Group, Vector3, type Camera, type Color, type Object3D } from 'three';
+import type { MatchSide } from '../../shared/footballMatch';
+import { LOAN_ASKED, lenderOf, loanOfSeat, standOf } from '../../shared/loans';
 import type { Motion } from '../../shared/motion';
 import { REPORT_RATE } from '../../shared/protocol';
 import { FERRY, SEAT_COUNT } from '../../shared/village';
@@ -16,12 +18,14 @@ import { SpeechBubble } from '../game/entities/Friend/SpeechBubble';
 import type { FriendPlight } from '../game/GameplayHud';
 import type { Spot } from '../game/navigation/Spot';
 import type { FerryCompany } from '../game/pastimes/Ferry';
+import type { BoatRace } from '../game/pastimes/race/BoatRace';
 import { rackIn, seatIn } from '../game/pastimes/BoatLift';
 import type { CollisionWorld, Point3 } from '../game/physics/CollisionWorld';
 import type { DogKeeping } from '../game/systems/DogAISystem';
 import type { PillionSystem } from '../game/systems/PillionSystem';
 import type { Company, Friend } from '../net/Company';
 import { DRAWN } from '../net/crowd';
+import { PAINT } from '../game/entities/Bicycle/bicycleModel';
 import { disposeObject3D } from '../utils/disposeObject3D';
 import { Companions, type Companion } from './Companions';
 import { FriendTugs } from './FriendTugs';
@@ -37,16 +41,25 @@ export interface CompanySources extends ReportSources {
   readonly world: CollisionWorld;
   readonly pillion: PillionSystem;
   readonly river: RiverStage | null;
+  /** The race on the river, which says who sits where in its boats. */
+  readonly race: BoatRace | null;
   readonly dogViews: DogPackView;
   readonly scraps: Scraps;
-  /** The player's own bicycle, as it is drawn. */
-  readonly rack: Object3D | null;
+  /** The bicycle that the player rides, as it is drawn. */
+  readonly rack: () => Object3D | null;
+  /** The colours of the bicycles that stand about in the village, by their order there. */
+  readonly paints: readonly string[];
   /** The player as they are drawn: what they say hangs over them. */
   readonly figure: Object3D;
-  /** Whether somebody there is in the player's house: among strangers everybody has their own. */
-  readonly indoors: (spot: Point3) => boolean;
+  /**
+   * Whether whoever has this place in the room is in a house there that each of them has for
+   * themselves, as all have among strangers: then the player does not see them.
+   */
+  readonly apart: (spot: Point3, seat: number) => boolean;
   /** Whether whoever has this place hides from the player, who must not be told where. */
   readonly hidesFrom: (seat: number) => boolean;
+  /** Which vest whoever has this place wears for football; null for none. */
+  readonly bibOf: (seat: number) => MatchSide | null;
   /** A friend rings the bell of their bicycle, here. */
   readonly onRing: (spot: Spot) => void;
   /** A friend of this name has found something of the story. */
@@ -231,6 +244,11 @@ export class CompanyStage {
     return this.#companions.at(seat)?.afloat === true;
   }
 
+  /** Whether the bicycle of the friend with this place has thrown them off, and lies there. */
+  hasSpilled(seat: number): boolean {
+    return this.#companions.at(seat)?.spilled === true;
+  }
+
   setOutlineDistance(distance: number): void {
     this.#outlineDistance = distance;
   }
@@ -295,7 +313,7 @@ export class CompanyStage {
    * the last two steps. Call it when the player's own bicycle has been posed.
    */
   interpolate(time: number, alpha: number): void {
-    const { company, world, player, indoors, onRing } = this.#sources;
+    const { company, world, player, apart, onRing } = this.#sources;
     const seconds = Math.max(time - this.#time, 0);
     this.#time = time;
     this.#bubble.hear(company.said);
@@ -309,18 +327,49 @@ export class CompanyStage {
       const { motion } = track;
       const { x, z } = player.position;
       const distance = Math.hypot(motion.x - x, motion.z - z);
-      view.object.visible = track.known && distance <= drawn && !(company.open && indoors(motion));
+      view.object.visible = track.known && distance <= drawn && !apart(motion, friend.seat);
       if (!track.known) continue;
       const { radius } = PLAYER_CONFIG;
       const ground = world.groundHeight(motion.x, motion.z, radius, motion.y + STEP_UP);
       view.away = friend.away;
       const far = company.open && distance > NAMED;
       view.nameless = far || this.#sources.hidesFrom(friend.seat);
+      view.side = this.#sources.bibOf(friend.seat);
+      this.#lend(friend, view);
       if (view.update(track.shown, track.silent, ground, time, seconds)) onRing(view.position);
     }
     // Once all bicycles and the boat are where they are drawn, whoever sits on them follows.
     for (const [{ seat, track }, view] of this.#views)
       if (track.known) this.#carry(view, seat, track.motion, alpha);
+  }
+
+  /** Which bicycles are drawn with a friend: that of somebody else as soon as that is given out. */
+  #lend({ seat, track: { motion } }: Friend, view: FriendView): void {
+    const lender = lenderOf(motion.loan);
+    const stand = standOf(motion.loan);
+    if (stand !== null) view.borrows = this.#sources.paints[stand] ?? PAINT;
+    else view.borrows = lender !== null && this.#lentBy(lender) === seat + 1 ? PAINT : null;
+    view.lends = motion.lent !== 0 && this.#hasLoan(motion.lent - 1, loanOfSeat(seat));
+  }
+
+  /** To whom somebody has lent their bicycle, as `lent` has it. */
+  #lentBy(seat: number): number {
+    if (seat === this.seat) return this.#sources.loans.lent;
+    for (const { friend, moment } of this.#companions.all)
+      if (friend.seat === seat) return moment.motion.lent;
+    return 0;
+  }
+
+  /** Whether whoever has this place has got onto the bicycle that they have asked for. */
+  #hasLoan(seat: number, loan: number): boolean {
+    if (seat === this.seat) {
+      const { told } = this.#sources.loans;
+      return told.loan === loan && told.state !== LOAN_ASKED;
+    }
+    for (const { friend, moment } of this.#companions.all)
+      if (friend.seat === seat)
+        return moment.motion.loan === loan && moment.motion.loanState !== LOAN_ASKED;
+    return false;
   }
 
   /** Lights whoever stands under a lamp. Call after `interpolate`. */
@@ -331,7 +380,7 @@ export class CompanyStage {
   /** The bicycle behind whose rider somebody sits, as it is drawn; null if that is not known. */
   rackOf(seat: number): Object3D | null {
     const { company, rack } = this.#sources;
-    if (seat === company.seat) return rack;
+    if (seat === company.seat) return rack();
     for (const [friend, view] of this.#views)
       if (friend.seat === seat && friend.track.known) return view.rack;
     return null;
@@ -367,7 +416,13 @@ export class CompanyStage {
       info[`${key}.y`] = view.position.y;
       info[`${key}.z`] = view.position.z;
       info[`${key}.bicycle`] = motion.bicycle;
+      info[`${key}.loan`] = motion.loan;
+      info[`${key}.loanState`] = motion.loanState;
+      info[`${key}.lent`] = motion.lent;
+      info[`${key}.lends`] = view.lends;
+      info[`${key}.borrows`] = view.borrows ?? '';
       info[`${key}.aboard`] = motion.aboard;
+      info[`${key}.soak`] = motion.soak;
       info[`${key}.held`] = motion.held;
       info[`${key}.afloat`] = motion.afloat;
       info[`${key}.lift`] = motion.lift;
@@ -486,7 +541,13 @@ export class CompanyStage {
     const { ferry, boats } = this.#sources;
     const boat = motion.lift === 0 ? undefined : boats[motion.lift - 1];
     const rack = motion.aboard === 0 ? null : this.rackOf(motion.aboard - 1);
-    if (rack) view.sitOn(rack);
+    const race = this.#sources.race;
+    // They sit where the race has them, not where they were told to be a moment ago.
+    const bench = race?.seatOf(seat, motion) ?? null;
+    if (race && bench) {
+      const heading = race.placeOf(bench, alpha, this.#berth);
+      view.rowIn(this.#berth, heading, race.momentOf(bench.side, bench.seat), race.beat);
+    } else if (rack) view.sitOn(rack);
     else if (boat) {
       const place = this.#placeOf(seat, motion.lift);
       view.sitIn(

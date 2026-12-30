@@ -63,17 +63,23 @@ describe('the boards at the gate', () => {
     board.dispose();
   });
 
-  it('have the name of whoever has the first place among friends', () => {
+  it('have the name of whoever lives there, and of nobody else', () => {
     const { scene, run, invite, room } = together(1);
-    const name = (): unknown => scene.debugInfo()['home.name'];
+    const name = (): string =>
+      ['home.house', 'home.name', 'home.friends']
+        .map((key) => String(scene.debugInfo()[key]))
+        .join(' ');
     run(DT * 2);
-    expect(name()).toBe('Tí');
+    expect(name()).toBe('friend-1 Tí ');
     const { x, z } = NEIGHBORHOOD_SPAWN;
     invite(0, 'Na').track.push(reportWith({ time: 1, x: x + 10, z }));
     run(0.3);
-    expect(name()).toBe('Na');
+    expect(name()).toBe('friend-1 Tí home:Na');
     room.friends = [];
     run(0.3);
-    expect(name()).toBe('Tí');
+    expect(name()).toBe('friend-1 Tí ');
+    room.seat = null;
+    run(0.3);
+    expect(name()).toBe('home Tí ');
   });
 });

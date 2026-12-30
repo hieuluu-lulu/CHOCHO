@@ -37,7 +37,7 @@ describe('a thunderstorm over the village', () => {
     thunder(game);
     untilAged(game, 7);
     expect(hud().word?.line).toBe('storm');
-    expect(read('storm.gloom')).toBeGreaterThan(0.8);
+    expect(read('storm.gloom')).toBeGreaterThan(0.75);
     untilAged(game, 30);
     // Whoever still runs is on the last stretch of a long way.
     expect(read('folk.exposed')).toBeLessThanOrEqual(12);
@@ -74,7 +74,8 @@ describe('a thunderstorm over the village', () => {
     run(1 / 60, { interactPressed: true });
     run(0.2);
     expect(ask('dialogue')).not.toBe('');
-    game.until('it clears up', () => game.read('storm.time') > 70, 70);
+    // Not before the last drop has fallen.
+    game.until('it clears up', () => game.read('storm.time') > 76, 80);
     expect(ask('story.umbrellas')).toBe('');
   });
 

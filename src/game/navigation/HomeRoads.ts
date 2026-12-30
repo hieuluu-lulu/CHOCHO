@@ -1,3 +1,4 @@
+import { wrapAngle } from '../entities/Fauna/AnimalBody';
 import type { Bounds, CollisionWorld } from '../physics/CollisionWorld';
 import { Footway } from './Footway';
 import { NavGraph, type Link, type Waypoint } from './NavGraph';
@@ -27,10 +28,15 @@ export interface HomeRoadPlan {
 }
 
 /** Where somebody goes, and how. */
-export interface HomeTrip {
+export interface Trip {
   readonly way: Footway;
   /** The door that they go in by; null for whoever lives beyond. */
   readonly door: HouseDoor | null;
+}
+
+/** The way home, to a door or to the end of a road that is known by its name. */
+export interface HomeTrip extends Trip {
+  readonly to: string;
 }
 
 /** A person on foot: how wide, what they step over, and how tall. */
@@ -65,6 +71,7 @@ const AROUND = [
 ] as const;
 
 interface Goal {
+  readonly id: string;
   readonly node: number;
   readonly door: HouseDoor | null;
   /** Per waypoint how far it is from there, and which one comes next; worked out when needed. */
@@ -102,11 +109,11 @@ export class HomeRoads {
     });
     const goals: Goal[] = [];
     for (const door of doors) {
-      goals.push({ node: waypoints.length, door, tree: null });
+      goals.push({ id: door.id, node: waypoints.length, door, tree: null });
       waypoints.push({ id: `door-${door.id}`, ...before(door, DOORWAY.foot) });
     }
     for (const { id, x, z } of beyond) {
-      goals.push({ node: waypoints.length, door: null, tree: null });
+      goals.push({ id: `beyond-${id}`, node: waypoints.length, door: null, tree: null });
       waypoints.push({ id: `beyond-${id}`, x, z });
     }
     this.#goals = goals;
@@ -132,10 +139,16 @@ export class HomeRoads {
 
   /**
    * The way home of somebody at a spot, whom `random` tells apart from their neighbours: through
-   * the door of a house with a bed left, `taken` says how many are gone, or out along a road.
-   * Null for whoever cannot get anywhere on foot.
+   * the door of a house with a bed left, `taken` says how many are gone. Only if there is none, or
+   * for some of those who have a `long` evening before them, out along a road. Null for whoever
+   * cannot get anywhere on foot.
    */
-  leadHome(from: Spot, random: () => number, taken: (door: HouseDoor) => number): HomeTrip | null {
+  leadHome(
+    from: Spot,
+    random: () => number,
+    taken: (door: HouseDoor) => number,
+    long = false,
+  ): HomeTrip | null {
     const start = this.setOut(from);
     if (!start) return null;
     let best: { goal: Goal; node: number } | null = null;
@@ -151,7 +164,8 @@ export class HomeRoads {
       const effort = goal.door
         ? length * (0.75 + whim * 0.5) + gone * CROWDED
         : ELSEWHERE.effort * (0.6 + whim) +
-          Math.max(length - ELSEWHERE.far, ELSEWHERE.near - length, 0) * 2;
+          Math.max(length - ELSEWHERE.far, ELSEWHERE.near - length, 0) * 2 +
+          (long ? 0 : HOMELESS);
       if (effort >= least) continue;
       least = effort;
       best = { goal, node };
@@ -167,13 +181,42 @@ export class HomeRoads {
     this.#treeOf(goal);
   }
 
-  /** The way from a spot to a door, down the middle of the lanes; null if there is none. */
-  leadTo(door: string, from: Spot): HomeTrip | null {
-    const goal = this.#goals.find((each) => each.door?.id === door);
+  /**
+   * The way from a spot to a door, or to the end of a road, on one `side` of the lanes, -1 to 1, or
+   * down their middle; null if there is none.
+   */
+  leadTo(id: string, from: Spot, side = 0): HomeTrip | null {
+    const goal = this.#goals.find((each) => each.id === id);
     const start = this.setOut(from);
     if (!goal || !start) return null;
     const [node, length] = entryOf(start, this.#treeOf(goal).far);
-    return length === Infinity ? null : this.#trip(start, node, goal, 0);
+    return length === Infinity ? null : this.#trip(start, node, goal, side);
+  }
+
+  /**
+   * From the end of a road on to the end of another one, for whoever came there facing `yaw` and
+   * walks on: the way that turns off least from where they are going.
+   */
+  leadOn(id: string, from: Spot, yaw: number, side = 0): HomeTrip | null {
+    const start = this.setOut(from);
+    if (!start) return null;
+    let best: HomeTrip | null = null;
+    let least = Infinity;
+    const footing = { x: 0, z: 0, yaw: 0 };
+    for (const goal of this.#goals) {
+      if (goal.door || goal.id === id) continue;
+      const [node, length] = entryOf(start, this.#treeOf(goal).far);
+      if (length === Infinity || length < ONWARD.least) continue;
+      const trip = this.#trip(start, node, goal, side);
+      trip.way.at(ONWARD.look, footing);
+      const [dx, dz] = [footing.x - from.x, footing.z - from.z];
+      const off = Math.abs(wrapAngle(Math.atan2(-dx, -dz) - yaw));
+      const effort = off * ONWARD.turn + length;
+      if (effort >= least) continue;
+      least = effort;
+      best = trip;
+    }
+    return best;
   }
 
   /** Whether one can walk straight from one spot to another: nothing in between, and no water. */
@@ -342,9 +385,9 @@ export class HomeRoads {
   /** Along the waypoints to a goal, and in by its door. */
   #trip(start: Start, node: number, goal: Goal, side: number): HomeTrip {
     const line = this.follow(start, node, this.#treeOf(goal).next, side);
-    const { door } = goal;
+    const { id, door } = goal;
     if (door) line.push(...inBy(door));
-    return { way: new Footway(line), door };
+    return { to: id, way: new Footway(line), door };
   }
 
   /**
@@ -407,6 +450,13 @@ const CROWDED = 7;
  * farther, than this if they can help it.
  */
 const ELSEWHERE = { effort: 105, near: 50, far: 190 } as const;
+/**
+ * Whoever walks on past the end of a road goes at least so far, in meters. Where the way leads is
+ * seen so many meters ahead; and to turn by one radian is as bad as so many meters more.
+ */
+const ONWARD = { least: 30, look: 9, turn: 160 } as const;
+/** And whoever sets off when it gets dark goes to any house rather than out along the roads. */
+const HOMELESS = 1e4;
 
 /** The first steps of a way, and the waypoints that can be walked to from the last of them. */
 export interface Start {

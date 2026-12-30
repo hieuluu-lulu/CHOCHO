@@ -72,6 +72,12 @@ export class BellClearing {
     }
   }
 
+  /** Asks these without any bell: somebody would like to pass, or to be seen. */
+  askAll(people: Iterable<Passerby>, rider: Visitor): void {
+    this.#taken.length = 0;
+    for (const person of people) this.ask(person, rider);
+  }
+
   /** Asks one person, who may be in the way or not. */
   ask(person: Passerby, rider: Visitor): void {
     const { aside } = person;

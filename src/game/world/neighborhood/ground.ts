@@ -7,6 +7,7 @@ import { alongEdge, findPavingEdges } from '../pavingEdges';
 import { COUNTRY_LANDSCAPE } from '../countryside/fields';
 import { HALL_PAVING, HALL_YARD, SCHOOL, SCHOOL_PAVING } from '../countryside/civicLayout';
 import { PAGODA } from '../countryside/eastLayout';
+import { FRIENDS_EARTH, FRIENDS_GROUNDS } from '../countryside/friendsLaneLayout';
 import { GARDEN_EARTH } from '../countryside/gardenLayout';
 import { GROVE } from '../countryside/groveLayout';
 import { HAMLET_EARTH, HAMLET_SITES, HAMLET_SLABS } from '../countryside/hamletLayout';
@@ -25,6 +26,7 @@ import { FIELD, FISHING_JETTY } from './buildRiverside';
 import { H_FRONT, PASSAGE, VILLAGE_YARD } from './buildVillageYard';
 import { brickYard, gateApron } from './compounds';
 import { ALL_COMPOUNDS, BLOCK_SPLIT, D_NORTH, POND_PATH } from './compoundPlan';
+import { FRIEND_COMPOUNDS } from './friendsLane';
 import { HAMLET_COMPOUNDS } from './hamlets';
 import {
   area,
@@ -151,6 +153,7 @@ const EARTH: readonly Strip[] = [
   ...GARDEN_EARTH,
   SALT_YARD,
   ...HAMLET_EARTH,
+  ...FRIENDS_EARTH,
   ...ISLET_EARTH,
 ];
 
@@ -162,7 +165,7 @@ const PAVED: readonly PavedStrip[] = [
   // In front of the shop and in the yard beside it.
   { ...area(HALF, CROSS_LANE.maxZ, BLOCK_SPLIT - FENCE / 2, D_NORTH - HEDGE / 2), tint: BRICK },
   ...HAMLET_SLABS.map((slabs) => ({ ...slabs, tint: SLABS })),
-  ...[...ALL_COMPOUNDS, ...HAMLET_COMPOUNDS].flatMap((compound) => [
+  ...[...ALL_COMPOUNDS, ...HAMLET_COMPOUNDS, ...FRIEND_COMPOUNDS].flatMap((compound) => [
     { ...brickYard(compound), tint: BRICK },
     { ...gateApron(compound), tint: BRICK },
   ]),
@@ -287,6 +290,7 @@ const beds: readonly PlantingBed[] = [
     meadow(bounds, 0.25),
   ),
   ...HAMLET_SITES.map(({ grounds }) => meadow(grounds)),
+  meadow(FRIENDS_GROUNDS),
   meadow(GROVE, 0.1),
   ...COUNTRY_WATER.flatMap(banksOf),
 ];

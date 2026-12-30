@@ -8,7 +8,6 @@ import {
 } from '../countryside/hamletLayout';
 import { addBambooBed } from '../kit/bambooBed';
 import { addBananaPlant } from '../kit/banana';
-import { addBicycle } from '../kit/bicycle';
 import { COUNTRY_HOUSE_VERANDA, VERANDA_FLOOR } from '../kit/countryHouseFrame';
 import { addClayJar, addDryingTray, addHaystack } from '../kit/farmyard';
 import { addHammock } from '../kit/homeRoom';
@@ -102,7 +101,7 @@ function furnish(world: WorldBuilder, { width, house, yard }: Lot, { side, thing
         addBambooBed(world, { ...porch, y: VERANDA_FLOOR });
         break;
       case 'bicycle':
-        addBicycle(world, {
+        world.stand({
           x: far * (house / 2 - 1.2),
           z: yard - 0.35,
           yaw: Math.PI / 2,

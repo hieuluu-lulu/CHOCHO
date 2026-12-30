@@ -54,8 +54,11 @@ export interface CompoundOptions {
 export interface OpenRoom {
   /** Whose it is. */
   readonly id: string;
-  /** What stands in there, in the house's own coordinates, with the walls between its rooms. */
-  readonly furnish: (room: WorldBuilder) => void;
+  /**
+   * What stands in there, in the house's own coordinates, with the walls between its rooms; null if
+   * somebody else sees to the inside.
+   */
+  readonly furnish: ((room: WorldBuilder) => void) | null;
   /** The side on which a wall stands close to the front door. */
   readonly against?: 1 | -1;
 }
@@ -80,6 +83,8 @@ export function addOpenHouse(
   const parts = open(room.id);
   const { x = 0, y = 0, z = 0, yaw = 0, width, depth = HOUSE_DEPTH, model, rear, gable } = house;
   addCountryHouse(parts.shell, { ...house, open: true });
+  const { furnish } = room;
+  if (!furnish) return;
   parts.room.within({ x, y, z, yaw }, () => {
     addCountryRoom(parts.room, {
       width,
@@ -89,7 +94,7 @@ export function addOpenHouse(
       ...(gable !== undefined && { gable }),
       ...(room.against && { against: room.against }),
     });
-    room.furnish(parts.room);
+    furnish(parts.room);
   });
 }
 

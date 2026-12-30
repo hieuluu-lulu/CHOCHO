@@ -246,6 +246,18 @@ export const enProgress: UiStrings['progress'] = {
       title: 'Tug of war at the communal house',
       hint: 'In the yard of the communal house, get the kids together for a round of tug of war.',
     },
+    'boat-race': {
+      title: 'Boat race by the meadow',
+      hint: 'On the river bank west of the hamlet, get into a boat at the bamboo raft and race round the post. Not in a storm.',
+    },
+    'group-photo': {
+      title: 'A picture to remember',
+      hint: 'Put up the camera near a villager, a friend or your puppy, and take a picture together.',
+    },
+    'bike-race': {
+      title: 'A bike race round the village',
+      hint: 'On the dike road near the village gate, sign up on the board by the line and ride a race to the end.',
+    },
     'village-loop': {
       title: 'Riding round the village',
       hint: 'From the pennants west of the gate: over the dyke, by the kiln, the bridge and xóm Đồng.',
@@ -359,8 +371,9 @@ export const enProgress: UiStrings['progress'] = {
       touch: 'Go up to a grown buffalo, press Climb on and take it for a stroll.',
     },
     'play-football': {
-      desktop: 'On the field press E to play. Run into the ball to dribble, press E to shoot.',
-      touch: 'On the field press Play. Run into the ball to dribble, press Kick to shoot.',
+      desktop:
+        'On the field press E to play. Run into the ball to dribble, press E to shoot, F to pass.',
+      touch: 'On the field press Play. Run into the ball to dribble, press Kick or Pass.',
     },
     'hide-and-seek': {
       desktop:
@@ -394,6 +407,21 @@ export const enProgress: UiStrings['progress'] = {
     'tug-of-war': {
       desktop: 'In the yard of the communal house press E to play, then press E right on the beat.',
       touch: 'In the yard of the communal house press Tug of war, then press Pull! on the beat.',
+    },
+    'boat-race': {
+      desktop:
+        'At the bamboo raft on the river bank press E for a boat race, then press E right on the drum to row.',
+      touch: 'At the bamboo raft on the river bank press Boat race, then press Row! on the drum.',
+    },
+    'group-photo': {
+      desktop: 'Near somebody, press P to put up the camera, get into the frame and press E.',
+      touch: 'Near somebody, press Camera, get into the frame and press Timer.',
+    },
+    'race-bikes': {
+      desktop:
+        'At the line on the dike road press E to sign up, and E again as the flag falls. Hold Shift to sprint.',
+      touch:
+        'At the line on the dike road press Bike race, then Push! as the flag falls. Press Sprint to sprint.',
     },
     'visit-pagoda': {
       desktop:

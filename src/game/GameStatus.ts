@@ -13,9 +13,10 @@ export type GameStatus =
   | { readonly phase: 'running' }
   /**
    * The player, or a hidden tab, stopped the game; it goes on when they say so. `naming`: only for
-   * as long as they think of another name for their puppy.
+   * as long as they think of another name for their puppy; and `picture`: look at the photo that
+   * they have just taken.
    */
-  | { readonly phase: 'paused'; readonly naming?: boolean }
+  | { readonly phase: 'paused'; readonly naming?: boolean; readonly picture?: boolean }
   /** The GPU context was lost; the browser is expected to restore it. */
   | { readonly phase: 'recovering' }
   | { readonly phase: 'error'; readonly failure: GameFailure };

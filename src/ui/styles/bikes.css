@@ -1,0 +1,273 @@
+/* Đua xe đạp: who rides and in what time, and what whoever rides sees below the road. */
+
+.bikes-panel .game-panel__one {
+  grid-template-columns: 1.6rem 1fr auto;
+}
+
+.bikes-panel__course {
+  display: grid;
+  gap: 0.05rem;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.bikes-panel__course strong {
+  color: var(--ink);
+  font-size: 1.05rem;
+}
+
+.bikes-panel__place {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: rgb(var(--shade) / 12%);
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1;
+  place-items: center;
+}
+
+.bikes-panel__place--1,
+.bikes-gauge__place--1 {
+  background: #f4b832;
+  color: #4a2b05;
+}
+
+.bikes-panel__place--2,
+.bikes-gauge__place--2 {
+  background: #cfd6d8;
+  color: #2f3a3f;
+}
+
+.bikes-panel__place--3,
+.bikes-gauge__place--3 {
+  background: #d08b52;
+  color: #371a06;
+}
+
+.bikes-panel__role {
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.bikes-panel__record {
+  margin: 0;
+  padding: 0.18rem 0.6rem 0.1rem;
+  border-radius: 0.8rem;
+  background: #2f6b4f;
+  color: #f4fff2;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* Ba, hai, một, đi! Over the road, and gone as soon as it has been read. */
+.bikes-count {
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  margin: 0;
+  color: #fff3d6;
+  font-size: clamp(3rem, 10vh, 6rem);
+  font-weight: 800;
+  line-height: 1;
+  text-shadow:
+    0 0 0.3rem rgb(58 24 10 / 85%),
+    0 0.06em 0 #5e2012,
+    0 0 1.4rem rgb(58 24 10 / 55%);
+  pointer-events: none;
+  transform: translateX(-50%);
+  place-items: center;
+}
+
+.bikes-count > * {
+  grid-area: 1 / 1;
+}
+
+.bikes-count span {
+  display: inline-block;
+  animation: count-pop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.bikes-count--go {
+  color: #ffd35c;
+}
+
+/* It closes as the flag comes down. */
+.bikes-count i {
+  width: 1.9em;
+  height: 1.9em;
+  border: 0.07em solid #ffc94a;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgb(var(--shade) / 45%);
+  animation: bikes-ring 1s linear both;
+}
+
+@keyframes bikes-ring {
+  from {
+    opacity: 0.15;
+    transform: scale(1.55);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.bikes-gauge {
+  position: absolute;
+  bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 3.7rem);
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: auto auto minmax(8rem, 1fr);
+  gap: 0.9rem;
+  align-items: center;
+  width: min(29rem, 80vw);
+  padding: 0.4rem 1.1rem 0.4rem 0.45rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 999px;
+  background: rgb(253 246 231 / 94%);
+  box-shadow: 0 3px 0 rgb(var(--shade) / 35%);
+  color: var(--ink);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.bikes-gauge p {
+  margin: 0;
+}
+
+.bikes-gauge__place {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  min-width: 3.6rem;
+  padding: 0.3rem 0.7rem 0.2rem;
+  border-radius: 999px;
+  background: rgb(var(--shade) / 12%);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.bikes-gauge__place strong {
+  display: inline-block;
+  font-size: 1.9rem;
+  font-variant-numeric: tabular-nums;
+  animation: count-pop 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.bikes-gauge__place span {
+  font-size: 1rem;
+  opacity: 0.8;
+}
+
+.bikes-gauge__way {
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.bikes-gauge__time {
+  font-size: 1.3rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.bikes-gauge__gate,
+.bikes-gauge__off {
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.bikes-gauge__off {
+  color: var(--brick);
+}
+
+.bikes-gauge__breath {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.bikes-gauge__label {
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.bikes-gauge__bar {
+  height: 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: rgb(var(--shade) / 18%);
+  overflow: hidden;
+}
+
+.bikes-gauge__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #3f9a6b;
+  transition: width 0.18s linear;
+}
+
+.bikes-gauge__breath--sheltered .bikes-gauge__label {
+  color: #1f6c86;
+}
+
+.bikes-gauge__breath--sheltered .bikes-gauge__bar > span {
+  background: #3d9fc0;
+}
+
+.bikes-gauge__breath--puffed .bikes-gauge__label {
+  color: var(--brick);
+}
+
+.bikes-gauge__breath--puffed .bikes-gauge__bar > span {
+  background: var(--brick);
+}
+
+@media (height < 30rem) {
+  .bikes-gauge {
+    bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 0.5rem);
+    grid-template-columns: auto auto minmax(4.5rem, 1fr);
+    gap: 0.5rem;
+    width: min(20rem, 44vw);
+    padding: 0.22rem 0.8rem 0.22rem 0.25rem;
+    font-size: 0.85rem;
+  }
+
+  .bikes-gauge__place {
+    min-width: 2.7rem;
+    padding: 0.2rem 0.45rem 0.12rem;
+  }
+
+  .bikes-gauge__place strong {
+    font-size: 1.4rem;
+  }
+
+  .bikes-gauge__time {
+    font-size: 1.05rem;
+  }
+
+  .bikes-gauge__label,
+  .bikes-gauge__gate,
+  .bikes-gauge__off {
+    font-size: 0.74rem;
+  }
+
+  .bikes-panel .game-panel__one {
+    grid-template-columns: 1.5rem 1fr auto;
+  }
+
+  .bikes-panel__course span {
+    display: none;
+  }
+}

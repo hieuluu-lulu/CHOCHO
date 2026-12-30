@@ -1,27 +1,25 @@
-import { Group, MathUtils, Vector3 } from 'three';
+import { Group, Vector3 } from 'three';
 import { APPETITE_CONFIG, DINNER } from '../../data/appetite';
-import { FEAST_CONFIG } from '../../data/feast';
 import { FIGURE_LOOKS } from '../../data/figureLooks';
 import type { TableSight } from '../../game/camera/TableSight';
-import { FeastView, type Diner } from '../../game/entities/Pastimes/FeastView';
-import { PlayerAnimator, type PlayerPose } from '../../game/entities/Player/PlayerAnimator';
+import { FeastView } from '../../game/entities/Pastimes/FeastView';
+import type { PlayerPose } from '../../game/entities/Player/PlayerAnimator';
 import type { Errand } from '../../game/entities/Villager/VillagersView';
 import type { Villager } from '../../game/entities/Villager/Villager';
 import type { Spot } from '../../game/navigation/Spot';
 import { Feast } from '../../game/pastimes/Feast';
-import type { OnPastime } from '../../game/pastimes/Pastime';
-import { MealCompany } from '../../game/systems/MealCompany';
+import type { OnPastime, Performer } from '../../game/pastimes/Pastime';
 import type { Voices } from '../../game/systems/Voices';
-import type { AreaLife } from '../../game/world/AreaLife';
+import type { HomeMeal } from '../../game/world/AreaLife';
 import type { LifePart } from './LifePart';
+import { TableMate } from './TableMate';
 
 /** So high over the table one looks at it: over the bowls, under the ceiling. */
 const ROUND = { pitch: 0.72, lift: -0.55 } as const;
-/** Her arm goes out to the dish while something flies into the player's bowl. */
-const SERVES = { arm: 1.45, elbow: 0.25, spread: -0.1, lean: 0.3 } as const;
 
 export interface MealStageSources {
-  readonly place: NonNullable<AreaLife['meal']>;
+  /** The table where the player lives: it may come to say something else, once they have `moved`. */
+  readonly place: HomeMeal;
   /** Mother, wherever she is; null in an area without her. */
   readonly mother: Villager | null;
   /** Whether she could leave what she does: up, at her place, and in no talk. */
@@ -35,69 +33,39 @@ export interface MealStageSources {
 
 /**
  * Cơm nhà, in a scene: the player sits down at the table in the kitchen, and mother comes, sits
- * down with them, and puts things into their bowl. At night it has been kept for them.
+ * down with them, and puts things into their bowl. At night it has been kept for them. Nobody
+ * sits down here but whoever lives here.
  */
 export class MealStage implements LifePart {
   readonly object = new Group();
   readonly pastimes: readonly [Feast];
   readonly #sources: MealStageSources;
   readonly #view: FeastView;
-  readonly #company: MealCompany | null;
-  readonly #motherView: FeastView | null;
-  readonly #animator = new PlayerAnimator();
-  readonly #motion: {
-    horizontalSpeed: number;
-    readonly grounded: true;
-    posture: 'dining' | null;
-  } = { horizontalSpeed: 0, grounded: true, posture: null };
-  /** Where she is while she is away from her place; the same object every time. */
-  readonly #errand: { position: Vector3; yaw: number; pose: PlayerPose; speed: number };
-  /** What she has in her bowl, for whoever shows it. */
-  readonly #diner: Diner;
-  readonly #floor: number;
-  readonly #sights: readonly TableSight[];
-  #chewing = 0;
-  #served = 0;
+  readonly #mother: TableMate | null;
+  /** The middle of the table, and how it is seen from each stool. */
+  readonly #middle = new Vector3();
+  readonly #sights: { readonly middle: Vector3; yaw: number; pitch: number; lift: number }[];
   #said = false;
 
   constructor(sources: MealStageSources) {
     this.#sources = sources;
     const { place, mother, emit } = sources;
-    const { stools, seats } = place;
+    const { stools, seats, views } = place;
     const feast = new Feast(stools, emit, undefined, undefined, DINNER);
     this.pastimes = [feast];
     this.#view = new FeastView(feast);
-    this.#floor = stools[0]?.floor ?? 0;
-    const { x, z } = stools[0]?.table ?? { x: 0, z: 0 };
-    const middle = new Vector3(x, this.#floor, z);
-    this.#sights = place.views.map((yaw) => ({ middle, yaw, ...ROUND }));
-    this.#errand = {
-      ...{ position: new Vector3(), yaw: 0, speed: 0 },
-      pose: this.#animator.pose,
-    };
+    this.#sights = views.map((yaw) => ({ middle: this.#middle, yaw, ...ROUND }));
     this.object.name = 'meal';
     this.object.add(this.#view.object);
-    const [chewing, company] = [
-      (): number => this.#chewing,
-      (): MealCompany | null => this.#company,
-    ];
-    this.#diner = {
-      get active() {
-        return company()?.seated ?? false;
-      },
-      get chewing() {
-        return chewing();
-      },
-      ...{ phase: 'eating', spot: null, dish: 'soup', dishes: feast.dishes, gauge: 1, served: 1 },
-    };
-    this.#company = mother
-      ? new MealCompany({ y: this.#floor, ...spotOf(mother) }, seats, () => {
-          this.#chewing = 1;
-          this.#animator.startBite();
+    this.#mother = mother
+      ? new TableMate({
+          post: postOf(mother),
+          floor: stools[0]?.floor ?? 0,
+          ...{ seats, dishes: feast.dishes, scale: FIGURE_LOOKS.mother.scale },
         })
       : null;
-    this.#motherView = this.#company ? new FeastView(this.#diner, FIGURE_LOOKS.mother.scale) : null;
-    if (this.#motherView) this.object.add(this.#motherView.object);
+    if (this.#mother) this.object.add(this.#mother.object);
+    this.moved();
   }
 
   /** The table, for whoever is hungry and looks for the way home. */
@@ -113,58 +81,48 @@ export class MealStage implements LifePart {
 
   /** Whether mother is anywhere but at her own place. */
   get motherAway(): boolean {
-    return this.#company?.away ?? false;
+    return this.#mother?.away ?? false;
+  }
+
+  /** The player gets up from the table, if they sit at it. */
+  clear(player: Performer): void {
+    this.pastimes[0].getUp(player);
+    this.reset();
+  }
+
+  /** The table, and mother with it, are somewhere else from now on. */
+  moved(): void {
+    const { place, mother } = this.#sources;
+    const { floor = 0, table } = place.stools[0] ?? { table: { x: 0, z: 0 } };
+    this.#middle.set(table.x, floor, table.z);
+    this.#sights.forEach((sight, index) => {
+      sight.yaw = place.views[index] ?? sight.yaw;
+    });
+    if (mother) this.#mother?.moved(postOf(mother));
   }
 
   step(dt: number): void {
     const [feast] = this.pastimes;
     const { asleep, motherIsFree, voices } = this.#sources;
-    this.#chewing = Math.max(this.#chewing - dt / FEAST_CONFIG.chew, 0);
-    const company = this.#company;
     const table = feast.spot;
     if (!table) this.#said = false;
     else if (!this.#said) {
       this.#said = true;
-      const line = asleep() || !company || !motherIsFree() ? 'kept' : 'dinner';
+      const line = asleep() || !this.#mother || !motherIsFree() ? 'kept' : 'dinner';
       voices.say({ who: 'me', line, tone: 'kind' }, APPETITE_CONFIG.says);
     }
-    if (!company) return;
-    company.step(dt, table, motherIsFree());
-    const motion = this.#motion;
-    motion.horizontalSpeed = company.speed;
-    motion.posture = company.sits > 0.4 ? 'dining' : null;
-    this.#animator.step(dt, motion);
-    const serves = feast.phase === 'serving' && company.seated ? 1 : 0;
-    this.#served = MathUtils.damp(this.#served, serves, 9, dt);
+    this.#mother?.step(dt, table, motherIsFree(), feast.phase === 'serving');
   }
 
   update(alpha: number): void {
     const { player, pose } = this.#sources;
     this.#view.update(player.position, player.facingAt(alpha), pose);
-    const [company, view] = [this.#company, this.#motherView];
-    if (!company?.away || !view) {
-      if (view) view.object.visible = false;
-      return;
-    }
-    const errand = this.#errand;
-    errand.position.set(
-      MathUtils.lerp(company.previousX, company.x, alpha),
-      this.#floor + company.height,
-      MathUtils.lerp(company.previousZ, company.z, alpha),
-    );
-    errand.yaw = company.yaw;
-    errand.speed = company.speed;
-    const mine = this.#animator.pose;
-    mine.rightArm = MathUtils.lerp(mine.rightArm, SERVES.arm, this.#served);
-    mine.rightElbow = MathUtils.lerp(mine.rightElbow, SERVES.elbow, this.#served);
-    mine.rightArmSpread = MathUtils.lerp(mine.rightArmSpread, SERVES.spread, this.#served);
-    mine.lean = MathUtils.lerp(mine.lean, SERVES.lean, this.#served);
-    view.update(errand.position, errand.yaw, mine);
+    this.#mother?.update(alpha);
   }
 
   /** Where mother is to be shown while she eats along; null while she is at her place. */
   get mother(): Errand | null {
-    return this.motherAway ? this.#errand : null;
+    return this.#mother?.errand ?? null;
   }
 
   cull(): void {
@@ -173,11 +131,11 @@ export class MealStage implements LifePart {
 
   describe(info: Record<string, number | string | boolean>): void {
     info['meal.mother'] = this.motherAway;
-    info['meal.company'] = this.#company?.seated ?? false;
+    info['meal.company'] = this.#mother?.seated ?? false;
   }
 
   reset(): void {
-    this.#company?.reset();
+    this.#mother?.reset();
     this.#said = false;
   }
 
@@ -187,7 +145,6 @@ export class MealStage implements LifePart {
 }
 
 /** Where she stands on any other day. */
-function spotOf({ placement }: Villager): Spot & { readonly facing: number } {
-  const { x, z, facing } = placement;
-  return { x, z, facing };
+function postOf({ post }: Villager): { x: number; z: number; facing: number } {
+  return { x: post.x, z: post.z, facing: post.yaw };
 }

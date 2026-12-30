@@ -4,7 +4,7 @@ import { FERRY_CONFIG as CONFIG } from '../../data/pastimes';
 import { createRandom } from '../../utils/createRandom';
 import { moveTowardsAngle } from '../../utils/moveTowardsAngle';
 import type { Footing } from '../navigation/Footway';
-import type { HomeRoads, HomeTrip } from '../navigation/HomeRoads';
+import type { HomeRoads, Trip } from '../navigation/HomeRoads';
 import type { Shelters } from '../navigation/Shelters';
 import type { Spot } from '../navigation/Spot';
 import { SideStep, type Passer } from '../entities/Folk/SideStep';
@@ -32,6 +32,10 @@ export interface FerryState {
   readonly heading: number;
   /** Whether it is night, and nobody goes over any more: then the passengers walk home. */
   readonly night?: boolean;
+  /** Whether a storm keeps it at its landing: then they wait ashore, and nobody sits in it. */
+  readonly laidUp?: boolean;
+  /** For how many seconds one could have come aboard since the last storm. */
+  readonly open?: number;
 }
 
 /** The ways by which passengers walk home, the doors they go in by, and where it stays dry. */
@@ -86,7 +90,7 @@ export class FerryPerson implements Passerby {
   /** Meters between them and their place in the boat, along their way ashore. */
   ashore = 0;
   /** Their way home and how far along it they are; undefined until they look for one. */
-  trip: HomeTrip | null | undefined = undefined;
+  trip: Trip | null | undefined = undefined;
   gone = 0;
   /** Seconds for which they still face whoever greeted them, and where that was. */
   greeting = 0;
@@ -202,6 +206,8 @@ export class FerryCrew {
   readonly settledAfter: number;
   /** Whether the player would see somebody at a spot come or go; whoever knows sets it. */
   isSeen: (x: number, z: number) => boolean = () => false;
+  /** And whether anybody would be missed who is gone from there at once, seen just now or not. */
+  isMissed: (x: number, z: number) => boolean = (x, z) => this.isSeen(x, z);
   /** Whoever knows the ways of the village sets them; without them nobody is seen going home. */
   homeward: CrewRoads | null = null;
   readonly #footing: Footing = { x: 0, z: 0, yaw: 0 };
@@ -250,8 +256,8 @@ export class FerryCrew {
   }
 
   /** Whether the boat can go: everybody who comes along sits down, and he is at the oars. */
-  isReady({ since }: FerryState): boolean {
-    return since >= this.settledAfter && this.#ashore <= 0;
+  isReady({ since, open = Infinity }: FerryState): boolean {
+    return Math.min(since, open + ON) >= this.settledAfter && this.#ashore <= 0;
   }
 
   /** How long before casting off he has to be told. */
@@ -272,7 +278,9 @@ export class FerryCrew {
 
   /** One step. Call it when the boat has moved. */
   update(dt: number, state: FerryState): void {
-    const { trip, since, crossing, heading, night = false } = state;
+    const { trip, since, crossing, heading, night = false, laidUp = false } = state;
+    // After a storm they come aboard as if it had only just moored.
+    const boarding = Math.min(since, (state.open ?? Infinity) + ON);
     const step = CONFIG.walk * dt;
     this.#ashore = MathUtils.clamp(
       this.#ashore + (this.#isExpected(state) ? step : -step),
@@ -292,23 +300,26 @@ export class FerryCrew {
       const { along, aside } = CONFIG.bench;
       const place = number === 0 ? -aside : aside;
       if (this.#walksHome(dt, person, index)) return;
-      if (night && !crossing && !person.abed) {
+      if ((night || laidUp) && !crossing && !person.abed) {
         // Whoever was about to go stays, and gets up again if they sat already.
         const way = turn === 0 ? on : off;
         const from = Math.min(person.ashore + step, way.length);
         this.#move(dt, person, way, from, along, place, heading);
-        if (from >= way.length && person.trip === undefined)
+        if (night && from >= way.length && person.trip === undefined)
           person.trip = this.#leadHome(person, index);
       } else if (turn === 1) {
         this.#move(dt, person, off, off.length, along, place, heading);
       } else if (turn === 0) {
-        const gone = crossing ? on.length : walked(since, ON + number * NEXT);
+        const gone = crossing ? on.length : walked(boarding, ON + number * NEXT);
         this.#move(dt, person, on, on.length - gone, along, place, heading);
       } else {
         const gone = crossing ? off.length : walked(since, OFF + number * NEXT);
         this.#move(dt, person, off, gone, along, place, heading);
       }
-      if (person.abed !== night && !this.isSeen(person.position.x, person.position.z)) {
+      const { x, z } = person.position;
+      // At night they walk home first, if there is a way: nobody is gone from the landing at once.
+      const walks = night && person.trip !== null && this.isMissed(x, z);
+      if (person.abed !== night && !walks && !this.isSeen(x, z)) {
         person.abed = night;
         person.trip = undefined;
       }
@@ -323,7 +334,8 @@ export class FerryCrew {
     if (!trip || person.abed) return false;
     const { x, z } = position;
     const arrived = person.gone >= trip.way.length;
-    if (!this.isSeen(x, z) || (arrived && trip.door)) {
+    const gone = arrived && (trip.door !== null || !this.isSeen(x, z));
+    if (gone || !this.isMissed(x, z)) {
       person.trip = undefined;
       person.abed = true;
       return false;
@@ -364,7 +376,7 @@ export class FerryCrew {
     }
   }
 
-  #leadHome(person: FerryPerson, index: number): HomeTrip | null {
+  #leadHome(person: FerryPerson, index: number): Trip | null {
     person.gone = 0;
     const { x, z } = person.position;
     const random = createRandom(HOMEWARD.seed + 31 * index);

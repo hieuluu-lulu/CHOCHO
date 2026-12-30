@@ -2,7 +2,7 @@ import type { GestureId } from '../../../../data/emotes';
 import type { Gesture } from './limbs';
 import { cry, scratch, shiver, shrug, sneeze, stomp, stretch, think } from './mood';
 import { akimbo, gaze, hugKnees, sitBack, squat } from './rest';
-import { duck, kungFu, robot } from './show';
+import { duck, kungFu, peace, robot } from './show';
 import { exercise, flex, flip, hop, plane, pushUp, salute } from './sport';
 
 /** How each gesture of the board is made. */
@@ -30,4 +30,5 @@ export const GESTURE_POSES: Readonly<Record<GestureId, Gesture>> = {
   robot,
   duck,
   'kung-fu': kungFu,
+  peace,
 };

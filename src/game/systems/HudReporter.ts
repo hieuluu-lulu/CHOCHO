@@ -12,6 +12,7 @@ import type {
   InteractionAction,
   PastimeView,
 } from '../GameplayHud';
+import type { PhotoView } from '../photo/PhotoView';
 import type { ProgressNews, ProgressView } from '../ProgressView';
 import type { EncounterKind, EncounterSystem } from './EncounterSystem';
 import type { InteractionSystem } from './InteractionSystem';
@@ -36,6 +37,8 @@ export interface HudSources {
   readonly clock: { readonly part: DayPart; readonly day: number } | null;
   /** What somebody calls out, the same object until that changes; and how full the player is. */
   readonly life: { readonly word: Word | null; readonly hunger: number | null };
+  /** The camera on its tripod; the same object until something of it changes. */
+  readonly photo: { readonly view: PhotoView | null };
 }
 
 /**
@@ -72,6 +75,7 @@ export class HudReporter {
   #day = 0;
   #word: Word | null = null;
   #hunger: number | null = null;
+  #photo: PhotoView | null = null;
 
   constructor(sources: HudSources, publish: (hud: GameplayHud) => void) {
     this.#sources = sources;
@@ -103,6 +107,7 @@ export class HudReporter {
     const part = this.#sources.clock?.part ?? null;
     const day = this.#sources.clock?.day ?? 0;
     const { word, hunger } = this.#sources.life;
+    const photo = this.#sources.photo.view;
 
     const same =
       this.#started &&
@@ -130,7 +135,8 @@ export class HudReporter {
       part === this.#part &&
       day === this.#day &&
       word === this.#word &&
-      hunger === this.#hunger;
+      hunger === this.#hunger &&
+      photo === this.#photo;
     if (same) return;
 
     this.#started = true;
@@ -159,6 +165,7 @@ export class HudReporter {
     this.#day = day;
     this.#word = word;
     this.#hunger = hunger;
+    this.#photo = photo;
 
     let encounter: ActiveEncounter | null = null;
     if (kind === 'escape' && dog !== null) {
@@ -198,6 +205,7 @@ export class HudReporter {
       time: part === null ? null : { part, day },
       word,
       hunger,
+      photo,
     });
   }
 }

@@ -8,7 +8,7 @@ export const FIELD_CROPS = ['greens', 'rice', 'tea'] as const;
 export type FieldCrop = (typeof FIELD_CROPS)[number];
 
 /** What one is told off for: trampled crops, and mischief among people. */
-export type Mischief = FieldCrop | 'sandal' | 'crash' | 'bell' | 'dog' | 'hens' | 'herd';
+export type Mischief = FieldCrop | 'sandal' | 'crash' | 'bell' | 'dog' | 'hens' | 'herd' | 'soaked';
 
 /** Who does the telling off, by how one speaks to them; `me` is the player's mother. */
 export type Scolder = 'co' | 'chu' | 'ba' | 'ong' | 'thay' | 'me';
@@ -41,6 +41,8 @@ export const MISCHIEF: Readonly<
   dog: { times: 3, seen: 13 },
   hens: { times: 3, seen: 20 },
   herd: { times: 1, seen: 70 },
+  /** A bicycle that somebody has lent the player, left in the water. */
+  soaked: { times: 1, seen: 40 },
 };
 /** So long each of these is remembered. */
 export const MISCHIEF_MEMORY = 24;

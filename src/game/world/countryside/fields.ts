@@ -5,6 +5,7 @@ import { cutPlots, leaveOut, overlaps, putToWork, type PaddyWork } from '../padd
 import { bankFor, joinChannels } from '../terrain/Channel';
 import { depthInside, Landscape, type Hollow } from '../terrain/Landscape';
 import { EAST_HOLLOWS, EAST_RISES, PLANK_BRIDGE } from './eastLayout';
+import { FRIENDS_GROUNDS } from './friendsLaneLayout';
 import { GROVE_BRIDGE, GROVE_HOLLOWS } from './groveLayout';
 import { HAMLET_SITES } from './hamletLayout';
 import { ISLET_HOLLOWS } from './isletLayout';
@@ -51,8 +52,12 @@ export const FIELD_WORKS: readonly PaddyWork[] = [
   { x: 150, z: 18, done: 'stubble', left: 'gold', share: 0.5 },
 ];
 
-/** Ground south of the road that is built on. */
-const BUILT: readonly Bounds[] = [YARD_GROUNDS, ...HAMLET_SITES.map(({ grounds }) => grounds)];
+/** Ground that is built on: south of the road, and beside the hamlet. */
+const BUILT: readonly Bounds[] = [
+  YARD_GROUNDS,
+  ...HAMLET_SITES.map(({ grounds }) => grounds),
+  FRIENDS_GROUNDS,
+];
 
 /**
  * The paddies one can walk among, plot by plot. The bunds between them are left as they are. All

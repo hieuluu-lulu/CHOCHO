@@ -7,7 +7,8 @@ import {
   Mesh,
 } from 'three';
 import { mergeColoredParts, type ColoredPart } from '../../utils/mergeColoredParts';
-import type { Solid } from '../physics/Solid';
+import { STAND_SOLID, type BicycleStand } from '../entities/Bicycle/BicycleStand';
+import type { BoxSolid, Solid } from '../physics/Solid';
 import { SHADOW_LAYER } from '../rendering/shadowLayer';
 import { BLANK } from './foliage/atlas';
 import { applyBoxUv, type Surface, type SurfaceMaterials } from './surfaces';
@@ -188,6 +189,8 @@ export class WorldBuilder {
   readonly solids: Solid[] = [];
   /** What is lit at night, in world coordinates. */
   readonly lights: LightSpot[] = [];
+  /** The bicycles that can be borrowed: they come and go, and are drawn apart from the rest. */
+  readonly stands: BicycleStand[] = [];
   readonly #parts = new Map<Surface, ColoredPart[]>();
   /** Where the coordinates of everything placed are measured from; see `within`. */
   #frame: Required<Offset> = { x: 0, y: 0, z: 0, yaw: 0 };
@@ -243,6 +246,18 @@ export class WorldBuilder {
           : { ...solid, ...placed },
       );
     }
+  }
+
+  /** Puts a bicycle here that anybody can borrow. It blocks the way for as long as it is there. */
+  stand({ color, ...origin }: Offset & { readonly color: string }): void {
+    const { x, y, z, yaw } = this.#resolve(origin);
+    const { width, height, length } = STAND_SOLID;
+    const body: BoxSolid = {
+      ...{ kind: 'box', x, z, yaw, halfX: width / 2, halfZ: length / 2 },
+      ...{ minY: y, maxY: y + height },
+    };
+    this.solids.push(body);
+    this.stands.push({ x, y, z, yaw, color, body });
   }
 
   /** Bakes everything placed so far. Call once, when the area is complete. */

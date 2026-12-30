@@ -8,9 +8,11 @@ const { lerp, smoothstep } = MathUtils;
 
 /**
  * What somebody does in a field: digs it over, waters it, cuts what is ripe; or waves a red cloth,
- * holds an empty belly, rubs whatever they have come down on, or strokes a cat.
+ * holds an empty belly, rubs whatever they have come down on, strokes a cat, or wheels a bicycle.
+ * `setup`: puts up a camera on its three legs; and `fold`: takes it down again.
  */
-export type Labour = 'dig' | 'pour' | 'cut' | 'taunt' | 'belly' | 'sore' | 'stroke';
+export type Labour =
+  'dig' | 'pour' | 'cut' | 'taunt' | 'belly' | 'sore' | 'stroke' | 'wheel' | 'setup' | 'fold';
 
 /** One stroke of the hoe on its clock, which begins after the farmer's first rest. */
 const DIG = { from: 11.4, stroke: 1.9 } as const;
@@ -28,7 +30,7 @@ const LEGS: readonly Joint[] = [
 ];
 const BODY: readonly Joint[] = [...ARMS, ...LEGS];
 /** What takes the legs as well. */
-const BENT: readonly Labour[] = ['dig', 'cut', 'stroke'];
+const BENT: readonly Labour[] = ['dig', 'cut', 'stroke', 'setup', 'fold'];
 
 /** With both hands: the can is tipped over the bed, and swung from one side to the other. */
 function pour(pose: PlayerPose, progress: number): void {
@@ -124,6 +126,44 @@ function stroke(pose: PlayerPose, clock: number): void {
   pose.twist = along * 0.12;
 }
 
+/** Both hands on the handlebar of a bicycle that is walked along, wherever the feet go. */
+function wheel(pose: PlayerPose): void {
+  pose.lean = 0.16;
+  pose.nod = -0.12;
+  pose.twist = 0;
+  pose.rightArm = 1.12;
+  pose.rightElbow = 0.42;
+  pose.rightArmSpread = -0.06;
+  pose.leftArm = 1.2;
+  pose.leftElbow = 0.3;
+  pose.leftArmSpread = -0.1;
+}
+
+/**
+ * A camera is put up: bent down one pulls its legs apart with both hands, comes up with it, and has
+ * a look at what the lens sees, with one hand on the box while the other one turns the lens.
+ */
+function setUp(pose: PlayerPose, progress: number, clock: number): void {
+  const risen = smoothstep(progress, 0.32, 0.52);
+  const apart = smoothstep(progress, 0.06, 0.32) * (1 - risen);
+  const fiddle = Math.sin(clock * 11) * risen;
+  pose.lean = lerp(0.72, 0.2, risen);
+  pose.nod = lerp(-0.3, -0.06, risen);
+  pose.twist = Math.sin(progress * Math.PI * 4) * 0.08 * (1 - risen);
+  pose.headYaw = 0;
+  pose.leftLeg = lerp(0.5, 0.12, risen);
+  pose.leftKnee = lerp(0.95, 0.16, risen);
+  pose.rightLeg = lerp(0.16, 0, risen);
+  pose.rightKnee = lerp(0.72, 0.06, risen);
+  pose.offsetZ = lerp(0.05, 0, risen);
+  pose.leftArm = lerp(1.12 - apart * 0.12, 1.42, risen);
+  pose.leftElbow = lerp(0.3, 0.62, risen);
+  pose.leftArmSpread = lerp(-0.26 + apart * 0.6, -0.12, risen);
+  pose.rightArm = lerp(1.12 - apart * 0.12, 1.36 + fiddle * 0.05, risen);
+  pose.rightElbow = lerp(0.3, 0.72 + fiddle * 0.08, risen);
+  pose.rightArmSpread = lerp(-0.26 + apart * 0.6, -0.06 + fiddle * 0.05, risen);
+}
+
 /** Both hands on the broom, wherever the feet go: as those do who sweep for a living. */
 export function sweep(pose: PlayerPose, clock: number): void {
   const swing = strokeOf(clock);
@@ -184,7 +224,9 @@ export class WorkGesture {
     else if (this.#what === 'taunt') taunt(scratch, this.#clock);
     else if (this.#what === 'belly') belly(scratch, this.#clock);
     else if (this.#what === 'sore') sore(scratch, this.#clock);
-    else stroke(scratch, this.#clock);
+    else if (this.#what === 'stroke') stroke(scratch, this.#clock);
+    else if (this.#what === 'wheel') wheel(scratch);
+    else setUp(scratch, this.#what === 'setup' ? progress : 0.6 - progress * 0.6, this.#clock);
     const joints = BENT.includes(this.#what) ? BODY : ARMS;
     for (const joint of joints) pose[joint] = lerp(pose[joint], scratch[joint], this.#share);
   }

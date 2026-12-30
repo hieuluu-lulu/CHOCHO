@@ -52,6 +52,8 @@ export type PastimeEvent =
   | 'kick'
   | 'swing'
   | 'touch'
+  /** Somebody who stands free wants the ball. */
+  | 'callBall'
   /** The ball meets a post, or a keeper's hands. */
   | 'post'
   | 'save'
@@ -150,6 +152,12 @@ export type PastimeEvent =
   | 'give'
   | 'purr'
   | 'strew'
+  /** Đua xe đạp: through a gate, through the ribbon; and hands clap for whoever has come in. */
+  | 'gate'
+  | 'ribbon'
+  | 'applaud'
+  /** The parents of a friend are greeted, with folded arms. */
+  | 'greet'
   /** It has been done the way it is done: worth remembering. */
   | 'done';
 export type OnPastime = (event: PastimeEvent, id: PastimeId) => void;

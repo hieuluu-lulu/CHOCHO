@@ -268,14 +268,13 @@ describe('a vegetable bed', () => {
   });
 });
 
-/** Somebody in the yard with so much money; among friends they may be a guest. */
-function gardening(money: number, visiting = false) {
+/** Somebody in their yard with so much money. */
+function gardening(money: number) {
   const purse = new Purse();
   if (money > 0) purse.earn('fish', money);
   const { clock, garden } = planted();
-  const hosts = { visiting };
   const events: PastimeEvent[] = [];
-  const tending = new Gardening(BEDS, garden, purse, hosts, (event) => events.push(event));
+  const tending = new Gardening(BEDS, garden, purse, (event) => events.push(event));
   const child = new Child();
   const goTo = (spot: { readonly x: number; readonly z: number }, riding = false): number => {
     child.position.set(spot.x, 0, spot.z);
@@ -285,7 +284,7 @@ function gardening(money: number, visiting = false) {
   const wait = (seconds: number): void => {
     for (let step = 0; step < Math.round(seconds / DT); step += 1) tending.update(DT, child);
   };
-  return { purse, clock, garden, hosts, events, tending, child, goTo, wait };
+  return { purse, clock, garden, events, tending, child, goTo, wait };
 }
 
 describe('tending the beds', () => {
@@ -427,29 +426,6 @@ describe('tending the beds', () => {
     expect(tending.active).toBe(false);
     tending.reset();
     expect([tending.attended, tending.line]).toEqual([false, 'bare']);
-  });
-
-  it("is not for a guest: the beds are the host's", () => {
-    const { tending, garden, purse, hosts, events, child, goTo } = gardening(50_000, true);
-    garden.sow(0, 'spinach');
-    expect(goTo(bedAt(0))).toBe(Infinity);
-    expect([tending.action, tending.attended, tending.line]).toEqual([null, true, 'guest']);
-    tending.interact(child);
-    tending.interactOther();
-    expect([garden.stateOf(0), tending.active, purse.money, events]).toEqual([
-      'thirsty',
-      false,
-      50_000,
-      [],
-    ]);
-    // And whoever was choosing seed when the host came leaves it be.
-    hosts.visiting = false;
-    goTo(bedAt(1));
-    tending.interact(child);
-    expect(tending.active).toBe(true);
-    hosts.visiting = true;
-    goTo(bedAt(1));
-    expect(tending.active).toBe(false);
   });
 });
 
@@ -721,7 +697,7 @@ describe('a garden at home, in the hamlet', () => {
     expect(progress.getSnapshot().produce).toBe(1);
   });
 
-  it('shows a guest the beds as the host has them, and lets them tend nothing', () => {
+  it('shows a guest the beds of a friend as they have them, to look at', () => {
     const { progress, info, toBed, press, run, invite, scene } = inTheYard(1);
     progress.garden.sow(0, 'spinach');
     const own = progress.garden.code;
@@ -739,14 +715,15 @@ describe('a garden at home, in the hamlet', () => {
     run(0.3);
     report(1.3);
     run(0.3);
-    expect(info()).toMatchObject({ 'garden.shown': theirs, 'garden.code': own });
-    expect(scene.scene.getObjectByName('garden-crop-2')?.visible).toBe(true);
-    expect(scene.scene.getObjectByName('garden-crop-0')?.visible).toBe(false);
+    const each = { 'home.garden': theirs, 'garden.shown': own, 'garden.code': own };
+    expect(info()).toMatchObject(each);
+    const yard = scene.scene.getObjectByName('dwelling-home');
+    expect(yard?.getObjectByName('garden-crop-2')?.visible).toBe(true);
+    expect(yard?.getObjectByName('garden-crop-0')?.visible).toBe(false);
     toBed(2);
-    expect(info()).toMatchObject({ pastime: 'garden', 'pastime.line': 'guest' });
-    expect(info().prompt).not.toBe('harvest');
+    expect(info()).toMatchObject({ pastime: '', prompt: '' });
     press({ interactPressed: true });
     expect([progress.garden.code, progress.garden.produce]).toEqual([own, 0]);
-    expect(info()['garden.shown']).toBe(theirs);
+    expect(info()).toMatchObject(each);
   });
 });

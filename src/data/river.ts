@@ -33,8 +33,9 @@ export const RIVER_CONFIG = {
    * Whoever has waited for `patience` seconds goes past others closer by the `squeeze`; and if
    * two still wait for each other, one backs off this fast, for so many seconds at a time. Every
    * so many seconds of `impatience` it looks whether there is another way, past those who lie
-   * still `within` so many meters, at least so far `past` them or in the end as `tight` as that, to a landing as `near` as that or
-   * back onto its round. Its wait is over once it has made this much `progress`. The ferry only
+   * still `within` so many meters, at least so far `past` them or in the end as `tight` as that,
+   * to a landing as `near` as that or back onto its round; one that `loops` only after so many.
+   * Whoever is no farther than it `leaves` from where another one wants to put in goes first. Its wait is over once it has made this much `progress`. The ferry only
    * stops for what its hull would come closer to than the `bow` says within the next seconds: that
    * is `right` before it.
    */
@@ -50,6 +51,8 @@ export const RIVER_CONFIG = {
     patience: 20,
     squeeze: 0.7,
     impatience: 5,
+    loops: 24,
+    leaves: 9,
     past: 2.7,
     tight: 1.95,
     touch: 1.65,
@@ -113,7 +116,7 @@ export const RIVER_CONFIG = {
     haste: 0.6,
     stay: 18,
     spare: 14,
-    walk: 12,
+    walk: 20,
     far: 14,
     due: 8,
     up: 8,
@@ -122,6 +125,8 @@ export const RIVER_CONFIG = {
     join: 6,
     clear: 12,
     beside: 25,
+    /** No way comes round farther than that, in radians, as long as there is any other. */
+    winds: 4.2,
     gates: [0.17, 0.28, 0.4, 0.52, 0.64, 0.76],
   },
   /**
@@ -145,6 +150,11 @@ export const RIVER_CONFIG = {
    * of it out of the way of whoever sits in front and whoever rows. Two share the room.
    */
   rack: { y: 0.105, z: 0.62, aside: 0.24 },
+  /**
+   * Under dark clouds they go faster by the share `haste`, to be ashore before it pours. Once it
+   * does they wait where they are, but for those who are as `near` a landing as this.
+   */
+  storm: { haste: 0.8, near: 16 },
   /** Whoever is greeted from this close looks round and waves, for so long. */
   hail: { reach: 16, time: 2.4 },
 } as const;

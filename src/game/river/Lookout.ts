@@ -3,6 +3,7 @@ import type { Boat } from './Boat';
 import { BEGUN, BESIDE, findCrossings, type Crossing, type Liner } from './ferryLane';
 import { hull, hullsApart, type Hull } from './hulls';
 import type { RiverWay } from './RiverRoute';
+import type { Spot } from '../navigation/Spot';
 
 /** Behind the way of the ferry there is room for a boat if so many meters are free. */
 const CLEAR = 5;
@@ -25,6 +26,7 @@ export class Lookout {
   readonly #theirs = hull(CONFIG.hull.boat);
   readonly #here = hull(CONFIG.hull.boat);
   readonly #liner = hull(CONFIG.hull.ferry);
+  readonly #goal: Spot = { x: 0, z: 0 };
 
   constructor(boats: readonly Boat[], ferry: Liner | null) {
     this.#boats = boats;
@@ -143,12 +145,23 @@ export class Lookout {
 
   /**
    * Which of two has the right of way: whoever is on that of the ferry and had better get off it,
-   * then whoever takes somebody over, then whoever comes first in the list.
+   * then whoever comes from the very landing that the other one wants to get to, then whoever takes
+   * somebody over, then whoever comes first in the list.
    */
   #goesBefore(boat: Boat, other: Boat): boolean {
     if (boat.crosses !== other.crosses) return boat.crosses;
+    const [leaves, comes] = [this.#makesRoom(boat, other), this.#makesRoom(other, boat)];
+    if (leaves !== comes) return leaves;
     if (boat.laden !== other.laden) return boat.laden;
     return this.#boats.indexOf(boat) < this.#boats.indexOf(other);
+  }
+
+  /** Whether a boat is just leaving the place where the other one is about to put in. */
+  #makesRoom(boat: Boat, other: Boat): boolean {
+    const goal = this.#goal;
+    if (boat.moored || other.moored || !other.goalAt(goal)) return false;
+    const lies = Math.hypot(boat.x - goal.x, boat.z - goal.z);
+    return lies < CONFIG.lookout.leaves && lies < Math.hypot(other.x - goal.x, other.z - goal.z);
   }
 
   #isFreeBehind(boat: Boat): boolean {

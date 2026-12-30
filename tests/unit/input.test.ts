@@ -183,6 +183,7 @@ describe('InputManager', () => {
       jumpPressed: false,
       interactPressed: false,
       pausePressed: false,
+      photoPressed: false,
       emote: null,
     });
     field.blur();
@@ -238,6 +239,7 @@ describe('InputManager', () => {
     expect(input.consume()).toMatchObject({
       lookX: 20 * CONTROLS_CONFIG.look.mouse,
       pausePressed: false,
+      photoPressed: false,
     });
     setLock(null);
     expect(input.consume().pausePressed).toBe(true);

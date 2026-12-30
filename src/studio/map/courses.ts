@@ -1,3 +1,4 @@
+import { COURSE_IDS, courseOf } from '../../../shared/bikeCourses';
 import { ENCOUNTER_CONFIG } from '../../data/encounters';
 import type { RunId } from '../../data/collectibles';
 import { NEIGHBORHOOD_ENCOUNTERS } from '../../game/world/neighborhood/neighborhoodPlay';
@@ -51,6 +52,16 @@ export const COURSES: readonly Marker[] = [
         ['Thưởng', points(ENCOUNTER_CONFIG.pursuitScore)],
       ]),
     ];
+  }),
+  ...COURSE_IDS.map((id) => {
+    const { xs, zs, laps, length, gates } = courseOf(id);
+    const { courses } = stringsOf('vi').play.games.bikes;
+    // One point out of so many says enough about the way.
+    const way = xs.map((x, index) => ({ x, z: zs[index] ?? 0 })).filter((_, at) => at % 8 === 0);
+    return course(`bikes-${id}`, `Đua xe đạp: ${courses[id]}`, way, [
+      ['Đường', `${String(Math.round(length))} m, ${String(laps)} vòng`],
+      ['Cờ', `${String(gates.length)} chặng mỗi vòng`],
+    ]);
   }),
 ];
 

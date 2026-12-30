@@ -16,7 +16,7 @@ import { createWires } from './fakeWires';
 export const DT = 1 / 60;
 
 /** Where the players start out, and what else is to be different from the hamlet as it is. */
-export type Changes = Partial<Pick<Area, 'spawn' | 'bicycle'>>;
+export type Changes = Partial<Pick<Area, 'spawn' | 'bicycle' | 'stands'>>;
 
 /** One of the windows of the game: its scene, and somebody who steers the player in it. */
 export function openWindow(open: OpenWire, changes: Changes, flags: readonly StoryFlag[]) {
@@ -59,13 +59,17 @@ const IDLE: Input = {};
 
 /**
  * Tí and Na in one room, each in a window of their own, with the real server between them. For
- * both of them `flags` have happened in the story before they met.
+ * both of them `flags` have happened in the story before they met. Na may start out elsewhere.
  */
-export async function twoWindows(changes: Changes = {}, flags: readonly StoryFlag[] = []) {
+export async function twoWindows(
+  changes: Changes = {},
+  flags: readonly StoryFlag[] = [],
+  forNa: Changes = changes,
+) {
   const { hall, clock } = createHall();
   const wires = createWires(hall);
-  const enter = (): GameWindow => openWindow(wires.open, changes, flags);
-  const [ti, na] = [enter(), enter()];
+  const enter = (own: Changes): GameWindow => openWindow(wires.open, own, flags);
+  const [ti, na] = [enter(changes), enter(forNa)];
   if (!(await ti.room.create('Tí'))) throw new Error('No room');
   if (!(await na.room.join(ti.room.getSnapshot().code ?? '', 'Na'))) throw new Error('Not let in');
   for (const { room, scene } of [ti, na]) {

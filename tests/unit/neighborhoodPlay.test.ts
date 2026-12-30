@@ -518,7 +518,7 @@ describe('the bicycle and the sandals in the hamlet', () => {
 
   it('never leaves the hamlet or gets into anything solid, however wildly it is ridden', () => {
     const game = play();
-    const { scene, read, step } = game;
+    const { scene, read, step, until } = game;
     getOn(game);
     const { radius, height, stepHeight } = PLAYER_CONFIG;
     let seed = 7;
@@ -527,7 +527,7 @@ describe('the bicycle and the sandals in the hamlet', () => {
       return seed / 2147483648;
     };
     let actions: Partial<PlayerActions> = { moveY: 1 };
-    let furthest = 0;
+    let [furthest, falls] = [0, 0];
     for (let i = 0; i < 60 * 150; i += 1) {
       if (i % 30 === 0) {
         actions = {
@@ -538,6 +538,16 @@ describe('the bicycle and the sandals in the hamlet', () => {
         };
       }
       step(actions);
+      // At speed into the ditch: out of it again, back to the bicycle, and on.
+      if (scene.debugInfo()['ditch.phase'] !== '') {
+        falls += 1;
+        until('out of the ditch', () => scene.debugInfo()['ditch.phase'] === '', 12);
+        const by = { x: read('bicycle.x'), z: read('bicycle.z') };
+        const { hud, stepTo } = game;
+        for (let walk = 0; walk < 12 * 60 && hud().prompt?.action !== 'mount'; walk += 1)
+          stepTo(by.x, by.z);
+        step({ interactPressed: true });
+      }
       if (scene.debugInfo().riding !== true) break;
       const [x, y, z] = [read('x'), read('y'), read('z')];
       expect(world.isOutOfBounds({ x, y, z })).toBe(false);
@@ -550,7 +560,8 @@ describe('the bicycle and the sandals in the hamlet', () => {
       ).toBe(true);
       furthest = Math.max(furthest, Math.hypot(x - NEIGHBORHOOD_SPAWN.x, z - NEIGHBORHOOD_SPAWN.z));
     }
-    // Nothing threw the rider off, and they got well away: up the lane, or along the road.
+    // Nothing but the ditch threw the rider off, and they got well away.
+    expect(falls).toBeLessThan(6);
     expect(scene.debugInfo().riding).toBe(true);
     expect(furthest).toBeGreaterThan(10);
     scene.dispose();

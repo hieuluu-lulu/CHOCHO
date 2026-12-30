@@ -2,18 +2,18 @@ import type { PhraseId } from '../../data/phrases';
 
 /** What can be said to strangers, in the order in which it is offered. */
 const PHRASES: Readonly<Record<PhraseId, string>> = {
-  hello: 'Chào cả xóm!',
-  dogs: 'Đi chọc chó không?',
-  hide: 'Ra chợ chơi trốn tìm đi!',
-  ride: 'Lên xe mình chở nè!',
-  follow: 'Đi theo mình nè!',
-  wait: 'Đợi mình với!',
-  yes: 'Đi liền!',
-  later: 'Để khi khác nha!',
-  great: 'Giỏi quá trời!',
-  haha: 'Ha ha, vui ghê!',
-  thanks: 'Cảm ơn nha!',
-  bye: 'Mình về nha, hẹn gặp lại!',
+  hello: 'Chào cả xóm hí!',
+  dogs: 'Đi chọc chó không bây?',
+  hide: 'Ra chợ chơi trốn tìm hè!',
+  ride: 'Lên xe tui chở nì!',
+  follow: 'Đi theo tui nì!',
+  wait: 'Đợi tui với!',
+  yes: 'Đi liền chừ!',
+  later: 'Để bữa khác hí!',
+  great: 'Giỏi hung!',
+  haha: 'Ha ha, vui hung!',
+  thanks: 'Cảm ơn nghe!',
+  bye: 'Tui về hí, hẹn gặp lại!',
   'new-year': 'Chúc mừng năm mới!',
 };
 

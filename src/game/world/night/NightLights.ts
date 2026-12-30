@@ -90,6 +90,11 @@ export class NightLights {
     this.#show(MathUtils.smoothstep(this.#dusk, LIT.from, LIT.full));
   }
 
+  /** They are there again, as far as it is dark enough; for whoever has taken them away. */
+  show(): void {
+    this.object.visible = this.#dusk > LIT.from;
+  }
+
   #show(lit: number): void {
     this.object.visible = lit > 0;
     this.#window.opacity = lit * (1 - this.#out);

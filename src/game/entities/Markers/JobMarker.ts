@@ -10,6 +10,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { PALETTE } from '../../../data/palette';
 import { mergeColoredParts } from '../../../utils/mergeColoredParts';
 import type { Spot } from '../../navigation/Spot';
+import { asHint } from '../../rendering/hints';
 
 /** The box floats this far above the ground, over the heads of those who stand there. */
 const HEIGHT = 2.55;
@@ -37,6 +38,7 @@ export class JobMarker {
     this.object.name = 'job-marker';
     this.object.visible = false;
     this.object.add(this.#ring, this.#box);
+    asHint(this.object);
   }
 
   /** Shows it at a spot, for a point in simulation time in seconds; null hides it. */

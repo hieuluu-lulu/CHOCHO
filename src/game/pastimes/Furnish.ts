@@ -18,19 +18,12 @@ export type Decor = Pick<Furnishings, 'placed' | 'owns' | 'add' | 'put'>;
 /** Who pays for it: the player's purse. */
 export type Payer = Pick<Purse, 'money' | 'spend'>;
 
-/** Whose home it is while friends are in it. */
-export interface Hosts {
-  /** Whether it is furnished the way a friend has it: then one looks, and changes nothing. */
-  readonly visiting: boolean;
-}
-
-type Note = 'bought' | 'short' | 'guest';
+type Note = 'bought' | 'short';
 
 /**
  * Furnishing the home: at a spot of the room one sees, one after the other, what could stand
  * there. What is theirs already stands there at once; what is not is held up to look at, and can
  * be bought. Whoever walks away leaves the spot as it was, with whatever of theirs stood there last.
- * A guest in the home of a friend is told on the way in whose taste it is, and changes nothing.
  */
 export class Furnish implements Pastime {
   readonly id = 'furnish';
@@ -39,7 +32,6 @@ export class Furnish implements Pastime {
   readonly #home: HomePlaces;
   readonly #decor: Decor;
   readonly #purse: Payer;
-  readonly #hosts: Hosts;
   readonly #emit: OnPastime;
   /** The spot that is being set about, and what is to be seen there now. */
   #spot: FurnishingSpot | null = null;
@@ -49,14 +41,11 @@ export class Furnish implements Pastime {
   /** What there is to say about it, and for how much longer. */
   #note: Note | null = null;
   #told = 0;
-  /** Whether the player was in the house a step ago. */
-  #inside = false;
 
-  constructor(home: HomePlaces, decor: Decor, purse: Payer, hosts: Hosts, emit: OnPastime) {
+  constructor(home: HomePlaces, decor: Decor, purse: Payer, emit: OnPastime) {
     this.#home = home;
     this.#decor = decor;
     this.#purse = purse;
-    this.#hosts = hosts;
     this.#emit = emit;
   }
 
@@ -112,7 +101,7 @@ export class Furnish implements Pastime {
 
   distanceFrom(player: Point3, riding: boolean): number {
     this.#near = null;
-    if (riding || this.#hosts.visiting || !isInside(this.#home, player)) return Infinity;
+    if (riding || !isInside(this.#home, player)) return Infinity;
     // Whoever is at it stays at it, whatever else is near.
     if (this.active) return 0;
     let nearest = Infinity;
@@ -131,7 +120,7 @@ export class Furnish implements Pastime {
   interact(player: Performer): void {
     if (this.#spot === null) {
       const spot = this.#near;
-      if (spot === null || this.#hosts.visiting) return;
+      if (spot === null) return;
       this.#spot = spot;
       this.#shown = this.#decor.placed[spot];
     }
@@ -163,16 +152,13 @@ export class Furnish implements Pastime {
 
   update(dt: number, player: Performer): void {
     this.#told = Math.max(this.#told - dt, 0);
-    const { position } = player;
-    const inside = isInside(this.#home, position);
-    if (inside && !this.#inside && this.#hosts.visiting) this.#tell('guest');
-    this.#inside = inside;
     if (this.#spot === null) return;
+    const { position } = player;
     const here = away(position, this.#home.furnishings[this.#spot].stand);
     const elsewhere = FURNISHING_SPOTS.some(
       (spot) => away(position, this.#home.furnishings[spot].stand) < here - CONFIG.nearer,
     );
-    if (!inside || this.#hosts.visiting || elsewhere || here > CONFIG.leave) this.leave();
+    if (!isInside(this.#home, position) || elsewhere || here > CONFIG.leave) this.leave();
   }
 
   leave(): void {
@@ -184,7 +170,6 @@ export class Furnish implements Pastime {
     this.leave();
     this.#told = 0;
     this.#note = null;
-    this.#inside = false;
   }
 
   #tell(note: Note): void {

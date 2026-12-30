@@ -1,4 +1,3 @@
-import { addBicycle } from '../kit/bicycle';
 import { addFestivalFlag } from '../kit/festival';
 import { addShadeTree } from '../kit/plants';
 import { addPottedPlant, addStoneBench } from '../kit/props';
@@ -107,9 +106,10 @@ function addBanyanSquare(world: WorldBuilder): void {
   addFestivalFlag(world, { x: -267, z: -2 });
   addFestivalFlag(world, { x: -267, z: 14 });
   for (const [x, color] of [
-    [-267.4, '#3F7FB5'],
-    [-268.3, '#C8402F'],
-    [-269.2, '#668B4B'],
+    // Clear of the flagpole, so that each can be ridden away.
+    [-267.9, '#3F7FB5'],
+    [-268.8, '#C8402F'],
+    [-269.7, '#668B4B'],
   ] as const)
-    addBicycle(world, { x, z: BANYAN_SQUARE.maxZ - 0.9, yaw: 0.12, color });
+    world.stand({ x, z: BANYAN_SQUARE.maxZ - 0.9, yaw: 0.12, color });
 }

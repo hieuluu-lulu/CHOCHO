@@ -18,6 +18,8 @@ export interface PlayerActions {
   readonly skipPressed: boolean;
   readonly resetPressed: boolean;
   readonly pausePressed: boolean;
+  /** Takes the camera out, or puts it away. */
+  readonly photoPressed: boolean;
   /** What the player wants to show off; null for nothing. */
   readonly emote: EmoteId | null;
 }

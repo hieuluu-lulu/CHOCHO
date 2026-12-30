@@ -721,10 +721,11 @@ describe('what is said of it', () => {
       ferry: [
         ...['away', 'called', 'coming', 'board', 'asleep', 'closed'],
         ...['leave', 'leak', 'flood', 'help', 'sail', 'arrive'],
+        ...['storm', 'race', 'clearing'],
       ],
       lift: [
         ...['wait', 'called', 'near', 'comes', 'there', 'board'],
-        ...['leave', 'sail', 'yield', 'swift', 'arrive', 'night'],
+        ...['leave', 'sail', 'yield', 'swift', 'arrive', 'night', 'storm'],
       ],
       fishing: [
         ...['ready', 'flying', 'waiting', 'nibble', 'bite', 'early', 'late', 'released'],
@@ -734,7 +735,11 @@ describe('what is said of it', () => {
       drum: ['steady', 'hasty', 'done', 'out', 'in'],
       planting: ['start', 'row', 'done', 'deal', 'paid'],
       buffalo: ['sit', 'walk', 'tune'],
-      football: ['ready', 'play', 'ours', 'theirs', 'saved', 'post', 'out', 'won', 'lost'],
+      football: [
+        ...['ready', 'play', 'ours', 'theirs', 'saved', 'post', 'out', 'won', 'lost'],
+        ...['called', 'waiting', 'queued', 'attackNorth', 'attackSouth', 'support', 'draw'],
+        ...['scoredFor', 'scoredAgainst', 'ownGoal', 'matchWon', 'matchLost'],
+      ],
       gift: [...GIFTS, 'raising', 'placing', 'bowing', 'thanks'],
       shop: [...GIFTS, 'deal', 'thanks', 'ask'],
       trade: ['weigh', 'sold'],
@@ -751,11 +756,8 @@ describe('what is said of it', () => {
       ],
       sleep: ['down', 'wait', 'rest', 'sleep', 'nap'],
       wardrobe: ['only', ...OUTFITS.map(({ id }) => id)],
-      furnish: ['bare', 'guest', 'bought', 'short', ...FURNISHING_IDS],
-      garden: [
-        ...['bare', 'thirsty', 'tomorrow', 'later', 'ripe', 'short', 'full', 'guest'],
-        ...CROP_IDS,
-      ],
+      furnish: ['bare', 'bought', 'short', ...FURNISHING_IDS],
+      garden: [...['bare', 'thirsty', 'tomorrow', 'later', 'ripe', 'short', 'full'], ...CROP_IDS],
       produce: ['weigh', 'sold'],
       raid: [
         ...['called', 'waiting', 'dozing', 'shutEyes', 'sneak', 'carry', 'handsFull'],
@@ -767,17 +769,27 @@ describe('what is said of it', () => {
         ...['called', 'waiting', 'ready', 'pull', 'ahead', 'behind', 'nextRound'],
         ...['won', 'lost', 'draw', 'brokenOff'],
       ],
+      race: [
+        ...['called', 'waiting', 'full', 'nextRound', 'storm', 'ready', 'row', 'ahead', 'behind'],
+        ...['turn', 'sprint', 'won', 'lost', 'draw', 'brokenOff'],
+      ],
+      bikes: [
+        ...['called', 'waiting', 'choosing', 'rolling', 'steady', 'early', 'pushed', 'race'],
+        ...['draft', 'puffed', 'lost', 'sprint', 'giveUp', 'home', 'nextRace'],
+        ...['first', 'podium', 'cheered', 'again', 'called-off'],
+      ],
       wish: ['bow', ...Array.from({ length: WISHES }, (_, index) => `told-${String(index + 1)}`)],
       cake: [...CAKE_STEPS, 'boil', 'made'],
       lion: ['hold', 'bows', 'thanks', 'broke'],
       sorry: ['sorry'],
       farm: [
-        ...['wild', 'tomorrow', 'later', 'full', 'guest'],
+        ...['wild', 'tomorrow', 'later', 'full'],
         ...PLOT_IDS.flatMap((plot) =>
           ['wild', 'dug', 'thirsty', 'ripe', 'in'].map((state) => `${plot}-${state}`),
         ),
       ],
       meal: ['welcome', 'more', 'full', ...DINNER.dishes],
+      visit: ['visit'],
       herd: ['warning', 'charge', 'outrun', 'safe', 'tired', 'tossed'],
       sweep: ['sweep', 'done', 'strayed'],
       hat: ['chase', 'bring', 'back', 'gone'],
@@ -785,6 +797,7 @@ describe('what is said of it', () => {
       tofu: ['call', 'wait', 'eat', 'eaten', 'poor'],
       cat: ['pet', 'purr'],
       hens: ['strew', 'peck'],
+      rescue: ['pull'],
       litter: ['litter', 'name', ...PUPPY_COATS],
       puppy: [
         ...[

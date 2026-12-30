@@ -1,3 +1,4 @@
+import { LOAN_COUNT, LOAN_LEFT, LOAN_NONE, LOAN_RIDDEN } from './loans.ts';
 import { across, createTable, line, step, turn, upwards, type Row } from './table.ts';
 import {
   BOAT_COUNT,
@@ -16,8 +17,8 @@ import {
 
 /**
  * What one player's window tells the others about how that player looks right now: where they
- * are, how every joint is bent, what they wear, their bicycle and their
- * puppy. A report is some 300 bytes, and no more than 400 with everything in it.
+ * are, how every joint is bent, what they wear, their bicycle, one that they have borrowed, and
+ * their puppy. A report is some 320 bytes, and no more than 450 with everything in it.
  */
 
 /** The joints of a player, as the player's animation poses them. */
@@ -138,10 +139,30 @@ const TABLE = createTable({
   bicycleY: upwards,
   bicycleZ: across,
   bicycleFacing: turn,
+  /** To whom that is lent: their place in the room, and one more; 0: to nobody. */
+  lent: step(SEAT_COUNT),
+  /** Whose bicycle they have borrowed, how it stands with that, and where it is; see `loans`. */
+  loan: step(LOAN_COUNT),
+  loanState: step(LOAN_LEFT),
+  loanX: across,
+  loanY: upwards,
+  loanZ: across,
+  loanFacing: turn,
+  /** Of the bicycle that they ride, whosever it is. */
   steering: line(-1, 1),
   crank: turn,
   /** The angle to which the wheels have rolled. */
   wheel: turn,
+  /** How far it lies on its side: 1 on its left one, -1 on the other, 0 upright. */
+  fallen: line(-1, 1),
+  /**
+   * How wet they are from a ditch, from 0, dry, to muddy with green stuff on their hat; whether
+   * they sit in one, where they can be pulled out; and whom they pull out of one: that place in the
+   * room, and one more. 0: nobody.
+   */
+  soak: step(4),
+  sunk: step(1),
+  pulls: step(SEAT_COUNT),
   leftLeg: joint,
   rightLeg: joint,
   leftKnee: joint,
@@ -174,5 +195,13 @@ export const {
   read: readMotion,
   mix: mixMotion,
 } = TABLE;
+
+/** Whether they ride a bicycle: their own, or one that they have borrowed. */
+export const isRiding = ({
+  bicycle,
+  loan,
+  loanState,
+}: Readonly<Pick<Motion, 'bicycle' | 'loan' | 'loanState'>>): boolean =>
+  bicycle === BICYCLE_RIDDEN || (loan !== LOAN_NONE && loanState === LOAN_RIDDEN);
 
 export { wrapAngle } from './table.ts';

@@ -102,6 +102,49 @@
   text-decoration: line-through;
 }
 
+/* Đá banh: the goals of either side, in the colour of what they wear. */
+.game-panel__score {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem;
+  margin: 0;
+}
+
+.game-panel__team--0 {
+  background: #c5311f;
+  color: #fff6ec;
+}
+
+.game-panel__team--1 {
+  background: #235cb5;
+  color: #f1f7ff;
+}
+
+.game-panel__team {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.16rem 0.6rem 0.1rem;
+  border-radius: 0.6rem;
+  font-weight: 700;
+}
+
+.game-panel__team:last-child {
+  flex-direction: row-reverse;
+}
+
+.game-panel__team--mine {
+  box-shadow: inset 0 0 0 2px rgb(255 246 225 / 90%);
+}
+
+.game-panel__team strong {
+  font-size: 1.45rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  animation: count-pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
 /* Two hands before the eyes, with the light of the noon at the edges. */
 .count-curtain {
   position: absolute;
@@ -408,5 +451,255 @@
   .rope-gauge__beat {
     width: 3.8rem;
     height: 3.8rem;
+  }
+}
+
+/*
+ * Đua ghe: the ring closes on the drum, sooner and sooner, and beside it both boats go from the
+ * start on the left over the post in the middle to the line on the right.
+ */
+.race-gauge {
+  position: absolute;
+  bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 6.1rem);
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.85rem 1.1rem;
+  align-items: center;
+  justify-items: center;
+  width: min(29rem, 82vw);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.race-gauge__beat {
+  position: relative;
+  display: grid;
+  grid-row: span 2;
+  width: 5rem;
+  height: 5rem;
+  place-items: center;
+}
+
+.race-gauge__beat > * {
+  position: absolute;
+}
+
+.race-gauge__target {
+  inset: 0;
+  border: 5px solid #fff3d6;
+  border-radius: 50%;
+  background: rgb(20 58 74 / 66%);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.race-gauge__ring {
+  inset: 0;
+  border: 6px solid var(--gold, #ffc94a);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgb(var(--shade) / 55%);
+  animation: race-ring var(--beat) linear both;
+}
+
+/* It closes at the same share of a beat as `RACE_CONFIG.call`. */
+@keyframes race-ring {
+  0% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  55% {
+    border-color: #ffc94a;
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  64% {
+    border-color: #ff6b3d;
+    opacity: 1;
+    transform: scale(1.06);
+  }
+
+  100% {
+    border-color: #ff6b3d;
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+
+.race-gauge__call {
+  color: #ffd35c;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1;
+  opacity: 0;
+  animation: race-call var(--beat) linear both;
+}
+
+@keyframes race-call {
+  0%,
+  50% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+
+  56% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+
+  88% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Without the ring nobody could tell when to row: it moves for everybody. */
+@media (prefers-reduced-motion: reduce) {
+  .race-gauge__ring,
+  .race-gauge__call {
+    animation-duration: var(--beat) !important;
+  }
+}
+
+.race-gauge__effort {
+  min-width: 6.5rem;
+  margin: 0;
+  padding: 0.16rem 0.8rem 0.1rem;
+  border-radius: 1rem;
+  background: rgb(253 246 231 / 94%);
+  color: var(--ink);
+  font-weight: 800;
+  text-align: center;
+}
+
+.race-gauge__effort span {
+  display: inline-block;
+  animation: count-pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.race-gauge__effort--great {
+  background: #2f6b4f;
+  color: #f4fff2;
+}
+
+.race-gauge__effort--poor {
+  color: var(--brick);
+}
+
+.race-gauge__course {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.2rem 1.5rem 0.24rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.7rem;
+  background: #2f7f8c;
+}
+
+/* Where they turn, half way; and the line at the end. */
+.race-gauge__course::before,
+.race-gauge__course::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  border-left: 3px dashed #fff3d6;
+  content: '';
+}
+
+.race-gauge__course::after {
+  right: 1.35rem;
+  left: auto;
+  width: 0.5rem;
+  border: 0;
+  background: repeating-conic-gradient(#fff8e8 0 25%, #2a211e 0 50%) 0 0 / 0.5rem 0.5rem;
+}
+
+.race-gauge__post {
+  position: absolute;
+  top: -0.72rem;
+  left: 50%;
+  padding: 0 0.4rem;
+  border-radius: 0.5rem;
+  background: #fff3d6;
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.35;
+  transform: translateX(-50%);
+}
+
+.race-gauge__lane {
+  position: relative;
+  z-index: 1;
+  height: 1.05rem;
+}
+
+.race-gauge__boat {
+  position: absolute;
+  top: 50%;
+  width: 2.5rem;
+  fill: #d8382e;
+  stroke: #fff8e8;
+  stroke-width: 2;
+  transform: translate(-50%, -50%);
+  transition: left 0.5s linear;
+}
+
+.race-gauge__lane--1 .race-gauge__boat {
+  fill: #2459a8;
+}
+
+.race-gauge__lane--own .race-gauge__boat {
+  width: 3.1rem;
+  stroke: #ffd35c;
+  stroke-width: 2.6;
+}
+
+.race-gauge__course--ahead {
+  box-shadow: 0 0 0 3px rgb(47 107 79 / 75%);
+}
+
+.race-gauge__course--behind {
+  box-shadow: 0 0 0 3px rgb(179 58 40 / 75%);
+}
+
+@media (height < 30rem) {
+  .race-gauge {
+    bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 0.6rem);
+    gap: 0.35rem 0.7rem;
+    width: min(20rem, 46vw);
+    font-size: 0.85rem;
+  }
+
+  .race-gauge__beat {
+    width: 3.8rem;
+    height: 3.8rem;
+  }
+}
+
+/* An upright phone: over the buttons that one rows and pulls with, not on top of them. */
+@media (width < 40rem) and (height >= 30rem) {
+  .rope-gauge,
+  .race-gauge {
+    bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 15.4rem);
+  }
+
+  /* And the list below the panel that says what to do. */
+  .game-panel {
+    top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 5.8rem);
   }
 }

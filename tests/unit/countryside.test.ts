@@ -7,6 +7,7 @@ import { COUNTRY_LANDSCAPE } from '../../src/game/world/countryside/fields';
 import { CLASSROOMS, HALL, SCHOOL_DRUM } from '../../src/game/world/countryside/civicLayout';
 import { LAKE_PAVILION } from '../../src/game/world/countryside/buildEast';
 import { HILL_TOP, PAGODA, PLANK_BRIDGE } from '../../src/game/world/countryside/eastLayout';
+import { FRIENDS_GREEN, FRIENDS_LANE } from '../../src/game/world/countryside/friendsLaneLayout';
 import {
   GUANYIN_POND,
   HALL_SPOT,
@@ -24,6 +25,8 @@ import {
 import { GROVE, GROVE_BRIDGE, GROVE_WALK } from '../../src/game/world/countryside/groveLayout';
 import { BAY } from '../../src/game/world/countryside/seaLayout';
 import { EDGE } from '../../src/game/world/neighborhood/layout';
+import { HOME_PLANS } from '../../src/game/world/neighborhood/homePlans';
+import { contains } from '../../src/game/world/paddy/paddyPlots';
 import type { Station } from '../../src/game/world/terrain/Way';
 import { actionsWith } from './actionsWith';
 import { createNeighborhoodNav, HOP, roam } from './neighborhoodMap';
@@ -183,7 +186,11 @@ describe('the fields', () => {
       [MOUND.x + 4, MOUND.z],
       [-72.4, -166],
       [GROVE_WALK.x, GROVE_WALK.z],
-      [31, -30],
+      // Up the lane of the friends to the green at its end, and in through the last gate.
+      [FRIENDS_LANE.x, -60],
+      [27.5, FRIENDS_GREEN.maxZ - 2],
+      [28.4, FRIENDS_GREEN.maxZ + 3],
+      [44, -58],
       [HALL.x, HALL.z + 5],
       [SCHOOL_DRUM.x, SCHOOL_DRUM.z + 1.4],
       [CLASSROOMS.x, CLASSROOMS.z + 3.6],
@@ -218,6 +225,8 @@ describe('the fields', () => {
   it('have solids that are low enough to stand on or too tall to climb', () => {
     const odd = solids.filter(({ x, z, minY, maxY }) => {
       if (z > EDGE.north - 1) return false;
+      // Wardrobes and cupboards stand under the roofs of the houses along the lane of the friends.
+      if (HOME_PLANS.some(({ places }) => contains(places.room, x, z))) return false;
       const top = maxY - Math.max(world.terrainHeight(x, z), 0);
       const isRail =
         (Math.abs(z - BRIDGE.z) < 2 && Math.abs(x - BRIDGE.x) < 5) ||

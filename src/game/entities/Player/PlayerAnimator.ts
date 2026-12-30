@@ -2,6 +2,7 @@ import { MathUtils } from 'three';
 import { EMOTE_STILL, EMOTE_TIME, type EmoteId } from '../../../data/emotes';
 import type { ExpressionId } from '../../../data/expressions';
 import { PLAYER_CONFIG } from '../../../data/playerConfig';
+import type { Tumbling } from '../../ditch/Tumble';
 import { BICYCLE_SHAPE } from '../Bicycle/bicycleShape';
 import { atBoard, idleSowing, type Sowing } from '../Figure/boardPoses';
 import { holdOut, restingArms, type Arms } from '../Figure/dealPoses';
@@ -10,25 +11,37 @@ import { holdInPrayer, kneelInPrayer, reachInPrayer, standInPrayer } from '../Fi
 import { foldArms, hideEyes } from '../Figure/raidPoses';
 import { haul, topple } from '../Figure/ropePoses';
 import { coverUp, scramble } from '../Figure/tugPoses';
+import { limb, solveLimb } from '../Figure/limb';
+import {
+  AT_EASE,
+  drinkUp,
+  SEATED_HIPS,
+  sitInSaddle,
+  type Cycling,
+  type Pedalling,
+} from '../Figure/saddlePoses';
 import { lie } from '../Figure/sleepPoses';
 import { wishWell, wrapCake } from '../Figure/tetPoses';
 import { cannonball, holdRing, swim } from '../Figure/swimPoses';
 import { emote } from './emotePoses';
 import { Feelings, type BodyCues, type Deed } from './Feelings';
 import { paddle } from './paddlePose';
+import { easyStroke } from '../../pastimes/race/raceBeat';
+import type { RaceMoment } from '../../pastimes/race/raceDoing';
+import { crewPose } from '../Race/racePoses';
 import { RousingGesture } from './RousingGesture';
 import { SneakGestures } from './SneakGestures';
 import { StormGesture } from './StormGesture';
+import { HelpingGesture, type Helping } from './HelpingGesture';
+import { TumbleGesture } from './TumbleGesture';
 import { WorkGesture, type Labour } from './WorkGesture';
 import { pluck, PLUCK_DURATION, stoop, STOOP_DURATION } from './workPoses';
 import {
-  FOOT_FORWARD,
   HAND_DROP,
   HIP_HEIGHT,
   SEAT_DEPTH,
   SHIN_LENGTH,
   SHOULDER_HEIGHT,
-  SHOULDER_X,
   THIGH_LENGTH,
   UPPER_ARM_LENGTH,
 } from './playerRig';
@@ -64,6 +77,10 @@ export interface PlayerMotion {
   readonly riding?: boolean;
   readonly crank?: number;
   readonly steering?: number;
+  /** And in a race: whatever else they do on it; null while they only ride. */
+  readonly cycling?: Readonly<Cycling> | null;
+  /** How far a glass is on the way to the mouth, 0 to 1; null without one. */
+  readonly sipping?: number | null;
   readonly posture?: Posture | null;
   /** Something hangs from the left hand, which is held up for it. */
   readonly laden?: boolean;
@@ -84,8 +101,14 @@ export interface PlayerMotion {
   readonly armful?: boolean;
   /** With a broom in both hands: the clock by which it goes; null without one. */
   readonly sweeping?: number | null;
+  /** In a boat of the race: what its crew is at, and on which side they paddle; null elsewhere. */
+  readonly race?: RaceMoment | null;
   /** In a storm: whether it rains on them, or on the roof over them, and how a clap scares them. */
   readonly weather?: Downpour | null;
+  /** They fall into a ditch, sit in it or get out: how far that has got; null for nobody else. */
+  readonly tumbling?: Tumbling | null;
+  /** They pull somebody else out of one; null for whoever helps nobody. */
+  readonly helping?: Helping | null;
   /** What is on their mind, for whenever their body has nothing to say about it. */
   readonly mood?: ExpressionId | null;
 }
@@ -170,10 +193,6 @@ const STROKE_DURATION = 0.72;
  * is eased at both ends, so that no joint snaps in the step in which it begins.
  */
 const RIDE_TIME = 0.2;
-/** How far the rider leans over the handlebar, at rest and at full speed. */
-const RIDE_LEAN = [0.16, 0.3] as const;
-/** The hips sit this high above where the player is, on the saddle. */
-const SEATED_HIPS = BICYCLE_SHAPE.saddle.y + SEAT_DEPTH;
 /** On the rack, a little higher; and there, below their shoulders, is the waist of the rider. */
 const PILLION_HIPS = BICYCLE_SHAPE.rack.y + SEAT_DEPTH;
 const WAIST = { y: SEATED_HIPS + 0.14, ahead: 0.27 } as const;
@@ -242,32 +261,6 @@ const SCRAMBLE_JOINTS = [...DEVOUT_JOINTS, 'headYaw'] as const;
 /** In the saddle only the upper half of somebody can struggle. */
 const RIDER_JOINTS = [...COVER_JOINTS, 'lean', 'twist', 'headYaw'] as const;
 
-/** Result of `solveLimb`: reused, so that posing does not allocate. */
-const limb = { root: 0, bend: 0 };
-
-/**
- * Bends a limb of two segments so that its end is `down` below and `forward` in front of its
- * root. `root` is the swing of the first segment, forward for positive, and `bend` how far the
- * joint between them is bent. A knee points forwards, an elbow backwards.
- */
-function solveLimb(
-  down: number,
-  forward: number,
-  upper: number,
-  lower: number,
-  knee: boolean,
-): void {
-  const reach = MathUtils.clamp(
-    Math.hypot(down, forward),
-    Math.abs(upper - lower) + 1e-3,
-    upper + lower - 1e-3,
-  );
-  const aim = Math.atan2(forward, down);
-  const inner = Math.acos((upper ** 2 + reach ** 2 - lower ** 2) / (2 * upper * reach));
-  limb.root = knee ? aim + inner : aim - inner;
-  limb.bend = Math.PI - Math.acos((upper ** 2 + lower ** 2 - reach ** 2) / (2 * upper * lower));
-}
-
 /**
  * Procedural idle, walk, run, jump, land, wave, throw, kick, startle and riding a bicycle, derived from
  * the controller's motion.
@@ -316,6 +309,13 @@ export class PlayerAnimator {
   #ride = 0;
   #crank = 0;
   #steering = 0;
+  #cycling: Readonly<Cycling> = AT_EASE;
+  readonly #pedalling: { -readonly [Key in keyof Pedalling]: number } = {
+    ...{ crank: 0, steering: 0, effort: 0 },
+  };
+  /** A glass in the right hand, and how far it is on its way to the mouth. */
+  #glass = 0;
+  #sip = 0;
   /** 0 on their own feet, 1 on a seat; and how much of that is with a rod, or at a table. */
   #perch = 0;
   #lying = 0;
@@ -324,6 +324,7 @@ export class PlayerAnimator {
   #board = 0;
   #paddle = 0;
   #strokeTimer = 0;
+  #race: RaceMoment | null = null;
   #pillion = 0;
   /** How much of each posture of prayer there is, and how far that goes. */
   readonly #prayer: Record<DevoutPosture, number> = {
@@ -349,12 +350,15 @@ export class PlayerAnimator {
     emote: null,
     emoteShare: 0,
     under: false,
+    tumbling: null,
   };
   #expression: ExpressionId = 'calm';
   /** Whether the wave is meant for a dog. */
   #teases = false;
   readonly #sneak = new SneakGestures();
   readonly #storm = new StormGesture();
+  readonly #tumble = new TumbleGesture(createPose);
+  readonly #help = new HelpingGesture();
   readonly #rousing = new RousingGesture();
   readonly #work = new WorkGesture();
   #gesture = 0;
@@ -418,6 +422,11 @@ export class PlayerAnimator {
   /** Whether they show something off right now, other than a wave. */
   get emoting(): boolean {
     return this.#emoteTime < EMOTE_TIME[this.#emote];
+  }
+
+  /** What it is that they show off; null for nothing, or a wave. */
+  get showing(): EmoteId | null {
+    return this.emoting ? this.#emote : null;
   }
 
   /** Shows something off, for as long as that takes or until they walk on. */
@@ -551,6 +560,10 @@ export class PlayerAnimator {
     this.#ride = MathUtils.smoothstep(this.#seating, 0, 1);
     this.#crank = player.crank ?? 0;
     this.#steering = player.steering ?? 0;
+    this.#cycling = player.cycling ?? AT_EASE;
+    const { sipping = null } = player;
+    this.#glass = MathUtils.damp(this.#glass, sipping === null ? 0 : 1, 9, dt);
+    if (sipping !== null) this.#sip = sipping;
     const { posture = null } = player;
     const held = (what: number, which: Posture): number =>
       MathUtils.damp(what, posture === which ? 1 : 0, 16, dt);
@@ -579,6 +592,7 @@ export class PlayerAnimator {
     this.#board = held(this.#board, 'playing');
     if (player.sowing) Object.assign(this.#sowing, player.sowing);
     this.#paddle = held(this.#paddle, 'paddling');
+    this.#race = player.race ?? null;
     this.#strokeTimer = Math.max(this.#strokeTimer - dt, 0);
     this.#biteTimer = Math.max(this.#biteTimer - dt, 0);
     this.#bite = MathUtils.damp(this.#bite, this.#biteTimer > 0 ? 1 : 0, 18, dt);
@@ -592,6 +606,8 @@ export class PlayerAnimator {
     this.#float(dt, player);
     this.#sneak.step(dt, player);
     this.#storm.step(dt, player);
+    this.#tumble.step(dt, player.tumbling ?? null, this.pose);
+    this.#help.step(dt, player.helping ?? null);
     this.#rousing.step(dt, speed > EMOTE_STILL);
     this.#work.step(dt, player.sweeping ?? null);
     if (player.grounded && !this.#wasGrounded) this.#squash = 0.16;
@@ -626,6 +642,7 @@ export class PlayerAnimator {
     const lasts = EMOTE_TIME[this.#emote];
     cues.emoteShare = Number.isFinite(lasts) ? Math.min(this.#emoteTime / lasts, 1) : 0;
     cues.under = this.#dunkTimer > 0;
+    cues.tumbling = this.#tumble.face ?? this.#help.face;
     return cues;
   }
 
@@ -706,7 +723,12 @@ export class PlayerAnimator {
     pose.bob = Math.abs(Math.cos(this.#stride)) * 0.05 * effort * grounded + breathing * 0.008;
     pose.offsetZ = 0;
     pose.squash = this.#squash;
-    if (this.#ride > 1e-3) this.#sit(effort);
+    if (this.#ride > 1e-3) {
+      const pedalling = this.#pedalling;
+      [pedalling.crank, pedalling.steering] = [this.#crank, this.#steering];
+      pedalling.effort = effort;
+      sitInSaddle(pose, pedalling, this.#cycling, this.#ride);
+    }
     if (this.#pillion > 1e-3) this.#holdOn(effort);
     if (this.#perch > 1e-3) this.#dangle();
     if (this.#lying > 1e-3) lie(pose, this.#time, this.#lying);
@@ -726,6 +748,8 @@ export class PlayerAnimator {
       const duration = EMOTE_TIME[this.#emote];
       emote(pose, this.#emote, this.#emoteShown, duration, this.#emoteAmount);
     }
+
+    if (this.#glass > 1e-3) drinkUp(pose, this.#sip, this.#glass);
 
     // Throws overarm: the hand comes from behind the head and follows through.
     const fling = MathUtils.smoothstep(1 - this.#throwTimer / THROW_DURATION, 0.1, 0.7);
@@ -779,6 +803,8 @@ export class PlayerAnimator {
       const seated = Math.max(this.#ride, this.#pillion) > 0.5;
       this.#blend(plight, seated ? RIDER_JOINTS : SCRAMBLE_JOINTS, this.#struggle);
     }
+    this.#help.pose(this.pose);
+    this.#tumble.pose(this.pose);
   }
 
   #blend(from: PlayerPose, joints: readonly (keyof PlayerPose)[], share: number): void {
@@ -846,7 +872,16 @@ export class PlayerAnimator {
     if (this.#rod > 1e-3) this.#angle();
     if (this.#dine > 1e-3) this.#eat();
     if (this.#board > 1e-3) atBoard(pose, this.#sowing, this.#time, this.#board);
-    if (this.#paddle > 1e-3) paddle(pose, this.stroke, this.#paddle);
+    if (this.#race) this.#raceAlong(this.#race);
+    else if (this.#paddle > 1e-3) paddle(pose, this.stroke, this.#paddle);
+  }
+
+  /** With the others of a crew: to the drum by themselves, and home as everybody does. */
+  #raceAlong(race: RaceMoment): void {
+    const crew = this.#devout;
+    Object.assign(crew, this.pose);
+    crewPose(crew, race, race.doing === 'home' ? easyStroke(this.#time) : this.stroke, this.#time);
+    this.#blend(crew, SCRAMBLE_JOINTS, this.#paddle);
   }
 
   /** Feet on the ground before the stool, both hands on the rod. */
@@ -881,60 +916,5 @@ export class PlayerAnimator {
     pose.rightArm = lerp(pose.rightArm, 0.75 + bite * 0.6, dine);
     pose.rightElbow = lerp(pose.rightElbow, 0.95 + bite * 0.95, dine);
     pose.rightArmSpread = lerp(pose.rightArmSpread, -0.12, dine);
-  }
-
-  /**
-   * In the saddle: hips on it, feet on the pedals wherever those are, hands on the grips as the
-   * handlebar turns. Blended in over whatever the legs and arms were doing.
-   */
-  #sit(effort: number): void {
-    const { pose } = this;
-    const { lerp } = MathUtils;
-    const ride = this.#ride;
-    const { crank, saddle, grip, steeringLock } = BICYCLE_SHAPE;
-    const lean = lerp(...RIDE_LEAN, effort);
-    pose.bob = lerp(pose.bob, SEATED_HIPS - HIP_HEIGHT, ride);
-    pose.offsetZ = saddle.z * ride;
-    pose.lean = lerp(pose.lean, lean, ride);
-    pose.twist = lerp(pose.twist, this.#steering * 0.12, ride);
-
-    for (const side of [1, -1]) {
-      // The right pedal is up when the cranks are at 0, and comes forward from there.
-      const turn = this.#crank + (side === 1 ? 0 : Math.PI);
-      const pedalY = crank.y + Math.cos(turn) * crank.length;
-      const pedalZ = crank.z - Math.sin(turn) * crank.length;
-      solveLimb(
-        SEATED_HIPS - (pedalY + 0.012),
-        saddle.z - (pedalZ + FOOT_FORWARD),
-        THIGH_LENGTH,
-        SHIN_LENGTH,
-        true,
-      );
-      if (side === 1) {
-        pose.rightLeg = lerp(pose.rightLeg, limb.root, ride);
-        pose.rightKnee = lerp(pose.rightKnee, limb.bend, ride);
-      } else {
-        pose.leftLeg = lerp(pose.leftLeg, limb.root, ride);
-        pose.leftKnee = lerp(pose.leftKnee, limb.bend, ride);
-      }
-
-      // Turning the bar to the left brings the left grip back and the right one forward.
-      const gripZ = grip.z - Math.sin(this.#steering * steeringLock) * grip.x * side;
-      const shoulderY = SEATED_HIPS + Math.cos(lean) * SHOULDER_HEIGHT;
-      const shoulderZ = saddle.z - Math.sin(lean) * SHOULDER_HEIGHT;
-      solveLimb(shoulderY - grip.y, shoulderZ - gripZ, UPPER_ARM_LENGTH, HAND_DROP, false);
-      // The arm hangs from a body that leans forward, which takes that much off its swing.
-      const arm = limb.root + lean;
-      const spread = Math.asin((grip.x - SHOULDER_X) / (UPPER_ARM_LENGTH + HAND_DROP));
-      if (side === 1) {
-        pose.rightArm = lerp(pose.rightArm, arm, ride);
-        pose.rightElbow = lerp(pose.rightElbow, limb.bend, ride);
-        pose.rightArmSpread = lerp(pose.rightArmSpread, spread, ride);
-      } else {
-        pose.leftArm = lerp(pose.leftArm, arm, ride);
-        pose.leftElbow = lerp(pose.leftElbow, limb.bend, ride);
-        pose.leftArmSpread = lerp(pose.leftArmSpread, spread, ride);
-      }
-    }
   }
 }

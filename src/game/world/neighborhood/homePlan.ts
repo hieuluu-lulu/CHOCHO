@@ -58,10 +58,8 @@ export const HOME = {
   hammock: { x: 2.2, z: 4.72 },
   /** The hips of whoever sleeps lie this far from the middle of the bed. */
   bed: { x: 2.4, z: 11.95, hips: -0.24 },
-  /** Friends who stay the night have a mat beside it. */
-  mat: { x: 2.4, z: 11 },
-  /** Where one gets up: past the foot of either. */
-  beside: { x: 0.98, bed: 11.8, mat: 11.25 },
+  /** Where one gets up: past its foot. */
+  beside: { x: 0.98, z: 11.8 },
   /** Behind the door, against the wall of the kitchen, and where one stands to get something. */
   wardrobe: { x: 0.3, z: 10.32 },
   reach: { x: 1.08, z: 10.32 },
@@ -107,6 +105,6 @@ export const HOME = {
   puppy: { nest: { x: 2.72, z: 3.42 }, bowl: { x: 1.9, z: 3.5 } },
   /** The jar from which they are watered, between the palms by the hedge. */
   jar: { x: -2.35, z: 1.02 },
-  /** Hats hang on the wall by the bed: so high, and one beside the other along Z. */
+  /** The pegs on the wall by the bed: so high, and one beside the other along Z. */
   hats: { x: 3.42, y: 1.72, z: [12.17, 11.78, 11.39, 11] },
 } as const;

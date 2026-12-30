@@ -17,27 +17,25 @@ import {
   type FurnishingSpot,
 } from '../../../data/furnishings';
 import type { OutfitId } from '../../../data/outfits';
-import { mergeColoredParts } from '../../../utils/mergeColoredParts';
 import type { HomePlaces } from '../../pastimes/HomePlaces';
-import { hasBed } from '../../pastimes/Sleep';
+import { disposeObject3D } from '../../../utils/disposeObject3D';
 import { shelfPlaces } from '../../world/kit/homeFurniture';
 import { createToneRamp } from '../celShading';
 import { createKeepsakeGeometry } from '../Keepsakes/keepsakeModels';
 import { createFurnishingGeometry } from './furnishingModels';
-import { createHungHat, createNet, createSandalPair, matParts } from './homeModels';
+import { createHungHat, createNet, createSandalPair } from './homeModels';
 
 /** Keepsakes stand on the shelf at this share of the size at which they lie about. */
 const SHARE = 0.46;
 /** The net comes down in so many seconds. */
 const NET_TIME = 0.7;
 /** Sandals stand beside the bed: so far from the hips towards the feet, and out from its middle. */
-const SANDALS = { along: 0.42, out: 0.66, apart: 0.34 } as const;
+const SANDALS = { along: 0.42, out: 0.66 } as const;
 /** What is only tried out at its spot swells and shrinks by so much, so often a second. */
 const TRIED = { swell: 0.035, rate: 7 } as const;
 
-/** Somebody who lies in bed: their place in the room of friends, and what they have taken off. */
+/** Somebody who lies in bed, by what they have taken off. */
 export interface Sleeper {
-  readonly seat: number;
   readonly sandals: number;
   readonly outfit: OutfitId;
 }
@@ -56,9 +54,9 @@ interface Furnishing {
 }
 
 /**
- * What of the player's home changes: the shelf fills up with what they have found; a mosquito net
+ * What of somebody's home changes: the shelf fills up with what they have found; a mosquito net
  * comes down over whoever sleeps, their hat hangs on the wall and their sandals stand by the bed;
- * a mat lies beside it for friends who stay; and it is furnished with what has been bought for it.
+ * and it is furnished with what has been bought for it.
  */
 export class HomeView {
   readonly object = new Group();
@@ -76,11 +74,11 @@ export class HomeView {
     depthWrite: false,
   });
   readonly #shelf: Mesh;
-  readonly #mat: Mesh;
-  readonly #nets: readonly { readonly net: Group; drop: number }[];
-  /** What each of them has taken off, by their place in the room. */
-  readonly #hats: readonly Belonging[];
-  readonly #sandals: readonly Belonging[];
+  readonly #net: Group;
+  #drop = 0;
+  /** What whoever sleeps has taken off. */
+  readonly #hat: Belonging;
+  readonly #sandals: Belonging;
   readonly #furnishings: Readonly<Record<FurnishingSpot, Furnishing>>;
   #shown = 0;
 
@@ -92,41 +90,27 @@ export class HomeView {
     const { x, y, z, yaw } = home.shelf;
     this.#shelf.position.set(x, y, z);
     this.#shelf.rotation.y = yaw;
-    this.#mat = new Mesh(mergeColoredParts(matParts()), this.#stuff);
-    this.#mat.position.set(home.mat.x, home.mat.floor, home.mat.z);
-    this.#mat.rotation.y = home.mat.yaw;
-    this.#mat.visible = false;
-    this.#nets = [home.bed, home.mat].map((place) => {
-      const net = createNet(place, this.#gauze, this.#stuff);
-      this.object.add(net);
-      return { net, drop: 0 };
-    });
-
-    this.#hats = home.hats.map((peg) => {
-      const mesh = new Mesh(undefined, this.#stuff);
-      mesh.position.set(peg.x, peg.y, peg.z);
-      mesh.rotation.y = peg.yaw;
-      return { mesh, make: createHungHat, outfit: null };
-    });
-    this.#sandals = home.hats.map((_, seat) => {
-      const mesh = new Mesh(undefined, this.#stuff);
-      const place = hasBed(seat) ? home.bed : home.mat;
-      // They lie with their feet towards -Z of the place, and get up on the side of the door.
-      const along = SANDALS.along + (seat % 2) * SANDALS.apart;
-      const [sin, cos] = [Math.sin(place.yaw), Math.cos(place.yaw)];
-      mesh.position.set(
-        place.x - along * sin + SANDALS.out * cos,
-        place.floor,
-        place.z - along * cos - SANDALS.out * sin,
-      );
-      mesh.rotation.y = place.yaw - Math.PI / 2;
-      return { mesh, make: createSandalPair, outfit: null };
-    });
-    for (const { mesh } of [...this.#hats, ...this.#sandals]) {
-      mesh.visible = false;
-      this.object.add(mesh);
-    }
-    this.object.add(this.#shelf, this.#mat);
+    const { bed, hat } = home;
+    this.#net = createNet(bed, this.#gauze, this.#stuff);
+    this.#hat = { mesh: new Mesh(undefined, this.#stuff), make: createHungHat, outfit: null };
+    this.#hat.mesh.position.set(hat.x, hat.y, hat.z);
+    this.#hat.mesh.rotation.y = hat.yaw;
+    this.#sandals = {
+      mesh: new Mesh(undefined, this.#stuff),
+      make: createSandalPair,
+      outfit: null,
+    };
+    // They lie with their feet towards -Z of the bed, and get up on the side of the door.
+    const [sin, cos] = [Math.sin(bed.yaw), Math.cos(bed.yaw)];
+    const { along, out } = SANDALS;
+    this.#sandals.mesh.position.set(
+      bed.x - along * sin + out * cos,
+      bed.floor,
+      bed.z - along * cos - out * sin,
+    );
+    this.#sandals.mesh.rotation.y = bed.yaw - Math.PI / 2;
+    for (const { mesh } of [this.#hat, this.#sandals]) mesh.visible = false;
+    this.object.add(this.#shelf, this.#net, this.#hat.mesh, this.#sandals.mesh);
     const furnishing = (spot: FurnishingSpot): Furnishing => {
       const mesh = new Mesh(undefined, this.#stuff);
       const place = home.furnishings[spot];
@@ -191,27 +175,21 @@ export class HomeView {
     }
   }
 
-  /** Shows who sleeps where, `seconds` after the last time. */
-  update(seconds: number, sleepers: readonly Sleeper[]): void {
-    this.#nets.forEach((each, index) => {
-      const taken = sleepers.some(({ seat }) => hasBed(seat) === (index === 0));
-      each.drop = MathUtils.clamp(each.drop + (taken ? seconds : -seconds) / NET_TIME, 0, 1);
-      each.net.visible = each.drop > 0;
-      each.net.scale.y = Math.max(MathUtils.smoothstep(each.drop, 0, 1), 0.02);
-    });
-    this.#mat.visible = (this.#nets[1]?.drop ?? 0) > 0;
-    this.#hats.forEach((hat, seat) => {
-      const sleeper = sleepers.find((each) => each.seat === seat);
-      putDown(hat, sleeper?.outfit ?? null);
-    });
-    this.#sandals.forEach((pair, seat) => {
-      // Whoever has thrown one away has no pair to put there.
-      const sleeper = sleepers.find((each) => each.seat === seat && each.sandals === 2);
-      putDown(pair, sleeper?.outfit ?? null);
-    });
+  /** Shows whoever sleeps there, null for nobody, `seconds` after the last time. */
+  update(seconds: number, sleeper: Sleeper | null): void {
+    this.#drop = MathUtils.clamp(this.#drop + (sleeper ? seconds : -seconds) / NET_TIME, 0, 1);
+    this.#net.visible = this.#drop > 0;
+    this.#net.scale.y = Math.max(MathUtils.smoothstep(this.#drop, 0, 1), 0.02);
+    putDown(this.#hat, sleeper?.outfit ?? null);
+    // Whoever has thrown one away has no pair to put there.
+    putDown(this.#sandals, sleeper?.sandals === 2 ? sleeper.outfit : null);
   }
 
+  /** Takes everything out of the room again, and lets go of what it was made of. */
   dispose(): void {
+    disposeObject3D(this.object);
+    this.#stuff.dispose();
+    this.#gauze.dispose();
     this.#tones.dispose();
   }
 }

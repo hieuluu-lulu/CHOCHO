@@ -3,6 +3,7 @@ import type { RiverPlacement } from '../../river/RiverTraffic';
 import { JETTY_HEIGHT } from '../kit/riverside';
 import { LANDING } from '../neighborhood/buildRiverside';
 import { FACING, MEADOW } from '../neighborhood/layout';
+import { RACE_WATER } from '../neighborhood/raceGround';
 import { COUNTRY_LANDSCAPE } from './fields';
 import { insideIslet, ISLET_LANDING } from './isletLayout';
 import {
@@ -100,11 +101,15 @@ export function isRiver(x: number, z: number): boolean {
   );
 }
 
+/** Where ghe are raced: whoever is on the river for anything else stays out of there. */
+const isRaced = (x: number, z: number): boolean =>
+  x > RACE_WATER.minX && x < RACE_WATER.maxX && z > RACE_WATER.minZ && z < RACE_WATER.maxZ;
+
 /** The boats of the river, their rounds, and all that they have to know to leave them. */
 export const RIVER_PLACEMENT: RiverPlacement = {
   ...RIVER_TRAFFIC,
   chart: {
     stops: RIVER_BERTHS.map(({ id, boat, turn }) => ({ ...boat, landing: id, turn })),
-    isWater: isRiver,
+    isWater: (x, z) => isRiver(x, z) && !isRaced(x, z),
   },
 };

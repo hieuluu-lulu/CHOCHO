@@ -4,6 +4,7 @@ import { DOG_AI_CONFIG, DOG_PROFILES } from '../../src/data/dogs';
 import type { Dog, DogPlacement } from '../../src/game/entities/Dog/Dog';
 import type { EncounterResult } from '../../src/game/GameplayHud';
 import type { Waypoint } from '../../src/game/navigation/NavGraph';
+import type { Spot } from '../../src/game/navigation/Spot';
 import { CollisionWorld } from '../../src/game/physics/CollisionWorld';
 import type { Solid } from '../../src/game/physics/Solid';
 import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
@@ -98,7 +99,13 @@ export function setupField({
     canMount: () => false,
   };
   const interactions = new InteractionSystem(dogs.dogs, notices, encounters, ride);
-  const player = { position: { ...NOWHERE }, horizontalSpeed: 0, riding: false };
+  const player = {
+    position: { ...NOWHERE },
+    horizontalSpeed: 0,
+    riding: false,
+    /** On the bank of the ditch they have fallen into, once a test has them fall. */
+    bank: null as Spot | null,
+  };
   const dog = (id: string): Dog => {
     const found = dogs.dogs.find(({ profile }) => profile.id === id);
     if (!found) throw new Error(`No dog ${id}`);

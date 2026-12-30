@@ -8,14 +8,19 @@ import {
   type MemberInfo,
   type ServerMessage,
 } from '../../shared/protocol';
+import type { MatchRequest, MatchState } from '../../shared/footballMatch';
 import type { RaidRequest, RaidState } from '../../shared/gardenRaid';
 import type { HideRequest, HideState } from '../../shared/hideAndSeek';
+import type { Boot, PitchFrame } from '../../shared/pitch';
+import { shortPose, type PhotoRequest } from '../../shared/photo';
 import type { Report } from '../../shared/report';
 import { Allowance } from '../../shared/Allowance';
 import { cleanSaying, SAYINGS } from '../../shared/saying';
+import type { BikeRequest, BikeState } from '../../shared/bikeRace';
+import type { RaceRequest, RaceState } from '../../shared/boatRace';
 import type { TugRequest, TugState } from '../../shared/tugOfWar';
 import { DAY_LENGTH } from '../../shared/village';
-import type { Company, Friend, Saying } from './Company';
+import type { Company, Friend, FriendCamera, Saying, SentBoot } from './Company';
 import {
   NO_COMPANY,
   type ChatLine,
@@ -38,14 +43,19 @@ const RETRY = { first: 400, factor: 1.7, longest: 5000 } as const;
 const BACKLOG_LIMIT = 16 * 1024;
 /** Sandals of friends that have not been looked at; nobody throws more than that at once. */
 const LURE_LIMIT = 8;
+/** And so many kicks of theirs at the football. */
+const BOOT_LIMIT = 32;
 /** So many of the last things that were said are kept for the UI. */
 const LINES_KEPT = 30;
 /** A little less than the room lets through, so that nothing said here is lost on the way. */
 const OWN_SAYINGS = { rate: SAYINGS.rate * 0.8, burst: SAYINGS.burst - 1 } as const;
 
 /** How the games of the room stand, each null while nobody plays it. */
-type RoomGames = Pick<Company, 'hide' | 'raid' | 'tug'>;
-const NO_GAMES: RoomGames = { hide: null, raid: null, tug: null };
+type RoomGames = Pick<Company, 'hide' | 'raid' | 'tug' | 'match' | 'race' | 'bikes'>;
+const NO_GAMES: RoomGames = {
+  ...{ hide: null, raid: null, tug: null },
+  ...{ match: null, race: null, bikes: null },
+};
 
 interface Place {
   readonly code: string;
@@ -94,9 +104,13 @@ export class RoomClient implements Company {
   #news: CompanyNews | null = null;
   #keepers: readonly number[] | null = null;
   readonly #lures: Lure[] = [];
+  /** The last that was told of the football, and what others have done with it. */
+  #frame: PitchFrame | null = null;
+  readonly #boots: SentBoot[] = [];
   #lines: readonly ChatLine[] = [];
   #said: Saying | null = null;
   #games: RoomGames = NO_GAMES;
+  #cameras: readonly FriendCamera[] = [];
   #sayings = new Allowance(OWN_SAYINGS.rate, OWN_SAYINGS.burst, 0);
   #timer: ReturnType<typeof setTimeout> | undefined;
   #retries = 0;
@@ -157,6 +171,18 @@ export class RoomClient implements Company {
 
   get tug(): TugState | null {
     return this.#brokenAt === null ? this.#games.tug : null;
+  }
+
+  get match(): MatchState | null {
+    return this.#brokenAt === null ? this.#games.match : null;
+  }
+
+  get race(): RaceState | null {
+    return this.#brokenAt === null ? this.#games.race : null;
+  }
+
+  get bikes(): BikeState | null {
+    return this.#brokenAt === null ? this.#games.bikes : null;
   }
 
   /** Opens a room. Resolves with whether the player is in it, and never rejects. */
@@ -220,6 +246,46 @@ export class RoomClient implements Company {
 
   askTug(request: TugRequest): void {
     this.#send({ type: 'tug', ...request });
+  }
+
+  askMatch(request: MatchRequest): void {
+    this.#send({ type: 'match', ...request });
+  }
+
+  tellPitch(frame: PitchFrame): void {
+    if (this.#wire && this.#wire.backlog <= BACKLOG_LIMIT) this.#send({ type: 'pitch', frame });
+  }
+
+  tellBoot(boot: Boot): void {
+    this.#send({ type: 'boot', boot });
+  }
+
+  /** Each of them says it all: only the last one counts. */
+  nextFrame(): PitchFrame | null {
+    const frame = this.#frame;
+    this.#frame = null;
+    return frame;
+  }
+
+  nextBoot(): SentBoot | null {
+    return this.#boots.shift() ?? null;
+  }
+
+  askRace(request: RaceRequest): void {
+    this.#send({ type: 'race', ...request });
+  }
+
+  get cameras(): readonly FriendCamera[] {
+    return this.#cameras;
+  }
+
+  photograph({ act, pose }: PhotoRequest): void {
+    if (act === 'away') this.#send({ type: 'photo', act, pose });
+    else this.#send({ type: 'photo', act, pose: shortPose(pose) });
+  }
+
+  askBikes(request: BikeRequest): void {
+    this.#send({ type: 'bikes', ...request });
   }
 
   nextLure(): Lure | null {
@@ -304,6 +370,9 @@ export class RoomClient implements Company {
         this.#keepers = message.keepers;
         // Whoever comes into the middle of a game is told of it next.
         this.#games = NO_GAMES;
+        this.#frame = null;
+        this.#boots.length = 0;
+        this.#cameras = [];
         this.#brokenAt = null;
         this.#retries = 0;
         for (const known of [...this.#companions.keys()]) {
@@ -332,6 +401,7 @@ export class RoomClient implements Company {
       case 'left': {
         const gone = this.#companions.get(message.seat);
         this.#companions.delete(message.seat);
+        this.#setCamera(message.seat, null);
         if (gone) this.#hear('left', gone.name);
         this.#publish();
         return;
@@ -358,9 +428,43 @@ export class RoomClient implements Company {
       case 'tugging':
         this.#games = { ...this.#games, tug: message.game };
         return;
+      case 'matching':
+        this.#games = { ...this.#games, match: message.game };
+        return;
+      case 'pitch':
+        this.#frame = message.frame;
+        return;
+      case 'boot':
+        if (this.#boots.length < BOOT_LIMIT) this.#boots.push(message);
+        return;
+      case 'racing':
+        this.#games = { ...this.#games, race: message.game };
+        return;
+      case 'photographing':
+        this.#watchCamera(message.seat, message);
+        return;
+      case 'biking':
+        this.#games = { ...this.#games, bikes: message.game };
+        return;
       case 'lure':
         if (this.#lures.length < LURE_LIMIT) this.#lures.push(message);
     }
+  }
+
+  /** Somebody else puts up a camera, turns it, sets it off, or puts it away. */
+  #watchCamera(seat: number, { act, pose }: PhotoRequest): void {
+    if (act === 'away' || !this.#companions.has(seat)) {
+      this.#setCamera(seat, null);
+      return;
+    }
+    const before = this.#cameras.find((camera) => camera.seat === seat)?.snaps ?? 0;
+    this.#setCamera(seat, { seat, pose, snaps: before + (act === 'snap' ? 1 : 0) });
+  }
+
+  #setCamera(seat: number, camera: FriendCamera | null): void {
+    const others = this.#cameras.filter((other) => other.seat !== seat);
+    if (camera || others.length !== this.#cameras.length)
+      this.#cameras = camera ? [...others, camera] : others;
   }
 
   #meet(member: MemberInfo): void {
@@ -429,7 +533,10 @@ export class RoomClient implements Company {
     this.#news = null;
     this.#keepers = null;
     this.#games = NO_GAMES;
+    this.#cameras = [];
     this.#lures.length = 0;
+    this.#frame = null;
+    this.#boots.length = 0;
     this.#lines = [];
     this.#said = null;
     this.#sayings = new Allowance(OWN_SAYINGS.rate, OWN_SAYINGS.burst, Date.now() / 1000);

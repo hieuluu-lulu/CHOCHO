@@ -42,10 +42,15 @@ export function playAlone(
     if (!last) throw new Error('Nothing published');
     return last;
   };
-  const until = (what: string, so: () => boolean, limit = 30, input = {}): void => {
+  const until = (
+    what: string,
+    so: () => boolean,
+    limit = 30,
+    input: Partial<PlayerActions> | (() => Partial<PlayerActions>) = {},
+  ): void => {
     for (let step = 0; step < limit / DT; step += 1) {
       if (so()) return;
-      run(DT, input);
+      run(DT, typeof input === 'function' ? input() : input);
     }
     throw new Error(`Never happened: ${what} (${String(hud().pastime?.line)})`);
   };

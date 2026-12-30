@@ -12,6 +12,10 @@ export class Hush {
   asleep = false;
   /** A thunderstorm drives everybody under a roof. Whoever knows sets it every step. */
   storm = false;
+  /** From the first dark cloud to the last drop no boat sets out. Whoever knows sets it every step. */
+  squall = false;
+  /** Rain falls right now: later than people run from it. Whoever knows sets it every step. */
+  wet = false;
   /** How much everybody still starts at the last clap right overhead, from 1 to 0. */
   clap = 0;
   /** The player's own eyes are shut: then everybody comes and goes at once. */
@@ -33,6 +37,11 @@ export class Hush {
   /** Whether a spot is so far from the player that nobody could be made out there. */
   isFar(x: number, z: number): boolean {
     return this.#looks && Math.hypot(x - this.#x, z - this.#z) > SIGHT.far;
+  }
+
+  /** Whether the player would miss somebody there all at once: they need only turn round to look. */
+  misses(x: number, z: number): boolean {
+    return !this.blind && !this.isFar(x, z);
   }
 
   /** Whether somebody at a spot is in the picture, or would be if nothing stood in between. */

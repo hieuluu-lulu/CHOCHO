@@ -1,5 +1,4 @@
 import { PALETTE } from '../../../data/palette';
-import { addBicycle } from '../kit/bicycle';
 import { addCountryHouse } from '../kit/countryHouse';
 import { addClayJar } from '../kit/farmyard';
 import {
@@ -65,7 +64,7 @@ export function buildFeast(world: WorldBuilder): void {
     addSpeaker(world, { ...FEAST_SPEAKER, yaw: FACING.south });
     FEAST_BICYCLES.forEach((x, index) => {
       const color = BICYCLE_COLORS[index % BICYCLE_COLORS.length] ?? PALETTE.plasticRed;
-      addBicycle(world, { x, z: SOUTH - 1.3, yaw: 0.1, color });
+      world.stand({ x, z: SOUTH - 1.3, yaw: 0.1, color });
     });
 
     const half = HEDGE / 2;

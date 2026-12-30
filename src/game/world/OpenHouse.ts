@@ -39,6 +39,8 @@ export class OpenHouse {
   readonly object = new Group();
   /** What the colours of everything in the room are multiplied by; white by day. */
   readonly lamp = new Color(1, 1, 1);
+  /** Whether one can go in, or look in: a house that is shut has nothing to be seen inside. */
+  open = true;
   readonly #parts: OpenHouseParts;
   #dusk = 0;
   #slumber = 0;
@@ -53,6 +55,7 @@ export class OpenHouse {
 
   /** Whether somebody is in there, and not behind its wall. */
   holds({ x, y, z }: Point3): boolean {
+    if (!this.open) return false;
     const { minX, maxX, minZ, maxZ } = this.#parts.within;
     const isIn = x > minX && x < maxX && z > minZ && z < maxZ;
     return isIn && y > VERANDA_FLOOR - 0.1 && y < CEILING;
@@ -91,6 +94,6 @@ export class OpenHouse {
     const [toX, toZ] = [(within.minX + within.maxX) / 2 - x, (within.minZ + within.maxZ) / 2 - z];
     const away = Math.hypot(toX, toZ);
     this.object.visible = away < viewDistance;
-    room.visible = away < seen;
+    room.visible = this.open && away < seen;
   }
 }

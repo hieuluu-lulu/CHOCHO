@@ -168,6 +168,24 @@ export class RoomHall {
       case 'tug':
         seat?.room.tug(seat.member, message);
         return;
+      case 'match':
+        seat?.room.match(seat.member, message);
+        return;
+      case 'pitch':
+        seat?.room.pitch(seat.member, message.frame);
+        return;
+      case 'boot':
+        seat?.room.boot(seat.member, message.boot);
+        return;
+      case 'race':
+        seat?.room.race(seat.member, message);
+        return;
+      case 'photo':
+        seat?.room.photograph(seat.member, message, now);
+        return;
+      case 'bikes':
+        seat?.room.bikes(seat.member, message);
+        return;
       case 'away':
         seat?.room.setAway(seat.member, message.away, now);
         return;

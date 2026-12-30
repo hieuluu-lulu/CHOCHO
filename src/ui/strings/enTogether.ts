@@ -4,7 +4,7 @@ import type { UiStrings } from './vi';
 export const enTogether: UiStrings['together'] = {
   open: 'Play with friends',
   intro: 'Bring friends to Xóm Quẹo, as many of you as you like. Everybody sees each other there.',
-  own: 'You share the dogs, and can ride on one bicycle. What one finds for the story counts for all.',
+  own: 'Everybody has a house of their own, and friends may come in. You share the dogs, and can ride on one bicycle. What one finds for the story counts for all.',
   direct:
     'Everybody connects directly to whoever opened the room, so the two sides can learn each other’s IP address.',
   name: 'Your name',

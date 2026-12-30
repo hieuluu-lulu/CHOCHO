@@ -11,6 +11,8 @@ import { Keys } from '../components/Keys';
 import { HungerBadge, WordBubble } from '../components/LifePanels';
 import { NoticeCard } from '../components/NoticeCard';
 import { PhraseBox } from '../components/PhraseBox';
+import { BikesGauge } from '../components/BikesGauge';
+import { RaceGauge } from '../components/RaceGauge';
 import { RopeGauge } from '../components/RopeGauge';
 import {
   EncounterBanner,
@@ -26,7 +28,12 @@ import {
 import { ObjectivePanel } from '../components/ProgressPanels';
 import { TouchControls } from '../components/TouchControls';
 import { useCompany, useGameplayHud } from '../hooks/useGameStatus';
+import { PhotoNews } from '../photo/PhotoNews';
+import { isFraming, PhotoLine, PhotoOpen, PhotoTouch, Viewfinder } from '../photo/Viewfinder';
 import { strings } from '../strings';
+
+/** Nobody throws sandals over a board, not even while the other one thinks; nor after a goal. */
+const KEEPS_SANDALS: ReadonlySet<string> = new Set(['mandarin', 'football']);
 
 interface HudProps {
   readonly touch: boolean;
@@ -63,7 +70,10 @@ export function Hud({
   const hud = useGameplayHud(source);
   const { open: isVillage } = useCompany(company);
   // The objective stands back while anything else has something to say.
-  const { objective, dialogue, pastime, game } = hud;
+  const { objective, dialogue, pastime, game, photo } = hud;
+  // Through the lens of a camera there is nothing to be seen but the picture.
+  const framing = isFraming(photo);
+  const shooting = photo?.kind === 'mine';
   const seat: Seat = hud.riding ? 'saddle' : hud.pillion ? 'rack' : null;
   const quiet =
     !hud.warning &&
@@ -72,18 +82,26 @@ export function Hud({
     !hud.result &&
     !hud.news &&
     hud.notice === null &&
-    dialogue === null;
+    dialogue === null &&
+    photo === null;
   return (
     <div className="hud">
       {game && <EyesShut board={game} />}
       {game && <GamePanel board={game} />}
       {game?.rope && <RopeGauge rope={game.rope} />}
-      <Compass source={compass} />
+      {game?.race && <RaceGauge race={game.race} />}
+      {game?.bikes && <BikesGauge bikes={game.bikes} />}
+      {framing && <Viewfinder view={photo} touch={touch} hints={hints} />}
+      {!framing && <Compass source={compass} />}
       <CompanyPanel source={company} compass={compass} plight={hud.plight} />
-      <ScoreBadge score={hud.score} keepsakes={hud.keepsakes} />
-      <PurseBadge amount={hud.money} fish={hud.fish} produce={hud.produce} />
-      {hud.time && <TimeBadge time={hud.time} />}
-      {hud.hunger !== null && <HungerBadge fullness={hud.hunger} />}
+      {!framing && (
+        <>
+          <ScoreBadge score={hud.score} keepsakes={hud.keepsakes} />
+          <PurseBadge amount={hud.money} fish={hud.fish} produce={hud.produce} />
+          {hud.time && <TimeBadge time={hud.time} />}
+          {hud.hunger !== null && <HungerBadge fullness={hud.hunger} />}
+        </>
+      )}
       <button
         type="button"
         className="pause-button"
@@ -99,10 +117,13 @@ export function Hud({
       <OutcomePanel result={hud.result} news={hud.news} />
       {quiet && objective && <ObjectivePanel objective={objective} touch={touch} />}
       <NoticeCard notice={hud.notice} touch={touch} />
-      <InteractionPrompt prompt={hud.prompt} touch={touch} />
+      {!shooting && <InteractionPrompt prompt={hud.prompt} touch={touch} />}
+      <PhotoLine view={photo} />
+      {!hud.encounter && !game && !shooting && <PhotoNews touch={touch} />}
       <WordBubble word={dialogue ? null : hud.word} />
       {dialogue && <DialogueBox dialogue={dialogue} touch={touch} controls={controls} />}
       {!dialogue && <GestureBoard controls={controls} touch={touch} />}
+      {touch && !dialogue && !shooting && !game && <PhotoOpen controls={controls} />}
       {isVillage
         ? !dialogue && (
             <PhraseBox
@@ -114,7 +135,9 @@ export function Hud({
             />
           )
         : !touch && !dialogue && <ChatBox source={company} onSay={onSay} />}
-      {touch ? (
+      {touch && framing ? (
+        <PhotoTouch controls={controls} joystickScale={joystickScale} />
+      ) : touch ? (
         <TouchControls
           controls={controls}
           action={hud.prompt?.action ?? null}
@@ -124,7 +147,7 @@ export function Hud({
           hidden={dialogue !== null}
           joystickScale={joystickScale}
         />
-      ) : dialogue || !hints ? null : (
+      ) : dialogue || !hints || shooting ? null : (
         <>
           <ul className="hud-hint">
             {strings.hud.desktopHint.map(([inputs, effect]) => (
@@ -134,8 +157,7 @@ export function Hud({
               </li>
             ))}
           </ul>
-          {/* Nobody throws sandals over a board, not even while the other one thinks. */}
-          {!pastime?.other && !game && pastime?.id !== 'mandarin' && (
+          {!pastime?.other && !game && !KEEPS_SANDALS.has(pastime?.id ?? '') && (
             <KitHint sandals={hud.sandals} seat={seat} />
           )}
         </>

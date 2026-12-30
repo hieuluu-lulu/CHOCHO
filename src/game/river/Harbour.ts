@@ -37,6 +37,16 @@ export interface VoyageOptions {
   readonly caller?: Spot | undefined;
   /** Those that it has to get past. */
   readonly past?: readonly Obstacle[];
+  /** Whether it may come round in a loop where there is no other way; only then, and unasked. */
+  readonly loops?: boolean;
+}
+
+/** How a boat turns, and what it has to get past, on its way to a pose. */
+interface Course {
+  readonly last?: Turn | undefined;
+  readonly past?: readonly Obstacle[] | undefined;
+  /** It comes round no farther than that, in radians. */
+  readonly winds: number;
 }
 
 /** The way of the ferry, for whoever has to get to the other side of it. */
@@ -58,6 +68,9 @@ const AT = 1.5;
 const STEP = 0.5;
 /** So many ways over that of the ferry are looked at, from the shortest one on. */
 const TRIES = 14;
+/** Those who lie within so many meters may be passed on either side, with so much to spare. */
+const PASSED = 24;
+const TO_SPARE = 0.3;
 
 /** On which side of the river a landing is. */
 const isVillage = (landing: Landing): boolean =>
@@ -132,13 +145,24 @@ export class Harbour {
    * The best way for a boat to a landing, at whichever of its stops there is room; rather at the
    * one where whoever has called stands.
    */
-  voyageTo(boat: Boat, landing: Landing, { caller, past }: VoyageOptions = {}): Voyage | null {
+  voyageTo(boat: Boat, landing: Landing, options: VoyageOptions = {}): Voyage | null {
+    const straight = this.#voyageTo(boat, landing, CONFIG.call.winds, options);
+    if (straight || options.loops === false) return straight;
+    return this.#voyageTo(boat, landing, Infinity, options);
+  }
+
+  #voyageTo(
+    boat: Boat,
+    landing: Landing,
+    winds: number,
+    { caller, past }: VoyageOptions,
+  ): Voyage | null {
     let best: Voyage | null = null;
     const stops = this.#chart.stops.filter((stop) => stop.landing === landing);
     const far = ({ x, z }: Stop): number => (caller ? Math.hypot(x - caller.x, z - caller.z) : 0);
     const closest = Math.min(...stops.map(far));
     for (const stop of stops) {
-      const way = this.#wayFor(boat, stop, { last: stop.turn, past });
+      const way = this.#wayFor(boat, stop, { last: stop.turn, past, winds });
       if (!way) continue;
       const { haste, spare, walk } = CONFIG.call;
       const speed = (boat.speed / (1 + boat.haste)) * (1 + haste);
@@ -151,7 +175,10 @@ export class Harbour {
     return best;
   }
 
-  /** The best way to a landing, or if there is none for now to another on that side of the river. */
+  /**
+   * The best way to a landing, or if there is none for now to another on that side of the river;
+   * nobody who sits in it is rowed round in a circle, unless there is no other way at all.
+   */
   voyageOver(boat: Boat, landing: Landing): Voyage | null {
     const direct = this.voyageTo(boat, landing);
     if (direct) return direct;
@@ -178,6 +205,15 @@ export class Harbour {
   wayHome(boat: Boat): Passage;
   wayHome(boat: Boat, past: readonly Obstacle[]): Passage | null;
   wayHome(boat: Boat, past?: readonly Obstacle[]): Passage | null {
+    const { winds } = CONFIG.call;
+    return (
+      this.#wayHome(boat, winds, past) ??
+      this.#wayHome(boat, Infinity, past) ??
+      (past ? null : this.#straightHome(boat, boat.round))
+    );
+  }
+
+  #wayHome(boat: Boat, winds: number, past?: readonly Obstacle[]): Passage | null {
     const { round } = boat;
     const { join, clear } = CONFIG.call;
     let best: Passage | null = null;
@@ -193,10 +229,10 @@ export class Harbour {
       // No way is shorter than the bee-line.
       if (best && far > best.length) break;
       if (round.berths.some((berth) => round.ahead(along, berth) < clear)) continue;
-      const way = this.#wayFor(boat, { x, z, yaw: round.headingAt(along) }, { past });
+      const way = this.#wayFor(boat, { x, z, yaw: round.headingAt(along) }, { past, winds });
       if (way && way.length < (best?.length ?? Infinity)) best = way.onto(round, along);
     }
-    return best ?? (past ? null : this.#straightHome(boat, round));
+    return best;
   }
 
   /** How much water there is right behind a boat, for so far as it might want to go back. */
@@ -222,45 +258,25 @@ export class Harbour {
   }
 
   /** The shortest way that stays on the water, turning as gently as there is room for. */
-  #wayFor(
-    boat: Boat,
-    to: Pose,
-    { last, past = [] }: { readonly last?: Turn; readonly past?: readonly Obstacle[] | undefined },
-  ): Passage | null {
+  #wayFor(boat: Boat, to: Pose, { last, past = [], winds }: Course): Passage | null {
     const first = boat.moored ? this.stopAt(boat)?.turn : undefined;
+    const abreast = abreastOf(boat, to, past);
+    const gates = this.#lane?.gates ?? [];
+    const suits = (way: Passage): boolean =>
+      way.winds <= winds &&
+      this.#isClear(way) &&
+      this.#keepsOff(way) &&
+      this.#leadsPast(way, boat, past);
     for (const radius of CONFIG.call.radii) {
-      const way = passagesBetween(boat, to, { radius, first, last }).find(
-        (one) => this.#isClear(one) && this.#keepsOff(one) && this.#leadsPast(one, boat, past),
-      );
+      const options = { radius, first, last };
+      const way =
+        passagesBetween(boat, to, options).find(suits) ??
+        // Past somebody on one side or the other; or straight across the way of the ferry.
+        passagesBy(boat, to, abreast, options).find(suits) ??
+        passagesBy(boat, to, gates, options).slice(0, TRIES).find(suits);
       if (way) return way;
-      const across = this.#wayAcross(boat, to, { radius, first, last }, past);
-      if (across) return across;
     }
     return null;
-  }
-
-  /** The shortest way that goes straight across that of the ferry. */
-  #wayAcross(
-    boat: Boat,
-    to: Pose,
-    { radius, first, last }: PassageOptions,
-    past: readonly Obstacle[],
-  ): Passage | null {
-    const gates = this.#lane?.gates ?? [];
-    return (
-      gates
-        .flatMap((gate) => {
-          const on = passagesBetween(gate, to, { radius, last }).slice(0, 2);
-          return passagesBetween(boat, gate, { radius, first })
-            .slice(0, 2)
-            .flatMap((there) => on.map((next) => there.then(next)));
-        })
-        .sort((one, other) => one.length - other.length)
-        .slice(0, TRIES)
-        .find(
-          (way) => this.#isClear(way) && this.#keepsOff(way) && this.#leadsPast(way, boat, past),
-        ) ?? null
-    );
   }
 
   /** Whether a way does not run along with that of the ferry. */
@@ -306,4 +322,33 @@ export class Harbour {
     const [way] = passagesBetween(boat, { ...spot, yaw: round.headingAt(0) }, { radius });
     return (way ?? Passage.at(boat)).onto(round, 0);
   }
+}
+
+/** The ways from one pose to another by way of a third one, the shortest first. */
+function passagesBy(
+  from: Pose,
+  to: Pose,
+  between: readonly Pose[],
+  { radius, first, last }: PassageOptions,
+): Passage[] {
+  return between
+    .flatMap((by) => {
+      const on = passagesBetween(by, to, { radius, last }).slice(0, 2);
+      return passagesBetween(from, by, { radius, first })
+        .slice(0, 2)
+        .flatMap((there) => on.map((next) => there.then(next)));
+    })
+    .sort((one, other) => one.length - other.length);
+}
+
+/** To the left and to the right of whoever lies near a boat, on the way it wants to go. */
+function abreastOf(boat: Boat, to: Spot, others: readonly Obstacle[]): Pose[] {
+  const yaw = Math.atan2(boat.x - to.x, boat.z - to.z);
+  const [asideX, asideZ] = [Math.cos(yaw), -Math.sin(yaw)];
+  return others
+    .filter(({ x, z }) => Math.hypot(x - boat.x, z - boat.z) < PASSED)
+    .flatMap(({ x, z, yaw: lies, half, room }) => {
+      const out = room + TO_SPARE + half * Math.abs(Math.sin(lies - yaw));
+      return [out, -out].map((aside) => ({ x: x + asideX * aside, z: z + asideZ * aside, yaw }));
+    });
 }

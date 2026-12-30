@@ -1,4 +1,5 @@
 import { CanvasTexture, Sprite, SpriteMaterial, SRGBColorSpace } from 'three';
+import { asHint } from '../../rendering/hints';
 
 /** Something that was said: another `id` for every time. */
 export interface Said {
@@ -61,7 +62,7 @@ export class SpeechBubble {
     sprite.scale.set((HEIGHT * SIZE.width) / SIZE.height, HEIGHT, 1);
     sprite.renderOrder = BUBBLE_ORDER;
     sprite.visible = false;
-    this.object = sprite;
+    this.object = asHint(sprite);
   }
 
   /** What hangs there right now; empty when nothing does. */

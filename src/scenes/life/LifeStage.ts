@@ -12,6 +12,7 @@ import type { SoundCue } from '../../game/audio/soundCues';
 import type { Folk } from '../../game/entities/Folk/Folk';
 import { HandTools, type Tool } from '../../game/entities/Player/HandTools';
 import type { Downpour, PlayerAnimator } from '../../game/entities/Player/PlayerAnimator';
+import type { Helping } from '../../game/entities/Player/HelpingGesture';
 import type { PlayerController } from '../../game/entities/Player/PlayerController';
 import type { Villager } from '../../game/entities/Villager/Villager';
 import type { Errand } from '../../game/entities/Villager/VillagersView';
@@ -19,7 +20,7 @@ import type { Spot } from '../../game/navigation/Spot';
 import type { Lie } from '../../game/pastimes/chances/Loose';
 import type { Exchange } from '../../game/pastimes/Exchange';
 import type { HomeRoads } from '../../game/navigation/HomeRoads';
-import type { OnPastime, Pastime, PastimeEvent } from '../../game/pastimes/Pastime';
+import type { OnPastime, Pastime, PastimeEvent, Performer } from '../../game/pastimes/Pastime';
 import { Appetite, type Rumble } from '../../game/systems/Appetite';
 import { Chances } from '../../game/systems/Chances';
 import type { FaunaSystem } from '../../game/systems/FaunaSystem';
@@ -29,10 +30,12 @@ import type { ProgressSystem } from '../../game/systems/ProgressSystem';
 import type { Clap } from '../../game/systems/Storm';
 import { Voices } from '../../game/systems/Voices';
 import type { Area } from '../../game/world/Area';
+import type { HomeMeal } from '../../game/world/AreaLife';
 import type { Weather } from '../../game/world/weather/weather';
 import { createRandom } from '../../utils/createRandom';
 import type { Dealers } from '../Dealers';
 import { floorOf } from '../floorOf';
+import type { DitchStage } from '../DitchStage';
 import type { Family } from '../HomeStage';
 import type { LeafStage } from '../LeafStage';
 import { FarmStage } from './FarmStage';
@@ -41,7 +44,9 @@ import { HerdStage } from './HerdStage';
 import type { LifePart } from './LifePart';
 import { MealStage } from './MealStage';
 import { PetStage } from './PetStage';
+import { RescueStage, type Rescuer } from './RescueStage';
 import { ScoldStage } from './ScoldStage';
+import { SlipStage } from './SlipStage';
 import { StormStage, type StormCompany } from './StormStage';
 import { SweepStage } from './SweepStage';
 import { TofuStage } from './TofuStage';
@@ -81,6 +86,13 @@ export interface LifeHooks {
   readonly sky: () => StormCompany | null;
   /** Whoever asked their device for less motion is not dazzled either. */
   readonly calm: boolean;
+  /** The ditches, and whoever falls into them; null where there are none. */
+  readonly ditch: DitchStage | null;
+  /** Everybody else in the room, and the player's own place in it. */
+  readonly fellows: () => readonly Rescuer[];
+  readonly seat: () => number | null;
+  /** Something over there is very funny, to the people of the story too. */
+  readonly amuse: (at: Spot, reach: number, seconds: number) => void;
   /** Leaves rustle under the player's feet. */
   readonly onRustle: (spot: Spot) => void;
   /** The player is shaken, and cannot go on for so long. */
@@ -89,6 +101,8 @@ export interface LifeHooks {
 
 export interface LifeStageSources {
   readonly area: Area;
+  /** The table at which the player eats at home; null where nobody cooks for them. */
+  readonly meal: HomeMeal | null;
   readonly player: PlayerController;
   readonly animator: PlayerAnimator;
   readonly fauna: FaunaSystem;
@@ -133,6 +147,9 @@ export class LifeStage {
   readonly #tofu: TofuStage;
   readonly #pets: PetStage;
   readonly #storm: StormStage;
+  /** A child that slips into a ditch, and all that people do about whoever sits in one. */
+  readonly #slip: SlipStage | null;
+  readonly #rescue: RescueStage | null;
   readonly #parts: readonly LifePart[];
   /** The player has been sent flying, and has not come down yet. */
   #flying = false;
@@ -199,9 +216,9 @@ export class LifeStage {
           ...{ floorAt, emit },
         })
       : null;
-    this.#meal = life.meal
+    this.#meal = sources.meal
       ? new MealStage({
-          ...{ place: life.meal, mother: hooks.mother, motherIsFree: hooks.motherIsFree },
+          ...{ place: sources.meal, mother: hooks.mother, motherIsFree: hooks.motherIsFree },
           ...{ player: me, pose: animator.pose, asleep, voices, emit },
         })
       : null;
@@ -268,6 +285,20 @@ export class LifeStage {
     this.#pets = new PetStage({
       ...{ cats: fauna.cats, hens: fauna.hens, player: position, floorAt, emit },
     });
+    const { ditch } = hooks;
+    this.#slip = ditch
+      ? new SlipStage({
+          ...{ ditch, world, roads: sources.roads, player: me, hush, floorAt, random, voices },
+        })
+      : null;
+    this.#rescue =
+      ditch && this.#slip
+        ? new RescueStage({
+            ...{ ditch, folk, world, player: me, child: this.#slip.stuck, random, voices, emit },
+            ...{ fellows: hooks.fellows, seat: hooks.seat, amuse: hooks.amuse },
+            mother: () => (hooks.motherIsFree() ? this.#motherAt : null),
+          })
+        : null;
     this.#parts = [
       this.#scold,
       this.#farm,
@@ -278,20 +309,24 @@ export class LifeStage {
       this.#tofu,
       this.#storm,
       this.#pets,
+      this.#slip,
+      this.#rescue,
     ].filter((part) => part !== null);
     this.pastimes = this.#parts.flatMap(({ pastimes }) => pastimes);
-    this.#appetite = life.meal ? new Appetite(this.#rumble) : null;
+    this.#appetite = sources.meal ? new Appetite(this.#rumble) : null;
     // Where the day stands still nothing comes along either.
-    this.#chances = area.home
-      ? new Chances([...this.#favours.chances, this.#tofu, this.#storm], random)
-      : null;
+    const slip = this.#slip ? [this.#slip] : [];
+    this.#chances =
+      area.homesteads.length > 0
+        ? new Chances([...this.#favours.chances, this.#tofu, this.#storm, ...slip], random)
+        : null;
     this.object.name = 'life';
     for (const { object } of this.#parts) this.object.add(object);
   }
 
   /** Whoever comes along the road, for a bicycle that rings. */
   get passersby(): readonly Passerby[] {
-    return this.#tofu.passersby;
+    return [...this.#tofu.passersby, ...(this.#slip?.passersby ?? [])];
   }
 
   /** What the sky does right now. */
@@ -310,9 +345,39 @@ export class LifeStage {
     return wet || dry || fright > 0 ? this.#storm : null;
   }
 
+  /** What the player does who pulls somebody out of a ditch; null for nobody. */
+  get helping(): Helping | null {
+    return this.#rescue?.helping ?? null;
+  }
+
+  /** Whom of the friends that is, by their place in the room. */
+  get pulls(): number | null {
+    return this.#rescue?.pulls ?? null;
+  }
+
+  /** Whether the player has just seen somebody fall into a ditch. */
+  get amused(): boolean {
+    return this.#rescue?.amused ?? false;
+  }
+
   /** What somebody calls out to the player; null while nobody does. */
   get word(): Word | null {
     return this.#voices.word;
+  }
+
+  /** Somebody says something to the player, or they think it. */
+  say(word: Word, seconds: number): void {
+    this.#voices.say(word, seconds);
+  }
+
+  /** The player gets up from the table at home: they are about to move out. */
+  clear(player: Performer): void {
+    this.#meal?.clear(player);
+  }
+
+  /** And there is another one, in another house, where they eat from now on. */
+  moved(): void {
+    this.#meal?.moved();
   }
 
   /** Whether anybody, mother included, is telling the player off right now. */
@@ -333,7 +398,8 @@ export class LifeStage {
 
   /** What the player has in their hand to work with. */
   get tool(): Tool | null {
-    return this.#farm?.tool ?? this.#herd.tool ?? this.#sweep?.tool ?? null;
+    const tool = this.#farm?.tool ?? this.#herd.tool ?? this.#sweep?.tool ?? null;
+    return tool ?? (this.#sources.animator.showing === 'peace' ? 'fingers' : null);
   }
 
   /** The clock by which the player's broom goes; null without one. */

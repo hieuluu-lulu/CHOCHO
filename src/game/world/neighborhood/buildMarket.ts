@@ -1,6 +1,5 @@
 import { PALETTE } from '../../../data/palette';
 import { addBambooClump } from '../kit/bamboo';
-import { addBicycle } from '../kit/bicycle';
 import { addClayJar, addDryingTray, addHaystack } from '../kit/farmyard';
 import { addMangoTree } from '../kit/mangoTree';
 import { addMarketStall, type StallGoods } from '../kit/marketStall';
@@ -123,11 +122,11 @@ function addSquare(world: WorldBuilder): void {
   addBunting(world, { from: [57, 3.4, -7.4], to: [73.5, 3.4, -7.4], sag: 0.8 });
   addShadeTree(world, { x: 56.5, z: -3.3 });
   addTeaStall(world, { x: 76, z: -2.7, yaw: FACING.north });
-  addBicycle(world, { x: 69.3, z: -1.9, color: PALETTE.plasticRed });
-  addBicycle(world, { x: 70.1, z: -1.9, color: PALETTE.plasticBlue });
+  world.stand({ x: 69.3, z: -1.9, color: PALETTE.plasticRed });
+  world.stand({ x: 70.1, z: -1.9, color: PALETTE.plasticBlue });
   // Two more wait their turn in front of the repair stall.
-  addBicycle(world, { x: 82.9, z: -3.3, yaw: 0.2, color: PALETTE.accentTurquoise });
-  addBicycle(world, { x: 83.7, z: -3.4, yaw: -0.15, color: PALETTE.gold });
+  world.stand({ x: 82.9, z: -3.3, yaw: 0.2, color: PALETTE.accentTurquoise });
+  world.stand({ x: 83.7, z: -3.4, yaw: -0.15, color: PALETTE.gold });
 
   // Behind the stalls: what was unloaded this morning.
   addCrate(world, { x: 47.2, z: -16.6, size: 0.7 });

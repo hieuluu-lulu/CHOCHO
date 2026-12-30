@@ -2,6 +2,7 @@ import type { AnimalKind } from '../../data/animals';
 import { DOG_PROFILES, type DogId } from '../../data/dogs';
 import type { FigureLookId } from '../../data/figureLooks';
 import type { FolkPlacement } from '../../data/folk';
+import { HOST_LOOKS } from '../../data/hostLooks';
 import { OUTFITS } from '../../data/outfits';
 import { PUPPY_COATS, PUPPY_STAGES, type PuppyCoat } from '../../data/puppy';
 import { CAT_COATS } from '../../game/entities/Fauna/catCoats';
@@ -46,6 +47,17 @@ export const PEOPLE: readonly StudioAsset[] = table('people', [
         'data/outfits.ts',
         (kit: Kit) => playerModel(kit, `outfit:${id}`, {}),
       ] as const,
+  ),
+  ...HOST_LOOKS.flatMap((_, house) =>
+    (['mother', 'father'] as const).map(
+      (who) =>
+        [
+          `ban-${who === 'mother' ? 'me' : 'ba'}-${String(house)}`,
+          `${who === 'mother' ? 'Mẹ' : 'Ba'} của bạn, ${house === 0 ? 'nhà cạnh cổng' : `nhà số ${String(house)}`}`,
+          'data/hostLooks.ts',
+          (kit: Kit) => playerModel(kit, `host:${who}:${String(house)}`, {}),
+        ] as const,
+    ),
   ),
 ]);
 

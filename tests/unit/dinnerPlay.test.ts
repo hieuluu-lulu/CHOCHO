@@ -15,7 +15,7 @@ vi.mock(import('../../src/data/appetite'), async (load) => {
 });
 vi.setConfig({ testTimeout: 60_000 });
 
-const { meal } = createNeighborhood(createFakeAssets()).life;
+const meal = createNeighborhood(createFakeAssets()).homesteads[0]?.meal;
 if (!meal) throw new Error('There is no table at home');
 const [stool] = meal.stools;
 if (!stool) throw new Error('No stool');

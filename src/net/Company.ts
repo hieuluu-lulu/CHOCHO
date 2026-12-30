@@ -1,7 +1,12 @@
+import type { MatchRequest, MatchState } from '../../shared/footballMatch';
 import type { RaidRequest, RaidState } from '../../shared/gardenRaid';
 import type { HideRequest, HideState } from '../../shared/hideAndSeek';
+import type { CameraPose, PhotoRequest } from '../../shared/photo';
 import type { Lure } from '../../shared/protocol';
+import type { Boot, PitchFrame } from '../../shared/pitch';
 import type { Report } from '../../shared/report';
+import type { BikeRequest, BikeState } from '../../shared/bikeRace';
+import type { RaceRequest, RaceState } from '../../shared/boatRace';
 import type { TugRequest, TugState } from '../../shared/tugOfWar';
 import type { RemoteTrack } from './RemoteTrack';
 
@@ -9,6 +14,20 @@ import type { RemoteTrack } from './RemoteTrack';
 export interface Saying {
   readonly id: number;
   readonly text: string;
+}
+
+/** What somebody has done with the football in their own window. */
+export interface SentBoot {
+  readonly seat: number;
+  readonly boot: Boot;
+}
+
+/** The camera of somebody else in the room. The same object until anything about it changes. */
+export interface FriendCamera {
+  readonly seat: number;
+  readonly pose: CameraPose;
+  /** How often it has been set off since it was put there. */
+  readonly snaps: number;
 }
 
 /** Somebody else in the room. The same object for as long as they are in it. */
@@ -44,10 +63,26 @@ export interface Company {
   readonly hide: HideState | null;
   readonly raid: RaidState | null;
   readonly tug: TugState | null;
+  readonly match: MatchState | null;
+  readonly race: RaceState | null;
+  readonly bikes: BikeState | null;
   /** Asks the room for something in one of them. */
   askHide(request: HideRequest): void;
   askRaid(request: RaidRequest): void;
   askTug(request: TugRequest): void;
+  askMatch(request: MatchRequest): void;
+  /** Tells what the football does, from the window that works it out; and that one, what a player did. */
+  tellPitch(frame: PitchFrame): void;
+  tellBoot(boot: Boot): void;
+  /** Takes what has been told of the ball since the last time; null for nothing. */
+  nextFrame(): PitchFrame | null;
+  nextBoot(): SentBoot | null;
+  askRace(request: RaceRequest): void;
+  /** The cameras of the others that stand somewhere now. A new list whenever one changes. */
+  readonly cameras: readonly FriendCamera[];
+  /** Tells the others what the player does with their own. */
+  photograph(request: PhotoRequest): void;
+  askBikes(request: BikeRequest): void;
   /** Tells the others how the player looks now, and what becomes of what this window keeps. */
   report(report: Report): void;
   /** Asks to keep a dog that somebody else keeps. If it is to be had, `keepers` will say so. */

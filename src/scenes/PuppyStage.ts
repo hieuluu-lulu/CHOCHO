@@ -1,26 +1,17 @@
-import { Group, Mesh, MeshToonMaterial, Vector3, type Camera, type Object3D } from 'three';
-import {
-  PUPPY_COATS,
-  PUPPY_DOINGS,
-  puppyFrom,
-  puppyName,
-  type PuppyDoing,
-  type PuppyLook,
-} from '../data/puppy';
+import { Group, Vector3, type Camera, type Object3D } from 'three';
+import { PUPPY_DOINGS, puppyFrom, puppyName } from '../data/puppy';
 import { createToneRamp } from '../game/entities/celShading';
-import {
-  createBowlGeometry,
-  createMealGeometry,
-  createNestGeometry,
-} from '../game/entities/Puppy/nestModel';
+import { NestView } from '../game/entities/Puppy/NestView';
 import { PuppyView } from '../game/entities/Puppy/PuppyView';
 import { PuppyWalker, type PuppyOwner } from '../game/entities/Puppy/PuppyWalker';
+import type { Spot } from '../game/navigation/Spot';
 import type { HomePlaces } from '../game/pastimes/HomePlaces';
 import { Litter } from '../game/pastimes/Litter';
 import type { OnPastime, Pastime } from '../game/pastimes/Pastime';
 import { PuppyPlay, type FriendsPuppy } from '../game/pastimes/PuppyPlay';
 import type { CollisionWorld } from '../game/physics/CollisionWorld';
 import type { Puppy } from '../game/systems/Puppy';
+import type { Pet } from './photo/Sitters';
 import type { Counter } from './TradeView';
 
 /** A friend, as far as their puppy is concerned. */
@@ -33,6 +24,7 @@ export interface PuppyFriend {
 }
 
 export interface PuppySources {
+  /** It may come to say something else, once the player has `moved`. */
   readonly places: HomePlaces['puppy'];
   readonly world: CollisionWorld;
   readonly puppy: Puppy;
@@ -57,16 +49,10 @@ export interface ToldPuppy {
   doing: number;
 }
 
-/** Where each of the litter sits in the basket, and which way it looks from there. */
-const LITTER = [
-  { x: -0.21, z: -0.2, turn: 0.35 },
-  { x: 0.21, z: -0.2, turn: -0.3 },
-  { x: -0.22, z: 0.2, turn: 0.15 },
-  { x: 0.2, z: 0.21, turn: -0.5 },
-] as const;
-/** They sit on the straw; the bed's owner alone does so too. */
-const ON_STRAW = 0.05;
-const STILL = { speed: 0, turnSpeed: 0 } as const;
+/** It takes a moment to come and sit down. */
+const PATIENCE = 0.5;
+/** It barks at whoever has fallen into a ditch: so often, for so long, from no farther than this. */
+const BARKS = { every: 1.1, lasts: 0.6, near: 6 } as const;
 
 /**
  * The player's puppy in a scene: the basket in the yard with the litter, from which one is taken
@@ -79,42 +65,33 @@ export class PuppyStage {
   readonly #sources: PuppySources;
   readonly #object = new Group();
   readonly #tones = createToneRamp();
-  readonly #material = new MeshToonMaterial({ vertexColors: true, gradientMap: this.#tones });
   readonly #walker: PuppyWalker;
   readonly #litter: Litter;
   readonly #play: PuppyPlay;
   readonly #view = new PuppyView(this.#tones);
-  /** The litter, for as long as nobody has taken one of them. */
-  readonly #pups: readonly PuppyView[];
-  readonly #nest: Group;
-  readonly #meal: Mesh;
+  readonly #nest = new NestView(this.#tones);
   readonly #spot = new Vector3();
   readonly #others: FriendsPuppy[] = [];
   /** Whether there was a puppy at the last step; null before the first one. */
   #here: boolean | null = null;
   #watched: Counter | null = null;
+  /** For how much longer it looks into a lens, and where that is. */
+  #posing = 0;
+  #look: Spot | null = null;
   #time = 0;
+  #sinceBark = 0;
 
   constructor(sources: PuppySources) {
     this.#sources = sources;
     const { places, world, puppy, sees, emit } = sources;
-    const { nest, bowl } = places;
+    const { nest } = places;
     this.#walker = new PuppyWalker(world, nest, sees);
     this.#litter = new Litter(nest, puppy, emit);
     this.#play = new PuppyPlay(places, puppy, this.#walker, () => this.#friends(), emit);
     this.pastimes = [this.#litter, this.#play];
     this.#object.name = 'puppy-stage';
-    this.#nest = new Group();
-    this.#nest.position.set(nest.x, world.terrainHeight(nest.x, nest.z), nest.z);
-    this.#nest.rotation.y = nest.yaw;
-    this.#nest.add(this.#piece('nest', createNestGeometry()));
-    const dish = this.#piece('bowl', createBowlGeometry());
-    dish.position.set(bowl.x, world.terrainHeight(bowl.x, bowl.z), bowl.z);
-    this.#meal = this.#piece('meal', createMealGeometry());
-    this.#meal.position.copy(dish.position);
-    this.#pups = PUPPY_COATS.map(() => new PuppyView(this.#tones));
-    this.#object.add(this.#nest, dish, this.#meal, this.#view.object);
-    for (const pup of this.#pups) this.#object.add(pup.object);
+    this.#setDown();
+    this.#object.add(this.#nest.object, this.#view.object);
   }
 
   get object(): Object3D {
@@ -129,6 +106,29 @@ export class PuppyStage {
     return this.#watched;
   }
 
+  /** For whoever takes a picture: where it is, if it is about, and to have it sit down for it. */
+  readonly pet: Pet = {
+    spot: () => (this.#isAbout ? this.#walker.body.position : null),
+    sit: (spot, look, seconds) => {
+      if (!this.#isAbout || this.#walker.busy || this.#play.active) return;
+      // Not with its nose in the air, as when it sits at the feet of whoever it looks up to.
+      this.#walker.goAndDo(spot, 'rests', seconds, look);
+      this.#posing = seconds + PATIENCE;
+      this.#look = look;
+    },
+  };
+
+  get #isAbout(): boolean {
+    return this.#here === true && this.#sources.puppy.along && !this.#walker.riding;
+  }
+
+  /** The player lives somewhere else: basket and bowl come along, and whoever waited at home. */
+  moved(): void {
+    this.#setDown();
+    if (this.#here === true && !this.#sources.puppy.along)
+      this.#walker.appear(this.#sources.owner, false);
+  }
+
   /** One simulation step, once the player is where they have got to. */
   step(dt: number): void {
     const { puppy, owner } = this.#sources;
@@ -140,6 +140,8 @@ export class PuppyStage {
       if (this.#here) this.#walker.appear(owner, puppy.along && !taken);
     }
     if (this.#here) this.#walker.step(dt, owner, puppy.along);
+    this.#posing = Math.max(this.#posing - dt, 0);
+    this.#bark(dt);
     this.#watch();
     this.#tell();
   }
@@ -151,13 +153,34 @@ export class PuppyStage {
     const { puppy } = this.#sources;
     this.#view.show(this.#here === true ? puppy.look : null);
     if (this.#here) this.#show(alpha, seconds);
-    this.#showLitter(seconds);
-    this.#meal.visible = this.#here === true && this.#walker.doing === 'eats';
+    this.#nest.show(
+      {
+        litter: this.#here !== true,
+        chosen: this.#litter.pup,
+        filled: this.#here === true && this.#walker.doing === 'eats',
+      },
+      this.#sources.owner.position,
+      seconds,
+    );
+  }
+
+  /** Whoever it belongs to sits in a ditch: come out of there! */
+  #bark(dt: number): void {
+    const { owner, puppy, emit } = this.#sources;
+    const { body, busy } = this.#walker;
+    this.#sinceBark += dt;
+    if (owner.tumbled !== true || !this.#here || !puppy.along || busy) return;
+    if (this.#sinceBark < BARKS.every) return;
+    const { x, z } = owner.position;
+    if (Math.hypot(body.position.x - x, body.position.z - z) > BARKS.near) return;
+    this.#sinceBark = 0;
+    this.#walker.perform('speaks', BARKS.lasts);
+    emit('yip', 'puppy');
   }
 
   cull(camera: Camera): void {
     this.#view.cull(camera);
-    for (const pup of this.#pups) pup.cull(camera);
+    this.#nest.cull(camera);
   }
 
   describe(info: Record<string, number | string | boolean>): void {
@@ -169,16 +192,21 @@ export class PuppyStage {
 
   dispose(): void {
     this.#view.dispose();
-    for (const pup of this.#pups) pup.dispose();
-    this.#material.dispose();
+    this.#nest.dispose();
     this.#tones.dispose();
+  }
+
+  /** The basket and the bowl stand where the home has a place for them. */
+  #setDown(): void {
+    const { places, world } = this.#sources;
+    this.#nest.setDown(places, (x, z) => world.terrainHeight(x, z));
   }
 
   #show(alpha: number, seconds: number): void {
     const { body, doing, riding } = this.#walker;
     const { owner, basket } = this.#sources;
-    const { position } = owner;
-    const look = body.bearingTo(position.x, position.z);
+    const at = (this.#posing > 0 ? this.#look : null) ?? owner.position;
+    const look = body.bearingTo(at.x, at.z);
     this.#view.update(doing, body, riding ? 0 : look, seconds);
     const rack = riding && owner.seat === 'basket' ? basket() : null;
     if (rack) {
@@ -187,25 +215,6 @@ export class PuppyStage {
     }
     this.#spot.lerpVectors(body.previousPosition, body.position, alpha);
     this.#view.place(this.#spot, body.facingAt(alpha));
-  }
-
-  /** The litter sits in its basket and looks up; the one that is looked at cannot sit still. */
-  #showLitter(seconds: number): void {
-    const { pup: chosen } = this.#litter;
-    const { position } = this.#sources.owner;
-    this.#pups.forEach((view, index) => {
-      const coat = PUPPY_COATS[index] ?? PUPPY_COATS[0];
-      const place = LITTER[index] ?? LITTER[0];
-      view.show(this.#here ? null : lookOf(coat));
-      if (this.#here) return;
-      const spot = this.#nest.localToWorld(this.#spot.set(place.x, ON_STRAW, place.z));
-      const yaw = this.#nest.rotation.y + place.turn;
-      const heading = Math.atan2(spot.x - position.x, spot.z - position.z);
-      const doing: PuppyDoing = coat === chosen ? 'happy' : chosen === null ? 'sits' : 'rests';
-      const bearing = Math.atan2(Math.sin(heading - yaw), Math.cos(heading - yaw));
-      view.update(doing, STILL, bearing, seconds);
-      view.place(spot, yaw);
-    });
   }
 
   #watch(): void {
@@ -238,14 +247,6 @@ export class PuppyStage {
     }
     return this.#others;
   }
-
-  #piece(name: string, geometry: Mesh['geometry']): Mesh {
-    const mesh = new Mesh(geometry, this.#material);
-    mesh.name = `puppy-${name}`;
-    mesh.receiveShadow = true;
-    return mesh;
-  }
 }
 
 const ORIGIN = new Vector3();
-const lookOf = (coat: PuppyLook['coat']): PuppyLook => ({ coat, stage: 0, name: 'khoai' });

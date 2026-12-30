@@ -81,8 +81,7 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
     pastimes: NO_PASTIMES,
     life: NO_LIFE,
     leaves: null,
-    home: null,
-    house: null,
+    homesteads: [],
     neighbours: [],
     school: null,
     glowAt: () => null,
@@ -94,6 +93,7 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
     notices: [],
     finds: NO_FINDS,
     bicycle: null,
+    stands: [],
     story: NO_STORY,
     secrets: {},
     // The yard from above its gate; nobody strolls through a test arena.
@@ -110,6 +110,7 @@ function createPracticeArea(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
     },
     surfaceAt: surfaceOf(PRACTICE_YARD_GROUND.plan),
     surf: null,
+    ditches: null,
     homeward: null,
     setQuality({ shadowMapSize, grass }) {
       daylight.setShadowMapSize(shadowMapSize);

@@ -9,6 +9,8 @@ export interface SlumberSources {
   /** What everybody else goes by; this stage keeps it up to date. */
   readonly hush: Hush;
   readonly villagers: readonly Villager[];
+  /** Whoever else sleeps in a house that the player can go into, at the moment. */
+  readonly others: () => readonly Villager[];
   readonly dogs: readonly Dog[];
   /** Somebody draws a deep breath, for whoever makes it heard. */
   readonly onSnore: (spot: Spot) => void;
@@ -76,11 +78,13 @@ export class SlumberStage {
   /** Shows whoever sleeps, seen by a camera that looks along `yaw` near a spot. */
   update(time: number, yaw: number, around: Spot): void {
     this.#shown.length = 0;
-    for (const { bed, waking } of this.#sources.villagers) {
-      if (!bed || waking.up > STIRS) continue;
-      const { x, y = 0, z } = bed.sign ?? bed;
-      this.#show(x, y + OVER.sign, z, 1);
-    }
+    const { villagers, others } = this.#sources;
+    for (const people of [villagers, others()])
+      for (const { bed, waking } of people) {
+        if (!bed || waking.up > STIRS) continue;
+        const { x, y = 0, z } = bed.sign ?? bed;
+        this.#show(x, y + OVER.sign, z, 1);
+      }
     for (const { asleep, body } of this.#sources.dogs) {
       if (!asleep) continue;
       const { x, y, z } = body.position;

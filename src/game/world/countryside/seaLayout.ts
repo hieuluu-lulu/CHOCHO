@@ -88,6 +88,12 @@ export const BEACH_CHAIRS = [
   { x: 283, z: 45.2, color: '#F2B632', thatched: true },
   { x: 282.4, z: 52.4, color: '#2F8A6B', thatched: false },
 ] as const;
+/** Long roofs of palm leaves behind the parasols: where the whole beach runs to when it rains. */
+export const BEACH_SHELTERS = [
+  { x: 277.6, z: -23.6 },
+  { x: 276.2, z: 13.4 },
+  { x: 277.6, z: 51.6 },
+] as const;
 /** On the dune at the northern end, where the beach has come to its last rocks. */
 export const LIGHTHOUSE = { x: 270.4, z: BAY.north + 9.5 } as const;
 /** Where one changes, and rinses off the salt. */

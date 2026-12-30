@@ -1,6 +1,7 @@
 import { APPETITE_CONFIG, DINNER } from '../../data/appetite';
 import { CHANCE_CONFIG, HAT_CONFIG, ORANGE_CONFIG, TOFU_CONFIG } from '../../data/chances';
 import { DAY_BEGINS, DAY_LENGTH } from '../../data/day';
+import { SLIP_CONFIG } from '../../data/ditch';
 import { FARM_ROOM, PATCH_COUNT, PLOT_CROPS, PLOT_IDS, type PlotId } from '../../data/farm';
 import { HERD_CONFIG } from '../../data/herd';
 import { PUPPY_STAGES, PUPPY_TRICKS } from '../../data/puppy';
@@ -8,8 +9,10 @@ import { MISCHIEF, MISCHIEF_MEMORY, SCOLD_CONFIG, TRAMPLE_CONFIG } from '../../d
 import { STORM_CONFIG } from '../../data/storm';
 import { SWEEPING_CONFIG } from '../../data/sweeping';
 import { TET_CONFIG } from '../../data/tet';
+import { HOME_PLANS } from '../../game/world/neighborhood/homePlans';
 import { stringsOf } from '../../ui/strings';
 import { dong, meters, number } from '../map/marker';
+import { DITCH_FLOW } from './ditchFlow';
 import {
   chain,
   fan,
@@ -96,6 +99,44 @@ export const LIFE_FLOWS: readonly Flow[] = [
     ],
   },
   {
+    id: 'own-house',
+    group: 'life',
+    title: 'Mỗi người một căn nhà',
+    about: 'Chơi cùng bạn thì ai cũng có nhà riêng, có ba mẹ riêng. Qua nhà bạn thì mình là khách.',
+    nodes: [
+      rule('alone', 'Chơi một mình, hoặc ở xóm chung', { note: 'ở căn nhà cạnh cổng làng' }),
+      task('room', 'Vào phòng cùng bạn', { note: 'mỗi chỗ trong phòng là một căn nhà' }),
+      place('gate-house', 'Nhà của người mở phòng', { note: 'cạnh cổng làng', place: 'home-yard' }),
+      place('lane-house', 'Nhà ở Ngõ Mới', {
+        note: 'cho từng người vào sau',
+        place: 'home-kept-1',
+        facts: [
+          ['Dọn theo', 'ba mẹ, vườn rau, chó con, đồ trong nhà, la bàn'],
+          [
+            'Hết nhà',
+            `từ người thứ ${String(HOME_PLANS.length + 1)}: ở căn cạnh cổng, không ai khác thấy`,
+          ],
+        ],
+      }),
+      task('visit', about.visit.title, {
+        note: 'chào ba mẹ của bạn, coi nhà bạn',
+        pastimes: ['visit'],
+        facts: [
+          ['Không được', 'ăn cơm, ngủ, thay đồ, mua đồ, hái rau ở nhà bạn'],
+          ['Ba mẹ bạn', 'gọi mình là cháu, nhắc mình về nhà ăn cơm'],
+        ],
+      }),
+      rule('left', 'Có người rời phòng', { note: 'nhà họ đóng cửa, chờ bạn khác' }),
+    ],
+    edges: [
+      ...chain('alone', 'room'),
+      ...fan('room', 'gate-house', 'lane-house'),
+      ...chain('gate-house', 'visit'),
+      ...chain('lane-house', 'visit'),
+      ...chain('lane-house', 'left'),
+    ],
+  },
+  {
     id: 'hunger',
     group: 'life',
     title: 'Đói bụng thì về ăn cơm',
@@ -156,6 +197,7 @@ export const LIFE_FLOWS: readonly Flow[] = [
         facts: [
           ['Ném dép chỗ đông người', letPass('sandal')],
           ['Đâm xe vào người ta', letPass('crash')],
+          ['Để xe mượn dưới nước', letPass('soaked')],
           ['Bấm chuông', letPass('bell')],
           FORGOTTEN,
         ],
@@ -284,6 +326,13 @@ export const LIFE_FLOWS: readonly Flow[] = [
       }),
       thing('tofu', about.tofu.title, { note: 'gánh hàng ghé ngang', pastimes: ['tofu'] }),
       task('tofu-eat', 'Mua một chén, ngồi ăn', { note: dong(TOFU_CONFIG.price) }),
+      thing('slip', 'Cu Bi trượt chân xuống mương', {
+        note: 'đang đi thăng bằng trên bờ',
+        pastimes: ['rescue'],
+      }),
+      task('slip-pull', 'Nắm tay kéo lên', {
+        facts: [['Không ai kéo', `${number(SLIP_CONFIG.patience)} giây thì tự leo lên`]],
+      }),
       rule('clouds', 'Mây đen, chớp, gió', {
         note: `${number(STORM_CONFIG.rain.from)} giây thì đổ mưa`,
       }),
@@ -300,13 +349,15 @@ export const LIFE_FLOWS: readonly Flow[] = [
       reward('rainbow', 'Cầu vồng'),
     ],
     edges: [
-      ...fan('chance', 'hat', 'oranges', 'tofu', 'clouds'),
+      ...fan('chance', 'hat', 'oranges', 'tofu', 'slip', 'clouds'),
       ...chain('hat', 'hat-back', 'thanks'),
       ...chain('oranges', 'oranges-back', 'orange'),
       ...chain('tofu', 'tofu-eat', 'full'),
+      ...chain('slip', 'slip-pull', 'thanks'),
       ...chain('clouds', 'rain', 'rainbow'),
     ],
   },
+  DITCH_FLOW,
   {
     id: 'pets',
     group: 'life',

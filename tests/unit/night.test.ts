@@ -371,6 +371,7 @@ describe('the lamps and the snoring', () => {
     const stage = new SlumberStage({
       hush,
       villagers: story.villagers,
+      others: () => [],
       dogs: [],
       onSnore: ({ x }) => snores.push(String(x)),
     });

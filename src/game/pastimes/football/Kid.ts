@@ -28,6 +28,11 @@ export class Kid {
   cheering = 0;
   /** How far the arms are held up, 0 to 1. */
   reaching = 0;
+  /** Whether they call for the ball, and how far that arm is up, from 0 to 1. */
+  calls = false;
+  calling = 0;
+  /** Counts down while they stand there with their hands on their head. */
+  slumping = 0;
   /** How far they are out of the way of a bicycle that rings. */
   readonly aside = new SideStep();
 
@@ -46,6 +51,8 @@ export class Kid {
   settle(dt: number): void {
     this.kicking = Math.max(this.kicking - dt, 0);
     this.cheering = Math.max(this.cheering - dt, 0);
+    this.slumping = Math.max(this.slumping - dt, 0);
+    this.calling = MathUtils.damp(this.calling, this.calls ? 1 : 0, 10, dt);
     this.tilt = MathUtils.damp(this.tilt, this.leaning, 13, dt);
     this.reaching = MathUtils.damp(this.reaching, this.leaning !== 0 ? 1 : 0, 14, dt);
   }

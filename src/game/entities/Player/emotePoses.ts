@@ -1,5 +1,6 @@
 import { MathUtils } from 'three';
 import type { EmoteId, GestureId } from '../../../data/emotes';
+import { slump } from '../Figure/pitchPoses';
 import { GESTURE_POSES } from './gestures';
 import type { PlayerPose } from './PlayerAnimator';
 
@@ -194,5 +195,8 @@ export function emote(
       return;
     case 'refuse':
       refuse(pose, time, amount);
+      return;
+    case 'slump':
+      slump(pose, time, amount);
   }
 }

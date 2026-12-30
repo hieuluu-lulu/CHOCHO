@@ -79,7 +79,10 @@ export function feelingOf(folk: Folk): ExpressionId {
   // A bell behind one's back! And then a look at who that was. Whoever prays lets it ring.
   const startled = bellFace(folk.aside, folk.ease !== 'rooted');
   if (startled) return startled;
-  if (folk.wave > MOSTLY) return 'happy';
+  if (folk.pull > MOSTLY) return 'straining';
+  if (folk.posing > MOSTLY) return folk.glee > MOSTLY ? 'laughing' : 'beaming';
+  if (folk.mirth > MOSTLY) return 'laughing';
+  if (folk.wave > MOSTLY || folk.lent > MOSTLY) return 'happy';
   if (folk.dismay > MOSTLY) return 'upset';
   if (folk.arms.hold > MOSTLY || folk.arms.reach > MOSTLY) return 'happy';
   if (folk.attending) return 'calm';

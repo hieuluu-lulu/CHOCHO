@@ -46,6 +46,7 @@ On macOS the suite keeps the display awake while it runs: Playwright's WebKit ta
 | Throw a sandal | F; at a stall it asks for the next basket | Ném, with the number left |
 | With friends: write | Enter to write and to send, Esc to put the line away | none |
 | Gestures | 1 to 6; and G for twenty-three more, by the number of the sheet and then its own, or by a click | The button with the figure opens the same sheets |
+| Take a photo | P to set up the camera, E for the timer, Q and R to zoom, F to put it away | The button with the camera, and four more while it stands |
 | Back to safe spawn | R, or the pause menu | Pause menu |
 | Pause | Esc, or the pause button | Pause button |
 
@@ -68,7 +69,7 @@ Three runs against the clock start at posts with pennants: through the shortcuts
 
 Teasing dogs is a game of its own, and the notice board beside the village gate says how. Walk up to a dog and press interact to tease it. Vàng growls and then chases: get out through the gate, onto something high, or out of its sight before it reaches you, for 100 points and 5 more for every second of the chase. Mực runs away instead: follow it past all eight golden paw prints in 40 seconds for 150 points and 5 more for every second left. If it does reach you, it gets you by the seat of your shorts and does not let go until a scrap comes off, which it carries home with pride; nobody is hurt, but the shorts are patched until you change them. Playing with the same dog again adds points only when you beat your record.
 
-A child's bicycle stands in front of the gate. It is faster than running and cannot jump a fence; its bell makes people step aside, and sets off a dog from further away, and dogs run faster after a bicycle. Space gets you off. Downhill it rolls by itself, uphill it is hard work, and in a paddy it gets stuck.
+A child's bicycle stands in front of the gate. It is faster than running and cannot jump a fence; its bell makes people step aside, and sets off a dog from further away, and dogs run faster after a bicycle. Space gets you off. The bicycles that stand about the village can be borrowed: press interact beside one, somebody says yes, and you bring it back when you are done. Downhill it rolls by itself, uphill it is hard work, and in a paddy it gets stuck.
 
 The village is wide enough to cycle for a while. North of the hamlet a way leads round the fields: over the river's dyke, past the brick kiln, across a bamboo bridge, by the buffaloes' pasture and through xóm Đồng. The village hall stands between the hamlet and the market; the market has a second quarter across the road, and beyond it come a school, a pagoda, a lotus lake and a tea hill to fly down from. In the far north the dyke leads to a wood of bamboo with a pond where egrets roost; in the east the road ends, past salt pans and watermelons, at the sea. Three dogs along the way lie in wait for bicycles and give up behind whoever pedals hard. At the end of the dike road in the west ông Lái's ferry goes back and forth over the river to the cồn, a busy little town with a street of shops, and takes you and your bicycle along; the first time, keep bailing. The market boats take you too, from any of the five landings: if one lies there, press interact to get in, and again and again to row along. If none does, press interact to call, and the nearest one comes.
 
@@ -77,6 +78,8 @@ There is more to do than teasing dogs, all of it with interact: sit down and fis
 The home behind the gate has a board with your name on it, and the small house on the compass always points there. It is yours to furnish: at five spots (wall, low cupboard, bed, floor and ceiling) press E for the next thing and F to buy it. In the front yard are six vegetable beds: E shows the next seed and F sows it, water each bed once a day, and what is ripe goes into the basket and is sold to the greens sellers at the market. Before the house lies a litter of four puppies, and one of them is yours if you like: it comes along wherever you go, eats once a day, grows up and learns tricks. It has a name from the start, and any other one that you give it, beside it or in the journal. And under the banyan of the communal house, across the dike road and a little to the right of the village gate, Bin sits by a chalk board and waits for somebody to play ô ăn quan with: A and D choose a square, E sows to the left, F to the right.
 
 Three more fields are yours, each with a board that has your name on it: a bed in the garden by the dike road, a corner of a paddy and a row of tea at the foot of the tea hill. Press interact at a patch to dig, plant, look after it once a day and bring it in; it is sold where the vegetables are. Everybody else's fields are to be walked around: whoever tramples them, or chases hens, crashes about and keeps teasing, is told off, and the third time your mother hears of it. Stand near whoever is cross and press interact to say sorry.
+
+Whoever runs or rides over the edge of a ditch falls in, and stays wet and muddy for a while; at a walk one keeps one's feet, and there are slabs to cross on.
 
 Playing makes hungry. When the bowl under the time is empty you cannot run any more, and the compass leads home: sit down at the table in the kitchen, and mother eats with you. A bowl of tàu hũ helps for a while.
 
@@ -97,11 +100,11 @@ Any number of friends can walk about in the same village. Press "Chơi cùng b�
 
 You see each other walk, wave, ride and row, in shirts with numbers of your own, and the compass points to everybody. Stand beside a friend on a bicycle and press interact to get on behind them; jump gets you off. You tease the same dogs, and one that catches the bicycle holds on to whoever sits behind. You cross the river in the same boats.
 
-Press Enter to write a line to the others, and 1 to 6 to wave, clap, cheer, greet, laugh or dance. The house, its garden and what stands in it are those of whoever opened the room, so to visit a friend, join theirs. Everybody's puppy comes along, and two can sit down at the board of ô ăn quan.
+Press Enter to write a line to the others, and 1 to 6 to wave, clap, cheer, greet, laugh or dance. Everybody has a house of their own: whoever opened the room the one by the gate, the next seven one each in Ngõ Mới, the lane along the east side of the hamlet, with their name on it and their own mother and father. Go and visit: you are a guest there, and dinner waits at yours. Everybody's puppy comes along, and two can sit down at the board of ô ăn quan.
 
 You live through the same day, and it is morning as soon as everybody has gone to bed. In the story you look for things together: whoever finds a page, a corner of the photograph or a carving has found it for everybody who is looking for it too. Seven of the hidden missions can only be done by two.
 
-The rest of the missions, records and keepsakes stay your own, and so do the crowd, the football game and the leaves: each window has its own. A friend's fishing rod, bowl and kite are not shown yet.
+The rest of the missions, records and keepsakes stay your own, and so do the crowd and the leaves: each window has its own. A friend's fishing rod, bowl and kite are not shown yet.
 
 There is no server: your windows talk to each other directly, over the internet too ([PeerJS](https://peerjs.com)). The room lives in the window of whoever opened it, and when they leave one of the others goes on with it. Some networks, in offices for example, let no window through to another; the game says so then. `docs/07_DEPLOYMENT.md` has the details. On two computers in one house that both run `npm run dev`, or on the published page, the code is all that is needed.
 
@@ -117,6 +120,18 @@ Three children wait at the corner of the garden by the dike road, west of the vi
 ### Kéo co at the communal house
 Take up the rope in the yard across from the gate and press interact right on "ta" of "hò dô ta". The better you all keep the beat, the harder your side pulls.
 
+### Đá banh with friends
+In a room, press interact on the field by the river and the others can join: two teams of up to four in red and blue vests, three goals or three minutes. Run into the ball to have it, interact shoots, F passes to a friend or calls for the ball.
+
+### Đua ghe on the river
+At the bamboo pier west of the football field lie two dragon boats. Press interact there, alone or with friends, and then on every beat of the drum: out to the post, round it, and home, faster and faster. No race begins in a storm or in the dark.
+
+### Đua xe đạp round the village
+At the arch west of the village gate up to eight race on one of three courses: round the fields (600 m), round the whole village (almost a kilometer) or, for a short one, round the communal house (325 m in two rounds). Sprinting costs breath, riding close behind somebody saves it, and the bell moves whoever is ahead aside. There is a podium, and nước mía for everybody.
+
+### A photo together
+Press P and a camera on a tripod stands before you. Everybody who is before the lens when the timer runs out gets the postcard, which can be saved. No picture leaves your windows.
+
 ### Tết
 From 23 tháng Chạp to mùng 7 the village celebrates; "Tết xóm Quẹo" in the settings has it all year, or never. Wish old people a good year and they give you a red envelope, once a day each. Sit down on the mat in the yard of the communal house to wrap a bánh chưng. The lion dances along the dike road all day and takes an envelope from you, too. As soon as it is dark there are fireworks over the fields in the south.
 
@@ -124,7 +139,7 @@ The dike road runs on past the hamlet: west to a meadow with a football field an
 
 The game opens in the hamlet, on the dike road in front of the village gate. `?scene=practice` opens the small walled yard that the tests of the dogs' behaviour and of walking into walls use.
 
-Add `?chance=shower` to the URL and a thunderstorm comes up a few seconds after you begin, instead of some time or other; `hat`, `oranges` and `tofu` bring the other things that happen by chance. A storm comes only by day.
+Add `?chance=shower` to the URL and a thunderstorm comes up a few seconds after you begin, instead of some time or other; `hat`, `oranges`, `tofu` and `ditch` bring the other things that happen by chance. A storm comes only by day.
 
 Add `?debug` to the URL for live values such as FPS, position, draw calls and the state of each dog. It also draws what the dogs know into the world: their waypoints, the radii at which they notice and react, and the route they are on.
 

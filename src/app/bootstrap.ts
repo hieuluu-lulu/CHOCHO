@@ -20,11 +20,13 @@ import { App } from '../ui/App';
 import { language, strings } from '../ui/strings';
 import { ErrorBoundary } from '../ui/components/ErrorBoundary';
 import { invitedTo } from '../ui/inviteLink';
+import { composePostcard } from '../ui/photo/composePostcard';
 import { createRandom } from '../utils/createRandom';
 import { PeerRooms } from '../net/PeerRooms';
 import { createPeerSwitchboard } from '../net/peerSwitchboard';
 import { RoomClient } from '../net/RoomClient';
 import { createCompassStore, createGameStore, createHudStore } from './gameStore';
+import { PhotoAlbum } from './PhotoAlbum';
 import { createNameStore } from './playerName';
 import { wireRoom } from './wireRoom';
 import { wirePreferences } from './wirePreferences';
@@ -96,6 +98,7 @@ export function bootstrap(): void {
     handheld ? 'medium' : 'high',
   );
   const panel = debug ? new DebugPanel(document.body) : null;
+  const album = new PhotoAlbum({ page: window.location, compose: composePostcard, urls: URL });
   const game = new Game({
     canvas,
     container,
@@ -133,10 +136,17 @@ export function bootstrap(): void {
         progress,
         company: room,
         playerName: playerName.getSnapshot,
+        onPhoto: () => {
+          album.showOwn();
+          game.pause({ picture: true });
+        },
       }),
     onStatus: store.setStatus,
     onFrame: (seconds) => {
       quality.frame(seconds);
+    },
+    onPicture: (picture, facts) => {
+      void album.add(picture, facts);
     },
   });
   wirePreferences({ settings, input, audio, quality, game, today: () => new Date() });
@@ -150,6 +160,25 @@ export function bootstrap(): void {
     window.location.reload();
   };
   const app = createElement(App, {
+    photos: {
+      source: album.source,
+      onOpen: (id) => {
+        album.show(id);
+        game.pause({ picture: true });
+      },
+      onDismiss: () => {
+        album.dismiss();
+      },
+      // The camera still stands there.
+      onAnother: () => {
+        game.resume();
+      },
+      onClose: () => {
+        game.resume();
+        // Whoever has enough of it folds up their own camera, if they have one out.
+        if (hud.getSnapshot().photo?.kind === 'mine') input.controls.press('photo');
+      },
+    },
     status: store,
     controls: input.controls,
     hud,

@@ -5,7 +5,7 @@ import { area, MARKET, ROADSIDE_FENCE } from '../neighborhood/layout';
  * What a village has in common, along the dike road: the village hall between the hamlet and the
  * market, and the school beyond the eastern canal, in front of the pagoda.
  *
- *      x = 24      33      41            118        133          153
+ *      x = 25      33      41            118        133          153
  *          |    +------+    |             | +-------------+       |
  *          |    | hall |    |             | | classrooms  | +--+  |
  *          |    +porch-+    |             | +--veranda----+ |  |  |  <- z = -16
@@ -14,8 +14,11 @@ import { area, MARKET, ROADSIDE_FENCE } from '../neighborhood/layout';
  *     ============================ dike road ============================
  */
 
-/** The yard of the village hall, from the road to behind the hall. */
-export const HALL_YARD: Bounds = area(24.2, -24, MARKET.west - 1, ROADSIDE_FENCE);
+/**
+ * The yard of the village hall, from the road to behind the hall. West of it is the passage to the
+ * lane of the friends; see `friendsLaneLayout.ts`.
+ */
+export const HALL_YARD: Bounds = area(24.65, -24, MARKET.west - 1, ROADSIDE_FENCE);
 export const HALL = { x: 32.6, z: -16.6 } as const;
 /** The gap in the fence along the road, and half its width. */
 export const HALL_GATE = { x: 32.6, half: 2.2 } as const;

@@ -91,6 +91,11 @@ export function passagesBetween(
  */
 export class Passage implements RiverWay {
   readonly length: number;
+  /**
+   * How far it comes round at most in one direction, in radians, whatever it does before and after:
+   * with much more than half a turn it is a loop, and not a way.
+   */
+  readonly winds: number;
   readonly #pieces: readonly Piece[];
   readonly #radius: number;
   /** Whether a boat puts in at its end. */
@@ -102,6 +107,14 @@ export class Passage implements RiverWay {
     this.#pieces = pieces;
     this.#radius = radius;
     this.length = pieces.reduce((sum, { length }) => sum + length, 0);
+    let [most, left, right] = [0, 0, 0];
+    for (const { turn, length } of pieces) {
+      const angle = (turn * length) / radius;
+      left = Math.max(left + angle, 0);
+      right = Math.max(right - angle, 0);
+      most = Math.max(most, left, right);
+    }
+    this.winds = most;
   }
 
   /** Lying where one is. */

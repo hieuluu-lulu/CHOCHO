@@ -1,15 +1,22 @@
 import type { WordBy, WordLine } from '../../data/words';
 import type { PastimeText } from './viPastimes';
+import { viVisit } from './viVisit';
 
 /** The pastimes that belong to everyday life, by their ids. */
-export type LifePastimeId = 'meal' | 'herd' | 'sweep' | 'hat' | 'oranges' | 'tofu' | 'cat' | 'hens';
+export type LifePastimeId =
+  'meal' | 'herd' | 'sweep' | 'hat' | 'oranges' | 'tofu' | 'cat' | 'hens' | 'rescue' | 'visit';
 
 export interface LifeStrings {
-  /** Who calls out, and how they speak of themselves and to a child: {me} and {you} in a line. */
+  /**
+   * Who calls out, and how they speak of themselves and to a child: {me} and {you} in a line; and
+   * {child}, for the parents of a friend.
+   */
   readonly who: Readonly<
     Record<WordBy, { readonly name: string; readonly me: string; readonly you: string }>
   >;
   readonly lines: Readonly<Record<WordLine, string>>;
+  /** What a friend is called whose name nobody knows. */
+  readonly friend: string;
   /** Beside the bowl that empties; the second is read out. */
   readonly hunger: { readonly low: string; readonly empty: string; readonly label: string };
 }
@@ -17,49 +24,80 @@ export interface LifeStrings {
 /** What people call out in passing. {Me} and {You} begin a sentence. */
 export const viLife: LifeStrings = {
   who: {
-    co: { name: 'Cô hàng xóm', me: 'cô', you: 'con' },
+    co: { name: 'Cô hàng xóm', me: 'o', you: 'con' },
     chu: { name: 'Chú hàng xóm', me: 'chú', you: 'con' },
-    ba: { name: 'Bà cụ', me: 'bà', you: 'con' },
-    ong: { name: 'Ông cụ', me: 'ông', you: 'con' },
+    ba: { name: 'Bà cụ', me: 'mệ', you: 'con' },
+    ong: { name: 'Ông cụ', me: 'ôn', you: 'con' },
     thay: { name: 'Thầy ở chùa', me: 'thầy', you: 'con' },
-    me: { name: 'Mẹ', me: 'mẹ', you: 'con' },
+    me: { name: 'Mẹ', me: 'mạ', you: 'con' },
     tieu: { name: 'Chú tiểu', me: 'mình', you: 'bạn' },
-    hang: { name: 'Cô bán tàu hũ', me: 'cô', you: 'con' },
+    hang: { name: 'Cô bán tàu hũ', me: 'o', you: 'con' },
+    kid: { name: 'Cu Bi', me: 'tui', you: 'bạn' },
+    kids: { name: 'Tụi nhỏ', me: 'tui', you: 'bạn' },
     belly: { name: 'Cái bụng', me: 'mình', you: 'mình' },
     self: { name: 'Ô kìa', me: 'mình', you: 'mình' },
+    you: { name: 'Bạn', me: 'con', you: 'cô chú' },
+    ...viVisit.who,
   },
   lines: {
-    greens: 'Ê! Giẫm nát luống rau của {me} hết rồi! Đi ra lối đi coi!',
-    rice: 'Trời đất ơi, lúa đang làm đòng mà {you} lội vô vậy hả? Lên bờ mau!',
-    tea: 'Nè nè! Chè đang ra búp mà {you} cứ chạy băng băng qua là sao?',
-    sandal: 'Ai ném dép bay vèo vèo vậy? Coi chừng trúng người ta đó {you}!',
-    crash: 'Úi trời! Đạp xe kiểu gì mà đâm đầu vô đó vậy {you}? Chạy từ từ thôi!',
-    bell: 'Bấm chuông gì mà bấm hoài vậy? Điếc tai {me} rồi nè!',
-    dog: 'Chọc chó hoài, nó dí cho chạy tuột dép bây giờ! Để yên cho nó ngủ.',
-    hens: 'Đừng có rượt gà của {me}! Nó sợ là nó hổng chịu đẻ trứng đâu đó.',
-    herd: 'Trời ơi, giỡn mặt với trâu bò hả? Nó húc cho một phát bay luôn đó {you}!',
-    again: 'Lại {you} nữa hả? {Me} nói rồi mà hổng nghe!',
-    enough: 'Hết chịu nổi rồi! Tối nay {me} qua mách mẹ cho coi!',
-    told: 'Hàng xóm qua méc {me} rồi đó nghen. Khoanh tay lại xin lỗi coi!',
+    greens: 'Ê! Giẫm nát luống rau của {me} hết rồi tề! Ra ngoài lối mà đi!',
+    rice: 'Trời đất ơi, lúa đang làm đòng mà {you} lội vô rứa hả? Lên bờ mau!',
+    tea: 'Nì nì! Chè đang ra búp mà răng {you} cứ chạy băng băng qua rứa?',
+    sandal: 'Ai ném dép bay vèo vèo rứa? Coi chừng trúng người ta đó {you}!',
+    crash: 'Úi trời! Đạp xe kiểu chi mà đâm đầu vô đó rứa {you}? Chạy từ từ thôi!',
+    bell: 'Bấm chuông chi mà bấm miết rứa? Điếc tai {me} rồi nì!',
+    dog: 'Chọc chó miết, hắn rượt cho tuột dép chừ! Để yên cho hắn ngủ.',
+    hens: 'Đừng có rượt gà của {me}! Hắn sợ là hắn không chịu đẻ trứng mô đó.',
+    herd: 'Trời đất ơi, răng lại giỡn với trâu bò! Hắn húc một phát là bay luôn đó {you}!',
+    again: 'Lại {you} nữa hả? {Me} nói rồi mà răng không nghe!',
+    enough: 'Hết chịu nổi rồi! Tối ni {me} qua mách mạ {you} cho coi!',
+    told: 'Hàng xóm qua mách {me} rồi đó nghe. Khoanh tay lại xin lỗi coi!',
     forgiven: 'Ừ, biết lỗi là được rồi. Lần sau chơi chỗ khác nghe {you}.',
-    pardoned: 'Biết lỗi là ngoan. Lại đây, mai qua phụ người ta một tay nha {you}.',
-    hungry: 'Rột rột… Đói bụng rồi. Về nhà ăn cơm thôi!',
-    starving: 'Đói lả, chạy hết nổi rồi… Phải về nhà ăn cơm đã.',
-    dinner: 'Về rồi đó hả? Ngồi vô ăn cơm đi {you}, canh còn nóng hổi nè!',
-    kept: 'Khuya rồi. Mẹ để phần cơm trên bàn đó, ăn xong rồi đi ngủ.',
-    swept: 'A Di Đà Phật! Sân sạch bong luôn. Cảm ơn {you} quét giúp {me} nghen!',
-    hat: 'Ối, cái nón của {me}! Gió cuốn đi mất rồi, chụp giùm {me} với!',
-    'hat-back': 'May quá, nón của {me} đây rồi! Cảm ơn {you} nhiều nghen.',
-    oranges: 'Trời ơi, đổ giỏ rồi! Cam lăn tùm lum, nhặt giùm {me} với {you} ơi!',
-    'oranges-back': 'Đủ hết rồi! Giỏi quá, cho {you} một trái ăn cho ngọt nè.',
-    tofu: 'Tàu hũ đâyyy! Tàu hũ nước đường gừng nóng hổi đây {you} ơi!',
-    'tofu-eaten': 'Ngon hông {you}? Mai {me} gánh qua nữa nghen!',
-    clouds: 'Mây đen kéo tới kìa… Trời sắp giông rồi!',
+    pardoned: 'Biết lỗi là ngoan. Lại đây, mai qua phụ người ta một tay nghe {you}.',
+    hungry: 'Rột rột… Đói bụng rồi nì. Về nhà ăn cơm thôi!',
+    starving: 'Đói hung, chạy hết nổi rồi… Phải về nhà ăn cơm đã.',
+    dinner: 'Về rồi đó hả? Ngồi vô ăn cơm đi {you}, canh còn nóng hổi nì!',
+    kept: 'Khuya rồi. Mạ để phần cơm trên bàn đó, ăn xong rồi đi ngủ nghe.',
+    swept: 'A Di Đà Phật! Sân sạch bong rồi. Cảm ơn {you} quét giùm {me} hí!',
+    hat: 'Ui chao, cái nón của {me}! Gió cuốn đi mất rồi, chụp giùm {me} với!',
+    'hat-back': 'May quá, nón của {me} đây rồi! Cảm ơn {you} nhiều hí.',
+    oranges: 'Trời đất ơi, đổ giỏ rồi! Cam lăn tùm lum tề, nhặt giùm {me} với {you} ơi!',
+    'oranges-back': 'Đủ hết rồi! Giỏi hung, cho {you} một trái ăn cho ngọt nì.',
+    tofu: 'Ai tàu hũ khôôông? Tàu hũ nước đường gừng nóng hổi đây {you} ơi!',
+    'tofu-eaten': 'Ngon không {you}? Mai {me} gánh qua nữa hí!',
+    clouds: 'Mây đen kéo tới tề… Trời sắp giông rồi!',
     storm: 'Mưa tới rồi bà con ơi! Chạy vô mái hiên mau, mau!',
-    rain: 'Mưa như trút nước! Kiếm mái hiên nào trú cái đã.',
+    rain: 'Mưa chi mà hung rứa! Kiếm mái hiên mô trú cái đã.',
     thunder: 'Úi trời, sét! Nhớ đừng đứng dưới gốc cây.',
-    rainbow: 'Tạnh rồi. Ô kìa, cầu vồng!',
+    rainbow: 'Tạnh rồi. Ngó tề, cầu vồng!',
+    soaked: 'Trời đất, răng mà dắt xe người ta xuống nước rứa? Rỉ hết sên chừ!',
+    'bike-ask': 'Cho {me} mượn xe chút hí!',
+    'bike-ask-friend': '{name} ơi, cho mình mượn xe chút hí!',
+    'bike-yes': 'Ừ, đi rồi nhớ trả nghe {you}!',
+    'bike-sure': 'Lấy mà đi {you}! Chạy vòng xóm cho mát hí.',
+    'bike-careful': 'Ừ, đi đi. Mà chạy từ từ thôi nghe, đường lắm ổ gà!',
+    'bike-brakes': 'Được chơ răng không! Thắng xe hơi lờn, coi chừng nghe {you}.',
+    'bike-nobody': 'Không thấy ai để hỏi hết. Thôi, bữa khác mượn hí.',
+    'bike-first': 'Trả chiếc tê đã rồi hẵng mượn chiếc ni nghe {you}!',
+    'bike-one': 'Bạn đang mượn một chiếc rồi. Trả chiếc đó trước đã.',
+    'bike-late': '{name} mượn chiếc này trước mất rồi.',
+    'bike-no-answer': '{name} chưa trả lời. Lát nữa hỏi lại xem sao.',
+    'bike-thanks': 'Xe về rồi hỉ! {Me} cám ơn, {you} ngoan hung.',
+    'bike-where': 'Ủa, xe tui mô rồi hè?',
+    'bike-lent': '{name} mượn xe của bạn rồi, chạy một vòng là trả.',
+    'bike-back': '{name} trả xe cho bạn rồi.',
+    'bike-recalled': '{name} lấy xe lại rồi.',
+    'bike-home': 'Xe của bạn đã về lại chỗ cũ.',
+    slip: 'Ối ối ối…! Trượt chân rồi!',
+    fell: 'Trời đất, răng mà té xuống mương rứa {you}!',
+    giggle: 'Ha ha! Ngó tề, té xuống mương ướt nhẹp!',
+    hand: 'Trời đất, té mương rồi tề! Đưa tay đây {me} kéo lên!',
+    stuck: 'Hi hi, tui trượt chân. Kéo tui lên với!',
+    pulled: 'Cám ơn {you} nghe! Ướt như chuột lột mà vui hung!',
+    muddy: 'Trời đất, đi mô mà bùn đầy người rứa {you}? Vô thay áo quần mau!',
+    ...viVisit.lines,
   },
+  friend: 'bạn mình',
   hunger: { low: 'Đói bụng', empty: 'Đói lả', label: 'Còn no {percent}%' },
 };
 
@@ -72,7 +110,7 @@ export const viLifePastimes: Readonly<Record<LifePastimeId, PastimeText>> = {
       more: 'Mẹ gắp thêm cho kìa…',
       pork: 'Thịt kho tàu, thơm lừng cả nhà!',
       soup: 'Canh rau nấu tôm, húp một miếng mát ruột.',
-      salad: 'Rau luộc chấm nước thịt. Ăn hết rau mới lớn nha!',
+      salad: 'Rau luộc chấm nước thịt. Ăn hết rau mới lớn nghe!',
       full: 'No căng bụng rồi! Có sức chạy tiếp rồi đó. Bước đi là đứng dậy.',
     },
     count: 'Món {count}/{total}',
@@ -95,7 +133,7 @@ export const viLifePastimes: Readonly<Record<LifePastimeId, PastimeText>> = {
     lines: {
       sweep: 'Đi chầm chậm, đưa chổi đẩy lá về đống lá của chú tiểu.',
       done: 'Sạch sân rồi! Quét tiếp cũng được, hoặc đem trả chổi về gốc đa.',
-      strayed: 'Đi xa quá rồi, chổi để lại chùa nha.',
+      strayed: 'Đi xa quá rồi, chổi để lại chùa nghe.',
     },
     count: 'Lá đã gom: {count}/{total}',
     gauge: 'Lá đã gom',
@@ -105,7 +143,7 @@ export const viLifePastimes: Readonly<Record<LifePastimeId, PastimeText>> = {
     lines: {
       chase: 'Đuổi theo cái nón! Tới gần là nhặt được.',
       bring: 'Nhặt được rồi! Đem nón lại trả cho người ta đi.',
-      back: 'Trả nón rồi. Người ta mừng quá trời!',
+      back: 'Trả nón rồi. Người ta mừng quá chừng!',
       gone: 'Người ta tự chạy đi nhặt nón rồi.',
     },
   },
@@ -125,8 +163,8 @@ export const viLifePastimes: Readonly<Record<LifePastimeId, PastimeText>> = {
       call: 'Gánh tàu hũ vừa ghé. Lại gần mua một chén đi!',
       wait: 'Cô đang múc tàu hũ, chan nước đường gừng…',
       eat: 'Mềm mịn, ngọt ngọt, cay cay mùi gừng. Ăn từ từ kẻo nóng!',
-      eaten: 'Ngon hết sẩy! Ấm cả bụng.',
-      poor: 'Chưa đủ tiền rồi. Đi làm kiếm chút tiền đã nghen.',
+      eaten: 'Ngon quá chừng! Ấm cả bụng.',
+      poor: 'Chưa đủ tiền rồi. Đi làm kiếm chút tiền đã nghe.',
     },
     gauge: 'Còn trong chén',
   },
@@ -144,4 +182,9 @@ export const viLifePastimes: Readonly<Record<LifePastimeId, PastimeText>> = {
       peck: 'Cả bầy chạy lại mổ lia lịa. Đứng yên coi tụi nó ăn.',
     },
   },
+  rescue: {
+    title: 'Kéo lên bờ',
+    lines: { pull: 'Nắm chặt tay, một, hai, ba… kéo!' },
+  },
+  visit: viVisit.pastime,
 };

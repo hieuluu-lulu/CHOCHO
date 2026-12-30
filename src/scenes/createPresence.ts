@@ -1,3 +1,4 @@
+import type { ExpressionId } from '../data/expressions';
 import type { PlayerPresence } from '../game/entities/Dog/Dog';
 import type { Visitor } from '../game/entities/Fauna/AnimalBody';
 import type { PlayerMotion } from '../game/entities/Player/PlayerAnimator';
@@ -9,6 +10,7 @@ import type { RideSystem } from '../game/systems/RideSystem';
 import type { StorySystem } from '../game/systems/StorySystem';
 import type { Surf } from '../game/world/Area';
 import type { BiteStage } from './BiteStage';
+import type { DitchStage } from './DitchStage';
 import { moodOf } from './moodOf';
 import type { PastimeStage } from './PastimeStage';
 
@@ -21,9 +23,11 @@ export interface PresenceSources {
   readonly pillion: PillionSystem;
   readonly pastimes: PastimeStage;
   readonly bite: BiteStage;
+  readonly ditch: DitchStage | null;
   readonly story: StorySystem;
   readonly encounters: EncounterSystem;
   readonly news: NewsFeed;
+  readonly photo: { readonly mood: ExpressionId | null };
   readonly surf: Surf | null;
   /** The clock that moves the sea. */
   readonly now: () => number;
@@ -39,13 +43,15 @@ export function createPresence({
   pillion,
   pastimes,
   bite,
+  ditch,
   story,
   encounters,
   news,
+  photo,
   surf,
   now,
 }: PresenceSources): Presence {
-  const mind = { encounters, story, news, pastimes };
+  const mind = { encounters, story, news, pastimes, photo };
   return {
     position: player.position,
     get x() {
@@ -81,10 +87,17 @@ export function createPresence({
       return ride.riding || pillion.riding;
     },
     get crank() {
-      return ride.bicycle?.crank ?? 0;
+      return ride.latest?.crank ?? 0;
     },
     get steering() {
-      return ride.bicycle?.steering ?? 0;
+      return ride.latest?.steering ?? 0;
+    },
+    get cycling() {
+      const race = pastimes.games.bikes?.pastime;
+      return race?.rides === true ? race.manner : null;
+    },
+    get sipping() {
+      return pastimes.games.bikes?.pastime.manner.sipping ?? null;
     },
     get posture() {
       if (pillion.riding) return 'pillion';
@@ -100,6 +113,9 @@ export function createPresence({
     get creeping() {
       return pastimes.games.creeps;
     },
+    get race() {
+      return pastimes.games.race?.pastime.moment ?? null;
+    },
     get armful() {
       return pastimes.games.laden || pastimes.life.hugs;
     },
@@ -114,6 +130,15 @@ export function createPresence({
     },
     get held() {
       return bite.holding;
+    },
+    get bank() {
+      return ditch?.bank ?? null;
+    },
+    get tumbling() {
+      return ditch?.tumbling ?? null;
+    },
+    get helping() {
+      return pastimes.life.helping;
     },
     get weather() {
       return pastimes.life.downpour;

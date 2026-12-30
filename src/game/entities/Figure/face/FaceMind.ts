@@ -102,7 +102,7 @@ export class FaceMind {
   #winkAt(seconds: number): boolean {
     const was = this.#sinceBlink;
     this.#sinceBlink += seconds;
-    this.#untilBlink -= seconds;
+    if (!EXPRESSIONS[this.#expression].steady) this.#untilBlink -= seconds;
     if (this.#untilBlink <= 0) {
       this.#sinceBlink = 0;
       const { soonest, latest, twice, lasts } = BLINK;
@@ -115,8 +115,8 @@ export class FaceMind {
 
   /** Eyes that are fixed on nothing wander. Returns whether they are on their way. */
   #glance(seconds: number): boolean {
-    const { shape } = EXPRESSIONS[this.#expression];
-    const free = shape.lookX === 0 && shape.lookY === 0 && shape.lid > 0.6;
+    const { shape, steady } = EXPRESSIONS[this.#expression];
+    const free = !steady && shape.lookX === 0 && shape.lookY === 0 && shape.lid > 0.6;
     this.#untilGlance -= seconds;
     if (this.#untilGlance <= 0) {
       const ahead = this.#glanceX !== 0 || this.#random() < 0.35;

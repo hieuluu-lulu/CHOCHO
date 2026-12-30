@@ -22,6 +22,8 @@ export interface CountryHouseOptions extends Offset {
   readonly roof?: string;
   /** Colour of the shutters, if not that of its kind. */
   readonly paint?: HousePaint;
+  /** Whether somebody's washing is out on it, as there is if left out. */
+  readonly washing?: boolean;
   /** Kitchen wing against the gable wall on the house's left (-X) or right (+X). */
   readonly annex?: 'left' | 'right';
   /** Where along the rear wall there is a window; as its kind has them if left out. */
@@ -57,6 +59,7 @@ export function addCountryHouse(
     wall,
     roof = PALETTE.white,
     paint = HOUSE_MODELS_BY_ID[model].paint,
+    washing = true,
     annex,
     open = false,
     solid = true,
@@ -70,7 +73,7 @@ export function addCountryHouse(
     raiseHouse(
       world,
       model,
-      { frame, look: { wall, roof, paint }, side, open, solid, rear, gable },
+      { frame, look: { wall, roof, paint, washing }, side, open, solid, rear, gable },
       annex,
     );
   });

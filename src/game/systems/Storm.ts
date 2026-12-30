@@ -122,6 +122,11 @@ export class Storm {
     return this.on ? between(this.#time, from, fades, from + lasts - fades, fades) : 0;
   }
 
+  /** Whether there are clouds up there, or rain falls: until it is over nobody sets out by boat. */
+  get brews(): boolean {
+    return this.#time >= 0 && this.#time < CONFIG.people.out;
+  }
+
   /** Whether everybody has seen what is coming, and nobody stays out in the open. */
   get drives(): boolean {
     return this.#time >= CONFIG.people.runs && this.#time < CONFIG.people.out;

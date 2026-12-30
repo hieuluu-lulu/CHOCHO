@@ -47,10 +47,10 @@ describe('a thunderstorm', () => {
     expect(flashes[0]).toBeLessThan(driven);
     expect(dark).toBeLessThanOrEqual(driven);
     // They have a few seconds to get anywhere before it comes down.
-    expect(falls - driven).toBeGreaterThanOrEqual(3);
+    expect(falls - driven).toBeGreaterThanOrEqual(8);
     expect(bow).toBeGreaterThan(seconds.findLastIndex(({ rain }) => rain === 1));
-    // Nobody comes out while it still pours.
-    for (const { rain, drives } of seconds) if (rain > 0.9) expect(drives).toBe(true);
+    // Nobody comes out before the last drop has fallen.
+    for (const { rain, drives } of seconds) if (rain > 0) expect(drives).toBe(true);
     expect(seconds.length).toBeCloseTo(STORM_CONFIG.over, -1);
     expect([storm.on, storm.gloom, storm.rain, storm.flash, storm.drives]).toEqual([
       ...[false, 0, 0, 0],

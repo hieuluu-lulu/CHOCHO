@@ -27,6 +27,7 @@ import type { DialogueView } from '../GameplayHud';
 import type { Approach } from '../../data/waking';
 import type { Spot } from '../navigation/Spot';
 import type { Point3 } from '../physics/CollisionWorld';
+import type { Obstacle } from '../physics/Obstacle';
 import type { ProgressView } from '../ProgressView';
 import { Hush } from './Hush';
 import type { Passerby } from './Passerby';
@@ -34,6 +35,7 @@ import { PassingVillager } from './PassingVillager';
 import type { ProgressSystem } from './ProgressSystem';
 import {
   VillagerRounds,
+  type HomeFamily,
   type Homeward,
   type VillageLife,
   type VillagerHome,
@@ -175,7 +177,7 @@ export class StorySystem {
   /** Seconds until somebody can be spoken to again: a second tap on "done" is not a new hello. */
   #rest = 0;
   /** Who is not at their place now, like the ferryman out on the river. */
-  readonly #out = new Set<SpeakerId>();
+  readonly #out = new Map<SpeakerId, boolean>();
   readonly #evenings: readonly Evening[];
   readonly #rounds: VillagerRounds;
   /** Those who stand about in the open, for a bicycle that rings; empty where there are no roads. */
@@ -274,8 +276,9 @@ export class StorySystem {
     return this.#out.has(id);
   }
 
-  setAway(id: SpeakerId, away: boolean): void {
-    if (away) this.#out.add(id);
+  /** Sees to it that somebody is taken to be elsewhere; `idle` if they have a hand free there. */
+  setAway(id: SpeakerId, away: boolean, idle = false): void {
+    if (away) this.#out.set(id, idle);
     else this.#out.delete(id);
   }
 
@@ -430,6 +433,13 @@ export class StorySystem {
     this.#view = null;
   }
 
+  /** The player's family lives in another house from now on; whoever talks with them is left there. */
+  rehouse(family: HomeFamily, body: Obstacle): void {
+    const partner = this.#roused?.placement.id ?? this.#partner;
+    if (family.beds.some(({ id }) => id === partner)) this.abort();
+    this.#rounds.rehouse(family, body);
+  }
+
   /** The player waves: whoever is near turns to them and waves back. */
   hail(x: number, z: number): void {
     for (const villager of this.villagers) if (this.#isAbout(villager)) villager.hail(x, z);
@@ -533,6 +543,7 @@ export class StorySystem {
       },
       hasNews: (id) => this.hasNews(id),
       isAway: (id) => this.isAway(id),
+      isIdle: (id) => this.#out.get(id) === true,
     };
   }
 

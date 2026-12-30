@@ -6,6 +6,7 @@ import {
   EMOTES,
   GESTURE_SHEETS,
   GESTURES,
+  PLAY_EMOTES,
   SPOKEN_EMOTES,
   type EmoteId,
 } from '../../src/data/emotes';
@@ -20,7 +21,7 @@ import { reportWith } from './fakeRoom';
 import { DT, together } from './roomPlay';
 
 const STILL: PlayerMotion = { horizontalSpeed: 0, grounded: true };
-const ALL: readonly EmoteId[] = [...EMOTES, ...SPOKEN_EMOTES, ...GESTURES];
+const ALL: readonly EmoteId[] = [...EMOTES, ...SPOKEN_EMOTES, ...PLAY_EMOTES, ...GESTURES];
 const SHOWN = ALL.filter((id) => id !== 'wave');
 /** What is over by itself, and what lasts until they walk off. */
 const LASTING = SHOWN.filter((id) => !Number.isFinite(EMOTE_TIME[id]));

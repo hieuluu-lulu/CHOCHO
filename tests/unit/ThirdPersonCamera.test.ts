@@ -56,6 +56,29 @@ describe('ThirdPersonCamera', () => {
     expect(camera.position.y).toBeGreaterThan(0.3);
   });
 
+  it('looks past the shoulder of its target when it is told to, but not from inside a wall', () => {
+    const pivotOn = ({ camera, rig, step }: ReturnType<typeof setup>): number => {
+      rig.shoulder = 0.5;
+      for (let i = 0; i < 180; i += 1) step();
+      camera.updateMatrixWorld();
+      return new Vector3(0, CAMERA_CONFIG.pivotHeight, 0).project(camera).x;
+    };
+    const open = setup();
+    expect(pivotOn(open)).toBeLessThan(-0.05);
+    expect(open.camera.position.x).toBeCloseTo(0.5, 2);
+    expect(open.camera.getWorldDirection(new Vector3()).x).toBeCloseTo(0);
+    open.rig.shoulder = 0;
+    for (let i = 0; i < 180; i += 1) open.step();
+    expect(open.camera.position.x).toBeCloseTo(0, 2);
+
+    const wall: Solid = {
+      ...{ kind: 'box', x: 0.5, z: 0, halfX: 0.1, halfZ: 10, yaw: 0, minY: 0, maxY: 4 },
+    };
+    const tight = setup([wall]);
+    pivotOn(tight);
+    expect(tight.camera.position.x).toBeLessThan(0.4);
+  });
+
   it('eases after a moving target and catches up', () => {
     const { camera, step } = setup();
     const target = new Vector3(2, 0, 0);
@@ -162,6 +185,15 @@ describe('CollisionWorld.castSphere', () => {
     const wall = wallBehind(0.2);
     expect(cast(wall, [0, 1, 0], backwards)).toBe(0);
     expect(cast(wall, [0, 1, 0], new Vector3(0, 0, -1))).toBe(10);
+  });
+
+  it('backs into a hollow room, but not out through its far wall unless it began in there', () => {
+    const wall: Solid = { ...wallBehind(4), unseen: true, hollow: true };
+    const room = { ...wall, minY: 0, maxY: 3 };
+    const far = room.kind === 'box' ? room.z + room.halfZ : 0;
+    expect(cast(room, [0, 1, 0], backwards)).toBeCloseTo(far - 0.25);
+    expect(cast(room, [0, 1, room.z], backwards)).toBe(10);
+    expect(cast(room, [0, 4, 0], backwards)).toBe(10);
   });
 
   it('passes through invisible barriers, which still stop whoever walks into them', () => {

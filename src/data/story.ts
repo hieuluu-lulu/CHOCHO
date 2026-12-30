@@ -74,6 +74,8 @@ export interface StoryCondition {
   readonly abed?: true;
   /** Only to whoever calls them to the door while they are at home, and up. */
   readonly indoors?: true;
+  /** Only to whoever meets them at the fair: their first words then. */
+  readonly outing?: true;
 }
 
 /** What a thing of the story looks like. */

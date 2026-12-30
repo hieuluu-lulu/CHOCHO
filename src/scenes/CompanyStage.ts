@@ -11,6 +11,7 @@ import { PLAYER_CONFIG } from '../data/playerConfig';
 import type { FriendSpot } from '../game/CompassView';
 import type { Scraps } from '../game/entities/Cloth/Scraps';
 import type { Dog } from '../game/entities/Dog/Dog';
+import type { Craft } from '../game/entities/Fair/CraftView';
 import type { DogPackView } from '../game/entities/Dog/DogPackView';
 import type { DogState } from '../game/entities/Dog/DogState';
 import { FriendView } from '../game/entities/Friend/FriendView';
@@ -105,6 +106,7 @@ export class CompanyStage {
   readonly #berth = new Vector3();
   readonly #rack = new Vector3();
   readonly #known: Companion[] = [];
+  readonly #crafts: Craft[] = [];
   /** How far away everybody is, to draw the nearest; used again for every frame. */
   readonly #distances = new Float64Array(SEAT_COUNT);
   /** What the ferry is told; used again for every step. */
@@ -119,8 +121,9 @@ export class CompanyStage {
     told: null,
   };
   /** And the clock of the village. */
-  readonly #day: { told: number | null; hold: Hold; open: boolean } = {
+  readonly #day: { told: number | null; fair: boolean | null; hold: Hold; open: boolean } = {
     told: null,
+    fair: null,
     hold: 0,
     open: false,
   };
@@ -199,6 +202,14 @@ export class CompanyStage {
   /** Everybody else of whom it is known where they are, also from a menu. */
   get known(): readonly Companion[] {
     return this.#known;
+  }
+
+  /** The lanterns that those make who are drawn. The list is reused. */
+  get crafts(): readonly Craft[] {
+    this.#crafts.length = 0;
+    for (const { craft, object } of this.#views.values())
+      if (craft && object.visible) this.#crafts.push(craft);
+    return this.#crafts;
   }
 
   /** What the others have to say about the time of the day. */
@@ -477,12 +488,13 @@ export class CompanyStage {
   #shareDay(): void {
     const { clock, open } = this.#sources.company;
     this.#day.open = open;
+    const keeper = this.#pack.keeperOf(FERRY);
+    this.#day.fair = keeper?.known === true ? keeper.moment.motion.fair === 1 : null;
     if (open) {
       this.#day.told = clock;
       this.#day.hold = 0;
       return;
     }
-    const keeper = this.#pack.keeperOf(FERRY);
     this.#day.told = keeper?.known === true ? timeAt(keeper.moment.motion.clock) : null;
     let darkest = 0;
     for (const { moment } of this.present) darkest = Math.max(darkest, moment.motion.hold);

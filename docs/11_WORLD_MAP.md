@@ -64,6 +64,14 @@ See the map in `layout.ts`. Vàng guards the yard at the crossroads, Mực leads
 - **Encounters:** none. No dog lives here.
 - **Narrative beats:** Chapter 4 brings a parcel from bác Tư's shop to cô Hạnh; three hats lie on the steps of the hall, by the urn and under the banyan, and the ball has rolled out of the gate, over the ditch and along the verge of the road. Chapter 5 asks cô Hạnh for a clue, and Part Two for a lantern.
 
+## Bãi hội, the ground of the fair (south of the road, west of the communal house; D-338)
+- **Why:** something for the evening that everybody does together, every second day (D-336).
+- **Layout:** 15 by 20 m of trodden earth where two paddies were. A crossing over the ditch and a bamboo gate "BÃI HỘI" lead in from the dike road, and an opening in the west wall of the communal house from there. A lane runs down the middle, with four huts on stilts on either side, which look at each other, and the big hut for anh Hiệu and the band at its end. By the gate the mat where lanterns are made, on the west side, and two stalls on the east side.
+- **By day** the huts stand empty, and a board by the gate says when there is a fair. **On the day of a fair** ten lines of paper lanterns and the flags hang over the ground, and the stalls and the mat are there; they are lit at dusk.
+- **People:** eight who play, anh Hiệu, three who make music, a child who brings the flags, two who sell, two who make lanterns, and those who look on, children too. All of them come from their houses and go back to them (D-337).
+- **Rước đèn:** along the dike road, through the village gate, round the banyan of the village yard, and back; two minutes.
+- **Encounters:** none. Two puppies trot along behind the procession.
+
 ## At Tết (from 23 tháng Chạp to mùng 7, D-274 to D-279)
 All of it is data in `buildTet.ts`, and none of it is there for the rest of the year.
 - **Along the road:** two banners, red lanterns across the dike road, along its southern edge, over the main lane and in the market; at night there is light in them. Couplets and apricot trees at the gate of the hamlet.

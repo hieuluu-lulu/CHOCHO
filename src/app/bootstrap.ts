@@ -55,6 +55,8 @@ export function bootstrap(): void {
   const debug = query.has('debug');
   // `?chance=shower` has a storm come up at once, for whoever wants to see one.
   const wanted = CHANCES.find((id) => id === query.get('chance')) ?? null;
+  // And `?chance=fair` the evening of one: that comes by the calendar, and not by chance.
+  const fair = query.get('chance') === 'fair';
   // The practice yard is the test arena for movement and dogs; the game plays in the neighbourhood.
   const practice = query.get('scene') === 'practice';
   const Scene = practice ? PracticeScene : NeighborhoodScene;
@@ -127,6 +129,7 @@ export function bootstrap(): void {
       new Scene(assets, {
         debug,
         wanted,
+        fair,
         calm,
         onHud: hud.setHud,
         onCompass: compass.setCompass,

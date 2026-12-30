@@ -271,11 +271,12 @@ describe('what the HUD is told', () => {
         ride,
         story: { dialogue: null },
         pastimes: { view: null },
-        games: { board: null },
+        games: { board: null, verse: null },
         photo: { view: null },
         pillion: { riding: false },
         friends: { plight: null },
         life: { word: null, hunger: null },
+        fair: { ahead: false },
         clock: progress.clock,
       },
       (hud) => published.push(hud),
@@ -311,7 +312,7 @@ describe('what the HUD is told', () => {
         ...EMPTY_HUD,
         keepsakes: { found: 0, total: KEEPSAKE_IDS.length },
         sandals: 2,
-        time: { part: 'morning', day: 1 },
+        time: { part: 'morning', day: 1, fair: false },
       },
     ]);
     run(5);

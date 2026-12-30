@@ -1,4 +1,12 @@
-import { Group, MathUtils, Vector3, type Camera, type DataTexture, type Matrix4 } from 'three';
+import {
+  Group,
+  MathUtils,
+  Vector3,
+  type Camera,
+  type Color,
+  type DataTexture,
+  type Matrix4,
+} from 'three';
 import type { ExpressionId } from '../../../data/expressions';
 import { FOLK_CONFIG, type FolkLook } from '../../../data/folk';
 import { ViewCuller } from '../../rendering/ViewCuller';
@@ -128,6 +136,11 @@ export class WalkerCrew {
     this.#crew.setDetail(nearest < this.#outlineDistance, nearest < FOLK_CONFIG.shadow);
     // What they hold goes where their bones are now.
     if (nearest < Infinity) this.#crew.object.updateMatrixWorld(true);
+  }
+
+  /** What all their colours are multiplied by: the light that they stand in. */
+  setLight(light: Color): void {
+    this.#crew.setLight(light);
   }
 
   /** Where a spot of somebody's bone is in the world, as posed last. */

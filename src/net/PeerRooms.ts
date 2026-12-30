@@ -128,6 +128,7 @@ export class PeerRooms {
         return;
       case 'away':
       case 'bikes':
+      case 'choi':
       case 'boot':
       case 'hide':
       case 'leave':

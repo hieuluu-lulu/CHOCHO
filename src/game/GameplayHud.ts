@@ -1,3 +1,4 @@
+import type { ChoiPhase, ChoiRole } from '../../shared/baiChoi';
 import type { MatchPhase, MatchRole, MatchSide } from '../../shared/footballMatch';
 import type { RaidPhase, RaidRole } from '../../shared/gardenRaid';
 import type { CourseId } from '../../shared/bikeCourses';
@@ -5,6 +6,7 @@ import type { BikePhase, BikeRole } from '../../shared/bikeRace';
 import type { HidePhase, HideRole } from '../../shared/hideAndSeek';
 import type { RacePhase, RaceRole, RaceSide } from '../../shared/boatRace';
 import type { TugPhase, TugRole } from '../../shared/tugOfWar';
+import type { ChoiCard } from '../data/choi';
 import type { RunId } from '../data/collectibles';
 import type { DayPart } from '../data/day';
 import type { PastimeAction, PastimeId } from '../data/pastimes';
@@ -50,12 +52,17 @@ export interface GameplayHud {
   readonly pastime: PastimeView | null;
   /** The game of trốn tìm that the player is in; null outside of one. */
   readonly game: GameBoard | null;
+  /** What anh Hiệu sings for the others, while the player stands by; null out of earshot. */
+  readonly verse: SungVerse | null;
   /** Whether the player sits behind a friend, on the rack of their bicycle. */
   readonly pillion: boolean;
   /** What a dog is up to with a friend who plays along; null while they are left alone. */
   readonly plight: FriendPlight | null;
-  /** The part of the day, and which day it is; null where the day stands still. */
-  readonly time: { readonly part: DayPart; readonly day: number } | null;
+  /**
+   * The part of the day, and which day it is, and whether there is a fair in the evening of it;
+   * null where the day stands still.
+   */
+  readonly time: { readonly part: DayPart; readonly day: number; readonly fair: boolean } | null;
   /** What somebody calls out to the player in passing; the same object for as long as it is said. */
   readonly word: Word | null;
   /** How full the player still is, from 0 to 1 in steps; null while there is no need to say so. */
@@ -152,10 +159,31 @@ export interface BikesView {
   }[];
 }
 
+/** The card that anh Hiệu calls: how many lines of its verse he has sung, and whether he has named it. */
+export interface SungVerse {
+  readonly card: ChoiCard;
+  readonly sung: number;
+  readonly named: boolean;
+}
+
+/** Bài chòi, as whoever sits in one of the huts sees it. */
+export interface ChoiView {
+  /** The card that is called; how many lines of its verse have been sung; whether it has a name. */
+  readonly card: ChoiCard | null;
+  readonly sung: number;
+  readonly named: boolean;
+  /** Who has struck for it, and whether that was before its name was said; null for nobody yet. */
+  readonly struck: { readonly name: string; readonly me: boolean; readonly early: boolean } | null;
+  /** The player's three cards; none while they wait for the next round. */
+  readonly hand: readonly { readonly card: ChoiCard; readonly flag: boolean }[];
+  /** Whether they have struck for a card that was not theirs, and have to sit still for a while. */
+  readonly barred: boolean;
+}
+
 /** How a game stands that people play together, for everybody in it. */
 export interface GameBoard {
-  readonly game: 'hide' | 'raid' | 'tug' | 'football' | 'race' | 'bikes';
-  readonly phase: HidePhase | RaidPhase | TugPhase | MatchPhase | RacePhase | BikePhase;
+  readonly game: 'hide' | 'raid' | 'tug' | 'football' | 'race' | 'bikes' | 'choi';
+  readonly phase: HidePhase | RaidPhase | TugPhase | MatchPhase | RacePhase | BikePhase | ChoiPhase;
   /** Until that is over; of a football match, how long is left to play. */
   readonly seconds: number;
   /**
@@ -168,13 +196,16 @@ export interface GameBoard {
   readonly score?: { readonly goals: readonly [number, number]; readonly mine: MatchSide } | null;
   readonly race: RaceView | null;
   readonly bikes: BikesView | null;
+  readonly choi: ChoiView | null;
   readonly roster: readonly {
     readonly who: number;
     readonly name: string;
-    readonly role: HideRole | RaidRole | TugRole | MatchRole | RaceRole | BikeRole;
+    readonly role: HideRole | RaidRole | TugRole | MatchRole | RaceRole | BikeRole | ChoiRole;
     readonly points: number;
     /** Whether they play for the reds, 0, or the blues, 1; left out where that is not to be told. */
     readonly side?: MatchSide;
+    /** Of bài chòi: how many flags are on their hut; left out in any other game. */
+    readonly flags?: number;
     /** The player of this window. */
     readonly me: boolean;
   }[];
@@ -309,6 +340,7 @@ export const EMPTY_HUD: GameplayHud = {
   dialogue: null,
   pastime: null,
   game: null,
+  verse: null,
   pillion: false,
   plight: null,
   time: null,

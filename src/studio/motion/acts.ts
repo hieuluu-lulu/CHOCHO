@@ -1,5 +1,6 @@
 import type { AnimalKind } from '../../data/animals';
 import type { DogId } from '../../data/dogs';
+import { LANTERN_STEPS } from '../../data/fair';
 import {
   EMOTE_TIME,
   EMOTES,
@@ -426,6 +427,12 @@ const DEEDS = players('Việc và trò chơi', [
     'Gói bánh chưng',
     5,
     { motion: (time) => ({ posture: 'wrapping', gesture: wavering(time) }) },
+  ],
+  [
+    'lam-long-den',
+    'Làm lồng đèn, năm bước',
+    LANTERN_STEPS.length * 2,
+    { motion: (time) => ({ posture: 'crafting', gesture: (time / 2) % LANTERN_STEPS.length }) },
   ],
 ]);
 

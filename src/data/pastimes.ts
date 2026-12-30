@@ -64,6 +64,9 @@ export const PASTIME_IDS = [
   'rescue',
   /** The parents of a friend, in whose house one is a guest. */
   'visit',
+  /** At the fair: bài chòi in the huts, and a lantern that one makes and carries round the village. */
+  'choi',
+  'lantern',
 ] as const;
 export type PastimeId = (typeof PASTIME_IDS)[number];
 
@@ -244,7 +247,20 @@ export type PastimeAction =
   /** Takes both hands of somebody who sits in a ditch. */
   | 'pullOut'
   /** With folded arms, to the parents of a friend. */
-  | 'greetHost';
+  | 'greetHost'
+  /**
+   * Bài chòi: up into a hut to play, or once more, begins without waiting any longer, or goes; and
+   * strikes the mõ. For a lantern: sits down on the mat, looks at another kind, and makes it.
+   */
+  | 'callChoi'
+  | 'joinChoi'
+  | 'startChoi'
+  | 'againChoi'
+  | 'leaveChoi'
+  | 'strikeMo'
+  | 'sitToCraft'
+  | 'nextLantern'
+  | 'makeLantern';
 
 /** What may hang on the hook, and how often. Fish go into the creel, for as long as there is room. */
 export const CATCHES = [

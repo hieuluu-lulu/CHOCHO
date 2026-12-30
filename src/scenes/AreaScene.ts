@@ -2,6 +2,7 @@ import { Color, Fog, MathUtils, PerspectiveCamera, Scene, Vector3 } from 'three'
 import { BICYCLE_CONFIG } from '../data/bicycle';
 import { BIKE_CONFIG, VILLAGE_RIDERS } from '../data/bikeRace';
 import type { ChanceId } from '../data/chances';
+import { FAIR_HOURS, STORY_LANTERN, type LanternKind } from '../data/fair';
 import type { EmoteId } from '../data/emotes';
 import { SOAK } from '../data/ditch';
 import { ENCOUNTER_CONFIG } from '../data/encounters';
@@ -42,6 +43,7 @@ import { ExplorationSystem } from '../game/systems/ExplorationSystem';
 import { FaunaSystem } from '../game/systems/FaunaSystem';
 import { FolkSystem } from '../game/systems/FolkSystem';
 import { GuideSystem } from '../game/systems/GuideSystem';
+import { FairNight, nextFair } from '../game/systems/FairNight';
 import { Hush } from '../game/systems/Hush';
 import { HudReporter } from '../game/systems/HudReporter';
 import { InteractionSystem } from '../game/systems/InteractionSystem';
@@ -89,6 +91,7 @@ import { SkyGaze } from './SkyGaze';
 import { SlumberStage } from './SlumberStage';
 import { StoryStage } from './StoryStage';
 import { ROUND_ABOUT, TRADE_PITCH, TradeView, type Counter } from './TradeView';
+import { FairStage } from './fair/FairStage';
 import { TetStage } from './TetStage';
 import { TitleStage } from './TitleStage';
 
@@ -116,7 +119,7 @@ const PUPPY_CAMERA = { pitch: 0.34, lift: -0.5 } as const;
 const RITE_CAMERA = 0.32;
 /** Whoever sleeps is seen from the foot of the bed, from under the ceiling. */
 const BED_CAMERA = { aside: 0.5, pitch: 0.62, damping: 3, lift: -0.6 } as const;
-/** So quickly it comes round to what somebody does at a table. */
+/** So quickly it comes round to what somebody does at a table, or in a hut of bài chòi. */
 const TABLE_CAMERA = { damping: 3, rate: 2.8 } as const;
 /** From here on it is too dark to work in the fields. */
 const DARK = 1.5;
@@ -159,6 +162,8 @@ export interface AreaSceneOptions {
   readonly debug?: boolean;
   /** What would come by chance and is wanted right away, as soon as there is a place for it. */
   readonly wanted?: ChanceId | null;
+  /** There is a fair in the first evening, which is about to begin. */
+  readonly fair?: boolean;
   /** Told what the HUD shows of the play, whenever that changes. */
   readonly onHud?: (hud: GameplayHud) => void;
   /** Told what the compass shows: the way the camera looks, and where the mission leads. */
@@ -251,6 +256,11 @@ export class AreaScene implements GameScene {
   readonly #day: DayStage | null;
   readonly #secrets: SecretStage;
   readonly #tet: TetStage | null;
+  /** Whether there is a fair tonight, and what there is of it; null where none is held. */
+  readonly #night = new FairNight();
+  readonly #fair: FairStage | null;
+  /** Whether the player has asked to see one as soon as they play. */
+  #longing: boolean;
   /** In the player's hand on the night by the river. */
   readonly #lantern = new HandLantern();
   readonly #onCompass: ((compass: CompassView) => void) | undefined;
@@ -430,11 +440,17 @@ export class AreaScene implements GameScene {
       household,
       folk: people,
       tet: () => this.#tet,
+      night: this.#night,
+      makers: () => this.#fair?.lanterns.makers ?? null,
+      crafts: () => this.#company?.crafts ?? [],
       room: options.company ?? null,
       fellows: () => this.#company?.known ?? [],
       basket: () => this.#bicycles.ridden?.basket ?? null,
       onEvent: (event, id, spot) => {
         this.#feel.pursued(event, id, spot);
+        // Somebody has won at bài chòi, whoever it is: all who look on clap.
+        const wins = event === 'won' || event === 'lost' || event === 'applaud';
+        if (id === 'choi' && wins) this.#fair?.applaud();
       },
       onFish: (spot, fell) => {
         this.#feel.splashed(spot, fell);
@@ -511,6 +527,7 @@ export class AreaScene implements GameScene {
     this.#posts = new RunPosts(this.#encounters);
     const company = (): CompanyStage | null => this.#company;
     const photo = (): PhotoStage => this.#photo;
+    const night = this.#night;
     this.#hud = options.onHud
       ? new HudReporter(
           {
@@ -530,6 +547,11 @@ export class AreaScene implements GameScene {
               },
             },
             clock: residence ? progress.clock : null,
+            fair: {
+              get ahead() {
+                return night.tonight && night.time < FAIR_HOURS.leaves[0];
+              },
+            },
             life: this.#pastimes.life,
             photo: {
               get view() {
@@ -564,6 +586,7 @@ export class AreaScene implements GameScene {
       news: this.#news,
       photo: this.#photo,
       surf: area.surf,
+      lantern: () => this.#inHand,
       now: () => this.#time,
     });
     this.#title = new TitleStage(this.camera, area.title);
@@ -606,6 +629,7 @@ export class AreaScene implements GameScene {
       { onSound: options.onSound, calm: options.calm },
     );
     if (options.wanted) this.#pastimes.life.want(options.wanted);
+    this.#longing = options.fair === true;
     this.#secrets = new SecretStage({
       progress,
       places: area.secrets,
@@ -624,6 +648,7 @@ export class AreaScene implements GameScene {
           company: () => this.#company?.day ?? null,
           landAt: area.glowAt,
           celebrating: () => this.#tet?.wakeful ?? false,
+          fair: this.#night,
           onTurn: (turn) => {
             this.#feel.dayTurned(turn);
           },
@@ -637,6 +662,22 @@ export class AreaScene implements GameScene {
           },
           onFirework: (spot) => {
             this.#feel.burst(spot);
+          },
+          onJoin: (people) => {
+            this.#folk.join(people);
+          },
+        })
+      : null;
+    this.#fair = area.pastimes.fair
+      ? new FairStage({
+          ...{ place: area.pastimes.fair, world, hush, night: this.#night },
+          raise: area.fair?.raise ?? null,
+          ways: roads && { roads, doors: this.#evening.doors, shelters },
+          player: player.position,
+          bicycle: this.#ride.bicycle?.position ?? null,
+          fellows: () => this.#company?.known ?? [],
+          onBeat: (what, spot, loud) => {
+            this.#feel.drummed(what, spot, loud * 0.45);
           },
           onJoin: (people) => {
             this.#folk.join(people);
@@ -675,6 +716,7 @@ export class AreaScene implements GameScene {
     if (this.#leaves) this.scene.add(this.#leaves.object);
     if (this.#day) this.scene.add(this.#day.object);
     if (this.#tet) this.scene.add(this.#tet.object);
+    if (this.#fair) this.scene.add(this.#fair.object);
     if (this.#company) this.scene.add(this.#company.object);
     if (this.#dogOverlay) this.scene.add(this.#dogOverlay.object);
     this.respawnPlayer();
@@ -757,10 +799,12 @@ export class AreaScene implements GameScene {
       const river = games.race?.pastime.viewFrom(aside, this.#between) ?? null;
       // An upright phone shows less to either side: from farther off there is room for both boats.
       const narrow = MathUtils.clamp((1 - this.camera.aspect) * 2, 0, 1);
-      this.#cameraRig.reach = river ? MathUtils.lerp(reach, upright, narrow) : 1;
+      const hut = games.choi?.viewOn(this.camera.aspect) ?? null;
+      this.#cameraRig.reach = river ? MathUtils.lerp(reach, upright, narrow) : (hut?.reach ?? 1);
+      this.#cameraRig.shoulder = hut?.shoulder ?? 0;
       this.#cameraRig.closeUp = dealing !== null || watching !== null || sight !== null;
       const lies = this.#pastimes.home?.facing != null;
-      const beside = watching ? PUPPY_CAMERA.lift : (sight?.lift ?? 0);
+      const beside = watching ? PUPPY_CAMERA.lift : (sight?.lift ?? hut?.lift ?? 0);
       const low = lies ? BED_CAMERA.lift : beside;
       const sunk = this.#ditch?.wet ? DITCH_VIEW : low;
       this.#cameraRig.lift = this.#player.swimming ? SWIM_VIEW : sunk;
@@ -791,7 +835,9 @@ export class AreaScene implements GameScene {
     if (this.#encounters.kind === 'escape' || this.#encounters.kind === 'run')
       this.#pastimes.system.leave();
     this.#day?.step(dt);
+    this.#settleFair(dt);
     this.#tet?.step(dt);
+    this.#fair?.step(dt);
     this.#story.step(dt, this.#player.position);
     this.#secrets.step(dt, this.#company?.others ?? [], this.#company?.seat ?? null);
     this.#photo.step(dt);
@@ -836,11 +882,12 @@ export class AreaScene implements GameScene {
     this.#character.wearBib(
       this.#pastimes.games.football?.bibOf(this.#company?.seat ?? null) ?? null,
     );
-    // Off with hat and sandals, for whoever goes to bed; and with the hat to see a board, or to
-    // lie down in the grass.
-    const { home, board } = this.#pastimes;
+    // Off with hat and sandals, for whoever goes to bed; and with the hat to see a board, in a hut
+    // of bài chòi, or to lie down in the grass.
+    const { home, board, games } = this.#pastimes;
     const abed = home !== null && home.facing !== null;
-    this.#character.setAsleep(abed, board?.seated === true || liesOnBack(this.#animator.pose));
+    const sits = board?.seated === true || games.choi?.seated === true;
+    this.#character.setAsleep(abed, sits || liesOnBack(this.#animator.pose));
     this.#character.setSandals(abed ? 0 : this.#sandals.worn);
     this.#character.soak(this.#ditch?.soak ?? SOAK.dry);
     this.#ditch?.update(time);
@@ -848,7 +895,9 @@ export class AreaScene implements GameScene {
     this.#character.feel(this.#animator.expression, Math.max(time - this.#shownAt, 0));
     this.#shownAt = time;
     this.#sandalView.update(alpha, time, this.#progress.outfit);
-    this.#lantern.object.visible = object.visible && this.#hasLantern;
+    const lantern = this.#inHand;
+    this.#lantern.object.visible = object.visible && lantern !== null;
+    if (lantern) this.#lantern.take(lantern);
     if (this.#lantern.object.visible)
       this.#lantern.hang(object.position, object.rotation.y, this.#animator.pose, time);
     this.#dogViews.interpolate(alpha);
@@ -867,8 +916,8 @@ export class AreaScene implements GameScene {
     this.#story.send('ong-lai', this.#pastimes.ferryman(alpha));
     this.#story.send('mother', this.#pastimes.life.mother);
     // The lamps of the houses; and on a photo the flash as well, once it is dark.
-    const flash = this.#exposed ? this.#photo.flashFor(this.#dusk, this.#houses.lightAt) : null;
-    const lightAt = flash ?? this.#houses.lightAt;
+    const flash = this.#exposed ? this.#photo.flashFor(this.#dusk, this.#lightAt) : null;
+    const lightAt = flash ?? this.#lightAt;
     const light = lightAt(object.position);
     this.#character.setLight(light);
     this.#pastimes.life.hands.setLight(light);
@@ -897,6 +946,7 @@ export class AreaScene implements GameScene {
     this.#company?.cull(this.camera);
     this.#pastimes.cull(alpha, time, this.camera);
     this.#tet?.cull(alpha, time, this.camera);
+    this.#fair?.cull(alpha, time, this.camera);
     this.#day?.update(time, this.#character.object.position);
   }
 
@@ -1036,12 +1086,44 @@ export class AreaScene implements GameScene {
     });
   }
 
-  /** On the night by the river the player carries a lantern, whenever that hand is free. */
-  get #hasLantern(): boolean {
+  /** What light falls on whoever is there: lanterns at the fair, or the lamp of a house. */
+  readonly #lightAt = (spot: Vector3): Color =>
+    this.#fair?.lightAt(spot) ?? this.#houses.lightAt(spot);
+
+  /** Whether there is a fair tonight: neither at Tết, nor on an evening that the story needs. */
+  #settleFair(dt: number): void {
+    if (!this.#fair) return;
+    const { hold, restless, festive } = this.#story.system;
+    const { day, time } = this.#progress.clock;
+    const held = this.#day?.wakeful ?? false;
+    const engaged = held || hold !== 0 || restless || festive || this.#tet?.on === true;
+    const others = this.#company?.day ?? null;
+    // Among strangers an evening of the player's own story is for them alone.
+    const apart = others?.open === true && (hold !== 0 || restless || festive);
+    const told = apart ? null : (others?.fair ?? null);
+    this.#night.step({ day, time, engaged, told, held, apart }, dt);
+    this.#story.system.fairTime = this.#night.out ? this.#night.time : null;
+  }
+
+  /** On to the next fair, for whoever has asked to see one; among friends one waits for it. */
+  #bringFair(): void {
+    this.#longing = false;
+    if (!this.#fair || (this.#company?.seat ?? null) !== null) return;
+    const { clock } = this.#progress;
+    clock.restore(nextFair(clock));
+    this.#night.want(clock.day);
+  }
+
+  /**
+   * The lantern in the player's hand, whenever that is free: on the night by the river, and once
+   * they have made one at the fair.
+   */
+  get #inHand(): LanternKind | null {
     const { swimming } = this.#player;
     const { gift, carrying, system } = this.#pastimes;
     const busy = swimming || gift !== null || carrying || system.active || this.#bite.holding;
-    return this.#story.system.festive && this.#view === 'play' && !busy;
+    if (busy || this.#view !== 'play') return null;
+    return this.#story.system.festive ? STORY_LANTERN : this.#pastimes.lantern;
   }
 
   /** The light of the day, or of an evening of the story, and that of a storm. */
@@ -1050,6 +1132,7 @@ export class AreaScene implements GameScene {
       this.#area.setDusk(dusk);
       this.#day?.setDusk(dusk);
       this.#tet?.setDusk(dusk);
+      this.#fair?.setDusk(dusk);
       this.#folk.night = dusk > DARK;
     } else if (weather === this.#weather) return;
     if (weather !== this.#weather) this.#area.setWeather(weather);
@@ -1094,6 +1177,7 @@ export class AreaScene implements GameScene {
     this.#title.show(view === 'title');
     // Behind the title the player looks at whoever looks at the game.
     if (view === 'title') this.#player.face(this.#area.title.yaw + Math.PI);
+    if (view === 'play' && this.#longing) this.#bringFair();
     this.#untilWave = 1.5;
   }
 
@@ -1110,6 +1194,7 @@ export class AreaScene implements GameScene {
     this.#folkView.setOutlineDistance(quality.outlineDistance);
     this.#company?.setOutlineDistance(quality.outlineDistance);
     this.#tet?.setOutlineDistance(quality.outlineDistance);
+    this.#fair?.setOutlineDistance(quality.outlineDistance);
   }
 
   setTet(season: TetSeason): void {
@@ -1167,6 +1252,7 @@ export class AreaScene implements GameScene {
     this.#fauna.describe(info);
     this.#folk.describe(info);
     this.#evening.describe(info);
+    this.#fair?.describe(info);
     this.#leaves?.describe(info);
     this.#encounters.describe(info);
     this.#interactions.describe(info);
@@ -1205,6 +1291,7 @@ export class AreaScene implements GameScene {
     this.#title.dispose();
     this.#day?.dispose();
     this.#tet?.dispose();
+    this.#fair?.dispose();
     this.#dogOverlay?.dispose();
     disposeObject3D(this.scene);
     this.scene.clear();
@@ -1281,7 +1368,8 @@ export class AreaScene implements GameScene {
     const [pastimes, secrets] = [this.#pastimes, this.#secrets];
     const [bicycles, ditch] = [this.#bicycles, this.#ditch];
     const story = this.#story.system;
-    const hasLantern = (): boolean => this.#hasLantern;
+    const inHand = (): LanternKind | null => this.#inHand;
+    const night = this.#night;
     const sway = (): number => this.#sway;
     const { homesteads } = this.#area;
     const [gate, houses] = [homesteads[0]?.places, homesteads.length];
@@ -1356,7 +1444,13 @@ export class AreaScene implements GameScene {
           return secrets.finds;
         },
         get lantern() {
-          return hasLantern();
+          return inHand() ?? pastimes.litLantern;
+        },
+        get crafted() {
+          return pastimes.crafted;
+        },
+        get fair() {
+          return night.common;
         },
         get storm() {
           return pastimes.life.storm;
@@ -1444,6 +1538,8 @@ export class AreaScene implements GameScene {
     this.#leaves?.step(dt, this.#presence);
     this.#pastimes.idle(dt);
     this.#dogViews.step(dt);
+    this.#settleFair(0);
+    this.#fair?.step(dt);
     this.#story.step(dt, this.#player.position);
     this.#title.step(dt);
   }
@@ -1627,6 +1723,15 @@ export class AreaScene implements GameScene {
     }
     if (this.#sinceLook < BICYCLE_CONFIG.cameraDelay) return false;
     const bed = home?.facing ?? null;
+    const hut = games.choi?.viewOn(this.camera.aspect) ?? null;
+    if (outlook !== null && hut) {
+      // Whoever has climbed up turns round: the camera comes all the way with them.
+      const { yaw } = this.#cameraRig;
+      const turn = MathUtils.clamp(wrapAngle(outlook - yaw), -Math.PI / 2, Math.PI / 2);
+      this.#cameraRig.swingTowards(yaw + turn, TABLE_CAMERA.rate * dt);
+      this.#cameraRig.tiltTowards(hut.pitch, TABLE_CAMERA.damping, dt);
+      return false;
+    }
     if (outlook !== null) {
       this.#cameraRig.swingTowards(outlook, TALK_CAMERA.rate * dt);
       if (this.#cameraRig.reach > 1)

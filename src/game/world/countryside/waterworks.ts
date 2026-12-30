@@ -8,7 +8,16 @@ import { BRIDGE, CANAL, COUNTRY, COUNTRY_WATER, CROSS_CANAL } from './layout';
 import { GROVE, GROVE_BRIDGE } from './groveLayout';
 import { HAMLET_SITES, LANE_CROSSINGS } from './hamletLayout';
 import { EAST_CANAL, PLANK_BRIDGE } from './eastLayout';
-import { BEHIND_BEACH, CULVERT, FIELD_PATH, HUMP, PATH, SOUTH, YARD_CROSSING } from './southLayout';
+import {
+  BEHIND_BEACH,
+  CULVERT,
+  FAIR_CROSSING,
+  FIELD_PATH,
+  HUMP,
+  PATH,
+  SOUTH,
+  YARD_CROSSING,
+} from './southLayout';
 
 /** A mouth of a culvert, and the name of what it leads under. */
 export interface Mouth extends CulvertMouth {
@@ -94,9 +103,11 @@ export const MOUTHS: readonly Mouth[] = [
   ...underPath('path-gate', FIELD_PATH.x, PATH.width),
   ...underPath('path-east', FIELD_PATH.east, PATH.width),
   ...underPath('path-salt', SALT_WAY.x, SALT_WAY.half * 2),
-  // In front of the new market, of the yard of the communal house, and of every hamlet.
+  // In front of the new market, of the yard of the communal house, of the ground of the fair, and
+  // of every hamlet.
   ...underSquare('market', CULVERT),
   ...underSquare('yard', YARD_CROSSING),
+  ...underSquare('fair', FAIR_CROSSING),
   ...LANE_CROSSINGS.flatMap((crossing, index) =>
     underSquare(`lane-${HAMLET_SITES[index]?.id ?? ''}`, crossing),
   ),

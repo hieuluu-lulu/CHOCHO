@@ -22,6 +22,8 @@ export class ThirdPersonCamera {
   readonly #pivot = new Vector3();
   readonly #previousPivot = new Vector3();
   readonly #direction = new Vector3();
+  /** From where its arm goes back: the followed point, or as far beside it as it looks past it. */
+  readonly #from = new Vector3();
   readonly #lookAt = new Vector3();
   #yaw = 0;
   #previousYaw = 0;
@@ -39,6 +41,10 @@ export class ThirdPersonCamera {
   reach = 1;
   /** So much higher than usual it looks: over the water, for somebody who swims. */
   lift = 0;
+  /** So far to the right it goes, in meters, to look past somebody's shoulder and not at their back. */
+  shoulder = 0;
+  #aside = 0;
+  #previousAside = 0;
   /** Whether it is between the walls of a room, with its target. */
   indoors = false;
   /** How much more steeply it looks down than it was told to, for want of room behind the target. */
@@ -78,7 +84,8 @@ export class ThirdPersonCamera {
 
   /** Whether there is enough room to show the followed character. */
   get hasRoomForTarget(): boolean {
-    const { indoors, hidePlayerDistance } = this.#config;
+    const { indoors, hidePlayerDistance, besideTarget } = this.#config;
+    if (Math.abs(this.#aside) > besideTarget) return true;
     return this.#distance >= (this.indoors ? indoors : { hidePlayerDistance }).hidePlayerDistance;
   }
 
@@ -95,6 +102,7 @@ export class ThirdPersonCamera {
     this.#pitch = this.#config.initialPitch;
     this.#length = this.#wantedLength;
     this.#climb = this.#wantedClimb();
+    this.#aside = 0;
     this.#distance = this.#freeDistance(this.#pitch + this.#climb);
     this.#rememberState();
   }
@@ -150,9 +158,20 @@ export class ThirdPersonCamera {
     this.#length = MathUtils.damp(this.#length, this.#wantedLength, lengthDamping, dt);
     this.#climb = MathUtils.damp(this.#climb, this.#wantedClimb(), climbDamping, dt);
     this.#keepUpright();
+    this.#aside = MathUtils.damp(this.#aside, this.#freeAside(), closeUpDamping, dt);
     const free = this.#freeDistance(this.#pitch + this.#climb);
     this.#distance =
       free < this.#distance ? free : MathUtils.damp(this.#distance, free, recoverDamping, dt);
+  }
+
+  /** How far to the side it can go: up to whatever stands there. */
+  #freeAside(): number {
+    if (this.shoulder === 0) return 0;
+    const side = this.#direction.set(Math.cos(this.#yaw), 0, -Math.sin(this.#yaw));
+    side.multiplyScalar(Math.sign(this.shoulder));
+    const { clearance } = this.#config;
+    const free = this.#world.castSphere(this.#pivot, side, Math.abs(this.shoulder), clearance);
+    return Math.sign(this.shoulder) * free;
   }
 
   /** Writes the camera transform for a moment between the last two steps. */
@@ -168,6 +187,9 @@ export class ThirdPersonCamera {
     );
     this.#lookAt.lerpVectors(this.#previousPivot, this.#pivot, alpha);
     this.#camera.position.copy(this.#lookAt).addScaledVector(this.#arm(yaw, pitch), distance);
+    const aside = MathUtils.lerp(this.#previousAside, this.#aside, alpha);
+    this.#camera.position.x += Math.cos(yaw) * aside;
+    this.#camera.position.z -= Math.sin(yaw) * aside;
     this.#camera.rotation.set(-pitch, yaw, 0, 'YXZ');
     if (this.#jolt <= 0) return;
     // Strongest at once and gone in a moment; two rates that never meet make it a rattle.
@@ -182,6 +204,7 @@ export class ThirdPersonCamera {
     this.#previousPitch = this.#pitch;
     this.#previousClimb = this.#climb;
     this.#previousDistance = this.#distance;
+    this.#previousAside = this.#aside;
   }
 
   get #wantedLength(): number {
@@ -210,7 +233,9 @@ export class ThirdPersonCamera {
   #freeDistance(pitch: number, yaw = this.#yaw): number {
     const { clearance } = this.indoors ? this.#config.indoors : this.#config;
     const distance = this.#length * this.#out;
-    const pivot = this.#pivot;
+    const pivot = this.#from.copy(this.#pivot);
+    pivot.x += Math.cos(yaw) * this.#aside;
+    pivot.z -= Math.sin(yaw) * this.#aside;
     const arm = this.#arm(yaw, pitch);
     const free = this.#world.castSphere(pivot, arm, distance, clearance);
     // A dyke or a mound behind the target stops it as a wall does.

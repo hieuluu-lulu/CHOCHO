@@ -17,6 +17,7 @@ import type { MatchSide } from '../../../../shared/footballMatch';
 import type { Team } from '../../../data/company';
 import type { SoakLevel } from '../../../data/ditch';
 import { EXPRESSION_IDS } from '../../../data/expressions';
+import { lanternOf } from '../../../data/fair';
 import { GIFTS } from '../../../data/feast';
 import { TEAM_COLORS } from '../../../data/football';
 import { DEFAULT_OUTFIT, OUTFITS } from '../../../data/outfits';
@@ -24,6 +25,7 @@ import { easyStroke, strokeAt } from '../../pastimes/race/raceBeat';
 import type { RaceMoment } from '../../pastimes/race/raceDoing';
 import { BicycleView } from '../Bicycle/BicycleView';
 import type { Wearer } from '../Cloth/Tug';
+import type { Craft } from '../Fair/CraftView';
 import { liesOnBack } from '../Figure/sleepPoses';
 import { BackLoad } from '../Player/BackLoad';
 import { HandTools, TOOLS } from '../Player/HandTools';
@@ -35,6 +37,7 @@ import { crewPose } from '../Race/racePoses';
 import { SandalView } from '../Sandals/SandalView';
 import { HandLantern } from '../Story/HandLantern';
 import { createToneRamp } from '../celShading';
+import { FriendCraft } from './FriendCraft';
 import { FriendPuppy } from './FriendPuppy';
 import { NameTag } from './NameTag';
 import { SpeechBubble, type Said } from './SpeechBubble';
@@ -42,6 +45,8 @@ import { ReportedBicycle, ReportedSandal } from './reported';
 
 /** The name hangs so high over the feet: clear of the hat, also of one in the saddle. */
 const TAG_HEIGHT = 1.78;
+/** The stick for a mõ, as it is told. */
+const BEATER = TOOLS.indexOf('beater') + 1;
 /** What they say hangs over their name: so far above it, as a share of the distance. */
 const BUBBLE_LIFT = 0.058;
 /** Of two on one bicycle, the name of the one behind hangs over that of the rider. */
@@ -87,6 +92,7 @@ export class FriendView {
   readonly #paddle = new HandPaddle();
   readonly #gift = new GiftBasket();
   readonly #lantern = new HandLantern();
+  readonly #craft = new FriendCraft();
   readonly #back = new BackLoad();
   readonly #tones = createToneRamp();
   /** Made for whoever takes one up. */
@@ -119,7 +125,7 @@ export class FriendView {
     if (this.#bubble.object) this.object.add(this.#bubble.object);
     this.object.add(this.#character.object, this.#bicycleView.object, this.#sandalView.object);
     this.object.add(this.#paddle.object, this.#gift.object, this.#lantern.object);
-    this.object.add(this.#puppy.object);
+    this.object.add(this.#puppy.object, this.#craft.object);
     this.#character.attach('torso', this.#back.object);
   }
 
@@ -132,6 +138,7 @@ export class FriendView {
   setLight(light: Color): void {
     this.#character.setLight(light);
     this.#tools?.setLight(light);
+    this.#craft.setLight(light);
   }
 
   /** On the football field: the vest of their side, and their name in the same colour. */
@@ -148,6 +155,11 @@ export class FriendView {
   /** What hangs over them right now; empty when nothing does. */
   get says(): string {
     return this.#bubble.text;
+  }
+
+  /** The lantern that they make, and where its candle is; null while they make none. */
+  get craft(): Craft | null {
+    return this.#craft.shown;
   }
 
   /** Whoever has these shorts on; for the dog that has hold of them. */
@@ -196,15 +208,20 @@ export class FriendView {
     const outfit = OUTFITS[motion.outfit]?.id ?? DEFAULT_OUTFIT;
     this.#character.wear(outfit, this.#team);
     const asleep = motion.asleep === 1;
-    this.#character.setAsleep(asleep, liesOnBack(pose));
+    // With a beater in their hand they sit in a hut of bài chòi, and their hat lies beside them.
+    this.#character.setAsleep(asleep, motion.tool === BEATER || liesOnBack(pose));
     this.#character.setSandals(asleep ? 0 : motion.sandals);
     this.#character.feel(EXPRESSION_IDS[motion.face] ?? 'calm', seconds);
     this.#character.showPatches(motion.patches);
     this.#character.soak(motion.soak as SoakLevel);
     this.#gift.show(GIFTS[motion.gift - 1] ?? null);
-    this.#lantern.object.visible = motion.lantern === 1;
+    // The one that they make is drawn with their work, until they get up with it.
+    const lantern = motion.craft === 0 ? lanternOf(motion.lantern) : null;
+    this.#lantern.object.visible = lantern !== null;
+    if (lantern) this.#lantern.take(lantern);
     this.#shoulder(motion.load);
     this.#equip(motion.tool);
+    this.#craft.update(motion.craft, object.position, motion.facing, pose, seconds);
     this.#place(TAG_HEIGHT);
 
     this.#sandals.forEach((sandal, index) => {
@@ -256,7 +273,8 @@ export class FriendView {
     if (this.#tag.object) this.#tag.object.visible = told;
     if (this.#bubble.object) this.#bubble.object.visible &&= told;
     if (!disguised) return;
-    for (const { object } of [this.#gift, this.#lantern, this.#puppy]) object.visible = false;
+    for (const { object } of [this.#gift, this.#lantern, this.#puppy, this.#craft])
+      object.visible = false;
   }
 
   /** They sit behind somebody whose bicycle is drawn like this. Call after `update`. */
@@ -349,6 +367,7 @@ export class FriendView {
     this.#paddle.dispose();
     this.#gift.dispose();
     this.#lantern.dispose();
+    this.#craft.dispose();
     this.#back.dispose();
     this.#tools?.dispose();
     this.#tag.dispose();

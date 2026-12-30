@@ -1,4 +1,5 @@
 import type { ExpressionId } from '../data/expressions';
+import { STORY_LANTERN, type LanternKind } from '../data/fair';
 import type { PlayerPresence } from '../game/entities/Dog/Dog';
 import type { Visitor } from '../game/entities/Fauna/AnimalBody';
 import type { PlayerMotion } from '../game/entities/Player/PlayerAnimator';
@@ -29,6 +30,8 @@ export interface PresenceSources {
   readonly news: NewsFeed;
   readonly photo: { readonly mood: ExpressionId | null };
   readonly surf: Surf | null;
+  /** The lantern in the player's hand. */
+  readonly lantern: () => LanternKind | null;
   /** The clock that moves the sea. */
   readonly now: () => number;
 }
@@ -49,6 +52,7 @@ export function createPresence({
   news,
   photo,
   surf,
+  lantern,
   now,
 }: PresenceSources): Presence {
   const mind = { encounters, story, news, pastimes, photo };
@@ -96,6 +100,9 @@ export function createPresence({
       const race = pastimes.games.bikes?.pastime;
       return race?.rides === true ? race.manner : null;
     },
+    get choi() {
+      return pastimes.games.choi?.pastime.acting ?? null;
+    },
     get sipping() {
       return pastimes.games.bikes?.pastime.manner.sipping ?? null;
     },
@@ -105,7 +112,9 @@ export function createPresence({
       return carries === 'standing' ? null : carries;
     },
     get laden() {
-      return pastimes.gift !== null || pastimes.life.holds;
+      // One from the fair is held up on its stick, and the round one hangs from a low hand.
+      const held = (lantern() ?? STORY_LANTERN) !== STORY_LANTERN;
+      return pastimes.gift !== null || pastimes.life.holds || held;
     },
     get gesture() {
       return pastimes.gesture;
@@ -146,8 +155,9 @@ export function createPresence({
     get mood() {
       return moodOf(mind);
     },
-    // A dog that only runs away has no part in a run, and lets the runner pass.
+    // A dog that only runs away has no part in a run, and lets the runner pass. And all of them
+    // let a procession pass with its drum, and whoever is in it.
     isFamiliarTo: ({ id, reaction }) =>
-      story.isAtEase(id) || (reaction === 'flee' && encounters.kind === 'run'),
+      story.isAtEase(id) || (reaction === 'flee' && encounters.kind === 'run') || pastimes.marches,
   };
 }

@@ -104,6 +104,8 @@ import { buildBackdrop, isRiceLand, NEIGHBORHOOD_PADDIES, RIVER } from './buildB
 import { buildCommunalYard } from './buildCommunalYard';
 import { buildXomBen, buildXomChua, buildXomDuoi } from './buildHamlets';
 import { buildMarket } from './buildMarket';
+import { raiseFair } from './buildFair';
+import { buildFairGround } from './buildFairGround';
 import { buildMarketSouth } from './buildMarketSouth';
 import { buildSouthEast, buildSouthWest } from './buildSouth';
 import { buildFriendsLane, LANE_PARTS } from './buildFriendsLane';
@@ -182,6 +184,7 @@ const DISTRICTS: readonly District[] = [
   { name: 'south-west', build: buildSouthWest, castShadow: true },
   { name: 'south-east', build: buildSouthEast, castShadow: true },
   { name: 'communal-yard', build: buildCommunalYard, castShadow: true },
+  { name: 'fair-ground', build: buildFairGround, castShadow: true },
   { name: 'xom-ben', build: buildXomBen, castShadow: true },
   { name: 'xom-duoi', build: buildXomDuoi, castShadow: true },
   { name: 'xom-chua', build: buildXomChua, castShadow: true },
@@ -563,6 +566,7 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
       places: TET_PLACES,
       raise: (year) => raiseTet(year, materials),
     },
+    fair: { raise: () => raiseFair(materials) },
     life: createVillageLife((x, z) => tea.hedgeAt(x, z) !== null),
     leaves: PAGODA_LEAVES,
     encounters: NEIGHBORHOOD_ENCOUNTERS,

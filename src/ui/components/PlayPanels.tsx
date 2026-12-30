@@ -70,15 +70,24 @@ export function PurseBadge({ amount, fish, produce }: PurseBadgeProps) {
   );
 }
 
-/** The sun or the moon, with the part of the day and which day it is, below the purse. */
+/**
+ * The sun or the moon, with the part of the day and which day it is, below the purse; and that there
+ * is a fair in the evening, for as long as there is something to look forward to.
+ */
 export function TimeBadge({ time }: { readonly time: NonNullable<GameplayHud['time']> }) {
-  const { part, day } = time;
+  const { part, day, fair } = time;
   const isLight = part === 'morning' || part === 'noon' || part === 'afternoon';
   return (
     <p className={isLight ? 'time-badge' : 'time-badge time-badge--dark'}>
       <Icon name={isLight ? 'sun' : 'moon'} />
       <span>{text.time[part]}</span>
       <span className="time-badge__day">{fill(text.day, { day })}</span>
+      {fair && (
+        <span className="time-badge__fair">
+          <Icon name="lantern" />
+          <span>{text.fair}</span>
+        </span>
+      )}
     </p>
   );
 }
@@ -168,7 +177,7 @@ export function PastimePanel({ pastime, touch }: PastimePanelProps) {
   const copy = text.pastimes.about[id];
   const label = copy.gauge ?? copy.title;
   const told = (value: number): string | number => (copy.money === true ? money(value) : value);
-  const name = subject ?? '';
+  const name = lookUp(text.pastimes.lanterns, subject ?? '') ?? subject ?? '';
   return (
     <div className="play-status">
       <div className={line === 'flood' || line === 'bite' ? 'banner banner--warning' : 'banner'}>

@@ -41,10 +41,13 @@ export const NEIGHBORHOOD_TITLE: TitleShot = {
 
 /** The village notice board stands against the bamboo between the gate and the tea stall. */
 export const NOTICE_BOARD = { x: -4.1, z: -0.1 } as const;
+/** The board that says when the next fair is stands beside the road, before the gate of bãi hội. */
+export const FAIR_NOTICE = { x: -44.9, z: 9.35 } as const;
 
-/** It is read from the road in front of it. */
+/** Both are read from the road in front of them. */
 export const NEIGHBORHOOD_NOTICES: readonly AreaNotice[] = [
   { id: 'village-board', x: NOTICE_BOARD.x, z: NOTICE_BOARD.z + 0.9, radius: 2 },
+  { id: 'fair-board', x: FAIR_NOTICE.x, z: FAIR_NOTICE.z - 0.9, radius: 1.7 },
 ];
 
 /**

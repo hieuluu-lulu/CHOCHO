@@ -14,13 +14,14 @@ import type { Canal } from '../water/waterSheet';
 
 /**
  * South of the dike road: a strip of paddies that one can wade into straight from the village
- * gate, with a path on its bunds, the yard of the communal house in the midst of them, the new
- * quarter of the market across from the old one, and three hamlets: see `hamletLayout.ts`.
+ * gate, with a path on its bunds, the yard of the communal house in the midst of them and the
+ * ground of the fair beside it, the new quarter of the market across from the old one, and three
+ * hamlets: see `hamletLayout.ts`.
  *
  *   x = -80    -56  -39    -9  1.5           44         86          126             250
  *    =====dike road==+======+==+=gate========+==culvert==+============+==============
- *    ~~ ditch ~~+~~~~|      |~~+~~~~~~~~~~~~~|           |~~~~~~~~~~~~+~~~~~~~~~~~~~~
- *         paddy |    | yard |  |   paddies   |  market   |  paddies   |   paddies
+ *    ~~ ditch ~~+~==~|      |~~+~~~~~~~~~~~~~|           |~~~~~~~~~~~~+~~~~~~~~~~~~~~
+ *         paddy |fair| yard |  |   paddies   |  market   |  paddies   |   paddies
  *               '--._+------+__+_____________|   hall    |_________.--'
  *    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ canal ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  */
@@ -40,6 +41,10 @@ export const YARD_GROUNDS: Bounds = area(
   PRECINCT.east + 1,
   PRECINCT.south + 1,
 );
+/** And here, at the gate of the ground where the fair is held. */
+export const FAIR_CROSSING = { west: -48.6, east: -45.8 } as const;
+/** What they leave to that ground: between the path round the fields and the yard. */
+export const FAIR_GROUNDS: Bounds = area(-57, DITCH.south, YARD_GROUNDS.minX, 33.2);
 
 const HIGH = 0.25;
 export const PATH = { width: 2.4, bank: 0.55 } as const;
@@ -67,7 +72,7 @@ export const SOUTH_WAYS: readonly Way[] = [
       [FIELD_PATH.west, ROAD.south - 0.4, 0],
       [FIELD_PATH.west, HUMP.z, HUMP.y],
       [FIELD_PATH.west, HUMP.down, HIGH],
-      [-55, 27, HIGH],
+      [-55.8, 27.6, HIGH],
       [-48, 34.4, HIGH],
       [-24, 36, HIGH],
       [1.6, 35.2, HIGH],
@@ -113,6 +118,7 @@ export const SOUTH_FIELDS: readonly (Bounds & {
 /** Every place where it does, from the west to the east. */
 export const DITCH_CROSSINGS: readonly { readonly west: number; readonly east: number }[] = [
   YARD_CROSSING,
+  FAIR_CROSSING,
   CULVERT,
   ...LANE_CROSSINGS,
 ].sort((one, other) => one.west - other.west);

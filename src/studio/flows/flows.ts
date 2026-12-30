@@ -1,3 +1,4 @@
+import { FAIR_FLOWS } from './fairFlows';
 import { placesOf, type Flow, type FlowNode } from './flow';
 import { GAME_FLOWS } from './gameFlows';
 import { ITEM_FLOWS } from './itemFlows';
@@ -13,6 +14,7 @@ export const FLOWS: readonly Flow[] = [
   ...JOB_FLOWS,
   ...ITEM_FLOWS,
   ...GAME_FLOWS,
+  ...FAIR_FLOWS,
   ...LIFE_FLOWS,
 ];
 

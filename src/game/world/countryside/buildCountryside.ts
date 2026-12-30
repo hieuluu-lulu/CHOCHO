@@ -261,6 +261,8 @@ const NO_TREES: readonly (readonly [x: number, z: number, radius: number])[] = [
   [237.6, 3, 9],
   // In front of the pagoda's gate.
   [156, -53, 9],
+  // Behind the huts of the fair, where children wait with their lanterns.
+  [-54.1, 22, 4],
 ];
 
 /**

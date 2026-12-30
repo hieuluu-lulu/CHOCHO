@@ -1,3 +1,4 @@
+import { enFair } from './enFair';
 import { enLifePastimes } from './enLife';
 import type { UiStrings } from './vi';
 
@@ -32,6 +33,7 @@ export const enPastimes: UiStrings['play']['pastimes'] = {
     rice: 'the rice',
     tea: 'the tea',
   },
+  lanterns: enFair.lanterns,
   cattle: { buffalo: 'the buffalo', cow: 'the cow' },
   hosts: { 'host-mother': 'your friend’s mum', 'host-father': 'your friend’s dad' },
   customers: {
@@ -508,6 +510,8 @@ export const enPastimes: UiStrings['play']['pastimes'] = {
         brokenOff: 'Somebody has left, so this race is off. Race again!',
       },
     },
+    choi: enFair.choi,
+    lantern: enFair.lantern,
     bikes: {
       title: 'Bike race',
       lines: {

@@ -11,6 +11,12 @@ interface SolidBase {
    * and lines of sight pass through.
    */
   readonly unseen?: boolean;
+  /**
+   * Such a barrier round a small room with an open front, like a hut on stilts: the camera backs into
+   * it from outside, but not out again through its far wall, for whoever it looks at would be hidden
+   * behind that. Whoever is in there is seen as anywhere.
+   */
+  readonly hollow?: boolean;
 }
 
 export interface BoxSolid extends SolidBase {

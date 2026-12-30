@@ -188,6 +188,9 @@ export class Villager {
   /** They sit at home, where one can walk in; see `VillagerRounds`. */
   atHome = false;
 
+  /** They have come to the fair for the evening, and stand there. */
+  atFair = false;
+
   /** Whether they are on their way somewhere, and how fast they walk right now. */
   get walking(): boolean {
     return this.#placement === this.#way;
@@ -244,6 +247,7 @@ export class Villager {
     this.#bed = null;
     this.#indoors = false;
     this.atHome = false;
+    this.atFair = false;
     this.waking.reset();
     this.#along = 0;
     this.#speed = 0;

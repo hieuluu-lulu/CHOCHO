@@ -18,14 +18,15 @@ import { COUNTRY_WATER, FARMS, KILN_YARD, PASTURE } from '../countryside/layout'
 import { bankFor } from '../terrain/Channel';
 import { SALT_YARD } from '../countryside/coastFields';
 import { COAST } from '../countryside/seaLayout';
-import { CULVERT, YARD_CROSSING } from '../countryside/southLayout';
-import { YARD_GATE } from './buildCommunalYard';
+import { CULVERT, FAIR_GROUNDS, YARD_CROSSING } from '../countryside/southLayout';
+import { SIDE_GATE, YARD_GATE } from './buildCommunalYard';
 import { MARKET_AISLE } from './buildMarket';
 import { VILLAGE_WHARF } from '../countryside/riverLayout';
 import { FIELD, FISHING_JETTY } from './buildRiverside';
 import { H_FRONT, PASSAGE, VILLAGE_YARD } from './buildVillageYard';
 import { brickYard, gateApron } from './compounds';
 import { ALL_COMPOUNDS, BLOCK_SPLIT, D_NORTH, POND_PATH } from './compoundPlan';
+import { FAIR_BARE, FAIR_EARTH, FAIR_SLABS } from './fairEarth';
 import { FRIEND_COMPOUNDS } from './friendsLane';
 import { HAMLET_COMPOUNDS } from './hamlets';
 import {
@@ -121,6 +122,17 @@ const YARD_PAVING: readonly PavedStrip[] = [
     ...area(PRECINCT.west + FENCE, PRECINCT.north + FENCE, PRECINCT.east - FENCE, YARD_FRONT),
     tint: BRICK,
   },
+  // And out through its side to the ground of the fair, to which another pipe leads over.
+  {
+    ...area(
+      PRECINCT.west,
+      SIDE_GATE.z - SIDE_GATE.width / 2,
+      PRECINCT.west + FENCE,
+      SIDE_GATE.z + SIDE_GATE.width / 2,
+    ),
+    tint: SLABS,
+  },
+  { ...FAIR_SLABS, tint: SLABS },
 ];
 
 /** Over the culvert, and the square round the market hall. */
@@ -154,6 +166,7 @@ const EARTH: readonly Strip[] = [
   SALT_YARD,
   ...HAMLET_EARTH,
   ...FRIENDS_EARTH,
+  ...FAIR_EARTH,
   ...ISLET_EARTH,
 ];
 
@@ -218,6 +231,7 @@ const plan: GroundPlan = {
     // Under the market's big tree and along the foot of its front wall.
     [56.5, -3.3, 2.4, 1.9],
     [-46.3, -4.3, 2.3, 1.9],
+    ...FAIR_BARE,
   ],
 };
 
@@ -291,6 +305,7 @@ const beds: readonly PlantingBed[] = [
   ),
   ...HAMLET_SITES.map(({ grounds }) => meadow(grounds)),
   meadow(FRIENDS_GROUNDS),
+  meadow(FAIR_GROUNDS, 1),
   meadow(GROVE, 0.1),
   ...COUNTRY_WATER.flatMap(banksOf),
 ];

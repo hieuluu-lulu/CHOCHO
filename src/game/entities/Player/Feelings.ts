@@ -57,6 +57,7 @@ const ABSORBED: Readonly<Partial<Record<Posture, ExpressionId>>> = {
   ...{ counting: 'serene', dozing: 'serene', sorry: 'sorry', hauling: 'straining' },
   ...{ toppled: 'yelping', wishing: 'tender', wrapping: 'focused', dining: 'eating' },
   ...{ angling: 'focused', playing: 'focused', paddling: 'determined', lying: 'sleepy' },
+  crafting: 'focused',
 };
 
 /** Faster than this through the water, in meters per second, is a race. */

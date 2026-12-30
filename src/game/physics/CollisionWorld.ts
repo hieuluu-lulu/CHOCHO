@@ -55,6 +55,8 @@ export class CollisionWorld {
   readonly #solids: Solid[];
   /** What blocks the view: every solid that is not an invisible barrier. */
   readonly #opaque: Solid[];
+  /** What the camera does not get out of at the back. */
+  readonly #hollow: readonly Solid[];
   readonly #bounds: Bounds;
   readonly #terrain: Terrain;
   /** The solids that reach into each square or stand close to it, in their original order. */
@@ -74,6 +76,7 @@ export class CollisionWorld {
   constructor(solids: readonly Solid[], bounds: Bounds, terrain: Terrain = FLAT_TERRAIN) {
     this.#solids = [...solids];
     this.#opaque = solids.filter((solid) => solid.unseen !== true);
+    this.#hollow = solids.filter((solid) => solid.hollow === true);
     this.#bounds = bounds;
     this.#terrain = terrain;
     for (const solid of solids) this.#file(solid);
@@ -220,6 +223,11 @@ export class CollisionWorld {
         hit = Math.max(this.#rayEntry(solid, origin, direction, 0) - clearance, 0);
       }
       if (hit < nearest) nearest = hit;
+    }
+    for (const solid of this.#hollow) {
+      const enter = this.#rayEntry(solid, origin, direction, 0);
+      if (enter < 0 || enter === Infinity) continue;
+      nearest = Math.min(nearest, Math.max(this.#exit - clearance, enter));
     }
     return nearest;
   }

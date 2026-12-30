@@ -1,6 +1,6 @@
 # Implementation Status
 
-- Current phase: Phase 09 complete, and after it "Seven things to do together", "A thunderstorm", "Faces, and a bell that everybody hears", "Everyday life", "A studio to judge the game in", "Six kinds of houses", "Playing together without a server", "A school with children in it", "Stealing vegetables, tug of war, and Tết", "Hide and seek at the market, and a village for everybody", "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, friends by room code and a village for everybody, nine pastimes, three games for everybody, Tết in its season, and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
+- Current phase: Phase 09 complete, and after it "Đêm hội xóm Quẹo", "Seven things to do together", "A thunderstorm", "Faces, and a bell that everybody hears", "Everyday life", "A studio to judge the game in", "Six kinds of houses", "Playing together without a server", "A school with children in it", "Stealing vegetables, tug of war, and Tết", "Hide and seek at the market, and a village for everybody", "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, friends by room code and a village for everybody, nine pastimes, three games for everybody, Tết in its season, and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
 - Current build status: Passing
 - Last updated: 2026-12-30
 
@@ -15,6 +15,37 @@
 - [x] Phase 08 — Audio/polish
 - [x] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
+
+## Đêm hội xóm Quẹo (2026-12-30, owner request)
+Not a roadmap phase. The owner agreed to a proposal: bài chòi, the fair of central Vietnam, and a procession with lanterns one makes oneself, on some evenings only, without upsetting how the village spends its evenings. Decisions D-336 to D-348.
+- [x] A fair every second evening, never on an evening of the story or at Tết; `?chance=fair` in the address takes whoever plays alone straight to one (D-336)
+- [x] The people come out of their houses one by one with a lantern, and walk home and through their doors when it is over (D-337)
+- [x] Bãi hội beside the communal house: gate, eight huts, the big hut with the band, stalls, a mat for lanterns (D-338, D-339)
+- [x] What is put up for a fair comes and goes only while nobody looks at it (`Unwatched`)
+- [x] Bài chòi, alone with seven villagers or with friends: anh Hiệu draws a card and sings a verse, whoever has the card strikes the mõ, three flags win a pennant (D-340 to D-343)
+- [x] 27 verses and 27 pictures for the cards, both our own (D-343)
+- [x] Lanterns made by hand in five steps, a star, a carp, a rabbit or a puppy; friends see one's hands and the lantern as it grows, and a grown-up lights the candle (D-344)
+- [x] The procession out of the gate, along the dike road, round the banyan and back, with dogs that trot along, and room in the line for the player and friends (D-345)
+- [x] Light, music and people at the fair (D-346)
+- [x] Room protocol 14; the save stays at version 8 (D-347)
+- [x] The course of the bicycle race by the communal house goes round the new ground (D-348)
+
+| Check, on all of it together (Apple M4, macOS) | Result |
+|---|---|
+| Typecheck, lint, format, build | Pass |
+| Unit tests | 3,356 pass in 201 files (2026-12-30), in three parts at the same time |
+| End-to-end, desktop Chromium | 61 passed, 19 were skipped (touch), none failed. In the run before that three failed: one still expected 28 places in the journal, where there are 29 now; the run by the shortcuts ran out of time, and in the bell ride a ring at the third marker was not counted. Those two passed when run by themselves and in the whole run after that, with nothing changed for them; why they failed once was not found out. The phone profiles were not run |
+| Frame rate at the fair with everybody there, 1280×720, high | 60 fps on the road, at the end of the lane, at the stalls, in a hut during a round and beside the procession; worst frame 16.8 ms; at most 329 draw calls and 1.69 million triangles; 0.42 to 0.56 ms for a step of the simulation |
+| Frame rate elsewhere | 60 fps in the hamlet (at most 299 draw calls, 1.49 million triangles) and at the market (309, 1.68 million), high, 1280×720 and 2560×1440; single frames of up to 66.6 ms at the market in one of the four runs on high, and of 200 ms on low |
+| Bài chòi, played by the computer many times | A round lasts 124 s at the median, 178 s at the 95th percentile and 244 s at the longest. Somebody who listens and strikes in time wins about one round in five against seven others; somebody who strikes at every card about one in seventy |
+| Played in the built game | A whole round alone, at dusk and at night: up the ladder, a wrong strike, right ones, the win with the pennant, and down again; the procession from the gate to the gate, watched and walked along with; an evening from the afternoon to the next dawn; the view out of six of the huts |
+| Two browser windows in one room | A whole round with the same cards, flags and winner in both. In three moments one window was a little ahead of the other. Each saw the other in their hut, and the other's lantern grow and be lit |
+
+Found and put right on the way: lanterns and stalls vanished in sight at the new day; in a hut the player's own head and the mat behind them hid the ground, so the camera looks past the shoulder there; a banana plant moved out of the view from a hut landed on the course of the bicycle race, where riders fell over it, and stands behind the big hut now.
+
+None of this has an end-to-end test of its own; unit and play tests and the pictures cover it.
+
+Known limits: nobody has listened to the band and the sounds of the fair yet, they were only checked in tests. The verses have not been read by somebody from central Vietnam. No round begins after 790 s of the day, so whoever comes late can only watch the last one. No real phone was tried.
 
 ## Seven things to do together (2026-12-29, owner requests)
 Not a roadmap phase. The owner asked for a boat race, a group photo, football with real people, other people's bicycles to ride, a bicycle race, falling into the ditch, and a house for every player in which guests are guests. While that was built they reported: people in the rain, a ferry that runs in a storm, boats that come round in a circle before they lie at a wharf, and people who are still out at night and then vanish. Decisions D-315 to D-335.

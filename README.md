@@ -129,6 +129,12 @@ At the bamboo pier west of the football field lie two dragon boats. Press intera
 ### Đua xe đạp round the village
 At the arch west of the village gate up to eight race on one of three courses: round the fields (600 m), round the whole village (almost a kilometer) or, for a short one, round the communal house (325 m in two rounds). Sprinting costs breath, riding close behind somebody saves it, and the bell moves whoever is ahead aside. There is a podium, and nước mía for everybody.
 
+### Đêm hội, every second evening
+"Tối nay có hội" beside the day says so. Go to bãi hội beside the communal house when the lamps are lit.
+- **Bài chòi:** press interact at the foot of an empty hut and climb up. You have three cards. Anh Hiệu draws one and sings a verse about it, and then says its name. If it is yours, strike the mõ. Strike before he says the name and you get more for it; strike for somebody else's and you are laughed at and sit out the next two. Three flags win. Friends in your room sit in the other huts, and people of the village in the rest.
+- **Lồng đèn:** sit down on the mat by the gate and make a star, a carp, a rabbit or a puppy; F changes the kind.
+- **Rước đèn:** with your lantern, walk along behind the drum when it leaves the ground, round the banyan and back.
+
 ### A photo together
 Press P and a camera on a tripod stands before you. Everybody who is before the lens when the timer runs out gets the postcard, which can be saved. No picture leaves your windows.
 
@@ -139,7 +145,7 @@ The dike road runs on past the hamlet: west to a meadow with a football field an
 
 The game opens in the hamlet, on the dike road in front of the village gate. `?scene=practice` opens the small walled yard that the tests of the dogs' behaviour and of walking into walls use.
 
-Add `?chance=shower` to the URL and a thunderstorm comes up a few seconds after you begin, instead of some time or other; `hat`, `oranges`, `tofu` and `ditch` bring the other things that happen by chance. A storm comes only by day.
+Add `?chance=shower` to the URL and a thunderstorm comes up a few seconds after you begin, instead of some time or other; `hat`, `oranges`, `tofu` and `ditch` bring the other things that happen by chance. A storm comes only by day. `?chance=fair` takes you to the evening of a fair, just before the lamps are lit: today's, or tomorrow's if it is too late for that. Among friends it does nothing: their day is not turned forward.
 
 Add `?debug` to the URL for live values such as FPS, position, draw calls and the state of each dog. It also draws what the dogs know into the world: their waypoints, the radii at which they notice and react, and the route they are on.
 

@@ -1,10 +1,16 @@
 import { BUFFALO_RIDE_CONFIG, DRUM_CONFIG, KITE_CONFIG } from '../../data/pastimes';
+import { CRAFTED_KINDS, FAIR_CONFIG } from '../../data/fair';
 import { FOOTBALL_CONFIG } from '../../data/football';
 import { RITES, type Rite } from '../../data/worship';
 import { RIVER_BERTHS } from '../../game/world/countryside/riverBerths';
-import { NEIGHBORHOOD_BICYCLE, NOTICE_BOARD } from '../../game/world/neighborhood/neighborhoodPlay';
+import {
+  FAIR_NOTICE,
+  NEIGHBORHOOD_BICYCLE,
+  NOTICE_BOARD,
+} from '../../game/world/neighborhood/neighborhoodPlay';
 import { NEIGHBORHOOD_PASTIMES } from '../../game/world/neighborhood/neighborhoodPastimes';
 import { createVillageLife } from '../../game/world/neighborhood/villageLife';
+import { HAND_SIZE, HUT_COUNT } from '../../../shared/baiChoi';
 import { HIDE_RULES } from '../../../shared/hideAndSeek';
 import { MATCH_RULES } from '../../../shared/footballMatch';
 import { RAID_RULES } from '../../../shared/gardenRaid';
@@ -13,7 +19,7 @@ import { TUG_RULES } from '../../../shared/tugOfWar';
 import { courseOf } from '../../../shared/bikeCourses';
 import { BIKE_RULES } from '../../../shared/bikeRace';
 import { NEIGHBORHOOD_ANIMALS } from '../../game/world/neighborhood/neighborhoodAnimals';
-import type { Fact, Marker, Point } from './marker';
+import { meters, type Fact, type Marker, type Point } from './marker';
 
 const all = NEIGHBORHOOD_PASTIMES;
 
@@ -138,6 +144,20 @@ export const FUN: readonly Marker[] = [
       ['Chơi với', `chú Bảy, Tí, Na, Bờm và bạn bè, tối đa ${String(BIKE_RULES.riders)} người`],
     ]),
   ),
+  ...maybe(all.fair, ({ hieu }) =>
+    fun('choi', 'Bài chòi ở bãi hội', hieu, [
+      ['Có hội', 'cách một tối một lần, từ chập tối tới khuya'],
+      ['Ngồi được', `${String(HUT_COUNT)} chòi, thiếu người thì bà con ngồi`],
+      ['Ăn thua', `ai đủ ${String(HAND_SIZE)} cờ trước là tới`],
+    ]),
+  ),
+  ...maybe(all.fair, ({ mat }) =>
+    fun('lantern', 'Chiếu làm lồng đèn', mat.middle, [
+      ['Có hội', 'cách một tối một lần, từ chập tối tới khuya'],
+      ['Kiểu đèn', `${String(CRAFTED_KINDS.length)} kiểu, làm xong được xách đi`],
+      ['Ngồi gần hơn', meters(FAIR_CONFIG.craft.reach)],
+    ]),
+  ),
   ...maybe(all.bathing, ({ rings }) => fun('rings', 'Giá phao bơi', rings, [['Mượn', 'miễn phí']])),
   ...maybe(all.bathing, ({ jetty }) =>
     fun('jetty', 'Cầu nhảy xuống biển', jetty, [['Chạy tới cuối cầu', 'rồi nhảy']]),
@@ -169,4 +189,5 @@ export const FUN: readonly Marker[] = [
     ]),
   ),
   fun('board', 'Bảng tin của xóm', NOTICE_BOARD, [['Đọc', 'luật chơi với Vàng và Mực']]),
+  fun('fair-board', 'Bảng báo đêm hội', FAIR_NOTICE, [['Đọc', 'cách một ngày có một đêm hội']]),
 ];

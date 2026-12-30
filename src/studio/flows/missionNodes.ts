@@ -64,6 +64,8 @@ const LESSONS: Readonly<Record<LessonId, Lesson>> = {
   'tug-of-war': { name: 'Kéo co một hiệp', place: 'game-tug', pastimes: ['tug'] },
   'boat-race': { name: 'Đua ghe một vòng', place: 'game-race', pastimes: ['race'] },
   'group-photo': { name: 'Chụp một tấm hình có thêm người khác' },
+  'play-choi': { name: 'Chơi bài chòi đêm hội', place: 'game-choi', pastimes: ['choi'] },
+  'carry-lantern': { name: 'Làm đèn, đi rước đèn', place: 'game-lantern', pastimes: ['lantern'] },
   'race-bikes': { name: 'Đua xe đạp một vòng', place: 'game-bikes', pastimes: ['bikes'] },
   'wish-new-year': { name: 'Chúc Tết người lớn', place: 'tet-pot', pastimes: ['wish'] },
   'wrap-cake': { name: 'Gói một cái bánh chưng', place: 'tet-mat', pastimes: ['cake'] },

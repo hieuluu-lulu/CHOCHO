@@ -331,6 +331,21 @@ On a PC in Chromium (D-132), on a Mac. Friends are windows on one machine; nothi
 - [ ] The two races, the photo and the falls are as funny as they should be. (For the owner to say)
 - [ ] The lines sound like central Vietnam. (For somebody from there to say)
 
+## Đêm hội xóm Quẹo: acceptance (2026-12-30, D-336 to D-348)
+- [x] There is a fair every second evening, never on an evening that the story needs, and never at Tết; all in a room have the same one. (Unit tests)
+- [x] Everybody who comes to the fair comes out of a door and is back in one before it dawns; nobody vanishes on the way. (Unit tests; pictures)
+- [x] What is put up for the fair is neither put up nor cleared away before the player's eyes. (Unit test)
+- [x] A round of bài chòi can be played from the ladder to the pennant, alone with people of the village, with the keyboard and by touch. (Unit and play tests; played in the built game at dusk and at night)
+- [x] Whoever strikes for a card that is not theirs is laughed at and has to sit still; whoever strikes before the name is said gets more. (Unit tests; played)
+- [x] Whoever climbs down in the middle, or is still up there when the fair closes, gets to the ground, and somebody of the village takes the hut. (Unit tests; played)
+- [x] Two windows of one room have the same cards, flags and winner in every call of a round, and see each other in their huts. (Unit test; two browsers, one whole round)
+- [x] From every hut one sees anh Hiệu, the lane and one's own mõ. (Pictures from six of the eight)
+- [x] Each of the four lanterns can be made and carried until the morning; a friend sees it grow, and sees the candle being lit. (Unit tests; two browsers)
+- [x] The procession goes all the way round and back past everything that stands there, and steps round a player in its way. (Unit tests; pictures of the whole way)
+- [x] Nobody pays, bets or wins money. (By design, D-342)
+- [ ] The verses sound like bài chòi, and like central Vietnam. (For somebody from there to say)
+- [ ] The drum, the mõ and the band are neither too loud nor too much. (For the owner to hear)
+
 ## Performance checks
 Record device/browser, resolution, quality preset, average FPS, worst observed hitch, initial download size and memory trend. Do not claim a target is met without measurement.
 

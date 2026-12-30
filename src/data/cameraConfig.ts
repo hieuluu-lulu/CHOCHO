@@ -23,6 +23,8 @@ export interface CameraConfig {
   readonly closeUpDamping: number;
   /** Closer than this the player model is hidden, so it never fills the screen. */
   readonly hidePlayerDistance: number;
+  /** Unless it looks past them from so far to the side. */
+  readonly besideTarget: number;
   /** Between the walls of a room, where there is less of everything. */
   readonly indoors: {
     readonly distance: number;
@@ -57,6 +59,7 @@ export const CAMERA_CONFIG: CameraConfig = {
   closeUp: 0.64,
   closeUpDamping: 4,
   hidePlayerDistance: 0.9,
+  besideTarget: 0.28,
   indoors: {
     distance: 2.9,
     clearance: 0.13,

@@ -24,6 +24,7 @@ import { GROVE_BRIDGE } from '../countryside/groveLayout';
 import { BRIDGE, COUNTRY_WAYS, FARMS } from '../countryside/layout';
 import { PAGODA_GATE } from '../countryside/pagodaLayout';
 import { BEACH_SHELTERS, DUNE_PATH } from '../countryside/seaLayout';
+import { FIELD_PATH } from '../countryside/southLayout';
 import { BEACH_SHELTER } from '../kit/beachShelter';
 import { ISLET_HOMES } from '../islet/buildHomes';
 import { stationsOf } from '../terrain/Way';
@@ -33,6 +34,7 @@ import { FISHER_HUT } from './buildRiverside';
 import { HOUSE_F, HOUSE_H } from './buildVillageYard';
 import { COMPOUND_C, COMPOUND_D, COMPOUND_E, HOME_COMPOUND, POND_COMPOUND } from './compoundPlan';
 import { onMap, type CompoundOptions } from './compounds';
+import { FAIR_ACROSS, FAIR_LANE } from './fairGround';
 import { FRIEND_COMPOUNDS } from './friendsLane';
 import { HAMLETS, HAMLET_COMPOUNDS } from './hamlets';
 import { DITCH, EDGE, MARKET_SOUTH, PRECINCT, ROAD, ROAD_END } from './layout';
@@ -76,8 +78,14 @@ export const ROADS: HomeRoadPlan['roads'] = [
   line([0, MIDDLE], [0, EDGE.south - 2]),
   // And across it into the yard of the communal house.
   line([YARD_GATE.x, MIDDLE], [YARD_GATE.x, PRECINCT.north + 2]),
+  // Onto the ground of the fair and down to its end; and across it, from the path to that yard.
+  line([FAIR_LANE, MIDDLE], [FAIR_LANE, 26.4]),
+  line([FIELD_PATH.west, FAIR_ACROSS], [PRECINCT.west + 3, FAIR_ACROSS]),
   // Between the ditch and the wall of that yard, to the paddies behind it.
   line([PRECINCT.west, YARD_VERGE], [YARD_GATE.x, YARD_VERGE]),
+  // On the bund to the other side of it, for whoever reaps the field between that wall and the path.
+  line([1, 24], [-8.3, 24]),
+  line([-8.3, 24], [-8.3, 13]),
   // Down the lanes of the hamlets south of the road, and in by every gate.
   ...HAMLET_SITES.map(({ lane: { x, south } }) => line([x, MIDDLE], [x, south - 1.2])),
   line(

@@ -5,6 +5,7 @@ import type { CameraPose, PhotoRequest } from '../../shared/photo';
 import type { Lure } from '../../shared/protocol';
 import type { Boot, PitchFrame } from '../../shared/pitch';
 import type { Report } from '../../shared/report';
+import type { ChoiRequest, ChoiState } from '../../shared/baiChoi';
 import type { BikeRequest, BikeState } from '../../shared/bikeRace';
 import type { RaceRequest, RaceState } from '../../shared/boatRace';
 import type { TugRequest, TugState } from '../../shared/tugOfWar';
@@ -66,6 +67,7 @@ export interface Company {
   readonly match: MatchState | null;
   readonly race: RaceState | null;
   readonly bikes: BikeState | null;
+  readonly choi: ChoiState | null;
   /** Asks the room for something in one of them. */
   askHide(request: HideRequest): void;
   askRaid(request: RaidRequest): void;
@@ -83,6 +85,7 @@ export interface Company {
   /** Tells the others what the player does with their own. */
   photograph(request: PhotoRequest): void;
   askBikes(request: BikeRequest): void;
+  askChoi(request: ChoiRequest): void;
   /** Tells the others how the player looks now, and what becomes of what this window keeps. */
   report(report: Report): void;
   /** Asks to keep a dog that somebody else keeps. If it is to be had, `keepers` will say so. */

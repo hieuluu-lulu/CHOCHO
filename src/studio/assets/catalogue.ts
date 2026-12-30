@@ -1,7 +1,9 @@
 import { HOUSE_MODELS, HOUSE_MODULES } from '../../game/world/kit/house/catalogue';
 import { ASSET_GROUPS, AT, built, table, type StudioAsset } from './asset';
 import { BUILDINGS, MARKET } from './buildings';
+import { CHOI_CARD_THINGS } from './cards';
 import { FACES } from './faces';
+import { FAIR_THINGS } from './fair';
 import { FARM, TREES } from './nature';
 import { ANIMALS, CROWD, DOGS, PEOPLE } from './people';
 import { RACE_THINGS } from './race';
@@ -65,10 +67,11 @@ const ALL: readonly StudioAsset[] = [
     ...RIDES,
     ...TOOLS,
     ...ITEMS,
+    ...CHOI_CARD_THINGS,
     ...PAGODA,
     ...TET_THINGS,
   ],
-  ...[...FESTIVE, ...SCHOOL, ...SCHOOL_THINGS, ...SEA, ...RACE_THINGS],
+  ...[...FESTIVE, ...FAIR_THINGS, ...SCHOOL, ...SCHOOL_THINGS, ...SEA, ...RACE_THINGS],
 ];
 
 /** Everything there is to judge, group after group. */

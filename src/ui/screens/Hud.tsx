@@ -1,5 +1,6 @@
 import type { CompanySource, CompassSource, GameplayHudSource } from '../../app/gameStore';
 import type { VirtualControls } from '../../game/input/VirtualControls';
+import { ChoiVerse } from '../components/ChoiVerse';
 import { ChatBox } from '../components/ChatBox';
 import { CompanyPanel } from '../components/CompanyPanel';
 import { Compass } from '../components/Compass';
@@ -75,6 +76,14 @@ export function Hud({
   const framing = isFraming(photo);
   const shooting = photo?.kind === 'mine';
   const seat: Seat = hud.riding ? 'saddle' : hud.pillion ? 'rack' : null;
+  // What is sung to others stands back as well, but not for the mission, which is elsewhere.
+  const listening =
+    !hud.warning &&
+    !hud.encounter &&
+    !game &&
+    hud.notice === null &&
+    dialogue === null &&
+    photo === null;
   const quiet =
     !hud.warning &&
     !hud.encounter &&
@@ -121,6 +130,7 @@ export function Hud({
       <PhotoLine view={photo} />
       {!hud.encounter && !game && !shooting && <PhotoNews touch={touch} />}
       <WordBubble word={dialogue ? null : hud.word} />
+      {hud.verse && listening && <ChoiVerse verse={hud.verse} aside />}
       {dialogue && <DialogueBox dialogue={dialogue} touch={touch} controls={controls} />}
       {!dialogue && <GestureBoard controls={controls} touch={touch} />}
       {touch && !dialogue && !shooting && !game && <PhotoOpen controls={controls} />}

@@ -1,10 +1,12 @@
 import { COURSE_IDS, courseOf } from '../../../shared/bikeCourses';
 import { ENCOUNTER_CONFIG } from '../../data/encounters';
 import type { RunId } from '../../data/collectibles';
+import { FAIR_CONFIG, FAIR_HOURS } from '../../data/fair';
 import { NEIGHBORHOOD_ENCOUNTERS } from '../../game/world/neighborhood/neighborhoodPlay';
+import { NEIGHBORHOOD_PASTIMES } from '../../game/world/neighborhood/neighborhoodPastimes';
 import { TET_PLACES } from '../../game/world/neighborhood/buildTet';
 import { stringsOf } from '../../ui/strings';
-import { points, type Fact, type Marker, type Point } from './marker';
+import { meters, number, points, type Fact, type Marker, type Point } from './marker';
 
 const { progress } = stringsOf('vi');
 
@@ -24,7 +26,16 @@ const RUNS: Readonly<Record<RunId, string>> = {
   'village-loop': 'đạp xe một vòng quanh làng',
 };
 
-/** What is run or ridden against the clock. */
+/** How far it is from the first of them to the last. */
+const lengthOf = (way: readonly Point[]): number =>
+  way.reduce((sum, { x, z }, index) => {
+    const from = way[index - 1];
+    return from ? sum + Math.hypot(x - from.x, z - from.z) : sum;
+  }, 0);
+
+const { fair } = NEIGHBORHOOD_PASTIMES;
+
+/** What is run or ridden against the clock; and rước đèn, for which nobody has to hurry. */
 export const COURSES: readonly Marker[] = [
   ...(NEIGHBORHOOD_ENCOUNTERS.runs ?? []).map(({ id, start, markers, timeLimit }) =>
     course(
@@ -63,6 +74,21 @@ export const COURSES: readonly Marker[] = [
       ['Cờ', `${String(gates.length)} chặng mỗi vòng`],
     ]);
   }),
+  ...(fair
+    ? [
+        course('lanterns', 'Rước đèn: đường đoàn đi', fair.parade.corners, [
+          [
+            'Đường',
+            `${String(Math.round(lengthOf(fair.parade.corners)))} m, từ bãi hội vô làng rồi về`,
+          ],
+          [
+            'Lên đường',
+            `phút thứ ${number(Math.round(FAIR_HOURS.parade[0] / 60))} của ngày có hội`,
+          ],
+          ['Tính là đi cùng', `cách đoàn không quá ${meters(FAIR_CONFIG.parade.beside)}`],
+        ]),
+      ]
+    : []),
 ];
 
 const tet = (id: string, name: string, spot: Point, facts: readonly Fact[] = []): Marker => ({

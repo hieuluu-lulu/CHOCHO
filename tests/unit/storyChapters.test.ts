@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DAY_BEGINS, DAY_CONFIG } from '../../src/data/day';
 import { DIALOGUES, lineId } from '../../src/data/dialogues';
 import { DOG_PROFILES } from '../../src/data/dogs';
+import { FAIR_HOURS } from '../../src/data/fair';
 import { LESSON_IDS, MISSIONS, type MissionDefinition } from '../../src/data/missions';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import {
@@ -79,6 +80,14 @@ function telling(progress = new ProgressSystem()) {
     pass(DT);
     chat();
   };
+  /** In the evening of a fair some of them are met there instead. */
+  const goOut = (): void => {
+    story.fairTime = FAIR_HOURS.parade[0];
+    pass(DT);
+    chat();
+    story.fairTime = null;
+    pass(DT);
+  };
   /** Everybody has gone to bed, and is asked how they do all the same. */
   const knock = (): void => {
     hush.asleep = true;
@@ -115,12 +124,14 @@ function telling(progress = new ProgressSystem()) {
       expect(progress.hasFlag(next), next).toBe(true);
     }
   };
-  return { progress, story, events, said, pass, hear, chat, call, knock, sleep, openMission, work };
+  const evenings = { call, goOut, knock, sleep };
+  return { progress, story, events, said, pass, hear, chat, ...evenings, openMission, work };
 }
 
 describe('the whole story', () => {
   it('can be told from beginning to end by doing what the missions say, in their order', () => {
-    const { progress, events, said, hear, chat, call, knock, sleep, openMission, work } = telling();
+    const { progress, events, said, hear, chat, openMission, work, ...evenings } = telling();
+    const { call, goOut, knock, sleep } = evenings;
     const dark = (): void => {
       progress.clock.restore({ day: progress.clock.day, time: DAY_BEGINS.night - DT });
       progress.clock.step(DT * 2);
@@ -158,6 +169,7 @@ describe('the whole story', () => {
     }
     sleep();
     call();
+    goOut();
     knock();
     sleep();
     chat();

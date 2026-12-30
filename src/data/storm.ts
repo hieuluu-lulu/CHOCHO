@@ -1,3 +1,5 @@
+import { NO_STORM_AFTER } from './fair';
+
 /**
  * Mưa giông: clouds roll in with a wind and far thunder, it pours, lightning strikes, everybody
  * runs for a roof; then it clears, and there is a rainbow. Times in seconds from its beginning,
@@ -17,9 +19,9 @@ export const STORM_CONFIG = {
   over: 109,
   /**
    * It comes only between these hours, in seconds since sunrise: never so late that somebody would
-   * be on their way home already.
+   * be on their way home already, or to a fair.
    */
-  hours: [18, 440],
+  hours: [18, NO_STORM_AFTER],
   /** The first flash, far off; and from one to the next. */
   lightning: {
     first: 3.2 as number,

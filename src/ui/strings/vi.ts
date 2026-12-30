@@ -1,3 +1,4 @@
+import { viFair } from './viFair';
 import { viLife } from './viLife';
 import { viMenu } from './viMenu';
 import { viPastimes } from './viPastimes';
@@ -40,6 +41,7 @@ const NOTICES: Readonly<Record<string, NoticeText | undefined>> = {
       'Ở cầu nào nhìn ra nước cũng ngồi câu được. Ngoài đồng có trâu hiền, ruộng chờ cấy, gió thả diều.',
     ],
   },
+  'fair-board': viFair.board,
   postcard: {
     title: 'Xóm Quẹo, một chiều hè',
     lines: [
@@ -313,6 +315,15 @@ export const vi = {
       feedHens: 'Cho gà ăn',
       pullOut: 'Kéo lên',
       greetHost: 'Chào hỏi',
+      callChoi: 'Bài chòi',
+      joinChoi: 'Vô chòi',
+      startChoi: 'Hô luôn',
+      againChoi: 'Ván nữa',
+      leaveChoi: 'Xuống chòi',
+      strikeMo: 'Gõ mõ!',
+      sitToCraft: 'Làm đèn',
+      nextLantern: 'Kiểu khác',
+      makeLantern: 'Làm tiếp',
       wish: 'Chúc Tết',
       sitAtMat: 'Gói bánh',
       wrapCake: 'Gói tiếp',
@@ -530,6 +541,15 @@ export const vi = {
       feedHens: 'Rải thóc cho gà ăn',
       pullOut: 'Kéo {name} lên',
       greetHost: 'Khoanh tay chào {name}',
+      callChoi: 'Lên chòi chơi bài chòi',
+      joinChoi: 'Lên chòi chơi chung',
+      startChoi: 'Hô luôn, khỏi đợi',
+      againChoi: 'Chơi ván nữa',
+      leaveChoi: 'Xuống chòi, nghỉ chơi',
+      strikeMo: 'Gõ mõ, nếu trúng thẻ mình',
+      sitToCraft: 'Ngồi xuống làm lồng đèn',
+      nextLantern: 'Xem kiểu lồng đèn khác',
+      makeLantern: 'Làm lồng đèn',
       wish: 'Khoanh tay chúc Tết',
       sitAtMat: 'Ngồi xuống gói bánh chưng',
       wrapCake: 'Gói tiếp',
@@ -624,6 +644,7 @@ export const vi = {
         together: 'Cả ghe đều dầm!',
         efforts: { great: 'Trúng nhịp!', good: 'Được lắm', poor: 'Lệch nhịp', none: 'Chèo đi!' },
       },
+      choi: { ...viFair.game, cards: viFair.cards },
       bikes: {
         label: 'Đua xe đạp: ai đang đua',
         phases: { gather: 'Ra vạch sau', ready: 'Vào vạch', race: 'Còn lại', podium: 'Trao giải' },
@@ -658,6 +679,8 @@ export const vi = {
       dawn: 'Gần sáng',
     },
     day: 'Ngày {day}',
+    /** Beside the day, until the fair of this evening is over. */
+    fair: 'Tối nay có hội',
     /** Read out for the purse beside the points. */
     purse: 'Tiền trong túi: {amount}',
     creel: 'Cá trong giỏ: {count} con',

@@ -31,6 +31,11 @@ export class Footway {
     return this.#corners;
   }
 
+  /** The corners that are still to come after so many meters. */
+  after(meters: number): readonly Spot[] {
+    return this.#corners.filter((_, index) => (this.#along[index] ?? 0) > meters);
+  }
+
   /** So many meters from its beginning; before that, or past its end, at the end in question. */
   at(meters: number, out: Footing): void {
     const along = this.#along;

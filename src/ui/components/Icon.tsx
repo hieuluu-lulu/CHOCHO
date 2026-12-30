@@ -361,6 +361,63 @@ const ICONS = {
       />
     </>
   ),
+  /** A tube of bamboo with a slit in it, and the stick that strikes it: the mõ of bài chòi. */
+  mo: (
+    <>
+      <path
+        fillRule="evenodd"
+        d="M5.2 11.4h13.6a2.6 2.6 0 0 1 2.6 2.6v2.6a2.6 2.6 0 0 1-2.6 2.6H5.2a2.6 2.6 0 0 1-2.6-2.6V14a2.6 2.6 0 0 1 2.6-2.6zm1.6 3a1 1 0 0 0 0 2h10.4a1 1 0 0 0 0-2z"
+      />
+      <path d="M9.6 9 18.4 3.4" {...ROUND} strokeWidth="2.6" strokeLinecap="round" />
+      <circle cx="9.4" cy="8.6" r="2.1" />
+      <path
+        d="M4.6 8.6 3.4 6.4M8.2 4.6l-.6-2.2"
+        {...ROUND}
+        fill="none"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  /** A hut on stilts, with its ladder. */
+  hut: (
+    <>
+      <path d="M12 2.4 2.2 9.6h19.6z" {...ROUND} strokeWidth="1.6" />
+      <rect x="3.6" y="13" width="16.8" height="2.6" rx="1" />
+      <path
+        d="M5.6 9.8v11.4M18.4 9.8v11.4"
+        {...ROUND}
+        fill="none"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <path
+        d="M10 15.6v5.6M14 15.6v5.6M10 18h4M10 20.6h4"
+        {...ROUND}
+        fill="none"
+        strokeWidth="1.4"
+      />
+    </>
+  ),
+  /** A star lantern on its stick, with a candle's light in the middle. */
+  lantern: (
+    <>
+      <path
+        fillRule="evenodd"
+        d="M12 1.8l2.7 5.3 5.8 1-4.1 4.2.9 5.9L12 15.5l-5.3 2.7.9-5.9-4.1-4.2 5.8-1zm0 6.2a2.6 2.6 0 1 0 0 5.2A2.6 2.6 0 0 0 12 8z"
+        {...ROUND}
+        strokeWidth="1"
+      />
+      <rect x="11" y="15" width="2" height="7.4" rx="1" />
+      <path
+        d="M6 18.6v3M18 18.6v3"
+        {...ROUND}
+        fill="none"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </>
+  ),
   bell: (
     <>
       <path d="M12 3.2a1.5 1.5 0 0 1 1.5 1.5v.5c2.7.7 4.3 3 4.3 6v3.6l1.7 2.6H4.5l1.7-2.6v-3.6c0-3 1.6-5.3 4.3-6v-.5A1.5 1.5 0 0 1 12 3.2z" />

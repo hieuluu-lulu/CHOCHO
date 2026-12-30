@@ -16,6 +16,7 @@ import { shortPose, type PhotoRequest } from '../../shared/photo';
 import type { Report } from '../../shared/report';
 import { Allowance } from '../../shared/Allowance';
 import { cleanSaying, SAYINGS } from '../../shared/saying';
+import type { ChoiRequest, ChoiState } from '../../shared/baiChoi';
 import type { BikeRequest, BikeState } from '../../shared/bikeRace';
 import type { RaceRequest, RaceState } from '../../shared/boatRace';
 import type { TugRequest, TugState } from '../../shared/tugOfWar';
@@ -51,10 +52,10 @@ const LINES_KEPT = 30;
 const OWN_SAYINGS = { rate: SAYINGS.rate * 0.8, burst: SAYINGS.burst - 1 } as const;
 
 /** How the games of the room stand, each null while nobody plays it. */
-type RoomGames = Pick<Company, 'hide' | 'raid' | 'tug' | 'match' | 'race' | 'bikes'>;
+type RoomGames = Pick<Company, 'hide' | 'raid' | 'tug' | 'match' | 'race' | 'bikes' | 'choi'>;
 const NO_GAMES: RoomGames = {
   ...{ hide: null, raid: null, tug: null },
-  ...{ match: null, race: null, bikes: null },
+  ...{ match: null, race: null, bikes: null, choi: null },
 };
 
 interface Place {
@@ -185,6 +186,10 @@ export class RoomClient implements Company {
     return this.#brokenAt === null ? this.#games.bikes : null;
   }
 
+  get choi(): ChoiState | null {
+    return this.#brokenAt === null ? this.#games.choi : null;
+  }
+
   /** Opens a room. Resolves with whether the player is in it, and never rejects. */
   create(name: string): Promise<boolean> {
     return this.#knock({ type: 'create', protocol: PROTOCOL, name });
@@ -286,6 +291,10 @@ export class RoomClient implements Company {
 
   askBikes(request: BikeRequest): void {
     this.#send({ type: 'bikes', ...request });
+  }
+
+  askChoi(request: ChoiRequest): void {
+    this.#send({ type: 'choi', ...request });
   }
 
   nextLure(): Lure | null {
@@ -445,6 +454,9 @@ export class RoomClient implements Company {
         return;
       case 'biking':
         this.#games = { ...this.#games, bikes: message.game };
+        return;
+      case 'choi':
+        this.#games = { ...this.#games, choi: message.game };
         return;
       case 'lure':
         if (this.#lures.length < LURE_LIMIT) this.#lures.push(message);

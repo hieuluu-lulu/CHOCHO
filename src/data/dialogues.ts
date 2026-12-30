@@ -525,6 +525,9 @@ export const DIALOGUES = [
   { id: 'home-chu-bay', by: ['chu-bay'], indoors: true, lines: [['chu-bay', 'happy']] },
   { id: 'home-ba-sau', by: ['ba-sau'], indoors: true, lines: [['ba-sau', 'surprised']] },
   { id: 'home-ong-lai', by: ['ong-lai'], indoors: true, lines: [['ong-lai', 'happy']] },
+  // --- Met at the fair in the evening: as well. ---
+  { id: 'fair-ti', by: ['ti'], outing: true, lines: [['ti', 'happy']] },
+  { id: 'fair-na', by: ['na'], outing: true, lines: [['na', 'happy']] },
   // --- Woken up at night: the first line before whatever they have to say, both with nothing new. ---
   {
     id: 'abed-ti',

@@ -25,6 +25,9 @@ const DEN = { x: -14.2, z: -39.1 } as const;
 /** On the night by the river the old box stands here, on the verge beside the landing. */
 const BOX = { x: -76.4, y: 0, z: 2.9 } as const;
 
+/** Down the middle of the ground on which the fair is held. */
+const LANE = -47.2;
+
 /** Somebody who has come to see it opened: they stand here, and look at it. */
 const guest = (id: SpeakerId, x: number, z: number): VillagerPlacement => ({
   id,
@@ -133,6 +136,11 @@ export const NEIGHBORHOOD_STORY: AreaStory = {
     guest('na', -77.4, 4.5),
     guest('mother', -74.6, 4.4),
     guest('father', -73.6, 3.7),
+  ],
+  // Side by side among those who look on, and out of everybody's way.
+  fair: [
+    { id: 'ti', x: LANE - 1.5, z: 19.7, facing: FACING.south + 0.1, solid: true },
+    { id: 'na', x: LANE - 2.3, z: 19.95, facing: FACING.south - 0.2, solid: true },
   ],
   beds: NEIGHBORHOOD_BEDS,
   homes: [

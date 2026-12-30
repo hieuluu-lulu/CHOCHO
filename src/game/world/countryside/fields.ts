@@ -10,7 +10,7 @@ import { GROVE_BRIDGE, GROVE_HOLLOWS } from './groveLayout';
 import { HAMLET_SITES } from './hamletLayout';
 import { ISLET_HOLLOWS } from './isletLayout';
 import { COAST } from './seaLayout';
-import { YARD_GROUNDS } from './southLayout';
+import { FAIR_GROUNDS, YARD_GROUNDS } from './southLayout';
 import {
   BRIDGE,
   COUNTRY_CLEARINGS,
@@ -45,9 +45,9 @@ export const FIELD_WORKS: readonly PaddyWork[] = [
   // Along the way past the market and xóm Đồng, and by the bamboo bridge.
   { x: 107, z: -23, done: 'stubble', left: 'gold', share: 0.55 },
   { x: 50, z: -144, done: 'seedling', left: 'bare', share: 0.5 },
-  // Right across the ditch, where whoever sets out from the gate sees them, and farther west.
+  // Right across the ditch, where whoever sets out from the gate sees them, on either side.
   { x: 12, z: 18, done: 'seedling', left: 'bare', share: 0.5 },
-  { x: -44, z: 18, done: 'stubble', left: 'gold', share: 0.42 },
+  { x: -4, z: 18, done: 'stubble', left: 'gold', share: 0.52 },
   { x: 98, z: 18, done: 'seedling', left: 'bare', share: 0.55 },
   { x: 150, z: 18, done: 'stubble', left: 'gold', share: 0.5 },
 ];
@@ -55,6 +55,7 @@ export const FIELD_WORKS: readonly PaddyWork[] = [
 /** Ground that is built on: south of the road, and beside the hamlet. */
 const BUILT: readonly Bounds[] = [
   YARD_GROUNDS,
+  FAIR_GROUNDS,
   ...HAMLET_SITES.map(({ grounds }) => grounds),
   FRIENDS_GROUNDS,
 ];

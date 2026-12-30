@@ -28,6 +28,7 @@ import { angleOf, type Hold } from '../data/day';
 import type { SoakLevel } from '../data/ditch';
 import { EXPRESSION_IDS, type ExpressionId } from '../data/expressions';
 import { OUTFITS, type OutfitId } from '../data/outfits';
+import { craftCode, lanternCode, type Crafted, type LanternKind } from '../data/fair';
 import { GIFTS, type Gift } from '../data/feast';
 import { LANDINGS } from '../data/river';
 import type { Dog } from '../game/entities/Dog/Dog';
@@ -72,8 +73,11 @@ export interface ReportSources {
     /** How often they have waved, and what of the story they have found, a bit for each thing. */
     readonly waves: number;
     readonly finds: number;
-    /** Whether they carry a lit lantern. */
-    readonly lantern: boolean;
+    /** Which lit lantern they carry, and which they make; null for none. */
+    readonly lantern: LanternKind | null;
+    readonly crafted: Crafted | null;
+    /** Whether there is a fair tonight. */
+    readonly fair: boolean;
     /** Whether they lie in bed, how dark their story wants it, and what time it is. */
     readonly asleep: boolean;
     /** How they have furnished their home, and how the beds in its yard look, as one number each. */
@@ -192,7 +196,9 @@ export class ReportWriter {
     motion.bells = this.#bells;
     motion.waves = looks.waves % 65_536;
     motion.finds = looks.finds;
-    motion.lantern = looks.lantern ? 1 : 0;
+    motion.lantern = lanternCode(looks.lantern);
+    motion.craft = craftCode(looks.crafted);
+    motion.fair = looks.fair ? 1 : 0;
     motion.swimming = player.swimming ? 1 : 0;
     motion.asleep = looks.asleep ? 1 : 0;
     motion.home = looks.home;

@@ -38,7 +38,7 @@ function thunder({ scene, run }: Alone): void {
 function rowAt(game: Alone, share: number, so: () => boolean): void {
   const { run, read } = game;
   let rowed = -1;
-  for (let time = 0; time < 70; time += DT) {
+  for (let time = 0; time < 100; time += DT) {
     if (so()) return;
     const now = read('race.share') >= share && rowed !== read('race.beat');
     if (now) rowed = read('race.beat');
@@ -54,7 +54,7 @@ describe('the beat of the race', () => {
   };
 
   it('is worth the most right with the drum, however fast it goes', () => {
-    for (const beat of [0, 20, 40]) {
+    for (const beat of [0, 30, 50]) {
       expect(effortAt({ ...state, beat }, CONFIG.call)).toBe(100);
       expect(effortAt({ ...state, beat }, 0)).toBeLessThan(RACE_RULES.right);
       expect(beatShare({ ...state, beat }, 0)).toBe(1);
@@ -62,7 +62,7 @@ describe('the beat of the race', () => {
     // As many seconds beside it are worth the same in a slow beat and in a fast one.
     const beside = (beat: number, length: number): number =>
       effortAt({ ...state, beat }, CONFIG.call - 0.1 / length);
-    expect(beside(0, 1.2)).toBe(beside(40, 0.9));
+    expect(beside(0, 1.2)).toBe(beside(50, 0.9));
   });
 
   it('drives a boat on without ever taking it back', () => {
@@ -104,9 +104,9 @@ describe('đua ghe with the village', () => {
     const { hud, ask, read, run, sounds, progress, until } = game;
     begin(game);
     const [x, z] = [read('x'), read('z')];
-    rowAt(game, CONFIG.call, () => read('race.beat') >= 14);
+    rowAt(game, CONFIG.call, () => read('race.beat') >= 24);
     // Round the post by now, or nearly so.
-    expect(Math.abs(read('z') - z)).toBeGreaterThan(45);
+    expect(Math.abs(read('z') - z)).toBeGreaterThan(80);
     rowAt(game, CONFIG.call, () => ask('race.told') === 'gather');
     expect(hud().pastime?.line).toBe('won');
     expect(ask('race.doing')).toBe('cheers');
@@ -173,7 +173,7 @@ describe('đua ghe with the village', () => {
   it('is rowed to its end at dusk, and then everybody goes home', () => {
     const game = byTheRiver();
     const { progress, ask, read, until, hud, run } = game;
-    progress.clock.restore({ day: 1, time: 630 });
+    progress.clock.restore({ day: 1, time: 612 });
     begin(game);
     rowAt(game, CONFIG.call, () => ask('race.told') !== 'race');
     expect(progress.hasLesson('boat-race')).toBe(true);

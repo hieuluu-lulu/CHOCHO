@@ -46,7 +46,7 @@ function open(present = 1, seed = 7) {
   /** They ride at so many meters a second, and tell every gate at the right moment. */
   const ride = (seconds: number, speeds: Readonly<Record<number, number>>): void => {
     for (let i = 0; i < Math.round(seconds / TICK); i += 1) {
-      const course = courseOf(game.state?.course ?? 'hall');
+      const course = courseOf(game.state?.course ?? 'fields');
       run(TICK);
       for (const [who, speed] of Object.entries(speeds)) {
         const me = game.state?.players.find((one) => one.who === Number(who));
@@ -92,7 +92,9 @@ describe('the courses', () => {
     }
   });
 
-  it('is a minute for the short one, and two to three for the long one', () => {
+  it('is a minute for the short one, more for the usual one, and nearly three for the long one', () => {
+    expect(courseOf('fields').length / 6).toBeGreaterThan(90);
+    expect(courseOf('fields').length / 6).toBeLessThan(120);
     expect(courseOf('hall').length / 6).toBeGreaterThan(45);
     expect(courseOf('hall').length / 6).toBeLessThan(70);
     expect(courseOf('village').length / 6).toBeGreaterThan(120);
@@ -202,7 +204,7 @@ describe('the start', () => {
     game.call(3);
     game.call(5);
     game.turn(5);
-    expect(game.state?.course).toBe('hall');
+    expect(game.state?.course).toBe('fields');
     game.turn(3);
     expect(game.state?.course).toBe('village');
     start();
@@ -288,7 +290,7 @@ describe('the end', () => {
     start(0, 1);
     finish({ 0: 6.9, 1: 6 });
     const [first, second] = [player(0), player(1)];
-    expect(first.time).toBeCloseTo((courseOf('hall').length / 6.9) * 100, -1);
+    expect(first.time).toBeCloseTo((courseOf('fields').length / 6.9) * 100, -1);
     expect(second.time ?? 0).toBeGreaterThan(first.time ?? Infinity);
     const placed = (game.state?.players ?? []).map(({ place }) => place).sort();
     expect(placed).toEqual([1, 2, 3, 4, 5]);
@@ -299,13 +301,13 @@ describe('the end', () => {
   it('places whoever was told later before whoever was slower', () => {
     const { game, start, ride, run, player, clock } = open(2);
     start(0, 1);
-    const last = gatesOf(courseOf('hall')) - 1;
+    const last = gatesOf(courseOf('fields')) - 1;
     for (let gate = 0; gate < last; gate += 1) {
       ride(0, {});
-      while (clock() < gateAt(courseOf('hall'), gate) / 7) run(TICK);
+      while (clock() < gateAt(courseOf('fields'), gate) / 7) run(TICK);
       for (const who of [0, 1]) game.gate(who, gate, Math.round(clock() * 100));
     }
-    while (clock() < courseOf('hall').length / 7) run(TICK);
+    while (clock() < courseOf('fields').length / 7) run(TICK);
     const now = Math.round(clock() * 100);
     game.gate(0, last, now);
     expect(player(0).place).toBe(1);
@@ -314,13 +316,13 @@ describe('the end', () => {
     expect(player(0).place).toBe(2);
   });
 
-  it('comes forty-five seconds after the first one for whoever is still on the way', () => {
+  it('comes a minute after the first one for whoever is still on the way', () => {
     const { game, start, ride, player } = open(2);
     start(0, 1);
-    ride(50, { 0: 7, 1: 3 });
+    ride(courseOf('fields').length / 7 + 3, { 0: 7, 1: 3 });
     expect(game.state).toMatchObject({ phase: 'race', closing: true });
     expect(game.left).toBeLessThan(BIKE_RULES.close);
-    ride(46, { 1: 3 });
+    ride(BIKE_RULES.close + 1, { 1: 3 });
     expect(game.state?.phase).toBe('podium');
     expect(player(1)).toMatchObject({ role: 'home', time: null, place: 5, points: 0 });
   });
@@ -329,7 +331,7 @@ describe('the end', () => {
     const { start, finish, player, clock } = open();
     start(0);
     finish({});
-    expect(clock()).toBeLessThan(BIKE_RULES.limits.hall);
+    expect(clock()).toBeLessThan(BIKE_RULES.limits.fields);
     expect(player(0)).toMatchObject({ place: 5, time: null });
   });
 
@@ -365,7 +367,7 @@ describe('leaving', () => {
   it('does not keep those who are home waiting for whoever has gone', () => {
     const { game, start, ride } = open(2);
     start(0, 1);
-    ride(56, { 0: 6.8, 1: 2 });
+    ride(courseOf('fields').length / 6.8 + 8, { 0: 6.8, 1: 2 });
     expect(game.left).toBeGreaterThan(20);
     game.quit(1);
     expect(game.left).toBeLessThanOrEqual(BIKE_RULES.patience);

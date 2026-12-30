@@ -22,11 +22,11 @@ export const BIKE_RULES = {
    * So long the others have once the first is through; once all people are and there is somebody
    * for every step of the podium; and to get one's breath back when nobody is on the way any more.
    */
-  close: 45,
+  close: 60,
   patience: 9,
   breather: 4,
   /** And so long at most until the first one is. */
-  limits: { hall: 200, village: 420 },
+  limits: { fields: 330, village: 540, hall: 200 },
   podium: 12,
   /** So many ride at most; those of the village fill up to so many. */
   riders: 8,
@@ -117,7 +117,7 @@ export class BikeGame {
   #phase: BikePhase | null = null;
   #left = 0;
   #round = 0;
-  #course: CourseId = 'hall';
+  #course: CourseId = COURSE_IDS[0];
   #clock = 0;
   #second = 0;
   #closing = false;
@@ -393,7 +393,7 @@ export class BikeGame {
     this.#players = [];
     this.#round = 0;
     this.#pack = null;
-    this.#course = 'hall';
+    this.#course = COURSE_IDS[0];
     this.#changed();
   }
 

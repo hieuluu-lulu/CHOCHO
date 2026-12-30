@@ -1,10 +1,11 @@
 /**
- * The two courses for đua xe đạp, as lines on the roads of the village. The referee measures along
+ * The courses for đua xe đạp, as lines on the roads of the village. The referee measures along
  * them how far everybody is, and every window rides on them: so both know them from here, and
  * nothing in here knows how a road looks. North is -Z, and heights are those of the roads.
  */
 
-export const COURSE_IDS = ['hall', 'village'] as const;
+/** The first one is what a race is about unless somebody chooses another. */
+export const COURSE_IDS = ['fields', 'village', 'hall'] as const;
 export type CourseId = (typeof COURSE_IDS)[number];
 
 /** One corner of a course: it runs round it in a curve. Without a height it is on level ground. */
@@ -52,8 +53,41 @@ interface Plan {
 
 const { x: LINE_X, z: LINE_Z } = START_LINE;
 
+/** Out over the dyke and past the kiln, and over the bridge to where the buffaloes graze. */
+const TO_THE_PASTURE: readonly Corner[] = [
+  [LINE_X, LINE_Z],
+  [-23, 6.2],
+  [-31, 5],
+  [-33, 1.4],
+  [-33, -6, 0.25],
+  [-31.6, -20, 0.25],
+  [-34.4, -34, 0.25],
+  [-36.4, -48, 0.25],
+  [-45, -58, 0.25],
+  [-56.5, -63, 0.35],
+  [-66.5, -70.5, 1.9],
+  [-70.5, -83, 3.1],
+  [-70, -99, 3.1],
+  [-71.8, -116, 3.1],
+  [-70.4, -133, 3.3],
+  [-65, -147, 3.2],
+  [-54, -155.6, 1.5],
+  [-42, -156.6, 0.25],
+  [-31, -151.6, 0.25],
+  [-19, -148.4, 0.25],
+  [-7, -151.4, 0.25],
+  [6, -150.4, 0.25],
+  [20, -142.6, 0.25],
+  [34, -137, 0.25],
+  [46, -134.4, 0.3],
+  [54.4, -134, 0.96],
+  [61.6, -134, 0.96],
+  [71, -133, 0.3],
+  [84, -129, 0.25],
+];
+
 const PLANS: Readonly<Record<CourseId, Plan>> = {
-  // Round the communal house: out by the path in the west, home by the one from the gate.
+  // Round the communal house, for a short one: out by the path in the west, home from the gate.
   hall: {
     laps: 2,
     corners: [
@@ -84,39 +118,42 @@ const PLANS: Readonly<Record<CourseId, Plan>> = {
       [16, ROOM.road],
     ],
   },
-  // Round the whole village: the dyke, the kiln, both bridges, over the tea hill and home.
+  // Round the fields: the dyke, the kiln and the bridge, home behind the market.
+  fields: {
+    laps: 1,
+    corners: [
+      ...TO_THE_PASTURE,
+      [95, -119.4, 0.25],
+      [100, -106, 0.25],
+      [102, -92, 0.25],
+      [103, -78, 0.25],
+      [101.6, -62, 0.25],
+      [98.4, -48, 0.25],
+      [97.4, -34, 0.25],
+      [99.4, -18, 0.25],
+      [101.4, -6, 0.25],
+      [101.3, 1.2],
+      [97.6, 5.6],
+      [84, 6],
+      [62, 6],
+      [40, 6],
+      [16, 6],
+      [LINE_X, LINE_Z],
+    ],
+    gates: [3, 8, 13, 17, 21, 25, 30, 34, 38, 41],
+    rooms: [
+      [0, ROOM.road],
+      [2, ROOM.track],
+      [25, ROOM.bridge],
+      [26, ROOM.track],
+      [38, ROOM.road],
+    ],
+  },
+  // Round the whole village: both bridges, over the tea hill, round the lake and home from the sea.
   village: {
     laps: 1,
     corners: [
-      [LINE_X, LINE_Z],
-      [-23, 6.2],
-      [-31, 5],
-      [-33, 1.4],
-      [-33, -6, 0.25],
-      [-31.6, -20, 0.25],
-      [-34.4, -34, 0.25],
-      [-36.4, -48, 0.25],
-      [-45, -58, 0.25],
-      [-56.5, -63, 0.35],
-      [-66.5, -70.5, 1.9],
-      [-70.5, -83, 3.1],
-      [-70, -99, 3.1],
-      [-71.8, -116, 3.1],
-      [-70.4, -133, 3.3],
-      [-65, -147, 3.2],
-      [-54, -155.6, 1.5],
-      [-42, -156.6, 0.25],
-      [-31, -151.6, 0.25],
-      [-19, -148.4, 0.25],
-      [-7, -151.4, 0.25],
-      [6, -150.4, 0.25],
-      [20, -142.6, 0.25],
-      [34, -137, 0.25],
-      [46, -134.4, 0.3],
-      [54.4, -134, 0.96],
-      [61.6, -134, 0.96],
-      [71, -133, 0.3],
-      [84, -129, 0.25],
+      ...TO_THE_PASTURE,
       [92, -122.4, 0.25],
       [101.4, -121.2, 0.25],
       [111.2, -121.6, 0.86],
@@ -134,22 +171,31 @@ const PLANS: Readonly<Record<CourseId, Plan>> = {
       [167.5, -101, 9.6],
       [162, -90, 6.6],
       [161, -78, 3.6],
-      [160, -66, 1.1],
-      [159, -55, 0.25],
-      [158, -40, 0.25],
-      [157, -22, 0.25],
-      [157.6, -7, 0.25],
-      [157.4, 2],
-      [153.6, 5.6],
-      [140, 6],
-      [118, 6],
-      [90, 6],
-      [66, 6],
+      [160, -71.5, 2.1],
+      [162.6, -64.4, 0.6],
+      [169.5, -61.7, 0.25],
+      [187, -62.6, 0.25],
+      [203, -66.6, 0.25],
+      [219.6, -69, 0.25],
+      [233, -61, 0.25],
+      [239, -44, 0.25],
+      [239.4, -24, 0.25],
+      [238, -7, 0.25],
+      [237, 0.4],
+      [232, 5.3],
+      [220, 6],
+      [198, 6],
+      [176, 6],
+      [154, 6],
+      [132, 6],
+      [110, 6],
+      [88, 6],
+      [64, 6],
       [40, 6],
       [16, 6],
       [LINE_X, LINE_Z],
     ],
-    gates: [3, 8, 13, 17, 21, 25, 31, 36, 41, 46, 51, 55],
+    gates: [3, 8, 13, 17, 21, 25, 31, 36, 41, 46, 50, 53, 57, 60, 63, 66],
     rooms: [
       [0, ROOM.road],
       [2, ROOM.track],
@@ -157,7 +203,7 @@ const PLANS: Readonly<Record<CourseId, Plan>> = {
       [26, ROOM.track],
       [31, ROOM.bridge],
       [32, ROOM.track],
-      [52, ROOM.road],
+      [57, ROOM.road],
     ],
   },
 };

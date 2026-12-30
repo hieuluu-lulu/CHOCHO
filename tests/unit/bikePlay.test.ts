@@ -63,9 +63,10 @@ describe('those of the village', () => {
       }
       expect(players.map(({ place }) => place).sort()).toEqual([1, 2, 3, 4, 5]);
       const best = Math.min(...players.map(({ time }) => time ?? Infinity)) / 100;
-      const [from, to] = course === 'hall' ? [40, 75] : [110, 180];
-      expect(best).toBeGreaterThan(from);
-      expect(best).toBeLessThan(to);
+      const fast = { hall: 40, fields: 75, village: 120 }[course];
+      const slow = { hall: 75, fields: 125, village: 215 }[course];
+      expect(best).toBeGreaterThan(fast);
+      expect(best).toBeLessThan(slow);
     },
     60_000,
   );

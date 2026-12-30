@@ -10,6 +10,7 @@ import {
   START_LINE,
 } from '../../shared/bikeCourses';
 import { Bicycle } from '../../src/game/entities/Bicycle/Bicycle';
+import { BIKE_GROUND } from '../../src/game/world/neighborhood/bikeGround';
 import { actionsWith } from './actionsWith';
 import { createNeighborhoodNav } from './neighborhoodMap';
 
@@ -81,12 +82,24 @@ describe('the courses of the bicycle race', () => {
     }
   });
 
-  it('take about a minute, and between two and three', () => {
-    const short = ride('hall', false).time;
-    const long = ride('village', false).time;
+  it('take a minute and a half to two, three to four for the long one, and a minute at least', () => {
+    const [usual, long, short] = COURSE_IDS.map((id) => ride(id, false).time);
+    expect(usual).toBeGreaterThan(90);
+    expect(usual).toBeLessThan(135);
+    expect(long).toBeGreaterThan(150);
+    expect(long).toBeLessThan(240);
     expect(short).toBeGreaterThan(45);
     expect(short).toBeLessThan(75);
-    expect(long).toBeGreaterThan(120);
-    expect(long).toBeLessThan(180);
+  });
+
+  it('have onlookers who stand on dry ground beside the road, not on it and not in anything', () => {
+    for (const id of COURSE_IDS)
+      for (const { x, z, gone } of BIKE_GROUND.roadside[id]) {
+        const y = world.groundHeight(x, z, 0.2, world.terrainHeight(x, z) + 0.9);
+        expect(world.isMire({ x, y, z }), `${id} ${String(gone)}`).toBe(false);
+        expect(world.isCircleFree(x, z, 0.28, y + 0.4, y + 1.5), `${id} ${String(gone)}`).toBe(
+          true,
+        );
+      }
   });
 });

@@ -36,7 +36,7 @@ export const RACE_RULES = {
   /** Up to the line, paddles up, and wait for the drum. */
   ready: 7,
   /** From the start round the post to the finish, as far as a bow goes. */
-  distance: 138,
+  distance: 210,
   /** Every boat goes so far with a beat, and so much farther with all of its strength. */
   drift: 1.9,
   drive: 2.1,
@@ -57,8 +57,8 @@ export const RACE_RULES = {
 
 /** The drum: so many beats at this pace, and the last one goes on to the finish. */
 const PACES = [
-  { beats: 14, length: 1.2 },
-  { beats: 13, length: 1.04 },
+  { beats: 22, length: 1.2 },
+  { beats: 20, length: 1.04 },
   { beats: Infinity, length: 0.9 },
 ] as const;
 

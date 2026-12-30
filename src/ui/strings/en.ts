@@ -494,8 +494,16 @@ export const en: UiStrings = {
           podium: 'Prizes',
         },
         roles: { waits: 'Watching', ready: 'Ready', rides: 'Racing', home: 'Finished' },
-        courses: { hall: 'Round the hall', village: 'Round the village' },
-        lengths: { hall: '2 laps · over 300 m', village: '1 lap · over 800 m' },
+        courses: {
+          fields: 'Round the fields',
+          village: 'Round the village',
+          hall: 'Round the hall',
+        },
+        lengths: {
+          fields: '1 lap · 600 m',
+          village: '1 lap · nearly 1 km',
+          hall: '2 laps · over 300 m',
+        },
         best: 'Your record: {time}',
         noBest: 'Not raced yet',
         record: 'New record!',

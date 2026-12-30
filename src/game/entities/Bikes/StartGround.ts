@@ -15,8 +15,9 @@ import { lettersOf, Painting } from './Painting';
 const PAINT = { red: '#B3261E', cream: '#FFF1CF', gold: '#E8B23A', ink: '#4A3327' } as const;
 /** What the courses are called on the board. Signs of the village are Vietnamese in every language. */
 const COURSES = [
-  { id: 'hall', name: 'Vòng đình' },
+  { id: 'fields', name: 'Vòng đồng' },
   { id: 'village', name: 'Vòng làng' },
+  { id: 'hall', name: 'Vòng đình' },
 ] as const satisfies readonly { id: CourseId; name: string }[];
 /** Chalk lies this far over the road. */
 const LIFT = 0.03;
@@ -114,24 +115,24 @@ export class StartGround {
     context.fillStyle = PAINT.cream;
     context.fillRect(0, 0, width, height);
     context.fillStyle = PAINT.red;
-    context.fillRect(0, 0, width, 128);
+    context.fillRect(0, 0, width, 112);
     context.textBaseline = 'middle';
     context.textAlign = 'center';
     context.fillStyle = PAINT.cream;
     context.font = lettersOf(84);
-    context.fillText('ĐUA XE ĐẠP', width / 2, 70, width - 60);
+    context.fillText('ĐUA XE ĐẠP', width / 2, 62, width - 60);
     COURSES.forEach(({ name }, index) => {
-      const y = 190 + index * 92;
+      const y = 160 + index * 78;
       context.textAlign = 'left';
       context.fillStyle = PAINT.ink;
-      context.font = lettersOf(58, 700);
+      context.font = lettersOf(54, 700);
       context.fillText(name, 42, y, 380);
       context.textAlign = 'right';
       context.fillStyle = PAINT.red;
-      context.font = lettersOf(62);
+      context.font = lettersOf(58);
       context.fillText(written(this.#known[index] ?? null), width - 42, y, 300);
       context.fillStyle = PAINT.gold;
-      context.fillRect(42, y + 42, width - 84, 4);
+      context.fillRect(42, y + 36, width - 84, 4);
     });
     context.textAlign = 'center';
     context.fillStyle = PAINT.ink;

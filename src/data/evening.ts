@@ -58,7 +58,7 @@ export const FEAST_OVER: Hours = [656, 1020];
 export const BALL_OVER: Hours = [624, 1020];
 
 /** The last boats race while one still sees the post; whoever is at the paddles finishes first. */
-export const RACE_OVER: Hours = [640, 1020];
+export const RACE_OVER: Hours = [620, 1020];
 
 /** Families are at the table at noon, and from the evening on until they go to bed. */
 export const MEAL_TIMES: readonly Hours[] = [

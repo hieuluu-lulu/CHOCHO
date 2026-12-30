@@ -120,7 +120,7 @@ describe('a race in a room', () => {
     expect(at(at(places, 0), 2) ?? 9).toBeLessThan(at(at(places, 0), 1) ?? 0);
     for (const { events, times } of windows) {
       expect(events).toContain('done');
-      expect(times.known.has('hall')).toBe(true);
+      expect(times.known.has('fields')).toBe(true);
     }
     for (const { room } of windows) room.leave();
   }, 60_000);
@@ -130,7 +130,7 @@ describe('a race in a room', () => {
     const [ti, na] = [at(windows, 0), at(windows, 1)];
     lineUp();
     until('off', () => ti.race.time > 0.2);
-    const last = gatesOf(courseOf('hall')) - 1;
+    const last = gatesOf(courseOf('fields')) - 1;
     ti.room.askBikes({ act: 'gate', gate: last, time: 900 });
     ti.room.askBikes({ act: 'gate', gate: 0, time: 20 });
     step();

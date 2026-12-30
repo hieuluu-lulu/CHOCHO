@@ -1,3 +1,4 @@
+import type { CourseId } from '../../../../shared/bikeCourses';
 import type { Spot } from '../../navigation/Spot';
 import type { Stand } from '../group/Stand';
 
@@ -34,7 +35,7 @@ export interface BikePlace {
   /** The first of those has a tray of nước mía, and brings it here for everybody who is through. */
   readonly serving: Stand;
   /** Those who stand along each course, far from the line. */
-  readonly roadside: Readonly<Record<'hall' | 'village', readonly RoadsideStand[]>>;
+  readonly roadside: Readonly<Record<CourseId, readonly RoadsideStand[]>>;
   /** Where each of those who ride along is to be found otherwise. */
   readonly homes: readonly Spot[];
 }

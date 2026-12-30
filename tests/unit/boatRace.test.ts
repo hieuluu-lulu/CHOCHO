@@ -111,7 +111,7 @@ describe('đua ghe', () => {
     pass(game);
     let last = game.state;
     let seconds = 0;
-    for (let step = 0; step < 4000 && game.state?.phase === 'race'; step += 1) {
+    for (let step = 0; step < 8000 && game.state?.phase === 'race'; step += 1) {
       game.update(0.013);
       seconds += 0.013;
       const { state } = game;
@@ -149,7 +149,7 @@ describe('đua ghe', () => {
     expect(one.state?.together).toEqual([true, false]);
   });
 
-  it('is over in less than a minute, and can be won and lost by somebody alone', () => {
+  it('takes about a minute, and can be won and lost by somebody alone', () => {
     const races = Array.from({ length: 40 }, (_, seed) => seed * 7919 + 13);
     const wins = (effort: (seed: number) => () => number): number =>
       races.filter((seed) => alone(seed, effort(seed)).won === 0).length;
@@ -164,8 +164,8 @@ describe('đua ghe', () => {
     expect(sometimes).toBeLessThan(races.length * 0.85);
     for (const seed of races.slice(0, 8)) {
       const { seconds } = alone(seed, () => 65);
-      expect(seconds).toBeGreaterThan(38);
-      expect(seconds).toBeLessThan(52);
+      expect(seconds).toBeGreaterThan(54);
+      expect(seconds).toBeLessThan(75);
     }
   });
 

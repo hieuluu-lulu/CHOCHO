@@ -11,7 +11,7 @@ const BANK = MEADOW.west;
 /** Boats go round their posts this close to them. */
 const ROUND = 1.9;
 /** The posts are so far apart that not even the sweep of two bows meets between them. */
-const POSTS = { x: [-87.3, -96.9], z: -112.64 } as const;
+const POSTS = { x: [-87.3, -96.9], z: -148.64 } as const;
 /** Coming home they turn just clear of the quays, and are straight again by the start. */
 const HOME = -47.1;
 const START = HOME - 1.5;
@@ -35,7 +35,7 @@ const ALONGSIDE = 1.2;
 export const RACE_POLES = {
   rows: [BANK - 2.7, (POSTS.x[0] + POSTS.x[1]) / 2, POSTS.x[1] - 4.8],
   from: -59,
-  to: -105,
+  to: -139.5,
   every: 11.5,
 } as const;
 
@@ -43,7 +43,7 @@ export const RACE_POLES = {
 export const RACE_WATER = {
   minX: -103,
   maxX: BANK,
-  minZ: -119,
+  minZ: -155,
   maxZ: RACE_PIER.z + 1.8,
 } as const;
 
@@ -81,12 +81,14 @@ const ON_THE_BANK: readonly Onlooker[] = [
   { x: EDGE + 1.7, z: -37.7, yaw: FACING.west - 0.7, seed: 9210, cheers: 'hat', old: true },
 ];
 
-/** And a few up on the dike, where the boats go round their posts. */
+/** And a few up on the dike: two half way, the others where the boats go round their posts. */
 const ON_THE_DIKE: readonly Onlooker[] = [
   { x: -73.6, z: -104.5, yaw: FACING.west + 0.3, seed: 9211, cheers: 'hat' },
   { x: -73.4, z: -105.7, yaw: FACING.west + 0.2, seed: 9212, cheers: 'jump', child: true },
-  { x: -73.6, z: -109.2, yaw: FACING.west, seed: 9213, cheers: 'clap', old: true },
-  { x: -73.5, z: -110.3, yaw: FACING.west - 0.1, seed: 9214, cheers: 'jump', child: true },
+  { x: -72.4, z: -140.6, yaw: FACING.west + 0.3, seed: 9213, cheers: 'clap', old: true },
+  { x: -72.3, z: -141.7, yaw: FACING.west + 0.2, seed: 9214, cheers: 'jump', child: true },
+  { x: -72.7, z: -145.2, yaw: FACING.west, seed: 9215, cheers: 'hat' },
+  { x: -72.8, z: -146.3, yaw: FACING.west - 0.1, seed: 9216, cheers: 'jump', child: true },
 ];
 
 export const RACE_GROUND: RacePlace = {

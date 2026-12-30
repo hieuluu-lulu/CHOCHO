@@ -132,8 +132,9 @@ export const FUN: readonly Marker[] = [
   ),
   ...maybe(all.bikes, ({ meeting }) =>
     fun('bikes', 'Vạch đua xe đạp', meeting, [
-      ['Vòng đình', `${String(Math.round(courseOf('hall').length))} m, hai vòng`],
+      ['Vòng đồng', `${String(Math.round(courseOf('fields').length))} m, một vòng`],
       ['Vòng làng', `${String(Math.round(courseOf('village').length))} m, một vòng`],
+      ['Vòng đình', `${String(Math.round(courseOf('hall').length))} m, hai vòng`],
       ['Chơi với', `chú Bảy, Tí, Na, Bờm và bạn bè, tối đa ${String(BIKE_RULES.riders)} người`],
     ]),
   ),

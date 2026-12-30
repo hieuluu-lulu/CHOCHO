@@ -127,7 +127,7 @@ In a room, press interact on the field by the river and the others can join: two
 At the bamboo pier west of the football field lie two dragon boats. Press interact there, alone or with friends, and then on every beat of the drum: out to the post, round it, and home, faster and faster. No race begins in a storm or in the dark.
 
 ### Đua xe đạp round the village
-At the arch west of the village gate up to eight race on one of two courses, a minute or two to three minutes long. Sprinting costs breath, riding close behind somebody saves it, and the bell moves whoever is ahead aside. There is a podium, and nước mía for everybody.
+At the arch west of the village gate up to eight race on one of three courses: round the fields (600 m), round the whole village (almost a kilometer) or, for a short one, round the communal house (325 m in two rounds). Sprinting costs breath, riding close behind somebody saves it, and the bell moves whoever is ahead aside. There is a podium, and nước mía for everybody.
 
 ### A photo together
 Press P and a camera on a tripod stands before you. Everybody who is before the lens when the timer runs out gets the postcard, which can be saved. No picture leaves your windows.

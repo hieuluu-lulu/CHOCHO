@@ -1,5 +1,5 @@
 import { MathUtils } from 'three';
-import { figureAt, pointOn, type CourseId } from '../../shared/bikeCourses';
+import { COURSE_IDS, figureAt, pointOn, type CourseId } from '../../shared/bikeCourses';
 import { PlayerController } from '../../src/game/entities/Player/PlayerController';
 import type { PlayerActions } from '../../src/game/input/PlayerActions';
 import { BikeRace, type TimeKeeper } from '../../src/game/pastimes/bikes/BikeRace';
@@ -126,7 +126,14 @@ export function rideOn(window: Race, { sprint, push, pace = 1 }: Skill): void {
 export function callRace(window: Race, course: CourseId = 'hall'): void {
   window.step();
   window.race.interact();
-  if (window.race.state?.course !== course) window.race.interactOther();
+  window.step();
+  // Once round all of them at most; a press is only heard with the next step.
+  let presses = 0;
+  while (window.race.state?.course !== course && presses < COURSE_IDS.length) {
+    window.race.interactOther();
+    window.step();
+    presses += 1;
+  }
   window.race.interact();
   while (window.race.state?.phase === 'gather') window.step();
 }

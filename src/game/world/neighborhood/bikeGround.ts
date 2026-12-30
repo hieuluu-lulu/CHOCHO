@@ -26,6 +26,16 @@ function besideThe(course: CourseId, spots: readonly (readonly [gone: number, si
   });
 }
 
+/** The first part of both of the longer courses. */
+const OUT_TO_THE_PASTURE = [
+  [23, 1],
+  [41, -1],
+  [95, 1],
+  [149, -1],
+  [239, 1],
+  [257, -1],
+] as const;
+
 /** Đua xe đạp starts on the dike road, a little to the west of the village gate. */
 export const BIKE_GROUND: BikePlace = {
   meeting: { x: LINE + 2, z: 3.4 },
@@ -78,23 +88,32 @@ export const BIKE_GROUND: BikePlace = {
         [149, -1],
       ] as const),
     ]),
-    village: besideThe('village', [
+    fields: besideThe('fields', [
+      ...OUT_TO_THE_PASTURE,
       ...([
-        [23, 1],
-        [41, -1],
-        [95, 1],
-        [149, -1],
-        [239, 1],
-        [257, -1],
+        [365, 1],
+        [399, -1],
+        [441, 1],
+        [488, 1],
+        [521, -1],
+        [563, 1],
       ] as const),
+    ]),
+    village: besideThe('village', [
+      ...OUT_TO_THE_PASTURE,
       ...([
         [365, 1],
         [437, -1],
         [527, 1],
-        [599, -1],
-        [653, -1],
-        [725, 1],
-        [779, -1],
+        [588, -1],
+        [655, 1],
+        [723, 1],
+        [782, -1],
+      ] as const),
+      ...([
+        [841, 1],
+        [893, -1],
+        [935, 1],
       ] as const),
     ]),
   },

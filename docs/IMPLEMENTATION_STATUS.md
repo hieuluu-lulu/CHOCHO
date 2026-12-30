@@ -2,7 +2,7 @@
 
 - Current phase: Phase 09 complete, and after it "Seven things to do together", "A thunderstorm", "Faces, and a bell that everybody hears", "Everyday life", "A studio to judge the game in", "Six kinds of houses", "Playing together without a server", "A school with children in it", "Stealing vegetables, tug of war, and Tết", "Hide and seek at the market, and a village for everybody", "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, friends by room code and a village for everybody, nine pastimes, three games for everybody, Tết in its season, and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
 - Current build status: Passing
-- Last updated: 2026-12-29
+- Last updated: 2026-12-30
 
 ## Phase checklist
 - [x] Phase 01 — Foundation
@@ -22,13 +22,15 @@ Not a roadmap phase. The owner asked for a boat race, a group photo, football wi
 - [x] 27 bicycles about the village to borrow, and those of friends (D-320, D-321)
 - [x] Đua ghe with the drum, alone or with friends (D-322 to D-324)
 - [x] Chụp hình chung with an old camera on a tripod, and a postcard for everybody in the picture (D-325, D-326)
-- [x] Đua xe đạp on two courses, with podium and best times (D-327, D-328)
+- [x] Đua xe đạp on three courses, with podium and best times (D-327, D-328)
 - [x] Té xuống mương, on foot and from the saddle, and somebody who pulls one out (D-329, D-330)
 - [x] A house for each of eight players, with a family of their own; guests are not family (D-331 to D-333)
 - [x] What people say aloud is in the manner of central Vietnam (D-314)
 - [x] Rain: everybody runs from the first clouds, and no boat runs in a storm (D-315, D-316)
 - [x] Evening: everybody walks home and is through a door before it is dark (D-334)
 - [x] Boats do not come round in circles any more (D-335)
+- [x] Longer races (2026-12-30, "đường đua gì ngắn thế e"): the bicycle race goes round the fields, 601 m, or round the village, 973 m, with the 325 m of before as the short one; the boats go 210 m instead of 138 (D-323, D-328)
+- [x] Bug: what people called out during a race was hidden behind the bar with one's place
 - [x] Bugs found while checking all of it together: 15 people who live elsewhere stood in a heap where a road leaves the village for as long as one looked that way; and the board of the bicycle race gave the last of five the seventh place for a moment
 - [x] Bug: the hunger badge pushed the friends' panel out of shape (D-313)
 - [x] Save version 8 (best times); room protocol 13. Somebody with the version before is asked to load the page anew
@@ -36,11 +38,11 @@ Not a roadmap phase. The owner asked for a boat race, a group photo, football wi
 | Check, on all of it together (Apple M4, macOS) | Result |
 |---|---|
 | Typecheck, lint, format, build | Pass |
-| Unit tests | 3,194 pass in 185 files. In the last whole run 15 of them ran out of time because the computer went to sleep twice; their 14 files were run again and passed |
+| Unit tests | 3,202 pass in 185 files, all in one run (2026-12-30, with the longer races) |
 | End-to-end, desktop Chromium, four workers | 61 passed, 19 were skipped (touch), none failed. Two runs before that had one failure each. In the first a rider steered into the ditch on a busy machine, which one can now; the test gets back on the bicycle. In the second the news that it was morning waited behind some twenty others for almost a minute; the time of day is told first now. The phone profiles were not run (D-132) |
 | Frame rate, 1280×720 and 2560×1440, high | 60 fps in the hamlet (at most 299 draw calls, 1.48 million triangles) and at the market (309, 1.68 million) |
-| Frame rate, 1280×720, high, in Ngõ Mới with eight players in the room, and in a bicycle race of five | 60 fps, worst frame 16.8 ms |
-| Pictures of the built game | The evening from four places, the bicycle race from the line to the podium, and visits to two friends' houses and one's own |
+| Frame rate, 1280×720, high, in Ngõ Mới with eight players in the room, in a bicycle race of five, in the boat race and on the tea hill | 60 fps, worst frame 16.8 ms |
+| Pictures of the built game | The evening from four places, both long bicycle races from the line to the podium, the boat race out to the post and home, and visits to two friends' houses and one's own |
 
 None of the new games has an end-to-end test of its own; they are covered by unit and play tests and by pictures.
 

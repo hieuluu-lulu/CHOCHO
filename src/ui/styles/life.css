@@ -14,6 +14,15 @@
   bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 7rem);
 }
 
+/* In a race one's place and one's breath are there, and with a drum the ring and the way. */
+.hud:has(.game-panel):has(.bikes-gauge) .word-place {
+  bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 7.6rem);
+}
+
+.hud:has(.game-panel):has(:is(.race-gauge, .rope-gauge)) .word-place {
+  bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 12.2rem);
+}
+
 /* The board of gestures takes the same place while it is open. */
 .hud:has(.gestures) .word-place {
   display: none;

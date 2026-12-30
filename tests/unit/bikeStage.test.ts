@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { courseOf, gatesOf, pointOn } from '../../shared/bikeCourses';
+import { courseOf, gatesOf, pointOn, type CourseId } from '../../shared/bikeCourses';
 import { BIKE_GROUND as ground } from '../../src/game/world/neighborhood/bikeGround';
 import { playAlone, type Alone } from './playAlone';
 import { twoWindows } from './twoWindows';
@@ -13,7 +13,7 @@ const point = { x: 0, z: 0, yaw: 0 };
 /** What somebody presses who follows the course, looking a little ahead. */
 const along = (
   { read, towards }: Pick<Alone, 'read' | 'towards'>,
-  course: 'hall' | 'village' = 'hall',
+  course: CourseId = 'fields',
 ): object => {
   pointOn(courseOf(course), read('bikes.gone') + 4.5, 0, point);
   return towards(point.x, point.z);
@@ -31,7 +31,7 @@ describe('đua xe đạp in the village', () => {
     const before = progress.score;
     run(1 / 60, PRESS);
     run(0.2);
-    expect(hud().game).toMatchObject({ phase: 'gather', bikes: { course: 'hall' } });
+    expect(hud().game).toMatchObject({ phase: 'gather', bikes: { course: 'fields' } });
     expect(hud().prompt?.action).toBe('startBikes');
     run(1 / 60, PRESS);
     until('up to the line', () => ask('bikes.phase') === 'ready', 4);
@@ -46,12 +46,12 @@ describe('đua xe đạp in the village', () => {
       ask('bikes.phase') === 'race' && ask('bikes.role') === 'rides';
       steps += 1
     ) {
-      if (steps > 90 * 60) throw new Error(`Never home: ${String(read('bikes.gone'))}`);
+      if (steps > 130 * 60) throw new Error(`Never home: ${String(read('bikes.gone'))}`);
       run(1 / 60, along(game));
       // No dog bites whoever races, and nobody jumps off by accident.
       expect(ask('riding')).toBe(true);
     }
-    expect(read('bikes.gate')).toBe(gatesOf(courseOf('hall')));
+    expect(read('bikes.gate')).toBe(gatesOf(courseOf('fields')));
     until('honoured', () => ask('bikes.phase') === 'podium', 60);
     run(0.5);
     expect(ask('riding')).toBe(false);
@@ -59,7 +59,7 @@ describe('đua xe đạp in the village', () => {
     expect(progress.isDone(MISSION)).toBe(true);
     const paid = progress.score - before;
     expect(paid).toBeGreaterThanOrEqual(40);
-    expect(progress.laps.bestOf('hall')).toBeGreaterThan(4000);
+    expect(progress.laps.bestOf('fields')).toBeGreaterThan(4000);
     // A second race is ridden for the fun of it.
     until('who rides next', () => ask('bikes.phase') === 'gather', 14);
     run(1, {});

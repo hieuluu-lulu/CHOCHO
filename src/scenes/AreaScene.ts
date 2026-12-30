@@ -38,6 +38,7 @@ import { showHints } from '../game/rendering/hints';
 import type { Spot } from '../game/navigation/Spot';
 import { isInside } from '../game/pastimes/HomePlaces';
 import { DogAISystem } from '../game/systems/DogAISystem';
+import type { PackWatch } from '../game/systems/PackWatch';
 import { EncounterSystem } from '../game/systems/EncounterSystem';
 import { ExplorationSystem } from '../game/systems/ExplorationSystem';
 import { FaunaSystem } from '../game/systems/FaunaSystem';
@@ -70,6 +71,7 @@ import {
 import { disposeObject3D } from '../utils/disposeObject3D';
 import { BicycleStage } from './BicycleStage';
 import { BiteStage } from './BiteStage';
+import { createPack } from './createPack';
 import { CompanyStage } from './CompanyStage';
 import { DayStage } from './DayStage';
 import { DITCH_VIEW, DitchStage } from './DitchStage';
@@ -208,6 +210,8 @@ export class AreaScene implements GameScene {
   readonly #cameraRig: ThirdPersonCamera;
   readonly #gaze: SkyGaze;
   readonly #dogs: DogAISystem;
+  /** Those of them who guard the yard of ông Cửu; null where there is none. */
+  readonly #pack: PackWatch | null;
   readonly #dogViews: DogPackView;
   readonly #dogOverlay: DogDebugOverlay | null;
   readonly #fauna: FaunaSystem;
@@ -314,7 +318,9 @@ export class AreaScene implements GameScene {
         this.#sandals.onDogTransition(...change);
         const [dog, from, to] = change;
         this.#feel.dogChanged(dog, from, to);
-        this.#suffer(this.#bite.dogChanged(dog, to));
+        const plight = this.#bite.dogChanged(dog, to);
+        if (plight === 'caught') this.#pastimes.games.heist?.pastime.suffer();
+        this.#suffer(plight);
       },
       {
         onTold: (dog, index, from, to) => {
@@ -328,6 +334,9 @@ export class AreaScene implements GameScene {
         },
       },
     );
+    this.#pack = createPack(area, this.#dogs.dogs, (dog, whom) => {
+      this.#pastimes.games.heist?.pastime.raise(whom, dog.profile.displayName);
+    });
     const player = this.#player;
     const ride = new RideSystem(world, area.bicycle, player);
     this.#ride = ride;
@@ -464,6 +473,10 @@ export class AreaScene implements GameScene {
       onAlarm: (spot) => {
         this.#feel.alarmed(spot);
       },
+      hear: (cue, spot, gain) => {
+        this.#feel.heard(cue, spot, gain);
+      },
+      pack: this.#pack,
       saddle: createSaddle(
         ride,
         () => {
@@ -778,6 +791,7 @@ export class AreaScene implements GameScene {
     this.#pastimes.ferrymanAbed = this.#story.system.hasLeft('ong-lai');
     this.#bicycles.step(dt);
     this.#race();
+    this.#callTruce();
     // Nobody reads a board from down there.
     if (this.#ditch?.falling) this.#interactions.reset();
     else this.#interactions.update(dt, this.#player.position);
@@ -813,6 +827,7 @@ export class AreaScene implements GameScene {
       this.#cameraRig.follow(dt, sight?.middle ?? river ?? this.#player.position);
     }
 
+    this.#pack?.step(dt, this.#pastimes.games.heist?.pastime.scene ?? null, this.#presence);
     // Dogs react to where the player has got to in this step.
     this.#dogs.update(dt, this.#presence, this.#company?.keeping);
     // Whatever has wings goes up at a splash.
@@ -833,7 +848,7 @@ export class AreaScene implements GameScene {
     if (this.#encounters.kind !== 'none') this.#story.system.abort();
     // And nobody goes on fishing.
     if (this.#encounters.kind === 'escape' || this.#encounters.kind === 'run')
-      this.#pastimes.system.leave();
+      this.#pastimes.system.flee();
     this.#day?.step(dt);
     this.#settleFair(dt);
     this.#tet?.step(dt);
@@ -1560,15 +1575,19 @@ export class AreaScene implements GameScene {
     if (!bikes) return;
     for (const { speaker } of VILLAGE_RIDERS)
       if (speaker) this.#story.system.setAway(speaker, bikes.isAway(speaker));
-    const { active } = bikes.pastime;
-    this.#encounters.truce = active;
-    if (!active) return;
+    if (!bikes.pastime.active) return;
     const { x, z } = this.#player.position;
     for (const { brain, body } of this.#dogs.dogs) {
       const { position } = body;
       const away = Math.hypot(position.x - x, position.z - z);
       if (brain.state === 'CHASE_PLAYER' && away < BIKE_CONFIG.dogs) brain.releasePlayer();
     }
+  }
+
+  /** Whoever rides in a race, or is after the sandals, has no other game with the dogs meanwhile. */
+  #callTruce(): void {
+    const { bikes, heist } = this.#pastimes.games;
+    this.#encounters.truce = bikes?.pastime.active === true || heist?.pastime.active === true;
   }
 
   /** Up on the pedals a bicycle swings from side to side under its rider. */
@@ -1898,7 +1917,7 @@ export class AreaScene implements GameScene {
     if (plight !== 'caught') return;
     this.#ride.halt();
     // Whoever sat down with a dog still after them does not go on sitting.
-    this.#pastimes.system.leave();
+    this.#pastimes.system.flee();
     this.#story.system.abort();
     this.#player.cancelBufferedJump();
   }

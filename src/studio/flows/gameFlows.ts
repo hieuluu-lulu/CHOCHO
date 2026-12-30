@@ -8,6 +8,8 @@ import { PHOTO_COUNTDOWN } from '../../../shared/photo';
 import { BOAT_SEATS, RACE_RULES } from '../../../shared/boatRace';
 import { TUG_RULES } from '../../../shared/tugOfWar';
 import { BIKE_RULES } from '../../../shared/bikeRace';
+import { HEIST_RULES } from '../../../shared/sandalHeist';
+import { heistGoal } from '../map/fun';
 import { points } from '../map/marker';
 import { chain, fan, place, reward, rule, task, thing, when, type Flow } from './flow';
 import { anyOf } from './spots';
@@ -62,6 +64,53 @@ export const GAME_FLOWS: readonly Flow[] = [
       ...chain('pick', 'basket', 'won'),
       ...chain('guard', 'caught'),
       ...chain('guard', 'kept'),
+    ],
+  },
+  {
+    id: 'game-heist',
+    group: 'games',
+    title: 'Lấy lại dép nhà ông Cửu',
+    about:
+      'Vện, Khoang và Cộc tha dép của nửa làng về nằm lên. Người nhử cá trước cổng, người canh trên đống gạch, người chui rào vô lấy.',
+    nodes: [
+      place('meet', 'Trước cổng nhà ông Cửu', { place: 'game-heist', pastimes: ['heist'] }),
+      task('gather', 'Rủ thêm người, chia chỗ đứng', {
+        note: `đợi ${String(HEIST_RULES.gather)} giây, thiếu thì Cu Lì với Bé Rơm giúp`,
+      }),
+      task('lure', 'Nhử cá khô trước cổng'),
+      rule('appetite', 'Giữ cơn thèm vừa vừa', { note: 'ít quá thì không ra' }),
+      rule('bolted', 'Nhử dữ quá', { note: 'chó giật cá, hết thèm' }),
+      task('watch', 'Đứng trên đống gạch canh ba con chó'),
+      task('whistle', 'Huýt sáo cho chó ngoái lại', {
+        note: `${String(HEIST_RULES.whistle)} giây mới lấy lại hơi`,
+      }),
+      task('sneak', 'Chui lỗ rào, nhón chân tới đống dép'),
+      thing('sandals', 'Ôm dép ra', { note: `mỗi lần tối đa ${String(HEIST_RULES.arms)} đôi` }),
+      thing('basket', 'Thúng dép ngoài đường', { note: heistGoal }),
+      rule('spotted', 'Chó nghe thấy, sủa rượt'),
+      task('run', 'Bỏ chạy ra khỏi sân'),
+      rule('bitten', 'Bị ngoạm rách quần', { note: 'dép trên tay văng về đống' }),
+      reward('won', 'Đủ thúng: ai cũng có dép mang', {
+        note: `mỗi đôi mang về +${points(HEIST_RULES.points.brought)}, con cá để lại cho chó`,
+      }),
+      reward('helped', 'Nhử hay canh cũng có phần', {
+        note: `mỗi đôi +${points(HEIST_RULES.points.helped)}`,
+      }),
+    ],
+    edges: [
+      ...chain('meet', 'gather'),
+      when('gather', 'nhử', 'lure'),
+      when('gather', 'canh', 'watch'),
+      when('gather', 'lẻn', 'sneak'),
+      ...chain('lure', 'appetite', 'helped'),
+      when('appetite', 'quá tay', 'bolted'),
+      ...chain('watch', 'whistle', 'helped'),
+      ...chain('sneak', 'sandals', 'basket', 'won'),
+      when('sandals', 'bị phát hiện', 'spotted'),
+      ...chain('spotted', 'run'),
+      when('run', 'thoát', 'basket'),
+      when('run', 'không kịp', 'bitten'),
+      when('bitten', 'vô lại', 'sneak'),
     ],
   },
   {

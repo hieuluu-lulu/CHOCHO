@@ -165,12 +165,15 @@ export function head({ colors, browDots, patches, snout }: DogLook): DogPart[] {
  * Lids over both eyes of a dog that sleeps, in the space of its head: the fur closes over the
  * eyeball, and the lashes are a dark line along its lower edge.
  */
-export function lids({ colors, patches, snout }: DogLook): BufferGeometry {
+export function lids({ colors, markings, patches, snout }: DogLook): BufferGeometry {
   const sections = skullOf(snout);
   const parts = [-1, 1].flatMap((side) => {
     const x = side * 0.064;
-    // The coal-black cheek is on its right.
-    const coat = patches !== undefined && side > 0 ? patches : colors.coat;
+    // The coal-black cheek is on its right; a mask is over both.
+    const spot = markings?.kind === 'pied' ? markings.color : side > 0 ? patches : undefined;
+    // The dark face of a brindled dog goes up to its eyes.
+    const dark = markings?.kind === 'brindle' ? colors.muzzle : colors.coat;
+    const coat = spot ?? `#${new Color(colors.coat).lerp(new Color(dark), 0.6).getHexString()}`;
     const place = (
       geometry: BufferGeometry,
       color: string,
@@ -202,8 +205,14 @@ function eyeball({ eye, iris, contour }: DogLook['colors']): BufferGeometry {
   }).scale(0.0275, 0.0275, 0.0245);
 }
 
+/** The outer edge of the left ear, where there is a piece missing. */
+const NOTCH: readonly Station[] = [
+  [-0.007, 0.06, -0.002, 0.04, 0.016],
+  [0.006, 0.071, -0.001, 0.021, 0.014],
+  [-0.009, 0.084, 0, 0.031, 0.013],
+];
 /** Pricked ears are shells open to the front, pale inside; floppy ears hang from the skull. */
-export function ears({ colors, ears: kind }: DogLook): DogPart[] {
+export function ears({ colors, ears: kind, notch }: DogLook): DogPart[] {
   const inside = new Color(colors.muzzle).lerp(new Color(colors.tongue), 0.45);
   return [-1, 1].map((side): DogPart => {
     const bone = side < 0 ? 'earL' : 'earR';
@@ -230,6 +239,7 @@ export function ears({ colors, ears: kind }: DogLook): DogPart[] {
         [-side * 0.004, -0.045, 0.006, 0.05, 0.034],
         [0, 0, 0, 0.056, 0.026],
         [side * 0.006, 0.05, -0.002, 0.044, 0.017],
+        ...(notch === true && side < 0 ? NOTCH : []),
         [side * 0.011, 0.1, 0.002, 0.024, 0.011],
         [side * 0.014, 0.138, 0.008, 0, 0],
       ],

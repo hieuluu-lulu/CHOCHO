@@ -123,6 +123,14 @@ Take up the rope in the yard across from the gate and press interact right on "t
 ### Đá banh with friends
 In a room, press interact on the field by the river and the others can join: two teams of up to four in red and blue vests, three goals or three minutes. Run into the ball to have it, interact shoots, F passes to a friend or calls for the ball.
 
+### Lấy lại dép at ông Cửu's
+Right behind the hamlet, through the back gate, ông Cửu's three dogs are lying on the sandals of half the village. Press interact beside the children by the path, alone or with friends. What you do goes by where you stand:
+- **At the gate:** interact waves dried fish. Keep the bar in the green and the dogs come and beg; wave too often and one of them loses its temper.
+- **On the bricks:** you see all three. When one pricks up its ears, whistle, and they look at you instead.
+- **Anywhere else:** creep through the hole behind the house, take two pairs from the heap and carry them to the basket. On tiptoe they hardly hear you; run and all of them do. If a "!" shows, stand still.
+
+Whoever is slow when they come gets their shorts torn, and the sandals go back onto the heap. Alone you have two children along who take the other two posts.
+
 ### Đua ghe on the river
 At the bamboo pier west of the football field lie two dragon boats. Press interact there, alone or with friends, and then on every beat of the drum: out to the post, round it, and home, faster and faster. No race begins in a storm or in the dark.
 

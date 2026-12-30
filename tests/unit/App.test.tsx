@@ -876,7 +876,7 @@ describe('progress', () => {
     expect(section('Nhiệm vụ')).toMatch(/Nhà sưu tầm nhí.*Chưa mở/);
     expect(section('Kỷ vật (1/16)')).toContain('Diều giấy');
     expect(section('Kỷ vật (1/16)')).not.toContain('Bi ve');
-    expect(section('Địa điểm (4/29)')).toContain('Tạp hóa');
+    expect(section('Địa điểm (4/30)')).toContain('Tạp hóa');
     expect(section('Kỷ lục')).toMatch(/Thoát khỏi Vàng130 điểm.*Theo kịp MựcChưa có/);
     expect(dialog.textContent).toContain('không gửi đi đâu');
 

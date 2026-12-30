@@ -43,7 +43,7 @@ describe('a thunderstorm over the village', () => {
     expect(read('folk.exposed')).toBeLessThanOrEqual(12);
     expect(ask('storm.rain')).toBe(1);
     // Whoever plays has run as well: nobody of them still does.
-    for (const team of ['tug', 'hide', 'raid'])
+    for (const team of ['tug', 'hide', 'raid', 'heist'])
       expect(String(ask(`${team}.kids`))).not.toContain('running');
     expect(new Set(String(ask('school.moods')).split(' '))).toEqual(new Set(['lesson']));
     expect(ask('board.keeper')).toBe(-2);

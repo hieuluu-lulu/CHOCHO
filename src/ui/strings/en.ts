@@ -1,4 +1,5 @@
 import { enFair } from './enFair';
+import { enHeist } from './enHeist';
 import { enLife } from './enLife';
 import { enMenu } from './enMenu';
 import { enPastimes } from './enPastimes';
@@ -191,6 +192,14 @@ export const en: UiStrings = {
       sitToCraft: 'Lantern',
       nextLantern: 'Another',
       makeLantern: 'Go on',
+      callHeist: 'Get them back',
+      joinHeist: 'Join in',
+      startHeist: 'Go now',
+      againHeist: 'Once more',
+      leaveHeist: 'Stop playing',
+      dangleFish: 'Dangle',
+      whistleOut: 'Whistle',
+      takeSandals: 'Take',
       wish: 'Wish well',
       sitAtMat: 'Wrap cakes',
       wrapCake: 'Go on',
@@ -414,6 +423,14 @@ export const en: UiStrings = {
       sitToCraft: 'Sit down and make a lantern',
       nextLantern: 'Look at another lantern',
       makeLantern: 'Make the lantern',
+      callHeist: 'Get the sandals back together',
+      joinHeist: 'Join in',
+      startHeist: 'Begin now, no more waiting',
+      againHeist: 'Play another round',
+      leaveHeist: 'Stop playing',
+      dangleFish: 'Dangle the dried fish',
+      whistleOut: 'Whistle to turn their heads',
+      takeSandals: 'Take this pair',
       wish: 'Bow, and wish them a good year',
       sitAtMat: 'Sit down to wrap a bánh chưng',
       wrapCake: 'Go on wrapping',
@@ -505,6 +522,7 @@ export const en: UiStrings = {
         efforts: { great: 'Right on the beat!', good: 'Nice', poor: 'Off the beat', none: 'Row!' },
       },
       choi: { ...enFair.game, cards: enFair.cards },
+      heist: { ...enHeist.board, appetite: enHeist.appetite },
       bikes: {
         label: 'Bike race: who is in it',
         phases: {

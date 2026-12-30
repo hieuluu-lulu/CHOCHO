@@ -1,127 +1,21 @@
 import { DOG_AI_CONFIG, type DogProfile } from '../../../data/dogs';
 import { PLAYER_CONFIG } from '../../../data/playerConfig';
 import type { Spot } from '../../navigation/Spot';
+import { DUTY, orderOf, type DogDuty } from './dogDuty';
+import type { DogIntent, DogMood, DogSenses, DogTerrain, TransitionListener } from './dogFsm';
+import type { TransitionReason } from './dogFsm';
 import type { TravelStatus } from './DogNavigator';
 import type { DogState } from './DogState';
 
-/** What a dog knows about the player in one step. */
-export interface DogSenses {
-  playerX: number;
-  playerZ: number;
-  /** Horizontal speed of the player. */
-  playerSpeed: number;
-  /** Horizontal distance to the player. */
-  distance: number;
-  /** Whether nothing solid was in the line of sight when it was last checked. */
-  visible: boolean;
-  /** Whether the player stands low enough for a dog on the ground to get at. */
-  reachable: boolean;
-  /** Whether the player is on a bicycle: no dog can resist one, and each runs its fastest. */
-  riding: boolean;
-  /** Whether the dog knows this player for now, and lets them pass without a look. */
-  familiar: boolean;
-  /** Whether a dog already has the player by the shorts: one at a time is quite enough. */
-  held: boolean;
-  /** The bank of the ditch that the player has fallen into; null while they have not. */
-  bank: Readonly<Spot> | null;
-}
-
-/** What a dog wants to do with its legs in one step. */
-export interface DogIntent {
-  /** `rest`: stay put. `watch`: stay put and turn to the spot. `go`: travel to the spot. */
-  action: 'rest' | 'watch' | 'go';
-  x: number;
-  z: number;
-  /** Top speed on the way. */
-  speed: number;
-  /** Being this close to the spot counts as having arrived. */
-  arrive: number;
-  /** Distance from the spot at which to come to rest; negative to run through at full speed. */
-  standOff: number;
-  /** How fast the spot itself moves away, so that braking for it does not let it escape. */
-  leadSpeed: number;
-}
-
-/** Where a dog finds spots to stroll to and to retreat to; `NavigationSystem` is one. */
-export interface DogTerrain {
-  pickSpotNear(
-    centerX: number,
-    centerZ: number,
-    radius: number,
-    random: () => number,
-    out: Spot,
-  ): boolean;
-  pickRetreat(
-    fromX: number,
-    fromZ: number,
-    threatX: number,
-    threatZ: number,
-    homeX: number,
-    homeZ: number,
-    leash: number,
-    out: Spot,
-  ): boolean;
-}
-
-/** Every way from one state to another. Anything not listed here cannot happen. */
-export const DOG_TRANSITIONS = {
-  IDLE: ['WANDER', 'NOTICE_PLAYER', 'BARK_REACT', 'INSPECT_SANDAL'],
-  WANDER: ['IDLE', 'NOTICE_PLAYER', 'BARK_REACT', 'INSPECT_SANDAL'],
-  NOTICE_PLAYER: ['BARK_REACT', 'IDLE', 'RETURN_HOME', 'INSPECT_SANDAL'],
-  BARK_REACT: ['CHASE_PLAYER', 'FLEE_PLAYER', 'COOLDOWN', 'RETURN_HOME', 'INSPECT_SANDAL'],
-  CHASE_PLAYER: ['TUG', 'SEARCH', 'COOLDOWN', 'RETURN_HOME', 'INSPECT_SANDAL'],
-  TUG: ['COOLDOWN', 'RETURN_HOME'],
-  FLEE_PLAYER: ['COOLDOWN', 'RETURN_HOME'],
-  SEARCH: ['CHASE_PLAYER', 'RETURN_HOME', 'INSPECT_SANDAL'],
-  INSPECT_SANDAL: ['COOLDOWN', 'FLEE_PLAYER', 'RETURN_HOME'],
-  RETURN_HOME: ['IDLE', 'FLEE_PLAYER', 'BARK_REACT', 'INSPECT_SANDAL'],
-  COOLDOWN: ['RETURN_HOME', 'FLEE_PLAYER', 'BARK_REACT', 'INSPECT_SANDAL'],
-} as const satisfies Record<DogState, readonly DogState[]>;
-
-/** Why a dog changed its state. */
-export type TransitionReason =
-  | 'rested'
-  | 'arrived'
-  | 'blocked'
-  | 'timed-out'
-  | 'noticed-player'
-  | 'lost-interest'
-  | 'alerted'
-  | 'teased'
-  | 'provoked'
-  | 'kept-distance'
-  | 'caught'
-  | 'tore'
-  | 'tired'
-  | 'left-territory'
-  | 'lost-sight'
-  | 'found'
-  | 'gave-up'
-  | 'shaken-off'
-  | 'calmed'
-  | 'called-off'
-  | 'player-safe'
-  | 'distracted'
-  | 'curious'
-  | 'lost-interest-in-sandal'
-  | 'snatched'
-  /** The player sits in a ditch, dripping: that is quite enough. */
-  | 'soaked'
-  /** Another window thinks for it, and says so. */
-  | 'told';
-
-/** What is told of a dog that another window thinks for; see `mirror`. */
-export interface DogMood {
-  readonly state: DogState;
-  readonly trophy: boolean;
-  /** Whether it can be set off now. */
-  readonly loose: boolean;
-  /** Whether it has run, and has tired of it, since it was last at home. */
-  readonly ran: boolean;
-  readonly spent: boolean;
-}
-
-export type TransitionListener = (from: DogState, to: DogState, reason: TransitionReason) => void;
+export {
+  DOG_TRANSITIONS,
+  type DogIntent,
+  type DogMood,
+  type DogSenses,
+  type DogTerrain,
+  type TransitionListener,
+  type TransitionReason,
+} from './dogFsm';
 
 /** Asleep it only notices whoever comes this much closer than otherwise. */
 const DROWSY = 0.55;
@@ -148,6 +42,40 @@ const SANDAL_REACH = 0.55;
  * go on for longer than this, in seconds, wherever it has got to.
  */
 const BANK = { reach: 0.5, patience: 2 } as const;
+
+/** So far outside of its home ground a dog that lies about does not lie down. */
+const BED = 0.6;
+/** What it does with its eyes on something else than the player. */
+const MINDFUL: readonly DogState[] = ['BEG', 'LISTEN', 'SEE_OFF'];
+/** With one of the pack at the player's shorts, the others sit down to watch from this close. */
+const SPECTATOR = 2.4;
+
+/**
+ * What a dog goes on with when its thinking changes from one window to another. What it was up to
+ * with somebody else is over; but one that begs, listens or eats does not even look up.
+ */
+function resumed(state: DogState): DogState {
+  switch (state) {
+    case 'IDLE':
+    case 'WANDER':
+      return 'IDLE';
+    case 'COOLDOWN':
+    case 'BEG':
+    case 'LISTEN':
+    case 'EAT':
+      return state;
+    case 'NOTICE_PLAYER':
+    case 'BARK_REACT':
+    case 'CHASE_PLAYER':
+    case 'TUG':
+    case 'FLEE_PLAYER':
+    case 'SEARCH':
+    case 'INSPECT_SANDAL':
+    case 'RETURN_HOME':
+    case 'SEE_OFF':
+      return 'RETURN_HOME';
+  }
+}
 
 /**
  * Decides what a dog does: a finite-state machine over `DogState`. Each step it takes what the dog
@@ -177,6 +105,11 @@ const BANK = { reach: 0.5, patience: 2 } as const;
  * No dog jumps into a ditch after somebody. It comes to the edge, looks down at them, and has had
  * its fun.
  *
+ * A dog with a `duty` guards a yard while somebody is after what lies in there. It does not notice
+ * anybody by how near they are: whoever keeps the watch says what it pricks up its ears at
+ * (LISTEN), whom it follows to the gate for a bit of fish (BEG), which child it runs out of the yard
+ * (SEE_OFF), and teases it once it is sure of the player. With `treat` it is given something (EAT).
+ *
  * Among friends who play together only one window thinks for a dog. In the others its brain
  * decides nothing and takes over what it is told (`mirror`), until it has to think again
  * (`awake`).
@@ -193,6 +126,8 @@ export class DogBrain {
   };
   /** Whether it is night: it stays where it is, sleeps, and has to be woken. */
   drowsy = false;
+  /** What it has to mind while it guards a yard; null for a dog that has nothing to guard now. */
+  duty: DogDuty | null = null;
   readonly #profile: DogProfile;
   readonly #home: Readonly<Spot>;
   readonly #terrain: DogTerrain;
@@ -233,6 +168,10 @@ export class DogBrain {
   #usedToPlayer = false;
   /** Whether the bark it is in was asked for: it then reacts however far the player is. */
   #teased = false;
+  /** Whether another dog of its pack has had the player by the shorts: once is enough for all. */
+  #spares = false;
+  /** Whether it is in its place at the gate. */
+  #settled = false;
   /** Whether it has chased or fled since it last rested at home. */
   #hasRun = false;
   /** Whether it has a scrap of the player's shorts in its mouth. */
@@ -243,6 +182,14 @@ export class DogBrain {
   /** The sandal it is going to look at, and for how long it has had its nose on it. */
   readonly #sandal: Spot = { x: 0, z: 0 };
   #sniffTime = 0;
+  /** Its place at a meal, and what is served there; for how long it has been at it, and so on. */
+  readonly #meal: Spot = { x: 0, z: 0 };
+  readonly #dish: Spot = { x: 0, z: 0 };
+  #fed = 0;
+  #invited = 0;
+  #content = 0;
+  /** What it has its eyes on, while that is not the player it knows of by itself. */
+  readonly #focus: Spot = { x: 0, z: 0 };
   /** Whether it is told what to do, and whether it was told that it can be set off. */
   #mirrored = false;
   #loose = false;
@@ -304,6 +251,30 @@ export class DogBrain {
     return this.#spent;
   }
 
+  /** What it looks at if that is not the player: the fish, a sound, a child. Null for nothing. */
+  get focus(): Readonly<Spot> | null {
+    return MINDFUL.includes(this.#state) ? this.#focus : null;
+  }
+
+  /** Whether it has had something good, and is everybody's friend for now. */
+  get content(): boolean {
+    return this.#content > 0;
+  }
+
+  /**
+   * Somebody has something for it: it goes to its place at the dish and eats as soon as it can, and
+   * minds nobody for so many seconds. In the windows that do not think for it, it is only known to
+   * be content.
+   */
+  treat(place: Readonly<Spot>, dish: Readonly<Spot>, content: number): void {
+    this.#meal.x = place.x;
+    this.#meal.z = place.z;
+    this.#dish.x = dish.x;
+    this.#dish.z = dish.z;
+    this.#invited = DUTY.eats.timeout;
+    this.#content = content;
+  }
+
   /**
    * One step of a dog that another window thinks for: it takes over what that one tells of it,
    * or, while nothing is known yet, stays as it is. Nobody is told of a change of state; it
@@ -312,6 +283,7 @@ export class DogBrain {
   mirror(dt: number, mood: DogMood | null, senses: DogSenses): DogState | null {
     this.#mirrored = true;
     this.#stateTime += dt;
+    this.#digest(dt);
     this.#seesPlayer = senses.visible && senses.distance <= this.#rangeFor(senses).loseSightRadius;
     this.#loose = mood?.loose ?? false;
     if (!mood) return null;
@@ -337,8 +309,7 @@ export class DogBrain {
     this.#refractory = 0;
     this.#clearPlans();
     this.#stateTime = 0;
-    if (this.#state === 'WANDER') this.#state = 'IDLE';
-    else if (this.#state !== 'IDLE' && this.#state !== 'COOLDOWN') this.#state = 'RETURN_HOME';
+    this.#state = resumed(this.#state);
     if (this.#state === 'IDLE') this.#restTime = this.#drawRestTime();
   }
 
@@ -349,6 +320,7 @@ export class DogBrain {
   update(dt: number, senses: DogSenses, x: number, z: number, travel: TravelStatus): void {
     this.#stateTime += dt;
     this.#refractory = Math.max(this.#refractory - dt, 0);
+    this.#digest(dt);
     const range = this.#rangeFor(senses);
     this.#seesPlayer = senses.visible && senses.distance <= range.loseSightRadius;
     this.#approached = this.#lastDistance - senses.distance > APPROACH_RATE * dt;
@@ -378,6 +350,8 @@ export class DogBrain {
       case 'IDLE':
       case 'WANDER':
       case 'NOTICE_PLAYER':
+      case 'BEG':
+      case 'LISTEN':
         return true;
       case 'BARK_REACT':
         return !this.#teased;
@@ -389,6 +363,8 @@ export class DogBrain {
       case 'FLEE_PLAYER':
       case 'SEARCH':
       case 'INSPECT_SANDAL':
+      case 'EAT':
+      case 'SEE_OFF':
         return false;
     }
   }
@@ -418,6 +394,7 @@ export class DogBrain {
    * while it is after the player, a dog that runs while it can still be teased.
    */
   get mindsSandals(): boolean {
+    if (this.focus) return false;
     if (this.#profile.reaction === 'flee') return this.canBeTeased;
     return this.#state === 'CHASE_PLAYER' || this.#state === 'SEARCH';
   }
@@ -453,7 +430,11 @@ export class DogBrain {
     this.#enter('COOLDOWN', 'called-off');
   }
 
-  /** The player is out of play for now, e.g. back at the safe spawn: whatever the dog was up to ends. */
+  /**
+   * The player is out of play for now, e.g. back at the safe spawn: whatever the dog was up to with
+   * them ends. What it does on duty is not about them, and that its ears were up for nothing a dog
+   * finds out by itself.
+   */
   releasePlayer(): void {
     if (this.#mirrored) return;
     switch (this.#state) {
@@ -470,6 +451,10 @@ export class DogBrain {
       case 'WANDER':
       case 'RETURN_HOME':
       case 'COOLDOWN':
+      case 'BEG':
+      case 'LISTEN':
+      case 'EAT':
+      case 'SEE_OFF':
         break;
     }
   }
@@ -483,23 +468,34 @@ export class DogBrain {
       this.#refractory === 0 &&
       !this.#usedToPlayer &&
       !senses.familiar &&
+      !this.duty &&
+      !this.content &&
       senses.visible &&
       senses.distance <= range.detectionRadius;
     const caught = senses.visible && senses.reachable && senses.distance <= this.#catchDistance;
 
     switch (this.#state) {
       case 'IDLE':
+        if (this.#isCalled()) break;
         if (notices && senses.distance <= range.detectionRadius * (this.drowsy ? DROWSY : 1))
           this.#enter('NOTICE_PLAYER', 'noticed-player');
-        else if (!this.drowsy && time >= this.#restTime) this.#startStroll();
+        else if (this.drowsy) break;
+        else if (this.duty?.lies === true) this.#keepToBed(x, z);
+        else if (time >= this.#restTime) this.#startStroll();
         break;
 
       case 'WANDER':
+        if (this.#isCalled()) break;
         if (notices) this.#enter('NOTICE_PLAYER', 'noticed-player');
         else this.#finishJourney(travel);
         break;
 
       case 'NOTICE_PLAYER':
+        if (this.duty) {
+          // From now on it goes by its ears.
+          this.#enter('IDLE', 'lost-interest');
+          break;
+        }
         if (time < profile.reactionDelay) break;
         if (this.#seesPlayer) {
           this.#enter('BARK_REACT', 'alerted');
@@ -513,7 +509,10 @@ export class DogBrain {
       case 'BARK_REACT': {
         const provoked =
           this.#teased ||
-          (this.#seesPlayer && !senses.familiar && senses.distance <= range.triggerRadius);
+          (this.#seesPlayer &&
+            !senses.familiar &&
+            !this.duty &&
+            senses.distance <= range.triggerRadius);
         // A dog that chases barks to the end, which is the player's warning. One that runs does
         // not wait for a player who is already too close.
         const bolts = provoked && profile.reaction === 'flee' && time >= STARTLED_BARK;
@@ -539,8 +538,12 @@ export class DogBrain {
           break;
         }
         this.#bankTime = 0;
+        // Of a pack one has them by the shorts, and the others come to see that.
+        if (this.duty && senses.held) this.#spares = true;
         // It takes the player by the seat of their shorts, unless another dog already has.
         if (caught) this.#enter(senses.held ? 'COOLDOWN' : 'TUG', 'caught');
+        else if (this.#spares && (!senses.held || senses.distance <= SPECTATOR))
+          this.#enter('COOLDOWN', 'caught');
         else if (this.#pursuitTime >= profile.chaseDuration) this.#enter('COOLDOWN', 'tired');
         else if (Math.hypot(x - this.#home.x, z - this.#home.z) > profile.leashRadius)
           this.#enter('RETURN_HOME', 'left-territory');
@@ -591,7 +594,33 @@ export class DogBrain {
         break;
       }
 
+      case 'BEG': {
+        if (this.#isCalled()) break;
+        if (!this.duty?.begs) this.#enter('RETURN_HOME', 'lost-interest');
+        break;
+      }
+
+      case 'LISTEN':
+        if (this.#isCalled()) break;
+        if (!this.duty?.heeds) this.#enter('IDLE', 'lost-interest');
+        break;
+
+      case 'EAT': {
+        const there = travel === 'arrived' || this.#fed > 0;
+        if (there) this.#fed += dt;
+        const { lasts, timeout } = DUTY.eats;
+        if (this.#fed >= lasts || travel === 'blocked' || time >= timeout)
+          this.#enter('IDLE', 'fed');
+        break;
+      }
+
+      case 'SEE_OFF':
+        if (!this.duty?.quarry || time >= DUTY.seesOff.longest)
+          this.#enter('RETURN_HOME', 'seen-off');
+        break;
+
       case 'RETURN_HOME':
+        if (this.#isCalled()) break;
         if (this.#isStartled(senses)) this.#enter('FLEE_PLAYER', 'provoked');
         else this.#finishJourney(travel);
         break;
@@ -668,9 +697,87 @@ export class DogBrain {
         break;
 
       case 'RETURN_HOME':
-        this.#go(this.#home, profile.walkSpeed * TROT, arriveDistance, 0);
+        // No fish after all: that takes the spring out of its step.
+        this.#go(
+          this.#home,
+          profile.walkSpeed * (this.#reason === 'lost-interest' ? 1 : TROT),
+          arriveDistance,
+          0,
+        );
         break;
+
+      case 'BEG':
+        if (this.duty) this.#beg(this.duty, x, z, travel);
+        break;
+
+      case 'LISTEN':
+        if (this.duty?.heeds) this.#lookAt(this.duty.heeds);
+        this.#watch(this.#focus);
+        break;
+
+      case 'EAT':
+        // Nose down, and nothing else matters.
+        if (this.#fed > 0) this.#watch(this.#dish);
+        else this.#go(this.#meal, profile.walkSpeed * TROT, DUTY.eats.reach, DUTY.eats.reach);
+        break;
+
+      case 'SEE_OFF': {
+        const { bark, behind } = DUTY.seesOff;
+        if (this.duty?.quarry) this.#lookAt(this.duty.quarry);
+        const near = Math.hypot(this.#focus.x - x, this.#focus.z - z) <= behind;
+        if (near || this.#stateTime < bark) this.#watch(this.#focus);
+        else this.#go(this.#focus, profile.runSpeed, behind, behind);
+        break;
+      }
     }
+  }
+
+  /** Something that a dog on duty, or a hungry one, does before anything else. */
+  #isCalled(): boolean {
+    const state = this.#state;
+    if (this.#invited > 0) {
+      this.#invited = 0;
+      this.#enter('EAT', 'treated');
+      return true;
+    }
+    const order = orderOf(this.duty);
+    // On its way home it has done its part, and only fish can stop it.
+    if (!order || order.state === state) return false;
+    if (state === 'RETURN_HOME' && order.state !== 'BEG') return false;
+    this.#enter(order.state, order.reason);
+    return true;
+  }
+
+  /** A dog that lies about all day does so where it lives, and goes back there first. */
+  #keepToBed(x: number, z: number): void {
+    const home = this.#home;
+    if (Math.hypot(home.x - x, home.z - z) <= this.#profile.homeRadius + BED) return;
+    this.#stroll.x = home.x;
+    this.#stroll.z = home.z;
+    this.#enter('WANDER', 'rested');
+  }
+
+  /** To its place at the gate, and there it has eyes only for whoever has the fish. */
+  #beg(duty: DogDuty, x: number, z: number, travel: TravelStatus): void {
+    this.#lookAt(duty.fish);
+    const { begs } = duty;
+    const { arrive, stays } = DUTY.begs;
+    const away = begs ? Math.hypot(begs.x - x, begs.z - z) : 0;
+    this.#settled = this.#settled ? away <= stays : away <= arrive || travel === 'blocked';
+    if (this.#settled || !begs) this.#watch(this.#focus);
+    else this.#go(begs, this.#profile.walkSpeed * TROT, arrive * 0.8, 0);
+  }
+
+  #lookAt({ x, z }: Readonly<Spot>): void {
+    this.#focus.x = x;
+    this.#focus.z = z;
+  }
+
+  /** A full belly lasts for a while, and nobody keeps a meal for it for ever. */
+  #digest(dt: number): void {
+    // Back on duty it is nobody's friend.
+    this.#content = this.duty ? 0 : Math.max(this.#content - dt, 0);
+    this.#invited = Math.max(this.#invited - dt, 0);
   }
 
   /** From how far it notices this player, minds them, and loses sight of them. */
@@ -804,7 +911,7 @@ export class DogBrain {
       this.#usedToPlayer = true;
       this.#hasRun = true;
     }
-    if (state === 'IDLE') {
+    if (state === 'IDLE' || state === 'BEG') {
       this.#hasRun = false;
       this.#restTime = this.#drawRestTime();
       this.#spent = false;
@@ -819,12 +926,15 @@ export class DogBrain {
     this.#lookingBack = false;
     this.#retreatTimer = 0;
     this.#teased = false;
+    this.#spares = false;
+    this.#settled = false;
+    this.#fed = 0;
     this.#route = null;
     this.#routeIndex = 0;
   }
 
   #drawRestTime(): number {
-    const [shortest, longest] = this.#profile.restTime;
+    const [shortest, longest] = this.content ? DUTY.eats.rests : this.#profile.restTime;
     return shortest + (longest - shortest) * this.#random();
   }
 

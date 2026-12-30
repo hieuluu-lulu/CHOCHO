@@ -1,4 +1,6 @@
 import type { WordBy, WordLine } from '../../data/words';
+import { heistLines } from './heistWords';
+import { viHeist } from './viHeist';
 import type { PastimeText } from './viPastimes';
 import { viVisit } from './viVisit';
 
@@ -37,6 +39,11 @@ export const viLife: LifeStrings = {
     belly: { name: 'Cái bụng', me: 'mình', you: 'mình' },
     self: { name: 'Ô kìa', me: 'mình', you: 'mình' },
     you: { name: 'Bạn', me: 'con', you: 'cô chú' },
+    'cu-li': { name: 'Cu Lì', me: 'tau', you: 'mi' },
+    'be-rom': { name: 'Bé Rơm', me: 'tau', you: 'mi' },
+    'me-nay': { name: 'Mệ Nậy', me: 'mệ', you: 'con' },
+    'o-lua': { name: 'O Lụa', me: 'o', you: 'con' },
+    'duong-the': { name: 'Dượng Thể', me: 'dượng', you: 'con' },
     ...viVisit.who,
   },
   lines: {
@@ -95,6 +102,7 @@ export const viLife: LifeStrings = {
     stuck: 'Hi hi, tui trượt chân. Kéo tui lên với!',
     pulled: 'Cám ơn {you} nghe! Ướt như chuột lột mà vui hung!',
     muddy: 'Trời đất, đi mô mà bùn đầy người rứa {you}? Vô thay áo quần mau!',
+    ...heistLines(viHeist.words),
     ...viVisit.lines,
   },
   friend: 'bạn mình',

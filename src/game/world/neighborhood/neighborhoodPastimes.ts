@@ -12,6 +12,7 @@ import type { AreaPastimes } from '../Area';
 import { POND_FISHING } from './buildPondBlock';
 import { FERRYMAN, FIELD, FIELD_FANS, FISHING_JETTY, LANDING } from './buildRiverside';
 import { GARDEN_RAID } from '../countryside/gardenRaid';
+import { HEIST_PLACE } from '../countryside/dogYardLayout';
 import { GAME_BOARD } from './buildCommunalYard';
 import { RACE_GROUND } from './raceGround';
 import { TUG_GROUND } from './tugGround';
@@ -121,4 +122,5 @@ export const NEIGHBORHOOD_PASTIMES: Omit<AreaPastimes, 'boat' | 'tea'> = {
   race: RACE_GROUND,
   bikes: BIKE_GROUND,
   fair: NEIGHBORHOOD_FAIR,
+  heist: HEIST_PLACE,
 };

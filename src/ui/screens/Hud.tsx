@@ -1,4 +1,5 @@
 import type { CompanySource, CompassSource, GameplayHudSource } from '../../app/gameStore';
+import type { GameBoard, PastimeView } from '../../game/GameplayHud';
 import type { VirtualControls } from '../../game/input/VirtualControls';
 import { ChoiVerse } from '../components/ChoiVerse';
 import { ChatBox } from '../components/ChatBox';
@@ -35,6 +36,15 @@ import { strings } from '../strings';
 
 /** Nobody throws sandals over a board, not even while the other one thinks; nor after a goal. */
 const KEEPS_SANDALS: ReadonlySet<string> = new Set(['mandarin', 'football']);
+
+/**
+ * Lấy lại dép has a panel with the basket in it, and at the gate the fish has a gauge of its own:
+ * the line that says what to do does not show them a second time.
+ */
+function withoutTwice(pastime: PastimeView, game: GameBoard | null): PastimeView {
+  if (!game?.heist) return pastime;
+  return { ...pastime, count: null, gauge: game.heist.appetite === null ? pastime.gauge : null };
+}
 
 interface HudProps {
   readonly touch: boolean;
@@ -121,7 +131,7 @@ export function Hud({
       </button>
       <EncounterBanner warning={hud.warning} encounter={hud.encounter} seat={seat} />
       {pastime && !hud.warning && !hud.encounter && (
-        <PastimePanel pastime={pastime} touch={touch} />
+        <PastimePanel pastime={withoutTwice(pastime, game)} touch={touch} />
       )}
       <OutcomePanel result={hud.result} news={hud.news} />
       {quiet && objective && <ObjectivePanel objective={objective} touch={touch} />}

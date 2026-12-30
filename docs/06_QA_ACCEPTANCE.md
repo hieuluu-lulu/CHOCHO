@@ -346,6 +346,20 @@ On a PC in Chromium (D-132), on a Mac. Friends are windows on one machine; nothi
 - [ ] The verses sound like bài chòi, and like central Vietnam. (For somebody from there to say)
 - [ ] The drum, the mõ and the band are neither too loud nor too much. (For the owner to hear)
 
+## Lấy lại dép ở nhà ông Cửu: acceptance (2026-12-30, D-349 to D-360)
+- [x] A round can be won from each of the three posts by somebody who is alone, with the two children on the other two. (Unit tests with the real dogs; played in the built game)
+- [x] It is neither won by itself nor out of reach: whoever does nothing never wins, whoever goes for the sandals attentively wins about seven rounds in ten. (A computer that takes its time like a person, 200 rounds)
+- [x] Nobody is caught without a warning: before a dog barks its ears have been up for a while and a "!" was over it, and standing still makes it forget. (Unit tests)
+- [x] Whoever runs in the yard is heard, and the whole pack comes. (Unit tests; two browsers)
+- [x] A bite costs a pair of shorts and the sandals in one's arms, and nothing else; no dog is hit, pushed or shouted at anywhere in the game. (By design, D-349; unit tests)
+- [x] In every chase there is a way out, by the hole or by the gate. (Unit test, 12 chases in the real yard)
+- [x] Two windows of one room see the same basket, alarms and bites, and the same dogs do the same things in both. (Unit tests; two browsers with real keys, one whole round, 305 looks without a difference in the first three)
+- [x] The children and those who wait go home on foot in the evening and before a storm. (Unit test)
+- [x] No points can be made by being chased again and again, or by teasing the dogs during a round. (Unit tests)
+- [x] The words fit on a phone, upright and on its side. (Pictures at 390×844 and 844×390)
+- [ ] The whistle, the sandals and the dogs begging sound right. (For the owner to hear)
+- [ ] It is fun with three or four people. (For the owner to try with friends)
+
 ## Performance checks
 Record device/browser, resolution, quality preset, average FPS, worst observed hitch, initial download size and memory trend. Do not claim a target is met without measurement.
 

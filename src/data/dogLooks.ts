@@ -10,10 +10,19 @@ export interface DogLook {
   readonly snout: number;
   readonly girth: number;
   readonly fluff: number;
+  /** How much of its rump goes along when it wags its tail, in radians; none if left out. */
+  readonly wiggle?: number;
   /** Tan dots above the eyes, the "four-eyed" village dog (chó bốn mắt). */
   readonly browDots: boolean;
   /** Colour of the patches on back, flanks and over one eye, for a spotted dog. */
   readonly patches?: string;
+  /**
+   * What is painted on its coat hair by hair: the stripes of a tiger, or a piebald's saddle and
+   * mask with a blaze between the eyes.
+   */
+  readonly markings?: { readonly kind: 'brindle' | 'pied'; readonly color: string };
+  /** An old story: somebody has bitten a piece out of its left ear. */
+  readonly notch?: boolean;
   readonly colors: {
     readonly coat: string;
     readonly belly: string;
@@ -210,6 +219,85 @@ export const DOG_LOOKS = {
       collar: '#4D9A91',
       tag: '#F4EFE6',
       contour: '#5A3A1C',
+    },
+  },
+  /** Big brindled dog, dark on brown. */
+  brindled: {
+    scale: 1.08,
+    headScale: 1,
+    ears: 'pricked',
+    tail: 'curled',
+    snout: 1.06,
+    girth: 1.12,
+    fluff: 0.96,
+    browDots: false,
+    markings: { kind: 'brindle', color: '#2E1D15' },
+    notch: true,
+    colors: {
+      coat: '#9A6636',
+      belly: '#C9A878',
+      muzzle: '#3A271D',
+      paws: '#C9A878',
+      brow: '#9A6636',
+      nose: '#1F1512',
+      eye: '#1F1512',
+      iris: '#7A4A22',
+      tongue: '#E8857A',
+      collar: '#C8402F',
+      tag: '#E0B050',
+      contour: '#33200F',
+    },
+  },
+  /** White dog with big patches the colour of tea. */
+  patched: {
+    scale: 0.96,
+    headScale: 1.02,
+    ears: 'floppy',
+    tail: 'curled',
+    snout: 1,
+    girth: 1,
+    fluff: 1,
+    browDots: false,
+    markings: { kind: 'pied', color: '#7B4A2A' },
+    colors: {
+      coat: '#F1E7D3',
+      belly: '#F8F1E2',
+      muzzle: '#F8F1E2',
+      paws: '#F8F1E2',
+      brow: '#F1E7D3',
+      nose: '#2A1B16',
+      eye: '#2A1B16',
+      iris: '#7A4A22',
+      tongue: '#E8857A',
+      collar: '#3F7FB5',
+      tag: '#E0B050',
+      contour: '#5A4030',
+    },
+  },
+  /** Little fox-red dog with big ears, and next to no tail. */
+  stubby: {
+    wiggle: 0.24,
+    scale: 0.72,
+    headScale: 1.16,
+    ears: 'pricked',
+    tail: 'stub',
+    snout: 0.84,
+    girth: 1.04,
+    fluff: 0.9,
+    browDots: true,
+    colors: {
+      coat: '#B9552A',
+      belly: '#FAF1E0',
+      muzzle: '#F6E8D0',
+      paws: '#F6E8D0',
+      brow: '#F6E8D0',
+      nose: '#2A1B16',
+      eye: '#2A1B16',
+      iris: '#7A4A22',
+      tongue: '#E8857A',
+      collar: '#4D9A91',
+      tag: '#F4EFE6',
+      contour: '#4A2412',
     },
   },
 } as const satisfies Record<string, DogLook>;

@@ -15,7 +15,7 @@ export const SEAT_COUNT = 64;
 /** A day in the village, in seconds of play: from one sunrise to the next. */
 export const DAY_LENGTH = 1080;
 /** The dogs of the village, by their order in it. */
-export const DOG_COUNT = 7;
+export const DOG_COUNT = 10;
 /** The boats that go about on the river, by their order there. Whoever keeps the ferry has them. */
 export const BOAT_COUNT = 10;
 /** The landings to which somebody can call one of them. */

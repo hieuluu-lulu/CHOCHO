@@ -19,6 +19,8 @@ export interface HouseLook {
   /** Tint of the roof tiles, which are terracotta by themselves; a darker one weathers them. */
   readonly roof: string;
   readonly paint: HousePaint;
+  /** The mortar over its ridge and its hips; fresh limewash if left out. */
+  readonly ridge?: string;
   /** Whether a family's washing is out, where such a house has a line for it. */
   readonly washing: boolean;
 }

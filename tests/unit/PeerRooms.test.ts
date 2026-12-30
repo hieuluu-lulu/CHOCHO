@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PHRASE_COUNT, SEAT_COUNT } from '../../shared/village';
+import { KEPT_COUNT, PHRASE_COUNT, SEAT_COUNT } from '../../shared/village';
 import { NO_COMPANY } from '../../src/net/CompanyView';
 import { friendsCode, numberOf, villageCode } from '../../src/net/numbers';
 import { PeerRooms } from '../../src/net/PeerRooms';
@@ -257,7 +257,7 @@ describe('xóm chung without a server', () => {
       { seat: 0, name: 'zalo0912345', away: false, puppy: '0912345678' },
       { seat: 1, name: 'Na', away: false, puppy: '' },
     ];
-    const keepers = Array.from({ length: 8 }, () => 0);
+    const keepers = Array.from({ length: KEPT_COUNT }, () => 0);
     const place = { code: 'XQAAA', token: 'x', seat: 1, open: true, clock: 5 };
     tell(JSON.stringify({ type: 'welcome', ...place, members, keepers }));
     expect(await inside).toBe(true);

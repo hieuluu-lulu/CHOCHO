@@ -24,6 +24,7 @@ function show(finish: readonly number[], order: readonly number[]): string[] {
       rope: null,
       race: null,
       choi: null,
+      heist: null,
       bikes,
     },
     roster: NAMES.map((name, who) => ({ who, name, role: 'rides', points: 0, me: who === 0 })),

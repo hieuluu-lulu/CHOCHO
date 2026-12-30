@@ -7,7 +7,8 @@ const CORNER = 0.45;
 
 /**
  * Somebody of the village who plays along in a game: where they are and what they are up to. In
- * every mood but `idle` and `running` the game says what they do.
+ * every mood but `idle` and `running` the game says what they do. Whoever does not run to get
+ * somewhere, but tiptoes or hops, has a mood for that.
  */
 export class Walker<Mood extends string> {
   readonly who: number;
@@ -24,6 +25,7 @@ export class Walker<Mood extends string> {
   #pace = 0;
   /** What they do once they are there. */
   #then: Mood | 'idle' = 'idle';
+  #walks = false;
 
   constructor(who: number, home: Stand, settled: readonly Mood[] = []) {
     this.who = who;
@@ -42,10 +44,22 @@ export class Walker<Mood extends string> {
     return this.#goal;
   }
 
-  /** Off along a way that ends at `goal`, to do something there. */
-  go(way: readonly Spot[], goal: Stand, then: Mood | 'idle', pace: number): void {
+  /** Whether they are on their way somewhere, at a run or not. */
+  get walks(): boolean {
+    return this.#walks;
+  }
+
+  /** Off along a way that ends at `goal`, to do something there; at a run, or as `gait` says. */
+  go(
+    way: readonly Spot[],
+    goal: Stand,
+    then: Mood | 'idle',
+    pace: number,
+    gait: Mood | 'running' = 'running',
+  ): void {
     [this.#way, this.#at, this.#goal, this.#then, this.#pace] = [way, 0, goal, then, pace];
-    this.#enter('running');
+    this.#enter(gait);
+    this.#walks = true;
   }
 
   /** There all at once: nobody has seen how. */
@@ -57,9 +71,10 @@ export class Walker<Mood extends string> {
     this.#enter(mood);
   }
 
-  /** Stops right here. */
-  stay(mood: Mood): void {
+  /** Stops right here, and turns to where `yaw` says if there is something to look at. */
+  stay(mood: Mood | 'idle', yaw = this.#goal.yaw): void {
     this.#way = [];
+    if (yaw !== this.#goal.yaw) this.#goal = { ...this.#goal, yaw };
     this.body.speed = 0;
     this.#enter(mood);
   }
@@ -68,7 +83,7 @@ export class Walker<Mood extends string> {
     const { body, mood } = this;
     body.remember();
     this.since += dt;
-    if (mood !== 'running') {
+    if (!this.#walks) {
       if (mood === 'idle' || this.#settled.some((one) => one === mood))
         this.#face(this.#goal.yaw, dt);
       return;
@@ -103,6 +118,7 @@ export class Walker<Mood extends string> {
   #enter(mood: Mood | 'idle' | 'running'): void {
     this.mood = mood;
     this.since = 0;
+    this.#walks = false;
     this.settle();
   }
 }

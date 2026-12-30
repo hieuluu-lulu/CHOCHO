@@ -72,6 +72,14 @@ See the map in `layout.ts`. Vàng guards the yard at the crossroads, Mực leads
 - **Rước đèn:** along the dike road, through the village gate, round the banyan of the village yard, and back; two minutes.
 - **Encounters:** none. Two puppies trot along behind the procession.
 
+## Nhà ông Cửu, the house with the dogs (behind the hamlet, west of the middle path; D-357)
+- **Why:** a game about dogs for several, close to where everybody begins (D-349).
+- **Layout:** a yard of 15 by 15 m with a hedge round it that nobody jumps. The gate with the sign "NHÀ CÓ CHÓ" is in the east, at the end of a lane from the middle path; the hole in the hedge is at the back, in the north, by a footpath that goes round. An old farmhouse with three bays in the west, a screen before it, a jackfruit tree, a haystack, a wood stack and jars; in the north-west corner the mat with the sandals, and the bed of the big dog beside it.
+- **Outside the hedge:** the bricks one can stand on, the basket by the path, and those who wait for their sandals.
+- **Dogs:** Vện, large and brindled, lies by the heap and naps; Khoang, with a mask and patches, sees farthest; Cộc, small and red, hears everything first. Outside of a round they bark at whoever comes in, and go after them; a way out is never far, by the gate or by the hole.
+- **People:** Cu Lì and Bé Rơm; Mệ Nậy, O Lụa and Dượng Thể on one bare foot each. By day and in dry weather only.
+- **Safe zones:** outside the hedge, and on the bricks.
+
 ## At Tết (from 23 tháng Chạp to mùng 7, D-274 to D-279)
 All of it is data in `buildTet.ts`, and none of it is there for the rest of the year.
 - **Along the road:** two banners, red lanterns across the dike road, along its southern edge, over the main lane and in the market; at night there is light in them. Couplets and apricot trees at the gate of the hamlet.

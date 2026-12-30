@@ -165,6 +165,9 @@ export type PastimeEvent =
   | 'rung'
   | 'strike'
   | 'tap'
+  /** Lấy lại dép: the fish is waved at the gate; and a whistle on two fingers from the bricks. */
+  | 'dangle'
+  | 'whistleOut'
   /** It has been done the way it is done: worth remembering. */
   | 'done';
 export type OnPastime = (event: PastimeEvent, id: PastimeId) => void;
@@ -180,6 +183,8 @@ export interface Pastime {
   readonly active: boolean;
   /** Whether somebody is told how it stands, though they are free to do anything else. */
   readonly attended?: boolean;
+  /** Whether it goes on with a dog after them, because dogs have a part in it; else it does not. */
+  readonly braves?: boolean;
   /** Whether they go where it goes, standing or sitting, instead of walking. */
   readonly carries: 'standing' | Posture | null;
   /** What "interact" would do for it now; null when there is nothing to do but wait. */

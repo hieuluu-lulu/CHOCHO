@@ -20,6 +20,12 @@ import { readReport, writeReport, type Report } from './report.ts';
 import { cleanName } from './roomCode.ts';
 import { cleanSaying } from './saying.ts';
 import { readChoiRequest, readChoiState, type ChoiRequest, type ChoiState } from './baiChoi.ts';
+import {
+  readHeistRequest,
+  readHeistState,
+  type HeistRequest,
+  type HeistState,
+} from './sandalHeist.ts';
 import { readRaceRequest, readRaceState, type RaceRequest, type RaceState } from './boatRace.ts';
 import { readBikeRequest, readBikeState, type BikeRequest, type BikeState } from './bikeRace.ts';
 import { readTugRequest, readTugState, type TugRequest, type TugState } from './tugOfWar.ts';
@@ -32,7 +38,7 @@ import { DAY_LENGTH, DOG_COUNT, KEPT_COUNT, PHRASE_COUNT, SEAT_COUNT } from './v
  */
 
 /** Goes up whenever the messages change, so that an old page and a new one notice. */
-export const PROTOCOL = 14;
+export const PROTOCOL = 15;
 /** Reports of a player's motion in a second. */
 export const REPORT_RATE = 20;
 /** For how long the place of somebody whose connection broke is kept, in seconds. */
@@ -104,6 +110,7 @@ export type ClientMessage =
   | ({ readonly type: 'photo' } & PhotoRequest)
   | ({ readonly type: 'bikes' } & BikeRequest)
   | ({ readonly type: 'choi' } & ChoiRequest)
+  | ({ readonly type: 'heist' } & HeistRequest)
   | { readonly type: 'away'; readonly away: boolean }
   /** What the player calls their puppy from now on; see `MemberInfo`. */
   | { readonly type: 'puppy'; readonly name: string }
@@ -145,6 +152,7 @@ export type ServerMessage =
   | ({ readonly type: 'photographing'; readonly seat: number } & PhotoRequest)
   | { readonly type: 'biking'; readonly game: BikeState | null }
   | { readonly type: 'choi'; readonly game: ChoiState | null }
+  | { readonly type: 'heist'; readonly game: HeistState | null }
   | Lure;
 
 export function writeMessage(message: ClientMessage | ServerMessage): string {
@@ -260,6 +268,10 @@ export function readClientMessage(text: string): ClientMessage | null {
       const request = readChoiRequest(sent);
       return request && { type, ...request };
     }
+    case 'heist': {
+      const request = readHeistRequest(sent);
+      return request && { type, ...request };
+    }
     case 'away':
       return typeof away === 'boolean' ? { type, away } : null;
     case 'puppy':
@@ -355,6 +367,10 @@ export function readServerMessage(text: string): ServerMessage | null {
     }
     case 'choi': {
       const game = readChoiState(sent.game);
+      return game || sent.game === null ? { type, game } : null;
+    }
+    case 'heist': {
+      const game = readHeistState(sent.game);
       return game || sent.game === null ? { type, game } : null;
     }
     case 'lure':

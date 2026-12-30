@@ -61,6 +61,10 @@ const AT: Readonly<Record<string, readonly string[]>> = {
   'game-broom': ['choi-tre', 'cay-de'],
   'game-bicycle': ['xe-dap-muon'],
   'game-choi': ['choi-bai', 'choi-cai', 'the-bai-am', 'the-bai-tro', 'the-bai-ga'],
+  'game-heist': [
+    ...['doi-dep-to-ong-nau', 'doi-dep-lao-bi-gam', 'doi-dep-con-nit', 'thung-dep'],
+    ...['can-nhu-ca', 'ca-kho', 'cho-ven', 'cho-khoang', 'cho-coc'],
+  ],
   'game-lantern': [
     'chieu-lam-long-den',
     'gian-long-den',

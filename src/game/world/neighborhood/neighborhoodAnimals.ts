@@ -12,9 +12,9 @@ type Flock = readonly [count: number, ...spots: (readonly [x: number, z: number]
 
 /** Egrets in the paddies one can walk among: how many, and the places they go between. */
 const FLOCKS: readonly Flock[] = [
-  [5, [-50, -80], [-24, -78], [-44, -112]],
+  [5, [-50, -80], [-31, -82], [-44, -112]],
   [3, [-51.4, -84], [-30, -104], [-46, -132]],
-  [4, [-24.6, -124], [14, -126], [-14, -70]],
+  [4, [-24.6, -124], [14, -126], [9, -80]],
   [5, [20.6, -98], [44, -86], [12, -60]],
   [4, [22, -94], [48, -70], [30, -130]],
   [3, [44, -112], [16, -112], [44, -152]],

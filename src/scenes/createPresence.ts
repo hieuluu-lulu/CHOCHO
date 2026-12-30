@@ -122,6 +122,9 @@ export function createPresence({
     get creeping() {
       return pastimes.games.creeps;
     },
+    get heist() {
+      return pastimes.games.heist?.acting ?? null;
+    },
     get race() {
       return pastimes.games.race?.pastime.moment ?? null;
     },

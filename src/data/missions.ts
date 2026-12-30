@@ -44,6 +44,7 @@ export const LESSON_IDS = [
   'group-photo',
   'race-bikes',
   'play-choi',
+  'sandal-heist',
   'carry-lantern',
   'wish-new-year',
   'wrap-cake',
@@ -368,6 +369,7 @@ export const MISSIONS = [
   { id: 'group-photo', goal: { kind: 'lessons', lessons: ['group-photo'] }, reward: 30 },
   { id: 'bike-race', goal: { kind: 'lessons', lessons: ['race-bikes'] }, reward: 40 },
   { id: 'bai-choi', goal: { kind: 'lessons', lessons: ['play-choi'] }, reward: 50 },
+  { id: 'lay-lai-dep', goal: { kind: 'lessons', lessons: ['sandal-heist'] }, reward: 50 },
   { id: 'lantern-parade', goal: { kind: 'lessons', lessons: ['carry-lantern'] }, reward: 50 },
   { id: 'pagoda-visit', goal: { kind: 'lessons', lessons: ['visit-pagoda'] }, reward: 50 },
   {
@@ -396,7 +398,7 @@ export const MISSIONS = [
   },
   {
     id: 'every-corner',
-    goal: { kind: 'places', count: 29 },
+    goal: { kind: 'places', count: 30 },
     reward: 100,
     requires: 'look-around',
   },

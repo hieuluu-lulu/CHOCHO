@@ -317,6 +317,96 @@ const MIT: DogProfile = {
   restTime: [1.5, 4.5],
 };
 
+/**
+ * The dogs of a yard with a hedge round it: whoever comes in is barked at and run out again, and that
+ * is that. Whoever goes by on the path is let go by, also on a bicycle.
+ */
+const YARD_DOG = {
+  bicycleRunSpeed: 7.4,
+  triggerRadius: 3.8,
+  loseSightRadius: 12,
+  reactionDelay: 0.35,
+  barkDuration: 0.9,
+  reaction: 'chase',
+  fleeDuration: 6,
+  sniffDuration: 1.8,
+  searchDuration: 3,
+  cooldownDuration: 4,
+} as const;
+
+/**
+ * Vện: the big brindled one of the three who guard the yard of ông Cửu. Lies on what the others have
+ * carried home, and has to be woken first; then there is no mistaking it.
+ */
+const VEN: DogProfile = {
+  ...YARD_DOG,
+  id: 'ven',
+  displayName: 'Vện',
+  personality: 'sleepy',
+  look: 'brindled',
+  radius: 0.38,
+  height: 0.8,
+  eyeHeight: 0.62,
+  walkSpeed: 1.4,
+  runSpeed: 5,
+  acceleration: 12,
+  turnRate: 5.5,
+  detectionRadius: 5.5,
+  chaseDuration: 7,
+  homeRadius: 1.4,
+  leashRadius: 21,
+  voice: { bark: 'big', pitch: 0.85, loudness: 1 },
+  restTime: [6, 12],
+};
+
+/** Khoang: the one with the patches, who goes round the yard and sees to it that nobody comes in. */
+const KHOANG: DogProfile = {
+  ...YARD_DOG,
+  id: 'khoang',
+  displayName: 'Khoang',
+  personality: 'balanced',
+  look: 'patched',
+  radius: 0.34,
+  height: 0.72,
+  eyeHeight: 0.56,
+  walkSpeed: 1.5,
+  runSpeed: 5.4,
+  acceleration: 15,
+  turnRate: 7,
+  detectionRadius: 6,
+  chaseDuration: 7,
+  homeRadius: 4.8,
+  leashRadius: 18,
+  voice: { bark: 'big', pitch: 1.04, loudness: 0.9 },
+  restTime: [1.5, 4],
+};
+
+/** Cộc: the little one with the stub of a tail. Hears everything first, and says so. */
+const COC: DogProfile = {
+  ...YARD_DOG,
+  id: 'coc',
+  displayName: 'Cộc',
+  personality: 'curious',
+  look: 'stubby',
+  radius: 0.27,
+  height: 0.55,
+  eyeHeight: 0.42,
+  walkSpeed: 1.5,
+  runSpeed: 4.8,
+  acceleration: 15,
+  turnRate: 8.5,
+  detectionRadius: 5.8,
+  chaseDuration: 8,
+  homeRadius: 3.2,
+  leashRadius: 21,
+  voice: { bark: 'small', pitch: 1.1, loudness: 0.85 },
+  restTime: [1.5, 4.5],
+};
+
+/** The dogs of the yard among the paddies, the biggest first. */
+export const YARD_DOGS = ['ven', 'khoang', 'coc'] as const;
+export type YardDogId = (typeof YARD_DOGS)[number];
+
 export const DOG_PROFILES = {
   vang: VANG,
   muc: MUC,
@@ -325,5 +415,8 @@ export const DOG_PROFILES = {
   lu: LU,
   dom: DOM,
   mit: MIT,
+  ven: VEN,
+  khoang: KHOANG,
+  coc: COC,
 } as const;
 export type DogId = keyof typeof DOG_PROFILES;

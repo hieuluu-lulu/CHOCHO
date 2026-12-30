@@ -4,6 +4,7 @@ import type { PaddyField } from '../createPaddies';
 import { cutPlots, leaveOut, overlaps, putToWork, type PaddyWork } from '../paddy/paddyPlots';
 import { bankFor, joinChannels } from '../terrain/Channel';
 import { depthInside, Landscape, type Hollow } from '../terrain/Landscape';
+import { DOG_YARD_GROUNDS, DOG_YARD_VERGE } from './dogYardLayout';
 import { EAST_HOLLOWS, EAST_RISES, PLANK_BRIDGE } from './eastLayout';
 import { FRIENDS_GROUNDS } from './friendsLaneLayout';
 import { GROVE_BRIDGE, GROVE_HOLLOWS } from './groveLayout';
@@ -40,7 +41,7 @@ function isOnHill({ minX, maxX, minZ, maxZ }: Bounds): boolean {
 /** Where people are at work in them: at the seedlings, or cutting what is ripe. */
 export const FIELD_WORKS: readonly PaddyWork[] = [
   // Beside the middle path, just behind the hamlet, and by the way round in the west.
-  { x: -8, z: -60, done: 'seedling', left: 'bare', share: 0.52 },
+  { x: -8, z: -55, done: 'seedling', left: 'bare', share: 0.52 },
   { x: -44, z: -70, done: 'stubble', left: 'gold', share: 0.45 },
   // Along the way past the market and xóm Đồng, and by the bamboo bridge.
   { x: 107, z: -23, done: 'stubble', left: 'gold', share: 0.55 },
@@ -52,12 +53,14 @@ export const FIELD_WORKS: readonly PaddyWork[] = [
   { x: 150, z: 18, done: 'stubble', left: 'gold', share: 0.5 },
 ];
 
-/** Ground that is built on: south of the road, and beside the hamlet. */
+/** Ground that is built on: south of the road, beside the hamlet, and behind it. */
 const BUILT: readonly Bounds[] = [
   YARD_GROUNDS,
   FAIR_GROUNDS,
   ...HAMLET_SITES.map(({ grounds }) => grounds),
   FRIENDS_GROUNDS,
+  DOG_YARD_GROUNDS,
+  DOG_YARD_VERGE,
 ];
 
 /**

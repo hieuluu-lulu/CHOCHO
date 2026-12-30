@@ -7,6 +7,7 @@ import type { CollisionWorld, Point3 } from '../../physics/CollisionWorld';
 import type { NavigationSystem } from '../../systems/NavigationSystem';
 import { DogBody } from './DogBody';
 import { DogBrain, type DogSenses, type TransitionListener } from './DogBrain';
+import type { DogDuty } from './dogDuty';
 import { DogNavigator } from './DogNavigator';
 import { DOG_STATES, type DogState } from './DogState';
 
@@ -46,7 +47,7 @@ const WISH_TIME = 1.2;
 
 /** What the player did to a dog that another window thinks for: it reacts once it thinks here. */
 interface Wish {
-  readonly kind: 'tease' | 'inspect';
+  readonly kind: 'tease' | 'inspect' | 'mind';
   readonly x: number;
   readonly z: number;
   left: number;
@@ -104,9 +105,28 @@ export class Dog {
     this.#journeyState = this.brain.state;
   }
 
-  /** Whether it is asleep: at night, once it has nothing else to do. */
+  /** Whether it is asleep: at night, or when it nods off, once it has nothing else to do. */
   get asleep(): boolean {
-    return this.brain.drowsy && this.brain.state === 'IDLE' && this.body.speed < 0.05;
+    return (this.brain.drowsy || this.brain.duty?.naps === true) && this.#rests;
+  }
+
+  /** Whether it lies there wide awake: because that is its place, or because it is full and happy. */
+  get lies(): boolean {
+    return (this.brain.duty?.lies === true || this.brain.content) && this.#rests && !this.asleep;
+  }
+
+  get #rests(): boolean {
+    return this.brain.state === 'IDLE' && this.body.speed < 0.05;
+  }
+
+  /** What it guards, and what that has it do; see `PackWatch`. Null while it guards nothing. */
+  set duty(duty: DogDuty | null) {
+    this.brain.duty = duty;
+  }
+
+  /** Something to eat for it, and its place there; and for so many seconds nobody has to fear it. */
+  treat(place: Readonly<Spot>, dish: Readonly<Spot>, content: number): void {
+    this.brain.treat(place, dish, content);
   }
 
   /** Horizontal distance to the player, as of the last step. */
@@ -115,12 +135,14 @@ export class Dog {
   }
 
   /**
-   * Bearing of the player against the dog's facing while the dog has the player in sight, in
-   * radians, positive to the left; null while there is nothing to look at.
+   * Bearing of the player against the dog's facing while the dog has the player in sight, or of
+   * whatever else it minds, in radians, positive to the left; null while there is nothing to look at.
    */
   get attention(): number | null {
     if (this.mirrored) return this.#toldAttention;
-    if (!this.brain.seesPlayer) return null;
+    const { focus, seesPlayer } = this.brain;
+    if (focus) return this.body.bearingTo(focus.x, focus.z);
+    if (!seesPlayer) return null;
     return this.body.bearingTo(this.#senses.playerX, this.#senses.playerZ);
   }
 
@@ -183,7 +205,7 @@ export class Dog {
     const wish = this.#wish;
     this.#wish = null;
     if (wish?.kind === 'tease') this.brain.tease(wish.x, wish.z);
-    else if (wish) this.brain.inspect(wish.x, wish.z);
+    else if (wish?.kind === 'inspect') this.brain.inspect(wish.x, wish.z);
   }
 
   /** Whether the player wants something of it that takes this window to think for it. True once. */
@@ -257,6 +279,16 @@ export class Dog {
   tease(playerX: number, playerZ: number): boolean {
     if (this.mirrored) return this.#ask('tease', playerX, playerZ);
     return this.brain.tease(playerX, playerZ);
+  }
+
+  /**
+   * It has to do with the player of this window from now on, which is to think for it: it goes on
+   * with what it does until its duty has something else for it. True if that is so already.
+   */
+  mind(): boolean {
+    if (!this.mirrored) return true;
+    if (this.#wish === null) this.#ask('mind', 0, 0);
+    return false;
   }
 
   /** Whether a sandal that lands near the dog would take it off what it is doing. */

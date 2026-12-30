@@ -60,6 +60,7 @@ const PLACES = {
   lighthouse: 'Hải đăng',
   'egret-garden': 'Vườn cò',
   'fair-ground': 'Bãi hội',
+  'dog-yard': 'Nhà ông Cửu',
 } as const satisfies Record<PlaceId, string>;
 
 interface MissionText {
@@ -216,6 +217,10 @@ const MISSIONS = {
     title: 'Bài chòi đêm hội',
     hint: 'Cách một ngày có một đêm hội ở bãi cạnh đình: lên chòi nghe hát, đoán ra thẻ của mình thì gõ mõ.',
   },
+  'lay-lai-dep': {
+    title: 'Lấy lại dép cho xóm',
+    hint: 'Ra nhà ông Cửu giữa đồng sau xóm: một người dụ, một người canh, một người lẻn vô lấy lại dép.',
+  },
   'lantern-parade': {
     title: 'Rước đèn quanh làng',
     hint: 'Đêm hội, ngồi chiếu làm một cái lồng đèn, rồi xách đèn đi rước với cả xóm.',
@@ -364,6 +369,12 @@ const LESSONS = {
   'play-choi': {
     desktop: 'Đêm hội, tới chân chòi bấm E để lên. Trúng thẻ của mình thì bấm E gõ mõ.',
     touch: 'Đêm hội, tới chân chòi bấm Bài chòi để lên. Trúng thẻ của mình thì bấm Gõ mõ!',
+  },
+  'sandal-heist': {
+    desktop:
+      'Trước cổng nhà ông Cửu bấm E để rủ chơi. Ở cổng bấm E huơ cá, trên đống gạch bấm E huýt sáo, trong vườn bấm E lấy dép.',
+    touch:
+      'Trước cổng nhà ông Cửu bấm Lấy lại dép. Ở cổng bấm Huơ cá, trên đống gạch bấm Huýt sáo, trong vườn bấm Lấy dép.',
   },
   'carry-lantern': {
     desktop: 'Đêm hội, ra chiếu bấm E làm lồng đèn, rồi xách đèn đi theo đoàn rước.',

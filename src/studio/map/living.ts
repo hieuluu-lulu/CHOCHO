@@ -2,7 +2,7 @@ import type { AnimalPlacement } from '../../data/animals';
 import type { DogProfile } from '../../data/dogs';
 import type { FolkGroup, FolkTask } from '../../data/folk';
 import type { SpeakerId } from '../../data/story';
-import { COUNTRY_DOGS } from '../../game/world/countryside/countryDogs';
+import { COUNTRY_DOGS, HEIST_DOGS } from '../../game/world/countryside/countryDogs';
 import { NEIGHBORHOOD_ANIMALS } from '../../game/world/neighborhood/neighborhoodAnimals';
 import { NEIGHBORHOOD_DOGS } from '../../game/world/neighborhood/neighborhoodDogs';
 import { NEIGHBORHOOD_FOLK } from '../../game/world/neighborhood/neighborhoodFolk';
@@ -76,9 +76,12 @@ const HAUNTS: Readonly<Record<string, string>> = {
   lu: 'lò gạch cũ',
   dom: 'xóm Đồng',
   mit: 'vườn cây trên cồn',
+  ven: 'sân nhà ông Cửu, giữ đống dép',
+  khoang: 'sân nhà ông Cửu, giữ đống dép',
+  coc: 'sân nhà ông Cửu, giữ đống dép',
 };
 
-const DOGS: readonly Marker[] = [...NEIGHBORHOOD_DOGS, ...COUNTRY_DOGS].map(
+const DOGS: readonly Marker[] = [...NEIGHBORHOOD_DOGS, ...COUNTRY_DOGS, ...HEIST_DOGS].map(
   ({ profile, x, z }) => ({
     ...{ id: `dog-${profile.id}`, layer: 'dogs', name: `Chó ${profile.displayName}`, x, z },
     radius: profile.leashRadius,

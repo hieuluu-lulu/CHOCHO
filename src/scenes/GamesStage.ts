@@ -12,6 +12,8 @@ import type { Bystander } from '../game/pastimes/football/Ball';
 import type { MatchFellow, MatchRoom } from '../game/pastimes/football/RoomMatch';
 import type { HideRoom } from '../game/pastimes/hiding/HideTable';
 import type { ChoiRoom } from '../game/pastimes/fair/ChoiTable';
+import type { HeistRoom } from '../game/pastimes/heist/HeistTable';
+import type { Pack } from '../game/pastimes/heist/SandalHeist';
 import { Overheard } from '../game/pastimes/fair/Overheard';
 import type { WaysHome } from '../game/pastimes/group/Homegoers';
 import type { OnPastime, Pastime } from '../game/pastimes/Pastime';
@@ -26,6 +28,10 @@ import type { Passerby } from '../game/systems/Passerby';
 import type { Area } from '../game/world/Area';
 import { BikeStage } from './BikeStage';
 import { ChoiStage, type ChoiFellow } from './fair/ChoiStage';
+import type { PosedFellow } from '../game/entities/Heist/PlayerHands';
+import type { Hear } from './heist/HeistSounds';
+import type { Say } from './heist/HeistTalk';
+import { HeistStage } from './HeistStage';
 import { FootballStage } from './FootballStage';
 import type { GameStage } from './GameStage';
 import { HideStage, type HideFigure } from './HideStage';
@@ -34,9 +40,16 @@ import { RaidStage } from './RaidStage';
 import { TugStage } from './TugStage';
 
 /** What a room knows of the games that are played in it. */
-export type GamesRoom = HideRoom & RaidRoom & TugRoom & MatchRoom & RaceRoom & BikeRoom & ChoiRoom;
+export type GamesRoom = HideRoom &
+  RaidRoom &
+  TugRoom &
+  MatchRoom &
+  RaceRoom &
+  BikeRoom &
+  ChoiRoom &
+  HeistRoom;
 /** And whoever else may be in one. */
-export type GamesFellow = HideFigure & MatchFellow & ChoiFellow;
+export type GamesFellow = HideFigure & MatchFellow & ChoiFellow & PosedFellow;
 
 export interface GamesSources {
   readonly area: Area;
@@ -70,12 +83,19 @@ export interface GamesSources {
   /** Chú Bảy rings, over there; and somebody races past those who stand by the road. */
   readonly onBell: (spot: Spot) => void;
   readonly onRacedBy: (spot: Spot) => void;
+  /** The dogs of ông Cửu, as far as they mind whoever is after the sandals. */
+  readonly pack: Pack | null;
+  /** Somebody of a game calls something out to the player. */
+  readonly say: Say;
+  /** Something of it is heard, over there. */
+  readonly hear: Hear;
 }
 
 /**
  * The games that people of the village play together: trốn tìm at the market, hái trộm rau in the
  * garden, kéo co before the communal house, đá banh and đua ghe by the river, đua xe đạp from the
- * dike road round the village, and bài chòi at the fair. One is in one of them at a time.
+ * dike road round the village, bài chòi at the fair, and lấy lại dép at the house of ông Cửu. One is
+ * in one of them at a time.
  */
 export class GamesStage {
   readonly object = new Group();
@@ -86,16 +106,17 @@ export class GamesStage {
   readonly race: RaceStage | null;
   readonly bikes: BikeStage | null;
   readonly choi: ChoiStage | null;
+  readonly heist: HeistStage | null;
   readonly pastimes: readonly Pastime[];
   readonly #all: readonly GameStage[];
   readonly #overheard: Overheard | null;
   readonly #player: PlayerController;
   readonly #places: Readonly<
-    Record<'hiding' | 'raid' | 'tug' | 'race' | 'bikes' | 'choi', readonly Spot[]>
+    Record<'hiding' | 'raid' | 'tug' | 'race' | 'bikes' | 'choi' | 'heist', readonly Spot[]>
   >;
 
   constructor({ area, onToot, onAlarm, folk, animator, hour, animals, ...shared }: GamesSources) {
-    const { hiding, raid, tug, football, race, bikes, fair } = area.pastimes;
+    const { hiding, raid, tug, football, race, bikes, fair, heist } = area.pastimes;
     const { world } = area;
     this.hide = hiding ? new HideStage({ ...shared, place: hiding, world, folk, onToot }) : null;
     this.raid = raid
@@ -108,10 +129,14 @@ export class GamesStage {
     this.race = race ? new RaceStage({ ...shared, place: race, world, hour }) : null;
     this.bikes = bikes ? new BikeStage({ ...shared, place: bikes, world, animator }) : null;
     this.choi = fair ? new ChoiStage({ ...shared, place: fair, world }) : null;
+    this.heist = heist ? new HeistStage({ ...shared, place: heist, world, hour, animator }) : null;
     this.#overheard = fair && new Overheard(fair.hieu);
     this.#player = shared.player;
     const { hide, choi } = this;
-    const all = [hide, this.raid, this.tug, this.football, this.race, this.bikes, choi];
+    const all = [
+      ...[hide, this.raid, this.tug, this.football],
+      ...[this.race, this.bikes, choi, this.heist],
+    ];
     this.#all = all.filter((stage) => stage !== null);
     this.pastimes = this.#all.map(({ pastime }) => pastime);
     const meeting = (place: { readonly meeting: Spot } | null): Spot[] =>
@@ -120,6 +145,7 @@ export class GamesStage {
       ...{ hiding: meeting(hiding), raid: meeting(raid), tug: meeting(tug) },
       ...{ race: meeting(race), bikes: meeting(bikes) },
       choi: fair ? fair.huts.map(({ foot }) => foot) : [],
+      heist: meeting(heist),
     };
     this.object.name = 'games';
     for (const { object } of this.#all) this.object.add(object);
@@ -144,21 +170,22 @@ export class GamesStage {
 
   /** How fast the player walks who does not want to be noticed; null at their own pace. */
   get stroll(): number | null {
-    return this.hide?.pastime.stroll ?? this.raid?.pastime.stroll ?? null;
+    const { hide, raid, heist } = this;
+    return hide?.pastime.stroll ?? raid?.pastime.stroll ?? heist?.pastime.stroll ?? null;
   }
 
   /** And how fast they run who has something to carry. */
   get haste(): number | null {
-    return this.raid?.pastime.haste ?? null;
+    return this.raid?.pastime.haste ?? this.heist?.pastime.haste ?? null;
   }
 
   get creeps(): boolean {
-    return this.raid?.pastime.creeps ?? false;
+    return this.raid?.pastime.creeps === true || this.heist?.pastime.creeps === true;
   }
 
   /** Whether the player has their arms full. */
   get laden(): boolean {
-    return (this.raid?.pastime.load ?? 0) > 0;
+    return (this.raid?.pastime.load ?? 0) > 0 || (this.heist?.pastime.load ?? 0) > 0;
   }
 
   /** How far whatever goes is that the player does with their whole body; null without that. */
@@ -179,6 +206,7 @@ export class GamesStage {
 
   /** What a game puts into the player's face; null while none does. */
   get mood(): ExpressionId | null {
+    if (this.heist?.pastime.hunted === true) return 'scared';
     return this.bikes?.mood ?? this.choi?.mood ?? null;
   }
 
@@ -189,7 +217,7 @@ export class GamesStage {
 
   /** Where one goes to learn what a game teaches; null for whatever is no game. */
   spotsFor(lesson: LessonId): readonly Spot[] | null {
-    const { hiding, raid, tug, race, bikes, choi } = this.#places;
+    const { hiding, raid, tug, race, bikes, choi, heist } = this.#places;
     if (lesson === 'hide-and-seek') return this.hide?.pastime.deserted === false ? hiding : [];
     if (lesson === 'raid-garden') return this.raid?.pastime.deserted === false ? raid : [];
     if (lesson === 'tug-of-war') return this.tug?.pastime.deserted === false ? tug : [];
@@ -197,6 +225,7 @@ export class GamesStage {
       return this.football?.pastime.deserted === false ? [this.football.meeting] : [];
     if (lesson === 'boat-race') return this.race?.pastime.deserted === false ? race : [];
     if (lesson === 'race-bikes') return this.bikes?.pastime.deserted === false ? bikes : [];
+    if (lesson === 'sandal-heist') return this.heist?.pastime.deserted === false ? heist : [];
     if (lesson === 'play-choi') return this.choi?.pastime.deserted === false ? choi : [];
     return null;
   }

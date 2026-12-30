@@ -1,4 +1,5 @@
 import { viFair } from './viFair';
+import { viHeist } from './viHeist';
 import { viLife } from './viLife';
 import { viMenu } from './viMenu';
 import { viPastimes } from './viPastimes';
@@ -324,6 +325,14 @@ export const vi = {
       sitToCraft: 'Làm đèn',
       nextLantern: 'Kiểu khác',
       makeLantern: 'Làm tiếp',
+      callHeist: 'Lấy lại dép',
+      joinHeist: 'Vào chơi',
+      startHeist: 'Đi luôn',
+      againHeist: 'Ván nữa',
+      leaveHeist: 'Nghỉ chơi',
+      dangleFish: 'Huơ cá',
+      whistleOut: 'Huýt sáo',
+      takeSandals: 'Lấy dép',
       wish: 'Chúc Tết',
       sitAtMat: 'Gói bánh',
       wrapCake: 'Gói tiếp',
@@ -550,6 +559,14 @@ export const vi = {
       sitToCraft: 'Ngồi xuống làm lồng đèn',
       nextLantern: 'Xem kiểu lồng đèn khác',
       makeLantern: 'Làm lồng đèn',
+      callHeist: 'Rủ nhau vô lấy lại dép',
+      joinHeist: 'Vào chơi chung',
+      startHeist: 'Đi luôn, khỏi đợi',
+      againHeist: 'Chơi ván nữa',
+      leaveHeist: 'Nghỉ chơi',
+      dangleFish: 'Huơ con cá khô',
+      whistleOut: 'Huýt sáo cho tụi nó quay đầu',
+      takeSandals: 'Lấy đôi dép này',
       wish: 'Khoanh tay chúc Tết',
       sitAtMat: 'Ngồi xuống gói bánh chưng',
       wrapCake: 'Gói tiếp',
@@ -645,6 +662,7 @@ export const vi = {
         efforts: { great: 'Trúng nhịp!', good: 'Được lắm', poor: 'Lệch nhịp', none: 'Chèo đi!' },
       },
       choi: { ...viFair.game, cards: viFair.cards },
+      heist: { ...viHeist.board, appetite: viHeist.appetite },
       bikes: {
         label: 'Đua xe đạp: ai đang đua',
         phases: { gather: 'Ra vạch sau', ready: 'Vào vạch', race: 'Còn lại', podium: 'Trao giải' },

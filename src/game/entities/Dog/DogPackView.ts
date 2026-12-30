@@ -7,6 +7,7 @@ import { createToneRamp } from '../celShading';
 import type { Dog } from './Dog';
 import { DogAnimator, type DogMotion } from './DogAnimator';
 import { DogCharacter } from './DogCharacter';
+import { DogThoughts } from './DogThoughts';
 
 type Motion = { -readonly [Key in keyof DogMotion]: DogMotion[Key] };
 
@@ -24,6 +25,8 @@ interface DogView {
   readonly character: DogCharacter;
   readonly animator: DogAnimator;
   readonly motion: Motion;
+  /** What it has in mind, over its head; null for a dog that has never been on duty. */
+  thoughts: DogThoughts | null;
 }
 
 /**
@@ -49,7 +52,7 @@ export class DogPackView {
       const character = new DogCharacter(id, DOG_LOOKS[look], this.tones);
       this.object.add(character.object);
       const motion: Motion = { state: dog.brain.state, speed: 0, turnSpeed: 0, attention: null };
-      return { dog, character, animator: new DogAnimator(dog.profile), motion };
+      return { dog, character, animator: new DogAnimator(dog.profile), motion, thoughts: null };
     });
   }
 
@@ -68,7 +71,8 @@ export class DogPackView {
 
   /** Advances the animations by one simulation step. Call after the dogs have been stepped. */
   step(dt: number): void {
-    for (const { dog, animator, motion } of this.#views) {
+    for (const view of this.#views) {
+      const { dog, animator, motion } = view;
       motion.state = dog.brain.state;
       motion.speed = dog.body.speed;
       motion.turnSpeed = dog.body.turnSpeed;
@@ -76,6 +80,7 @@ export class DogPackView {
       motion.curious = dog.attention === null && motion.attention !== null;
       motion.trophy = dog.brain.hasTrophy;
       motion.asleep = dog.asleep;
+      motion.lies = dog.lies;
       motion.puzzled = false;
       const { oddity } = this;
       if (oddity) {
@@ -84,6 +89,11 @@ export class DogPackView {
         if (motion.puzzled) motion.attention = dog.body.bearingTo(oddity.x, oddity.z);
       }
       animator.step(dt, motion);
+      if (!view.thoughts && dog.brain.duty) {
+        view.thoughts = new DogThoughts();
+        this.object.add(view.thoughts.object);
+      }
+      view.thoughts?.step(dt, dog);
     }
   }
 
@@ -120,11 +130,14 @@ export class DogPackView {
    */
   cull(camera: Camera): void {
     this.#culler.set(camera);
-    for (const { character } of this.#views) {
+    for (const { dog, character, thoughts } of this.#views) {
       const { position } = character.object;
       const away = position.distanceTo(camera.position);
       character.object.visible = away < DRAW_DISTANCE && this.#culler.sees(position, CULL_RADIUS);
       character.setDetail(away < this.#outlineDistance, away < SHADOW_DISTANCE);
+      if (!thoughts) continue;
+      thoughts.object.visible = character.object.visible;
+      if (thoughts.object.visible) thoughts.draw(position, dog.profile.height, camera);
     }
   }
 

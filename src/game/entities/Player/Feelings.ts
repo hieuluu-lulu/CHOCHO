@@ -7,7 +7,8 @@ import type { Labour } from './WorkGesture';
 
 /** A short thing that a body does, and is done with. */
 export type Deed =
-  'wave' | 'tease' | 'throw' | 'kick' | 'point' | 'scold' | 'rouse' | 'stoop' | 'pluck';
+  | ('wave' | 'tease' | 'throw' | 'kick' | 'point' | 'scold' | 'rouse' | 'stoop' | 'pluck')
+  | ('whistle' | 'lure' | 'watch');
 
 /** What a body is in the middle of, as far as a face has something to say about it. */
 export interface BodyCues {
@@ -49,6 +50,9 @@ const DEEDS: Readonly<Record<Deed, ExpressionId>> = {
   rouse: 'curious',
   stoop: 'focused',
   pluck: 'focused',
+  whistle: 'breathless',
+  lure: 'cheeky',
+  watch: 'curious',
 };
 
 /** What somebody does with all of their mind. */

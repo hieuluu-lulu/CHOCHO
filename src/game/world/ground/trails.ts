@@ -3,6 +3,8 @@ import type { Bounds } from '../../physics/CollisionWorld';
 /** A rectangle of the ground, on level land that may lie higher than the rest: `level`. */
 export interface Strip extends Bounds {
   readonly level?: number;
+  /** A yard, on which nobody drives: no wheels have run along its edges. */
+  readonly yard?: boolean;
 }
 
 /** A worn patch of bare earth. */

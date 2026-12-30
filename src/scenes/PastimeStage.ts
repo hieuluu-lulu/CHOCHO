@@ -46,6 +46,7 @@ import { KiteFlying } from '../game/pastimes/KiteFlying';
 import type { CrewRoads } from '../game/pastimes/FerryCrew';
 import type { Pastime, PastimeEvent, Steering } from '../game/pastimes/Pastime';
 import type { Saddle } from '../game/pastimes/bikes/BikeRace';
+import type { Pack } from '../game/pastimes/heist/SandalHeist';
 import { RicePlanting } from '../game/pastimes/RicePlanting';
 import { SchoolDrum } from '../game/pastimes/SchoolDrum';
 import type { School } from '../game/school/School';
@@ -71,6 +72,7 @@ import { LifeStage, type LifeHooks } from './life/LifeStage';
 import { PuppyStage, type ToldPuppy } from './PuppyStage';
 import { RiverStage } from './RiverStage';
 import { LanternStage } from './fair/LanternStage';
+import type { Hear } from './heist/HeistSounds';
 import type { Craft } from '../game/entities/Fair/CraftView';
 import type { MakersStage } from './fair/MakersStage';
 import { TetGames } from './TetGames';
@@ -144,6 +146,7 @@ export const PASTIME_LESSONS = {
   race: 'boat-race',
   bikes: 'race-bikes',
   choi: 'play-choi',
+  heist: 'sandal-heist',
   lantern: 'carry-lantern',
   wish: 'wish-new-year',
   cake: 'wrap-cake',
@@ -207,6 +210,10 @@ export interface PastimeSources {
   readonly onToot: (spot: Spot) => void;
   /** Bà Tám has seen somebody in her garden, from over there. */
   readonly onAlarm: (spot: Spot) => void;
+  /** Something of a game is heard, over there. */
+  readonly hear: Hear;
+  /** The dogs of ông Cửu, as far as they mind whoever is after the sandals. */
+  readonly pack: Pack | null;
   /** The player's bicycle, for a race on it. */
   readonly saddle: Saddle;
   /** A bell in the race, over there; and somebody races past those who stand by the road. */
@@ -395,6 +402,10 @@ export class PastimeStage {
       ways: sources.homeward,
       ...{ player: sources.player, animator: sources.animator, room: sources.room },
       ...{ fellows: sources.fellows, onToot: sources.onToot, onAlarm: sources.onAlarm },
+      ...{ pack: sources.pack, hear: sources.hear },
+      say: (word, seconds) => {
+        this.life.say(word, seconds);
+      },
       animals: [...dogs, ...fauna.bystanders.map(({ body }) => body)],
       ...{ saddle: sources.saddle, times: progress.laps, talking: sources.talking },
       ...{ onBell: sources.onBell, onRacedBy: sources.onRacedBy, night: sources.night },
@@ -783,6 +794,7 @@ export class PastimeStage {
       case 'boat-race':
       case 'race-bikes':
       case 'play-choi':
+      case 'sandal-heist':
       case 'wish-new-year':
       case 'wrap-cake':
       case 'treat-lion':
@@ -1055,7 +1067,17 @@ export class PastimeStage {
       case 'feed':
       case 'pet':
       case 'snatch':
-        animator.startStoop();
+        if (id !== 'heist') animator.startStoop();
+        else {
+          animator.startHeist('take');
+          this.games.heist?.take();
+        }
+        break;
+      case 'dangle':
+        animator.startHeist('dangle');
+        break;
+      case 'whistleOut':
+        animator.startHeist('whistle');
         break;
       case 'adopt':
         animator.startEmote('cheer');
@@ -1131,11 +1153,12 @@ export class PastimeStage {
         if (id === 'mandarin') animator.startEmote('clap');
         if (id === 'hide' || id === 'raid' || id === 'tug' || id === 'football' || id === 'race')
           animator.startEmote('cheer');
+        if (id === 'heist') animator.startEmote('cheer');
         break;
       case 'conceded':
       case 'lost':
         // Oh no: both hands on the head. At the other games they have more to do.
-        if (id === 'football') animator.startEmote('slump');
+        if (id === 'football' || id === 'heist') animator.startEmote('slump');
         break;
       case 'applaud':
         // For whoever has won, by whoever stands beside them on the podium.

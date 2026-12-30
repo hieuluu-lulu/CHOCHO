@@ -35,6 +35,13 @@ import {
   type RaidState,
 } from '../../shared/gardenRaid';
 import { FIRST_KID, HIDE_RULES, isKid, type HideState } from '../../shared/hideAndSeek';
+import {
+  FIRST_HELPER,
+  HEIST_POSTS,
+  HEIST_RULES,
+  PAIR_COUNT,
+  type HeistState,
+} from '../../shared/sandalHeist';
 import { reportOf } from '../../shared/report';
 import { beatLength, FIRST_ROWER, RACE_RULES, type RaceState } from '../../shared/boatRace';
 import { FIRST_PULLER, TUG_RULES, type TugState } from '../../shared/tugOfWar';
@@ -217,6 +224,16 @@ describe('messages', () => {
       { who: 15, role: 'waits', side: 1, seat: null, points: 0 },
     ],
   };
+  const heist: HeistState = {
+    ...{ phase: 'heist', left: 80.25, round: 2, basket: [0, 11], goal: 6, appetite: 0.41 },
+    ...{ waves: { count: 9, by: FIRST_HELPER + 1 }, bolts: { count: 1, by: 0 } },
+    ...{ whistles: { count: 0, by: null }, alarms: { count: 2, by: 0 } },
+    ...{ bites: { count: 1, by: 0 }, ending: 'time-up' },
+    players: [
+      { who: 0, role: 'sneaks', points: 4, load: [3, 9] },
+      { who: FIRST_HELPER, role: 'watches', points: 2, load: [] },
+    ],
+  };
   const fromWindows: ClientMessage[] = [
     { type: 'create', protocol: PROTOCOL, name: 'Tí' },
     { type: 'join', protocol: PROTOCOL, code: 'ABCDE', name: 'Na' },
@@ -233,6 +250,8 @@ describe('messages', () => {
     { type: 'tug', act: 'change', effort: 0 },
     { type: 'race', act: 'row', effort: 100 },
     { type: 'race', act: 'quit', effort: 0 },
+    { type: 'heist', act: 'take', by: 1, what: PAIR_COUNT - 1 },
+    { type: 'heist', act: 'post', by: FIRST_HELPER + 1, what: 2 },
     { type: 'away', away: true },
     { type: 'stroll', protocol: PROTOCOL, name: 'Tí' },
     { type: 'phrase', phrase: 0 },
@@ -260,6 +279,8 @@ describe('messages', () => {
     { type: 'tugging', game: tugging },
     { type: 'racing', game: null },
     { type: 'racing', game: racing },
+    { type: 'heist', game: null },
+    { type: 'heist', game: heist },
   ];
 
   it('are read as they were written', () => {
@@ -300,6 +321,10 @@ describe('messages', () => {
       '{"type":"race","act":"row","effort":101}',
       '{"type":"race","act":"row"}',
       '{"type":"race","act":"swim","effort":0}',
+      '{"type":"heist","act":"kick","by":0,"what":0}',
+      '{"type":"heist","act":"take","by":0}',
+      `{"type":"heist","act":"take","by":0,"what":${String(PAIR_COUNT)}}`,
+      '{"type":"heist","act":"wave","by":99,"what":0}',
     ])
       expect(readClientMessage(text), text).toBeNull();
     for (const text of [
@@ -328,6 +353,10 @@ describe('messages', () => {
         type: 'racing',
         game: { ...racing, players: [{ ...racing.players[0], seat: 8 }] },
       }),
+      JSON.stringify({ type: 'heist', game: { ...heist, basket: [PAIR_COUNT] } }),
+      JSON.stringify({ type: 'heist', game: { ...heist, appetite: 7 } }),
+      JSON.stringify({ type: 'heist', game: { ...heist, whistles: 3 } }),
+      JSON.stringify({ type: 'heist', game: { ...heist, players: [{ who: 0 }] } }),
       '{"type":"report","seat":0,"motion":[]}',
       '{"type":"create","protocol":1,"name":"Tí"}',
     ])
@@ -490,6 +519,83 @@ describe('the rooms', () => {
     stand(guest, 2);
     host.say(grab);
     expect([last()?.catches, last()?.caught]).toEqual([1, 1]);
+  });
+
+  it('keeps lấy lại dép, and has nobody do anything for others than the children who help them', () => {
+    const { hall } = createHall();
+    const host = new FakeWindow(hall).create('Tí').say({ type: 'away', away: false });
+    const guest = new FakeWindow(hall).join(host.welcome.code, 'Na');
+    guest.say({ type: 'away', away: false });
+    const last = (window: FakeWindow): HeistState | null =>
+      window.told.filter((message) => message.type === 'heist').at(-1)?.game ?? null;
+    const seen = (who: number) => last(guest)?.players.find((player) => player.who === who);
+    const [lure, watch] = [FIRST_HELPER + 1, FIRST_HELPER];
+    const [sneaks, lures, watches] = [0, 1, 2];
+    host.say({ type: 'heist', act: 'call', by: 0, what: 0 });
+    hall.tick(HEIST_RULES.gather);
+    expect(last(guest)?.phase).toBe('ready');
+    host.say({ type: 'heist', act: 'post', by: lure, what: lures });
+    host.say({ type: 'heist', act: 'post', by: watch, what: watches });
+    hall.tick(HEIST_RULES.ready);
+    expect([seen(0)?.role, seen(lure)?.role, seen(watch)?.role]).toEqual([
+      ...[HEIST_POSTS[sneaks], HEIST_POSTS[lures], HEIST_POSTS[watches]],
+    ]);
+
+    // Somebody who only looks on, or waits for the next round, has no say in it: neither for the
+    // children, nor for whoever plays, nor for themselves.
+    for (const waits of [false, true]) {
+      if (waits) guest.say({ type: 'heist', act: 'call', by: 1, what: 0 });
+      const before = JSON.stringify({ ...last(guest), players: seen(0) });
+      for (const by of [0, 1, lure, watch]) {
+        guest.say({ type: 'heist', act: 'post', by, what: lures });
+        for (const act of ['wave', 'whistle', 'unload', 'alarm', 'bitten'] as const)
+          guest.say({ type: 'heist', act, by, what: 0 });
+        guest.say({ type: 'heist', act: 'take', by, what: 4 });
+      }
+      expect(JSON.stringify({ ...last(guest), players: seen(0) })).toBe(before);
+    }
+    // `call` and `quit` are always about oneself: nobody sends anybody else away.
+    guest.say({ type: 'heist', act: 'quit', by: 0, what: 0 });
+    expect([seen(0)?.role, seen(1)]).toEqual(['sneaks', undefined]);
+
+    // Whoever is alone thinks for the children; the referee sees to the rest.
+    host.say({ type: 'heist', act: 'wave', by: lure, what: 0 });
+    host.say({ type: 'heist', act: 'wave', by: lure, what: 0 });
+    host.say({ type: 'heist', act: 'whistle', by: lure, what: 0 });
+    expect([last(guest)?.waves.count, last(guest)?.whistles.count]).toEqual([1, 0]);
+    for (const what of [4, 4, 5, 6]) {
+      host.say({ type: 'heist', act: 'take', by: 0, what });
+      hall.tick(HEIST_RULES.take);
+    }
+    expect(seen(0)?.load).toEqual([4, 5]);
+    host.say({ type: 'heist', act: 'unload', by: 0, what: 0 });
+    expect([last(guest)?.basket, seen(0)?.points, seen(lure)?.points]).toEqual([[4, 5], 4, 2]);
+
+    // Nobody can send one of the children away: whoever tries goes themselves.
+    host.say({ type: 'heist', act: 'quit', by: lure, what: 0 });
+    expect(last(guest)).toBeNull();
+  });
+
+  it('has no children for two, who then have to do everything themselves', () => {
+    const { hall } = createHall();
+    const host = new FakeWindow(hall).create('Tí').say({ type: 'away', away: false });
+    const guest = new FakeWindow(hall).join(host.welcome.code, 'Na');
+    guest.say({ type: 'away', away: false });
+    const last = (): HeistState | null =>
+      guest.told.filter((message) => message.type === 'heist').at(-1)?.game ?? null;
+    host.say({ type: 'heist', act: 'call', by: 0, what: 0 });
+    guest.say({ type: 'heist', act: 'call', by: 0, what: 0 });
+    // Everybody who is there wants to play: nobody waits any longer.
+    hall.tick(0.6);
+    hall.tick(HEIST_RULES.ready);
+    expect(last()?.players.map(({ who }) => who)).toEqual([0, 1]);
+    expect(last()?.goal).toBe(HEIST_RULES.goal.first + HEIST_RULES.goal.each);
+    host.say({ type: 'heist', act: 'post', by: FIRST_HELPER, what: 1 });
+    host.say({ type: 'heist', act: 'post', by: 1, what: 1 });
+    expect(last()?.players.map(({ role }) => role)).toEqual(['sneaks', 'sneaks']);
+    // One of them goes for good, and their window with them: the other one goes on.
+    host.say({ type: 'leave' });
+    expect(last()).toMatchObject({ phase: 'heist', players: [{ who: 1 }] });
   });
 
   it('counts what everybody pulls on the rope', () => {

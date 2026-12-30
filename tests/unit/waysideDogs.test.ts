@@ -4,7 +4,11 @@ import { DOG_PROFILES } from '../../src/data/dogs';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { Dog, type PlayerPresence } from '../../src/game/entities/Dog/Dog';
 import type { DogState } from '../../src/game/entities/Dog/DogState';
-import { COUNTRY_DOGS, createCountryDogs } from '../../src/game/world/countryside/countryDogs';
+import {
+  COUNTRY_DOGS,
+  createCountryDogs,
+  HEIST_DOGS,
+} from '../../src/game/world/countryside/countryDogs';
 import { COUNTRY_LANDSCAPE } from '../../src/game/world/countryside/fields';
 import { NEIGHBORHOOD_DOGS } from '../../src/game/world/neighborhood/neighborhoodDogs';
 import { NEIGHBORHOOD_PASTIMES } from '../../src/game/world/neighborhood/neighborhoodPastimes';
@@ -90,6 +94,8 @@ describe('the dogs by the wayside', () => {
         spots.some((spot) => Math.hypot(spot.x - x, spot.z - z) < 1.2),
         profile.id,
       ).toBe(true);
+      // The three of ông Cửu live together, right behind the hamlet: see `dogYard.test.ts`.
+      if (HEIST_DOGS.some((dog) => dog.profile.id === profile.id)) continue;
       for (const other of [...NEIGHBORHOOD_DOGS, ...COUNTRY_DOGS]) {
         if (other.profile.id === profile.id) continue;
         expect(Math.hypot(other.x - x, other.z - z)).toBeGreaterThan(60);

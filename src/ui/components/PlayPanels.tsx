@@ -183,7 +183,7 @@ export function PastimePanel({ pastime, touch }: PastimePanelProps) {
       <div className={line === 'flood' || line === 'bite' ? 'banner banner--warning' : 'banner'}>
         <strong>{copy.title}</strong>
         <span role="status">{fill(lookUp(copy.lines, line) ?? '', { name })}</span>
-        {(copy.count !== undefined || gauge !== null) && (
+        {((copy.count !== undefined && count !== null) || gauge !== null) && (
           <span className="banner__meter">
             {copy.count !== undefined && count !== null && (
               <span>

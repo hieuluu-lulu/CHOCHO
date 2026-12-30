@@ -162,7 +162,7 @@ function addHedgeLeaves(
 }
 
 /** A hibiscus flower on a face of the hedge: five petals open to whoever walks past. */
-function createFlower(alongX: boolean, face: number, turn: number): BufferGeometry {
+export function createFlower(alongX: boolean, face: number, turn: number): BufferGeometry {
   const at = (angle: number, radius: number, out: number): Point => {
     const [aside, y] = [Math.cos(angle) * radius, Math.sin(angle) * radius];
     return alongX ? [aside, y, out * face] : [out * face, y, aside];

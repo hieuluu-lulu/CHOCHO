@@ -100,6 +100,15 @@ function createSoil({ grass, dug = [], earth, paved, dirt }: GroundPlan): Buffer
   for (const level of new Set([0, ...earth.map((strip) => strip.level ?? 0)])) {
     const isHere = (strip: Strip): boolean => (strip.level ?? 0) === level;
     const strips = earth.filter(isHere);
+    const yards = strips.filter(({ yard }) => yard);
+    const isYard = (x: number, z: number): boolean =>
+      yards.some(
+        ({ minX, maxX, minZ, maxZ }) =>
+          x > minX - EARTH_CELL &&
+          x < maxX + EARTH_CELL &&
+          z > minZ - EARTH_CELL &&
+          z < maxZ + EARTH_CELL,
+      );
     const patches = level === 0 ? dirt : [];
     const into = trailOf(strips, paved.filter(isHere), patches);
     const around = patches.map(([x, z, radiusX, radiusZ]): Bounds => ({
@@ -114,7 +123,8 @@ function createSoil({ grass, dug = [], earth, paved, dirt }: GroundPlan): Buffer
       const known = corners.get(key);
       if (known) return known;
       const [x, z] = [column * EARTH_CELL, row * EARTH_CELL];
-      const corner: Corner = { at: [x, level + EARTH_HEIGHT, z], lay: [into(x, z), RUT, 0] };
+      const rut = isYard(x, z) ? 0 : RUT;
+      const corner: Corner = { at: [x, level + EARTH_HEIGHT, z], lay: [into(x, z), rut, 0] };
       corners.set(key, corner);
       return corner;
     };

@@ -130,7 +130,7 @@ describe('bãi hội', () => {
   });
 
   it('is a place to be found, and has a board that is read from the road', () => {
-    expect(PLACE_IDS.at(-1)).toBe('fair-ground');
+    expect(PLACE_IDS).toContain('fair-ground');
     const all = MISSIONS.find(({ id }) => id === 'every-corner');
     expect(all?.goal).toEqual({ kind: 'places', count: PLACE_IDS.length });
     const board = NEIGHBORHOOD_NOTICES.find(({ id }) => id === 'fair-board');

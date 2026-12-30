@@ -408,6 +408,13 @@ export const SOUND_CUES = {
     { wave: 'triangle', frequency: 2420, slideTo: 2300, at: 0.17, duration: 0.26, level: 0.07 },
     { noise: 'bandpass', frequency: 2500, q: 6, at: 0, duration: 0.4, level: 0.06 },
   ],
+  /** Two fingers in the mouth: up in a jerk, held for a moment, and it falls away. */
+  'finger-whistle': [
+    { wave: 'sine', frequency: 1750, slideTo: 2950, at: 0, duration: 0.15, level: 0.11 },
+    { wave: 'sine', frequency: 2950, slideTo: 3050, at: 0.13, duration: 0.2, level: 0.12 },
+    { wave: 'sine', frequency: 3000, slideTo: 1900, at: 0.31, duration: 0.34, level: 0.11 },
+    { noise: 'bandpass', frequency: 2900, q: 5, at: 0, duration: 0.55, level: 0.07 },
+  ],
 
   // --- The village around it all ---
   /** A bird somewhere: two quick notes. */

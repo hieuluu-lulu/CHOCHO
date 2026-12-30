@@ -132,10 +132,11 @@ export class WalkerCrew {
       const feels = this.#rain?.feeling(index, clock) ?? feeling(index, gait);
       this.#crew.feel(index, bellFace(body.aside) ?? feels, this.#time, away);
     });
+    const wasSeen = this.#crew.object.visible;
     this.#crew.object.visible = nearest < Infinity;
     this.#crew.setDetail(nearest < this.#outlineDistance, nearest < FOLK_CONFIG.shadow);
-    // What they hold goes where their bones are now.
-    if (nearest < Infinity) this.#crew.object.updateMatrixWorld(true);
+    // What they hold goes where their bones are now, and is gone with the last of them.
+    if (nearest < Infinity || wasSeen) this.#crew.object.updateMatrixWorld(true);
   }
 
   /** What all their colours are multiplied by: the light that they stand in. */

@@ -1,4 +1,5 @@
 import { enFair } from './enFair';
+import { enHeist } from './enHeist';
 import { enLifePastimes } from './enLife';
 import type { UiStrings } from './vi';
 
@@ -511,6 +512,7 @@ export const enPastimes: UiStrings['play']['pastimes'] = {
       },
     },
     choi: enFair.choi,
+    heist: enHeist.pastime,
     lantern: enFair.lantern,
     bikes: {
       title: 'Bike race',

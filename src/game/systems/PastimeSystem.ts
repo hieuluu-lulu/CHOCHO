@@ -118,6 +118,11 @@ export class PastimeSystem {
     if (this.#current && !this.#current.active) this.#current = null;
   }
 
+  /** A dog is after the player, or has them already: nobody goes on fishing. */
+  flee(): void {
+    if (this.#current?.braves !== true) this.leave();
+  }
+
   /** The player is put elsewhere: everything is back where it belongs. */
   reset(): void {
     for (const pastime of this.#all) pastime.reset();

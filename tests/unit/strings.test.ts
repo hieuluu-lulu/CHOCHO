@@ -82,7 +82,7 @@ describe('the English words', () => {
     // cakes, bài chòi, the other language, and what one sings to a rope or calls out at "tới".
     for (const path of vietnamese) {
       expect(en.get(path), path).toMatch(
-        /CHỌC CHÓ|Xóm Quẹo|Tí|Tư|Bảy|Hạnh|Sáu|Lái|Vện|Vàng|Mực|Ú|Bông|Lu|Đốm|Mít|Bờm|Tèo|Nô|Bin|Thơm|Năm|Địa|Sún|Tết|bánh chưng|xóm Đồng|dô|Tiếng Việt|Hiệu|Bé Cam|[Bb]ài chòi|TỚI/,
+        /CHỌC CHÓ|Xóm Quẹo|Tí|Tư|Bảy|Hạnh|Sáu|Lái|Vện|Vàng|Mực|Ú|Bông|Lu|Đốm|Mít|Bờm|Tèo|Nô|Bin|Thơm|Năm|Địa|Sún|Tết|bánh chưng|xóm Đồng|dô|Tiếng Việt|Hiệu|Bé Cam|[Bb]ài chòi|TỚI|[Ôô]ng Cửu|Bé Rơm|Mệ Nậy|O Lụa|Dượng Thể/,
       );
     }
   });

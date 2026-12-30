@@ -229,6 +229,62 @@ const ICONS = {
     </>
   ),
   drop: <path d="M12 3.2c3.4 4.4 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2.6-6.6 6-11z" />,
+  /** Of clay or tin, on a string, seen from the side. */
+  whistle: (
+    <>
+      <path
+        d="M9.2 8.2h11.6a1 1 0 0 1 1 1v2.6a1 1 0 0 1-1 1h-5.1a6.4 6.4 0 1 1-6.5-4.6zm-.6 4.1a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6z"
+        fillRule="evenodd"
+      />
+      <path
+        d="M11.6 5.6 10.4 3M15 5.2l.3-2.8M18.2 5.9l1.7-2.2"
+        {...ROUND}
+        fill="none"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  eye: (
+    <path
+      d="M12 5.4c4.7 0 8.2 2.9 10.2 6.6-2 3.7-5.5 6.6-10.2 6.6S3.8 15.7 1.8 12C3.8 8.3 7.3 5.4 12 5.400zm0 2.600a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2.200a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.600z"
+      fillRule="evenodd"
+    />
+  ),
+  /** Of two bare feet on tiptoe, one ahead of the other. */
+  footprints: (
+    <>
+      <ellipse cx="8" cy="15.4" rx="2.7" ry="3.3" />
+      <ellipse cx="7.7" cy="20.7" rx="1.8" ry="1.7" />
+      <circle cx="4.7" cy="10.9" r="1.050" />
+      <circle cx="7" cy="9.9" r="1.2" />
+      <circle cx="9.7" cy="10.2" r="1.350" />
+      <ellipse cx="16.2" cy="8.6" rx="2.7" ry="3.3" />
+      <ellipse cx="16.5" cy="13.9" rx="1.8" ry="1.7" />
+      <circle cx="14.5" cy="3.4" r="1.350" />
+      <circle cx="17.2" cy="3.1" r="1.2" />
+      <circle cx="19.5" cy="4.1" r="1.050" />
+    </>
+  ),
+  /** The ear of a dog, pricked up, and what it hears. */
+  ear: (
+    <>
+      <path
+        d="M4.6 20.400C4.2 13.6 5.2 7.4 8 2.900c4 3 6.7 8.2 7 13.6-3 .5-7 1.8-10.4 3.900zm3.2-4.600c1.4-.7 2.8-1.2 4.2-1.5-.6-2.7-1.8-5.1-3.6-7-.7 2.7-.9 5.6-.6 8.500z"
+        fillRule="evenodd"
+      />
+      <path
+        d="M17.2 6.300c1 1.2 1.7 2.6 2 4.200M19.4 3.400c1.6 1.8 2.6 4 3 6.5"
+        {...ROUND}
+        fill="none"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  alert: (
+    <path d="M12 2.600a1.9 1.9 0 0 1 1.9 2l-.6 9.200a1.3 1.3 0 0 1-2.6 0l-.6-9.200a1.9 1.9 0 0 1 1.9-2zm0 14.500a2 2 0 1 1 0 4 2 2 0 0 1 0-4z" />
+  ),
   fish: (
     <path
       d="M3.4 12c2.4-3.8 5.6-5.4 8.8-5.4 2.4 0 4.3 1.2 5.6 3l3-2.4v9.6l-3-2.4c-1.3 1.8-3.2 3-5.6 3-3.2 0-6.4-1.6-8.8-5.4zm4.8-1.9a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"

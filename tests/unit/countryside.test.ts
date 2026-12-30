@@ -3,6 +3,7 @@ import { BICYCLE_CONFIG } from '../../src/data/bicycle';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { Bicycle } from '../../src/game/entities/Bicycle/Bicycle';
 import { MIRE_DEPTH } from '../../src/game/physics/Terrain';
+import { DOG_YARD_GROUNDS } from '../../src/game/world/countryside/dogYardLayout';
 import { COUNTRY_LANDSCAPE } from '../../src/game/world/countryside/fields';
 import { CLASSROOMS, HALL, SCHOOL_DRUM } from '../../src/game/world/countryside/civicLayout';
 import { LAKE_PAVILION } from '../../src/game/world/countryside/buildEast';
@@ -241,17 +242,19 @@ describe('the fields', () => {
     let [mire, dry] = [0, 0];
     for (let x = -58; x < 54; x += 0.7) {
       for (let z = -108; z < -52; z += 0.7) {
+        // Among them stands a house in its yard: see `dogYard.test.ts`.
+        if (contains(DOG_YARD_GROUNDS, x, z)) continue;
         if (COUNTRY_LANDSCAPE.heightAt(x, z) < MIRE_DEPTH) mire += 1;
         else dry += 1;
       }
     }
-    expect(mire / (mire + dry)).toBeGreaterThan(0.6);
+    expect(mire / (mire + dry)).toBeGreaterThan(0.58);
     expect(dry / (mire + dry)).toBeGreaterThan(0.1);
   });
 
   it('bog a bicycle down', () => {
     // Straight out into the paddies east of the west road.
-    const bicycle = new Bicycle(world, { x: -20, z: -60, yaw: 0 });
+    const bicycle = new Bicycle(world, { x: -30, z: -56, yaw: 0 });
     bicycle.mount();
     let slowest = Infinity;
     for (let step = 0; step < 240; step += 1) {

@@ -1,6 +1,8 @@
 import type { ChoiPhase, ChoiRole } from '../../shared/baiChoi';
 import type { MatchPhase, MatchRole, MatchSide } from '../../shared/footballMatch';
 import type { RaidPhase, RaidRole } from '../../shared/gardenRaid';
+import type { HeistPhase, HeistPost, HeistRole } from '../../shared/sandalHeist';
+import type { PackMind } from './systems/PackWatch';
 import type { CourseId } from '../../shared/bikeCourses';
 import type { BikePhase, BikeRole } from '../../shared/bikeRace';
 import type { HidePhase, HideRole } from '../../shared/hideAndSeek';
@@ -181,9 +183,25 @@ export interface ChoiView {
 }
 
 /** How a game stands that people play together, for everybody in it. */
+/** Lấy lại dép, as it stands for the player. */
+export interface HeistView {
+  /** What the player is at; null while they are in no round. */
+  readonly post: HeistPost | null;
+  readonly basket: number;
+  readonly goal: number;
+  /** At the gate: how much the dogs want the fish, from 0 to 1 in steps; null anywhere else. */
+  readonly appetite: number | null;
+  /** On the bricks: how long until one can whistle again, in seconds; 0 for now, null anywhere else. */
+  readonly breath: number | null;
+  /** And what each of the dogs is up to: nobody else can see that. */
+  readonly minds: readonly { readonly name: string; readonly mind: PackMind }[];
+}
+
 export interface GameBoard {
-  readonly game: 'hide' | 'raid' | 'tug' | 'football' | 'race' | 'bikes' | 'choi';
-  readonly phase: HidePhase | RaidPhase | TugPhase | MatchPhase | RacePhase | BikePhase | ChoiPhase;
+  readonly game: 'hide' | 'raid' | 'tug' | 'football' | 'race' | 'bikes' | 'choi' | 'heist';
+  readonly phase:
+    | (HidePhase | RaidPhase | TugPhase | MatchPhase | RacePhase | BikePhase)
+    | (ChoiPhase | HeistPhase);
   /** Until that is over; of a football match, how long is left to play. */
   readonly seconds: number;
   /**
@@ -197,10 +215,12 @@ export interface GameBoard {
   readonly race: RaceView | null;
   readonly bikes: BikesView | null;
   readonly choi: ChoiView | null;
+  readonly heist: HeistView | null;
   readonly roster: readonly {
     readonly who: number;
     readonly name: string;
-    readonly role: HideRole | RaidRole | TugRole | MatchRole | RaceRole | BikeRole | ChoiRole;
+    readonly role:
+      (HideRole | RaidRole | TugRole | MatchRole | RaceRole | BikeRole) | (ChoiRole | HeistRole);
     readonly points: number;
     /** Whether they play for the reds, 0, or the blues, 1; left out where that is not to be told. */
     readonly side?: MatchSide;

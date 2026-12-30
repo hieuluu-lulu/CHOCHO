@@ -13,6 +13,7 @@ import { framesFor, type Boot, type PitchFrame } from '../../shared/pitch';
 import { Tripods, type PhotoRequest } from '../../shared/photo';
 import type { Report } from '../../shared/report';
 import type { ChoiRequest } from '../../shared/baiChoi';
+import type { HeistRequest } from '../../shared/sandalHeist';
 import type { BikeRequest } from '../../shared/bikeRace';
 import type { RaceRequest } from '../../shared/boatRace';
 import type { TugRequest } from '../../shared/tugOfWar';
@@ -330,6 +331,10 @@ export class Room {
 
   choi(member: Member, request: ChoiRequest): void {
     if (this.#members.get(member.seat) === member) this.#games.choi(member.seat, request);
+  }
+
+  heist(member: Member, request: HeistRequest): void {
+    if (this.#members.get(member.seat) === member) this.#games.heist(member.seat, request);
   }
 
   /** Time passes for whatever goes on in this room. */

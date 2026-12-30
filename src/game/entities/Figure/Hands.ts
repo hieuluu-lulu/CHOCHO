@@ -2,6 +2,7 @@ import { Group, type Matrix4, type Vector3 } from 'three';
 import { HAND_DROP } from '../Player/playerRig';
 import type { PlayerPose } from '../Player/PlayerAnimator';
 import { createBones, poseBones } from './figureBones';
+import type { FigureBoneName } from './figureModel';
 
 /** The mouth, seen from where the head turns: up, and out to the front of the face. */
 const MOUTH = { up: 0.13, ahead: 0.3 } as const;
@@ -30,6 +31,11 @@ export class Hands {
   at(side: -1 | 1, out: Vector3): Vector3 {
     const bone = this.#bones[side < 0 ? 'left-forearm' : 'right-forearm'];
     return bone.localToWorld(out.set(0, -HAND_DROP, 0));
+  }
+
+  /** Where one of the bones is in the world, and how it is turned. */
+  bone(name: FigureBoneName): Matrix4 {
+    return this.#bones[name].matrixWorld;
   }
 
   /** Where a spot of the upper body is, given from the hips: up, to the right, and back. */

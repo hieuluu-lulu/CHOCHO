@@ -21,7 +21,14 @@ const QUIET: ChoiView = {
 const HUTS = ['', 'O Lài', 'Chú Mẹo', 'Bảo'];
 
 function board(phase: GameBoard['phase'], view: Partial<ChoiView>): GameBoard {
-  const none = { blind: null, rope: null, score: null, race: null, bikes: null } as const;
+  const none = {
+    blind: null,
+    rope: null,
+    score: null,
+    race: null,
+    bikes: null,
+    heist: null,
+  } as const;
   return {
     ...{ game: 'choi', phase, seconds: 6, ...none },
     choi: { ...QUIET, ...view },

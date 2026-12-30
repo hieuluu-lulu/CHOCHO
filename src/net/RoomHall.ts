@@ -189,6 +189,9 @@ export class RoomHall {
       case 'choi':
         seat?.room.choi(seat.member, message);
         return;
+      case 'heist':
+        seat?.room.heist(seat.member, message);
+        return;
       case 'away':
         seat?.room.setAway(seat.member, message.away, now);
         return;

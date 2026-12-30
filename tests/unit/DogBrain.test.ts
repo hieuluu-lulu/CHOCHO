@@ -7,6 +7,7 @@ import {
   type DogSenses,
   type DogTerrain,
 } from '../../src/game/entities/Dog/DogBrain';
+import { createDuty, DUTY } from '../../src/game/entities/Dog/dogDuty';
 import type { TravelStatus } from '../../src/game/entities/Dog/DogNavigator';
 import { DOG_STATES, type DogState } from '../../src/game/entities/Dog/DogState';
 import type { Spot } from '../../src/game/navigation/Spot';
@@ -1165,6 +1166,213 @@ describe('leading the player along a route', () => {
   });
 });
 
+describe('a dog that guards a yard', () => {
+  const GATE = { x: 8, z: 0 };
+  /** One with a duty, at home, that has not been told to do anything yet. */
+  function guarding(overrides: Partial<DogProfile> = {}) {
+    const dog = setup(overrides);
+    const duty = createDuty();
+    dog.brain.duty = duty;
+    return { ...dog, duty };
+  }
+
+  it('goes by its ears: whoever is near is no reason to bark, until it is teased', () => {
+    const { brain, log, show, run, until } = guarding();
+    show(1.5);
+    run(2);
+    expect(brain.state).toBe('IDLE');
+    expect(brain.tease(1.5, 0)).toBe(true);
+    until('CHASE_PLAYER');
+    expect(log).toEqual(['IDLE>BARK_REACT:teased', 'BARK_REACT>CHASE_PLAYER:provoked']);
+  });
+
+  it('forgets whom it was staring at when it goes on duty, and does not bark at them', () => {
+    const { brain, show, step } = setup();
+    show(3);
+    step();
+    expect(brain.state).toBe('NOTICE_PLAYER');
+    brain.duty = createDuty();
+    step();
+    expect(brain.state).toBe('IDLE');
+  });
+
+  it('pricks up its ears at a sound, looks there, and does as before once all is quiet', () => {
+    const { brain, duty, step, run, log } = guarding();
+    duty.heeds = { x: -4, z: 2 };
+    step();
+    expect([brain.state, brain.canBeTeased]).toEqual(['LISTEN', true]);
+    expect(brain.intent).toMatchObject({ action: 'watch', x: -4, z: 2 });
+    expect(brain.focus).toEqual({ x: -4, z: 2 });
+    run(3);
+    duty.heeds = null;
+    step();
+    expect(log).toEqual(['IDLE>LISTEN:heard', 'LISTEN>IDLE:lost-interest']);
+    expect(brain.focus).toBeNull();
+  });
+
+  it('trots to its place at the gate for the fish and looks at whoever has it', () => {
+    const { brain, duty, self, step, run, log } = guarding();
+    duty.begs = GATE;
+    Object.assign(duty.fish, { x: 11, z: 1 });
+    step();
+    expect(brain.state).toBe('BEG');
+    expect(brain.intent).toMatchObject({ action: 'go', ...GATE });
+    expect(brain.intent.speed).toBeGreaterThan(VANG.walkSpeed);
+    self.travel = 'moving';
+    [self.x, self.z] = [GATE.x - 0.2, GATE.z];
+    step();
+    expect(brain.intent).toMatchObject({ action: 'watch', x: 11, z: 1 });
+    // Pushed about a little it stays, and it does not come when it is pushed: it is there.
+    self.x = GATE.x - 0.8;
+    step();
+    expect(brain.intent.action).toBe('watch');
+    self.x = GATE.x - 1.2;
+    step();
+    expect(brain.intent.action).toBe('go');
+    run(1);
+
+    // A sound takes its mind off that for a moment, but not for longer.
+    duty.heeds = { x: 0, z: 0 };
+    step();
+    expect(brain.state).toBe('LISTEN');
+    duty.heeds = null;
+    step();
+    expect(brain.state).toBe('BEG');
+    // No fish any more: it strolls home, in no hurry.
+    duty.begs = null;
+    step();
+    expect(log.at(-1)).toBe('BEG>RETURN_HOME:lost-interest');
+    expect(brain.intent).toMatchObject({ action: 'go', ...HOME, speed: VANG.walkSpeed });
+    // There is fish after all.
+    duty.begs = GATE;
+    step();
+    expect(brain.state).toBe('BEG');
+  });
+
+  it('runs a child off up to the hedge, never right up to it, and goes home', () => {
+    const { brain, duty, self, step, run, log } = guarding();
+    duty.quarry = { x: 5, z: 0 };
+    step();
+    expect([brain.state, brain.canBeTeased, brain.intent.action]).toEqual([
+      'SEE_OFF',
+      false,
+      'watch',
+    ]);
+    run(DUTY.seesOff.bark + 0.1);
+    expect(brain.intent).toMatchObject({ action: 'go', x: 5, standOff: DUTY.seesOff.behind });
+    self.x = 5 - DUTY.seesOff.behind + 0.1;
+    step();
+    expect(brain.intent.action).toBe('watch');
+    duty.quarry = null;
+    step();
+    expect(log.at(-1)).toBe('SEE_OFF>RETURN_HOME:seen-off');
+
+    // And not for ever either.
+    const other = guarding();
+    other.duty.quarry = { x: 5, z: 0 };
+    expect(other.until('SEE_OFF')).toBeLessThan(0.1);
+    expect(other.until('RETURN_HOME')).toBeCloseTo(DUTY.seesOff.longest, 1);
+  });
+
+  it('eats what it is given, is content for a while, and a friend of everybody', () => {
+    const { brain, self, show, step, run, until, log } = setup();
+    brain.treat({ x: 3, z: 0 }, { x: 3.6, z: 0 }, 60);
+    step();
+    expect([brain.state, brain.canBeTeased]).toEqual(['EAT', false]);
+    expect(brain.intent).toMatchObject({ action: 'go', x: 3 });
+    self.travel = 'arrived';
+    step();
+    self.travel = 'idle';
+    expect(brain.intent).toMatchObject({ action: 'watch', x: 3.6 });
+    expect(until('IDLE')).toBeCloseTo(DUTY.eats.lasts, 1);
+    expect(log).toEqual(['IDLE>EAT:treated', 'EAT>IDLE:fed']);
+    show(1.5);
+    run(8);
+    expect([brain.state, brain.content]).toEqual(['IDLE', true]);
+    until('NOTICE_PLAYER', 80);
+    expect(brain.content).toBe(false);
+  });
+
+  it('is up and eats as soon as it has nothing else to do, but not for ever', () => {
+    const busy = chasing();
+    busy.brain.treat({ x: 3, z: 0 }, { x: 3.6, z: 0 }, 60);
+    busy.brain.releasePlayer();
+    busy.step();
+    expect(busy.log.slice(-2)).toEqual([
+      'CHASE_PLAYER>RETURN_HOME:player-safe',
+      'RETURN_HOME>EAT:treated',
+    ]);
+    busy.self.travel = 'blocked';
+    busy.step();
+    busy.step();
+    expect(busy.log.at(-1)).toBe('EAT>IDLE:fed');
+  });
+
+  it('lets one of its pack have the player by the shorts, sits down and watches', () => {
+    const { brain, senses, log, show, step, run } = chasing();
+    brain.duty = createDuty();
+    show(6);
+    senses.held = true;
+    run(0.2);
+    expect(brain.state).toBe('CHASE_PLAYER');
+    show(2);
+    step();
+    expect(log.at(-1)).toBe('CHASE_PLAYER>COOLDOWN:caught');
+
+    // Too far away to have seen it: it is over all the same.
+    const late = chasing();
+    late.brain.duty = createDuty();
+    late.show(6);
+    late.senses.held = true;
+    late.step();
+    late.senses.held = false;
+    late.step();
+    expect(late.log.at(-1)).toBe('CHASE_PLAYER>COOLDOWN:caught');
+  });
+
+  it('stays in bed if it lies about all day, and goes back there first', () => {
+    const { brain, duty, self, run, step, log } = guarding();
+    duty.lies = true;
+    run(30);
+    expect(log).toEqual([]);
+    self.x = VANG.homeRadius + 2;
+    step();
+    expect(brain.state).toBe('WANDER');
+    expect(brain.intent).toMatchObject({ action: 'go', ...HOME });
+  });
+
+  it('does not flinch when another window begins to think for it', () => {
+    for (const state of ['BEG', 'LISTEN', 'EAT', 'COOLDOWN'] as const) {
+      const { brain, senses } = setup();
+      const mood = { state, trophy: false, loose: true, ran: false, spent: false };
+      brain.mirror(DT, mood, senses);
+      brain.awake();
+      expect(brain.state).toBe(state);
+    }
+    const { brain, senses } = setup();
+    brain.mirror(DT, { ...SEEING_OFF }, senses);
+    brain.awake();
+    expect(brain.state).toBe('RETURN_HOME');
+  });
+
+  it('forgets the fish and the sounds with its duty', () => {
+    const { brain, duty, step, log } = guarding();
+    duty.begs = GATE;
+    step();
+    brain.duty = null;
+    step();
+    expect(log.at(-1)).toBe('BEG>RETURN_HOME:lost-interest');
+  });
+});
+
+const SEEING_OFF = {
+  state: 'SEE_OFF',
+  trophy: false,
+  loose: false,
+  ran: false,
+  spent: false,
+} as const;
+
 describe('the state machine as a whole', () => {
   const FUZZ_ROUTE = [
     { x: 4, z: 0 },
@@ -1172,9 +1380,11 @@ describe('the state machine as a whole', () => {
   ];
 
   /** A minute of a player who appears, vanishes and comes and goes at random. */
-  const fuzz = (seed: number, reaction: 'chase' | 'flee') => {
+  const fuzz = (seed: number, reaction: 'chase' | 'flee', guards = false) => {
     const random = createRandom(seed);
     const dog = setup({ reaction }, { random: createRandom(seed + 1) });
+    const [duty, spot] = [createDuty(), { x: 3, z: 2 }];
+    const now = (share: number): typeof spot | null => (random() < share ? spot : null);
     const { brain, senses, self } = dog;
     const dwell: number[] = [];
     let entered = 0;
@@ -1195,6 +1405,14 @@ describe('the state machine as a whole', () => {
       if (random() < 0.01) brain.leadAlong(FUZZ_ROUTE);
       if (random() < 0.004) brain.callOff();
       if (random() < 0.012) brain.inspect(self.x + 2, 1);
+      if (guards) {
+        if (random() < 0.004) brain.duty = brain.duty ? null : duty;
+        if (random() < 0.01) duty.begs = now(0.5);
+        if (random() < 0.02) duty.heeds = now(0.3);
+        if (random() < 0.01) duty.quarry = now(0.2);
+        if (random() < 0.002) duty.lies = !duty.lies;
+        if (random() < 0.002) brain.treat(spot, spot, 20);
+      }
       // Anywhere on its home ground, and beyond its leash once in a while.
       self.x = random() < 0.002 ? 17 : (random() - 0.5) * 20;
       senses.playerX = self.x + senses.distance;
@@ -1212,7 +1430,9 @@ describe('the state machine as a whole', () => {
     const taken = new Set<string>();
     for (let seed = 1; seed <= 24; seed += 1) {
       for (const reaction of ['chase', 'flee'] as const) {
-        for (const entry of fuzz(seed, reaction).log) taken.add(entry.split(':')[0] ?? '');
+        for (const guards of [false, true])
+          for (const { log } of [fuzz(seed, reaction, guards)])
+            for (const entry of log) taken.add(entry.split(':')[0] ?? '');
       }
     }
     const listed = DOG_STATES.flatMap((from) => DOG_TRANSITIONS[from].map((to) => `${from}>${to}`));

@@ -49,6 +49,10 @@ export const DOG_STATE_COLORS: Readonly<Record<DogState, string>> = {
   INSPECT_SANDAL: '#FFB3D9',
   RETURN_HOME: '#4FD1C5',
   COOLDOWN: '#E8E8E8',
+  BEG: '#FFC9A3',
+  LISTEN: '#F2F27A',
+  EAT: '#C9A26B',
+  SEE_OFF: '#D9480F',
 };
 
 interface Marker {

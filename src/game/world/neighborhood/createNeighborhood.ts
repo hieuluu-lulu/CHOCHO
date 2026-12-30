@@ -30,6 +30,7 @@ import {
 import { buildSchool, buildVillageHall } from '../countryside/buildCivic';
 import { buildGardenBeds, buildGardenFrames } from '../countryside/buildGarden';
 import { createBeach } from '../countryside/createBeach';
+import { buildDogYard } from '../countryside/buildDogYard';
 import { createGardenEarth } from '../countryside/createGardenEarth';
 import {
   buildFarSalt,
@@ -65,6 +66,7 @@ import {
 } from '../countryside/buildBeach';
 import { buildSeaHeads, buildSeaWood } from '../countryside/buildSea';
 import { COAST, isBareCoast, isSandy } from '../countryside/seaLayout';
+import { isTroddenBare } from '../countryside/dogYardEarth';
 import { PAGODA_LEAVES } from '../countryside/pagodaLayout';
 import { createTea } from '../countryside/createTea';
 import { TeaRows } from '../countryside/teaRows';
@@ -227,7 +229,15 @@ const DISTRICTS: readonly District[] = [
   })),
   { name: 'village-hall', build: buildVillageHall, castShadow: true },
   { name: 'school', build: buildSchool, castShadow: true },
-  { name: 'mound', build: buildMound, castShadow: true },
+  {
+    // Two steps from one another among the paddies, and seen together.
+    name: 'mound',
+    build(world) {
+      buildMound(world);
+      buildDogYard(world);
+    },
+    castShadow: true,
+  },
   { name: 'kiln', build: buildKiln, castShadow: true },
   { name: 'bridge', build: buildBridge, castShadow: true },
   { name: 'grove-ways', build: buildGroveWays, castShadow: true },
@@ -401,7 +411,7 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
   let viewDistance = QUALITY_PRESETS.high.viewDistance;
   const isBare = (x: number, z: number): boolean => {
     if (isRiver(x, z) || isPaved(x, z) || COUNTRY_LANDSCAPE.isOnWay(x, z)) return false;
-    if (isWorkedCoast(x, z) || isDug(x, z)) return false;
+    if (isWorkedCoast(x, z) || isDug(x, z) || isTroddenBare(x, z)) return false;
     const land = COUNTRY_LANDSCAPE.heightAt(x, z);
     return land > MIRE_DEPTH && world.groundHeight(x, z, TUFT_RADIUS, Infinity) === land;
   };

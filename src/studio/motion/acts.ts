@@ -49,9 +49,10 @@ import type { StudioModel } from '../stage/model';
 import { busyFor, withCamera } from '../stage/oldCamera';
 import { seated, type SeatId } from '../stage/seats';
 import { DITCH_ACTS } from './ditchActs';
+import { HEIST_ACTS } from './heistActs';
 
 /** Who can be seen in a motion: people on the player's bones, and those who move in one way only. */
-export type Cast = 'performer' | 'villager' | 'dog' | 'puppy' | 'animal';
+export type Cast = 'performer' | 'barefoot' | 'villager' | 'dog' | 'puppy' | 'animal';
 
 export interface Act {
   /** Reviews go by it: never rename one. */
@@ -871,7 +872,12 @@ type DogRow = readonly [
   name: string,
   state: DogState,
   speed?: number,
-  extra?: { readonly trophy?: true; readonly asleep?: true; readonly puzzled?: true },
+  extra?: {
+    readonly trophy?: true;
+    readonly asleep?: true;
+    readonly puzzled?: true;
+    readonly lies?: true;
+  },
 ];
 const DOG_ROWS: readonly DogRow[] = [
   ['nghi', 'Nghỉ ở nhà', 'IDLE'],
@@ -888,6 +894,10 @@ const DOG_ROWS: readonly DogRow[] = [
   ['tho-doc', 'Nằm thở dốc', 'COOLDOWN'],
   ['ngu', 'Ngủ', 'IDLE', 0, { asleep: true }],
   ['nghieng-dau', 'Nghiêng đầu ngó người té mương', 'IDLE', 0, { puzzled: true }],
+  ['nam-canh', 'Nằm canh, ngó quanh', 'IDLE', 0, { lies: true }],
+  ['xin-an', 'Xin ăn', 'BEG'],
+  ['venh-tai', 'Vểnh tai nghe ngóng', 'LISTEN'],
+  ['an', 'Ăn', 'EAT'],
 ];
 const DOG_ACTS: readonly Act[] = DOG_ROWS.map(([id, name, state, speed = 0, extra = {}]) => ({
   ...{ id: `cho-${id}`, name, sheet: 'Chó', cast: 'dog', lasts: WATCHED },
@@ -1031,6 +1041,7 @@ const ANIMAL_ACTS: readonly Act[] = ANIMAL_ROWS.map(([id, kind, name, act]) => (
 
 /** Every motion of the game that can be looked at by itself. */
 export const ACTS: readonly Act[] = [
+  ...HEIST_ACTS,
   ...[
     ...BIKE_RACE,
     ...GESTURE_ACTS,

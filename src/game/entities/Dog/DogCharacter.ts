@@ -16,7 +16,14 @@ import { BODY_ORDER, CONTOUR_ORDER, createContour } from '../celShading';
 import type { DogPose } from './DogAnimator';
 import { lids } from './dogHead';
 import { createDogGeometry } from './dogModel';
-import { BODY_HEIGHT, createDogRig, DOG_BONES, type DogBoneName, type DogRig } from './dogRig';
+import {
+  BODY_HEIGHT,
+  createDogRig,
+  DOG_BONES,
+  DOG_LEGS,
+  type DogBoneName,
+  type DogRig,
+} from './dogRig';
 import { createFurMaterial } from './furMaterial';
 
 /** Width of the dark line around the silhouette, in meters at scale 1. */
@@ -54,7 +61,7 @@ export class DogCharacter {
     this.#skeleton = new Skeleton(DOG_BONES.map((name) => this.#bones[name]));
 
     const geometry = createDogGeometry(look);
-    const body = new SkinnedMesh(geometry, createFurMaterial(tones));
+    const body = new SkinnedMesh(geometry, createFurMaterial(tones, look));
     body.name = `dog-${id}-body`;
     body.castShadow = true;
     body.renderOrder = BODY_ORDER;
@@ -101,7 +108,9 @@ export class DogCharacter {
     const bones = this.#bones;
     bones.body.position.y = BODY_HEIGHT + pose.bodyLift;
     bones.body.position.z = pose.bodyBack;
-    bones.body.rotation.set(pose.bodyPitch, 0, pose.bodyRoll);
+    // A rump that swings does so round the shoulders, which stay above their paws.
+    bones.body.position.x = -DOG_LEGS.shoulderZ * Math.sin(pose.bodyYaw);
+    bones.body.rotation.set(pose.bodyPitch, pose.bodyYaw, pose.bodyRoll);
     bones.head.rotation.set(pose.headPitch, pose.headYaw, pose.headTilt);
     bones.jaw.rotation.x = -pose.jaw * JAW_OPEN;
     this.#poseEar(bones.earL, -1, pose.earLeft);
@@ -112,6 +121,8 @@ export class DogCharacter {
     bones.legFR.rotation.x = pose.frontRightLeg;
     bones.legHL.rotation.x = pose.hindLeftLeg;
     bones.legHR.rotation.x = pose.hindRightLeg;
+    // Of a dog on its left side the right legs come down over the others.
+    bones.legFR.rotation.z = bones.legHR.rotation.z = -pose.droop;
     // Lower legs only fold backwards.
     bones.legFL2.rotation.x = -pose.frontLeftKnee;
     bones.legFR2.rotation.x = -pose.frontRightKnee;

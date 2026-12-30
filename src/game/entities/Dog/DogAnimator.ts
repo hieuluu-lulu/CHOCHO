@@ -2,13 +2,18 @@ import { MathUtils } from 'three';
 import { DOG_LOOKS, type DogLook, type DogLookId } from '../../../data/dogLooks';
 import type { DogProfile } from '../../../data/dogs';
 import { hashString } from '../../../utils/hashString';
+import { chew, flatOut, liftPaw, rearUp, stretchPaw } from './dogGestures';
+import { AT_REST, CURIOUS, idleMood, MOODS, PONDERS, type Mood } from './dogMoods';
+import { createDogPose, type DogPose } from './dogPose';
 import { DOG_LEGS } from './dogRig';
 import type { DogState } from './DogState';
+
+export type { DogPose } from './dogPose';
 
 /** What of a dog has a say in how it moves; every profile has it. */
 export interface DogBuild extends Pick<DogProfile, 'id' | 'personality' | 'reaction' | 'runSpeed'> {
   /** What it looks like, or the name of that. */
-  readonly look: DogLookId | Pick<DogLook, 'scale'>;
+  readonly look: DogLookId | Pick<DogLook, 'scale' | 'wiggle'>;
 }
 
 /** What the animation is derived from; a dog's simulation provides it. */
@@ -25,195 +30,14 @@ export interface DogMotion {
   readonly attention: number | null;
   /** Whether it has a scrap of cloth in its mouth, and is very pleased with itself. */
   readonly trophy?: boolean;
-  /** Whether it sleeps. */
+  /** Whether it sleeps, and whether it lies there awake. */
   readonly asleep?: boolean;
+  readonly lies?: boolean;
   /** Whether it is only curious about what it looks at: it stays as it is, ears up. */
   readonly curious?: boolean;
   /** Something is going on over there that it cannot make head or tail of. */
   readonly puzzled?: boolean;
 }
-
-/**
- * Joint angles in radians and offsets in meters for a dog of scale 1. The dog's left is the side
- * its left legs are on; forward is where the nose points.
- */
-export interface DogPose {
-  /** Height of the body above its standing height; negative crouches or sits. */
-  bodyLift: number;
-  /** How far the body leans back from where the paws are planted, in meters. */
-  bodyBack: number;
-  /** Pitch of the whole body, nose up for positive. */
-  bodyPitch: number;
-  /** Lean of the body, onto its left side for positive: a left turn leans left. */
-  bodyRoll: number;
-  /** Head against the body: turned to the left for positive. */
-  headYaw: number;
-  /** Nose up for positive. */
-  headPitch: number;
-  /** Head tipped onto its left ear for positive. */
-  headTilt: number;
-  /** 0 shut, 1 wide open. */
-  jaw: number;
-  /** -1 laid back, 0 relaxed, 1 pricked up. */
-  earLeft: number;
-  earRight: number;
-  /** 0 carried as built, 1 raised high, -1 lowered between the hind legs. */
-  tailLift: number;
-  /** Sideways swing of the tail in radians, to the left for positive. */
-  tailWag: number;
-  /** Swing of each leg at the shoulder or hip, forward for positive. */
-  frontLeftLeg: number;
-  frontRightLeg: number;
-  hindLeftLeg: number;
-  hindRightLeg: number;
-  /** Bend of each lower leg, 0 straight; the paw folds backwards. */
-  frontLeftKnee: number;
-  frontRightKnee: number;
-  hindLeftKnee: number;
-  hindRightKnee: number;
-}
-
-/** What a posture asks of the body. Every value is approached gradually, never set at once. */
-interface Mood {
-  /** 0 to 1: how far the dog sits, and how far it is down in a play bow. */
-  readonly sit: number;
-  readonly bow: number;
-  /** 0 to 1: how far it lies down. */
-  readonly lie: number;
-  readonly bark: number;
-  readonly pant: number;
-  /** Hauling at something with its teeth: leaning back, shaking its head. */
-  readonly tug: number;
-  /** Nose to the ground; `sometimes` lowers it only now and then. */
-  readonly sniff: 'never' | 'sometimes' | 'always';
-  /** Head swinging from side to side, looking for something. */
-  readonly sweep: number;
-  /** How much the head turns to what holds the dog's attention. */
-  readonly gaze: number;
-  /** Idle looking around. */
-  readonly browse: number;
-  /** Restless little bounces. */
-  readonly fidget: number;
-  readonly headPitch: number;
-  readonly tilt: number;
-  readonly ears: number;
-  readonly tailLift: number;
-  /** Wag amplitude in radians and wags per second. */
-  readonly wag: number;
-  readonly wagRate: number;
-  readonly jaw: number;
-}
-
-const CALM: Mood = {
-  sit: 0,
-  bow: 0,
-  lie: 0,
-  bark: 0,
-  pant: 0,
-  tug: 0,
-  sniff: 'never',
-  sweep: 0,
-  gaze: 0,
-  browse: 0,
-  fidget: 0,
-  headPitch: 0,
-  tilt: 0,
-  ears: 0,
-  tailLift: 0.1,
-  wag: 0.2,
-  wagRate: 1.2,
-  jaw: 0,
-};
-
-const MOODS = {
-  sitting: { ...CALM, sit: 1, browse: 1, ears: 0.2, wag: 0.25 },
-  // Flat on its belly, its chin on the ground.
-  sleeping: { ...CALM, lie: 1, headPitch: -0.52, ears: -0.45, tailLift: -0.35, wag: 0 },
-  standing: { ...CALM, browse: 1, fidget: 1, ears: 0.4, tailLift: 0.3, wag: 0.35, wagRate: 3 },
-  strolling: { ...CALM, sniff: 'sometimes', tailLift: 0.25, wag: 0.3, wagRate: 2 },
-  alert: { ...CALM, gaze: 1, headPitch: 0.3, tilt: 0.3, ears: 1, tailLift: 0.7, wag: 0 },
-  // What on earth are they doing in there?
-  puzzled: { ...CALM, gaze: 1, headPitch: -0.14, tilt: 0.5, ears: 1, tailLift: 0.35, wag: 0.1 },
-  barking: {
-    ...CALM,
-    bark: 1,
-    gaze: 1,
-    headPitch: 0.15,
-    ears: 0.6,
-    tailLift: 0.6,
-    wag: 0.15,
-    wagRate: 5,
-  },
-  running: { ...CALM, gaze: 0.3, ears: -0.8, tailLift: 0.3, wag: 0.08, wagRate: 4, jaw: 0.45 },
-  // Teeth in a pair of shorts, chest low, rump high, and the best game there is.
-  tugging: {
-    ...CALM,
-    bow: 0.95,
-    tug: 1,
-    headPitch: -0.12,
-    ears: -0.7,
-    tailLift: 1,
-    wag: 0.75,
-    wagRate: 6.5,
-    jaw: 0.2,
-  },
-  // Look what I have got: sitting tall with the scrap in its mouth, for all to see.
-  proud: {
-    ...CALM,
-    sit: 1,
-    gaze: 0.8,
-    headPitch: 0.35,
-    tilt: 0.12,
-    ears: 0.9,
-    tailLift: 0.7,
-    wag: 0.8,
-    wagRate: 5,
-    jaw: 0.16,
-  },
-  // And home with it, head high.
-  parading: {
-    ...CALM,
-    headPitch: 0.3,
-    ears: 0.8,
-    tailLift: 1,
-    wag: 0.55,
-    wagRate: 4,
-    jaw: 0.16,
-  },
-  fleeing: { ...CALM, ears: -1, tailLift: -0.8, wag: 0, jaw: 0.25 },
-  bowing: {
-    ...CALM,
-    bow: 1,
-    gaze: 1,
-    headPitch: 0.2,
-    ears: 0.8,
-    tailLift: 0.9,
-    wag: 0.6,
-    wagRate: 6,
-    jaw: 0.3,
-  },
-  tracking: { ...CALM, sniff: 'always', ears: 0.3, tailLift: 0.2, wag: 0.1, wagRate: 3 },
-  scanning: { ...CALM, sweep: 1, headPitch: 0.15, ears: 0.8, tailLift: 0.4, wag: 0 },
-  // Nose on a sandal, rump up, tail going: this is the best thing that has happened all day.
-  sniffing: {
-    ...CALM,
-    bow: 0.55,
-    sniff: 'always',
-    ears: 0.9,
-    tailLift: 0.9,
-    wag: 0.7,
-    wagRate: 6,
-  },
-  homing: { ...CALM, tailLift: 0.15, wag: 0.35, wagRate: 2.5 },
-  panting: { ...CALM, sit: 1, pant: 1, gaze: 0.5, ears: -0.2, tailLift: 0, wag: 0.3, wagRate: 1.5 },
-} as const satisfies Record<string, Mood>;
-
-/** What is that? Sitting or standing as before, but with ears pricked and the head to one side. */
-const CURIOUS = { gaze: 1, browse: 0, headPitch: 0.24, tilt: 0.3, ears: 1, wag: 0.5, wagRate: 4 };
-/** What a dog breaks off to have a look at something. */
-const AT_REST: readonly DogState[] = ['IDLE', 'WANDER', 'NOTICE_PLAYER', 'COOLDOWN'];
-/** Its head goes from one side to the other this quickly while it thinks about it. */
-const PONDERS = 2.6;
 
 const TAU = Math.PI * 2;
 /** Slower than this a dog counts as standing: it bays instead of chasing and bows instead of fleeing. */
@@ -237,6 +61,10 @@ const HAUL = [0.07, 0.06] as const;
 const PANTS_PER_SECOND = 4.5;
 /** Lying down it sinks so far, its hind legs folded under it, and leans a little to one side. */
 const LYING = { sink: 0.2, thigh: 1.35, roll: 0.1, damping: 3.5, breath: 0.006 } as const;
+/** From this far down it rolls over onto its side, and how quickly. */
+const ROLLS = { from: 0.93, over: 2.6 } as const;
+/** So long it stays up on its hind legs, out of so many seconds. */
+const DANCE = { every: 4.3, up: 3, damping: 7 } as const;
 /** Ground covered by one cycle of the legs of a medium dog, walking and at full speed. */
 const STRIDE_LENGTH = [0.7, 1.8] as const;
 /** Share of full speed where the trot starts to turn into a gallop, and where it is one. */
@@ -255,32 +83,16 @@ const BOW_PITCH = -0.45;
  * doing. Time only advances through `step`, so the same input always gives the same poses.
  */
 export class DogAnimator {
-  readonly pose: DogPose = {
-    bodyLift: 0,
-    bodyBack: 0,
-    bodyPitch: 0,
-    bodyRoll: 0,
-    headYaw: 0,
-    headPitch: 0,
-    headTilt: 0,
-    jaw: 0,
-    earLeft: 0,
-    earRight: 0,
-    tailLift: 0,
-    tailWag: 0,
-    frontLeftLeg: 0,
-    frontRightLeg: 0,
-    hindLeftLeg: 0,
-    hindRightLeg: 0,
-    frontLeftKnee: 0,
-    frontRightKnee: 0,
-    hindLeftKnee: 0,
-    hindRightKnee: 0,
-  };
+  readonly pose: DogPose = createDogPose();
   readonly #runSpeed: number;
   /** Small dogs take shorter, quicker steps. */
   readonly #strideScale: number;
+  /** How much of its rump goes along with its tail. */
+  readonly #wiggle: number;
   readonly #idle: Mood;
+  readonly #asleep: Mood;
+  #sleeps = false;
+  readonly #begging: Mood;
   readonly #curious: Mood;
   readonly #barking: Mood;
   /** Sets this dog's idle rhythm apart from the others'. */
@@ -299,6 +111,11 @@ export class DogAnimator {
   #sit: number;
   #bow = 0;
   #lie = 0;
+  #side = 0;
+  #begs = 0;
+  #points = 0;
+  #rears = 0;
+  #chew = 0;
   #bark = 0;
   #pant = 0;
   #tug = 0;
@@ -316,11 +133,16 @@ export class DogAnimator {
   #roll = 0;
 
   constructor(profile: DogBuild) {
-    const { look } = profile;
-    const { scale } = typeof look === 'string' ? DOG_LOOKS[look] : look;
+    const { look, personality } = profile;
+    const { scale, wiggle = 0 }: Pick<DogLook, 'scale' | 'wiggle'> =
+      typeof look === 'string' ? DOG_LOOKS[look] : look;
     this.#runSpeed = profile.runSpeed;
     this.#strideScale = 0.5 + 0.5 * scale;
-    this.#idle = idleMood(profile);
+    this.#wiggle = wiggle;
+    this.#idle = idleMood(personality);
+    // Whoever sleeps through everything else does it with all four legs stretched out.
+    this.#asleep = personality === 'sleepy' ? MOODS.sprawling : MOODS.sleeping;
+    this.#begging = personality === 'curious' ? MOODS.dancing : MOODS.begging;
     // A dog that will run away yips from half a play bow instead of standing its ground.
     this.#barking =
       profile.reaction === 'flee'
@@ -343,7 +165,7 @@ export class DogAnimator {
 
   /** Whether it lies there with its eyes shut. */
   get asleep(): boolean {
-    return this.#lie > 0.8;
+    return this.#sleeps && this.#lie > 0.8;
   }
 
   step(dt: number, motion: DogMotion): void {
@@ -353,13 +175,16 @@ export class DogAnimator {
     const wonders = motion.puzzled === true && standing && AT_REST.includes(motion.state);
     const mood =
       motion.asleep === true
-        ? MOODS.sleeping
+        ? this.#asleep
         : wonders
           ? MOODS.puzzled
           : motion.curious === true
             ? this.#curious
-            : this.#moodFor(motion.state, standing, motion.trophy === true);
+            : motion.lies === true
+              ? MOODS.lying
+              : this.#moodFor(motion.state, standing, motion.trophy === true);
     const effort = clamp(speed / this.#runSpeed, 0, 1);
+    this.#sleeps = motion.asleep === true;
     this.#time += dt;
 
     this.#effort = damp(this.#effort, effort, BLEND_DAMPING, dt);
@@ -383,6 +208,15 @@ export class DogAnimator {
     this.#bow = damp(this.#bow, sits ? 0 : mood.bow, BLEND_DAMPING, dt);
     // Down slowly, and up in no time.
     this.#lie = damp(this.#lie, mood.lie, mood.lie > 0 ? LYING.damping : BLEND_DAMPING, dt);
+    // It rolls over once it is down, and has its legs under it again before it gets up.
+    const rolls = this.#lie > ROLLS.from ? mood.side : 0;
+    this.#side = damp(this.#side, rolls, rolls > 0 ? ROLLS.over : BLEND_DAMPING, dt);
+    this.#begs = damp(this.#begs, mood.begs, BLEND_DAMPING, dt);
+    this.#points = damp(this.#points, mood.points, BLEND_DAMPING, dt);
+    // Nobody stands on two legs for ever: every so often it comes down, and gets up again.
+    const up = (this.#time + this.#offset) % DANCE.every < DANCE.up ? mood.rears : 0;
+    this.#rears = damp(this.#rears, sits || bows ? 0 : up, DANCE.damping, dt);
+    this.#chew = damp(this.#chew, mood.chew, BLEND_DAMPING, dt);
     this.#bark = damp(this.#bark, mood.bark, BLEND_DAMPING, dt);
     this.#pant = damp(this.#pant, mood.pant, BLEND_DAMPING, dt);
     this.#tug = damp(this.#tug, mood.tug, BLEND_DAMPING, dt);
@@ -440,6 +274,15 @@ export class DogAnimator {
         return trophy ? MOODS.parading : MOODS.homing;
       case 'COOLDOWN':
         return trophy ? MOODS.proud : MOODS.panting;
+      case 'BEG':
+        return standing ? this.#begging : MOODS.hoping;
+      case 'LISTEN':
+        return MOODS.listening;
+      case 'EAT':
+        return standing ? MOODS.eating : MOODS.hoping;
+      case 'SEE_OFF':
+        // It stops at the hedge, and tells them what it thinks of them.
+        return standing ? MOODS.barking : MOODS.running;
     }
   }
 
@@ -550,20 +393,19 @@ export class DogAnimator {
     pose.earLeft = clamp(ears + this.#tilt * 0.5, -1, 1);
     pose.earRight = clamp(ears - this.#tilt * 0.5, -1, 1);
     pose.tailLift = this.#tailLift + bounce * 0.06;
-    pose.tailWag = Math.sin(this.#wagPhase) * this.#wag;
-  }
-}
+    const wag = Math.sin(this.#wagPhase) * this.#wag;
+    pose.tailWag = wag;
+    pose.bodyYaw = wag * this.#wiggle * (1 - gait * 0.5) * (1 - this.#lie);
+    pose.headYaw -= pose.bodyYaw;
 
-/** How a dog waits while nothing is going on. */
-function idleMood({ personality }: DogBuild): Mood {
-  switch (personality) {
-    case 'balanced':
-      return MOODS.sitting;
-    case 'sleepy':
-      return { ...MOODS.sitting, browse: 0.4, headPitch: -0.3, ears: -0.2, wag: 0.05 };
-    case 'sprinter':
-      return MOODS.standing;
-    case 'curious':
-      return { ...MOODS.standing, fidget: 0, tilt: 0.2, wagRate: 2 };
+    const time = this.#time + this.#offset;
+    pose.droop = 0;
+    if (this.#side > 0.001) flatOut(pose, this.#side, time);
+    if (this.#begs > 0.001) stretchPaw(pose, this.#begs * this.#sit, time);
+    // Only of a dog that stands on all fours is there a paw to spare.
+    const level = (1 - gait) * (1 - this.#bow) * (1 - this.#sit) * (1 - this.#lie);
+    if (this.#points > 0.001) liftPaw(pose, this.#points * level, time);
+    if (this.#rears > 0.001) rearUp(pose, this.#rears * (1 - gait), time);
+    if (this.#chew > 0.001) chew(pose, this.#chew * (1 - gait), time);
   }
 }

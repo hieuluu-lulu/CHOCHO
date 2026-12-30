@@ -1,6 +1,8 @@
 import { BUFFALO_RIDE_CONFIG, DRUM_CONFIG, KITE_CONFIG } from '../../data/pastimes';
 import { CRAFTED_KINDS, FAIR_CONFIG } from '../../data/fair';
 import { FOOTBALL_CONFIG } from '../../data/football';
+import { DOG_PROFILES, YARD_DOGS } from '../../data/dogs';
+import { HEIST_KIDS } from '../../data/heist';
 import { RITES, type Rite } from '../../data/worship';
 import { RIVER_BERTHS } from '../../game/world/countryside/riverBerths';
 import {
@@ -14,6 +16,7 @@ import { HAND_SIZE, HUT_COUNT } from '../../../shared/baiChoi';
 import { HIDE_RULES } from '../../../shared/hideAndSeek';
 import { MATCH_RULES } from '../../../shared/footballMatch';
 import { RAID_RULES } from '../../../shared/gardenRaid';
+import { HEIST_RULES } from '../../../shared/sandalHeist';
 import { BOAT_SEATS, RACE_RULES } from '../../../shared/boatRace';
 import { TUG_RULES } from '../../../shared/tugOfWar';
 import { courseOf } from '../../../shared/bikeCourses';
@@ -53,6 +56,8 @@ const wharves = RIVER_BERTHS.filter(
   ({ id }, index) =>
     id in BERTH_NAMES && RIVER_BERTHS.findIndex((berth) => berth.id === id) === index,
 );
+const { first: least, each: more } = HEIST_RULES.goal;
+export const heistGoal = `${String(least)} đôi, thêm mỗi người thì thêm ${String(more)}`;
 const { broom } = createVillageLife(() => false);
 
 /** Where the bicycles stand that can be borrowed, and how many: a test holds this to the village. */
@@ -156,6 +161,14 @@ export const FUN: readonly Marker[] = [
       ['Có hội', 'cách một tối một lần, từ chập tối tới khuya'],
       ['Kiểu đèn', `${String(CRAFTED_KINDS.length)} kiểu, làm xong được xách đi`],
       ['Ngồi gần hơn', meters(FAIR_CONFIG.craft.reach)],
+    ]),
+  ),
+  ...maybe(all.heist, ({ meeting }) =>
+    fun('heist', 'Lấy lại dép ở nhà ông Cửu', meeting, [
+      ['Mỗi ván', `${String(HEIST_RULES.heist)} giây, ôm tối đa ${String(HEIST_RULES.arms)} đôi`],
+      ['Phải lấy được', heistGoal],
+      ['Chơi với', `${HEIST_KIDS.map(({ name }) => name).join(', ')} và bạn bè`],
+      ['Giữ dép', YARD_DOGS.map((id) => DOG_PROFILES[id].displayName).join(', ')],
     ]),
   ),
   ...maybe(all.bathing, ({ rings }) => fun('rings', 'Giá phao bơi', rings, [['Mượn', 'miễn phí']])),

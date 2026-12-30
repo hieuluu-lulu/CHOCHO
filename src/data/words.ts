@@ -12,7 +12,10 @@ import type { HostId, VisitLine } from './visit';
  * themselves, or, as `you`, out loud to others.
  */
 export type WordBy =
-  (Scolder | 'tieu' | 'hang' | 'kid' | 'kids' | HostId) | ('belly' | 'self' | 'you');
+  | (Scolder | 'tieu' | 'hang' | 'kid' | 'kids' | HostId)
+  | ('belly' | 'self' | 'you')
+  /** At the house of ông Cửu: the children who help, and those who wait for their sandals. */
+  | ('cu-li' | 'be-rom' | 'me-nay' | 'o-lua' | 'duong-the');
 
 export type WordLine =
   /** Told off: for a field, for mischief, once more, for the last time; and by mother, at home. */
@@ -39,6 +42,10 @@ export type WordLine =
    * in there, and is out again; and mother, about all that mud.
    */
   | ('slip' | 'fell' | 'giggle' | 'hand' | 'stuck' | 'pulled' | 'muddy')
+  /** Lấy lại dép: a child on its way, and somebody whose sandal is gone, or back again. */
+  | ('heist-lure' | 'heist-watch' | 'heist-sneak' | 'heist-run')
+  | ('heist-lost-1' | 'heist-lost-2' | 'heist-lost-3')
+  | ('heist-found-1' | 'heist-found-2' | 'heist-found-3')
   /** At home in the lane of the friends, and as a guest there. */
   | VisitLine;
 

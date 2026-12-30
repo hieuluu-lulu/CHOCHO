@@ -1,6 +1,6 @@
 # Implementation Status
 
-- Current phase: Phase 09 complete, and after it "Đêm hội xóm Quẹo", "Seven things to do together", "A thunderstorm", "Faces, and a bell that everybody hears", "Everyday life", "A studio to judge the game in", "Six kinds of houses", "Playing together without a server", "A school with children in it", "Stealing vegetables, tug of war, and Tết", "Hide and seek at the market, and a village for everybody", "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, friends by room code and a village for everybody, nine pastimes, three games for everybody, Tết in its season, and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
+- Current phase: Phase 09 complete, and after it "Lấy lại dép ở nhà ông Cửu", "Đêm hội xóm Quẹo", "Seven things to do together", "A thunderstorm", "Faces, and a bell that everybody hears", "Everyday life", "A studio to judge the game in", "Six kinds of houses", "Playing together without a server", "A school with children in it", "Stealing vegetables, tug of war, and Tết", "Hide and seek at the market, and a village for everybody", "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, friends by room code and a village for everybody, nine pastimes, four games for everybody, Tết in its season, and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
 - Current build status: Passing
 - Last updated: 2026-12-30
 
@@ -15,6 +15,35 @@
 - [x] Phase 08 — Audio/polish
 - [x] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
+
+## Lấy lại dép ở nhà ông Cửu (2026-12-30, owner request)
+Not a roadmap phase. The owner agreed to a proposal called "Cả nhóm chọc chó": the game is named after teasing dogs, and what was built last was all about village life. Decisions D-349 to D-360.
+- [x] The game: fish at the gate, a whistle from the bricks, through the hole in the hedge and out again with two pairs at a time; three minutes, and six pairs for one player, one more for each other one (D-349, D-350)
+- [x] Alone with two children who take the other two posts, or in a room and in xóm chung with friends (D-351)
+- [x] Three new dogs, Vện, Khoang and Cộc: they nap, beg, prick up their ears, bark each other awake, chase and bite the shorts, and in the end eat the fish (D-352 to D-354, D-356)
+- [x] The house of ông Cửu behind the hamlet, the 30th place to find (D-357)
+- [x] Twelve different pairs of sandals, in the heap, in people's arms and in the basket; the rod with the fish; gestures for all of it, for the player, friends and children; three who wait on one bare foot and put their sandal on
+- [x] Panel, gauge for the fish, and the state of the three dogs for whoever stands on the bricks, on a wide screen and on a phone, upright and on its side
+- [x] A hidden mission, a lesson in the journal, and all of it in the studio: map, flow, things, people, motions
+- [x] Faces that nobody can see are not drawn any longer, anywhere (D-358)
+- [x] Room protocol 15; the save stays at version 8 (D-360)
+
+| Check, on all of it together (Apple M4, macOS) | Result |
+|---|---|
+| Typecheck, lint, format, build | Pass |
+| Unit tests | 3,625 in 212 files, in three parts at the same time: 3,622 passed. Two about boats ran out of time on the busy computer and passed when run by themselves. One found that a round could be won too easily by standing on the bricks without whistling; the children are more careful now, and it passed with all others of the game after that. The whole run was not repeated for that one number |
+| End-to-end, desktop Chromium | 61 passed, 19 were skipped (touch), none failed. In a run before that five failed while other work went on at the same time; they passed by themselves and in this one. The phone profiles were not run |
+| Frame rate at the yard during a round, 1280×720, high | 60 fps at the meeting place, on the bricks, at the gate and by the heap; worst frame 16.8 ms; at most 242 draw calls and 1.40 million triangles; 0.64 to 1.06 ms for a step of the simulation |
+| Frame rate in the hamlet | 60 fps on medium and high, 1280×720 and 2560×1440, at most 303 draw calls and 1.49 million triangles; 58 fps on low, with a single frame of 117 ms |
+| Played by the computer, slow and forgetful like a person, 200 rounds each | Alone with the children it wins 72 of 100 rounds as the one who creeps in, 92 on the bricks, nearly every one at the gate, and 12 if it stands on the bricks and never whistles |
+| Two browser windows in one room, with real keys | Whole rounds, with a chase and a bite on the way: basket, alarms and bites were the same in both at every look, and so was what the dogs did |
+| By touch, 390×844 and 844×390 | A round begun, the fish waved, a whistle and a pair taken with the buttons on the screen |
+
+Found and put right on the way: whoever had just whistled could neither wave the fish nor take a pair for nine seconds; the gauge of the fish was green where one more wave was too much; the boughs over the hole hid whoever crept in; on a phone the gauge lay over the prompt and over what the children say; the mission for every place counted 29.
+
+None of this has an end-to-end test of its own; unit and play tests, the two windows and the pictures cover it.
+
+Known limits: nobody has listened to the whistle, the sandals and the begging dogs yet; the whistle is made by the program, as there is no free recording of one in the game. At the gate and on the bricks it is easier than in the yard. It was not tried with three or more people, nor on a real phone.
 
 ## Đêm hội xóm Quẹo (2026-12-30, owner request)
 Not a roadmap phase. The owner agreed to a proposal: bài chòi, the fair of central Vietnam, and a procession with lanterns one makes oneself, on some evenings only, without upsetting how the village spends its evenings. Decisions D-336 to D-348.

@@ -184,6 +184,14 @@ const ACTION_ICONS: Readonly<Record<InteractionAction, IconName>> = {
   sitToCraft: 'lantern',
   nextLantern: 'back',
   makeLantern: 'lantern',
+  callHeist: 'sandal',
+  joinHeist: 'flag',
+  startHeist: 'play',
+  againHeist: 'play',
+  leaveHeist: 'flag',
+  dangleFish: 'fish',
+  whistleOut: 'whistle',
+  takeSandals: 'sandal',
 };
 
 /**

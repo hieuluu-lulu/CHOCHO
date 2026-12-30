@@ -2,6 +2,7 @@ import type { GameBoard } from '../../game/GameplayHud';
 import { fill, strings } from '../strings';
 import { BikesPanel } from './BikesPanel';
 import { ChoiPanel } from './ChoiPanel';
+import { HeistPanel } from './HeistPanel';
 
 const text = strings.play.games;
 /** So many find room in the list, along with a line for all the others. */
@@ -43,6 +44,7 @@ function Score({ goals, mine }: NonNullable<GameBoard['score']>) {
 export function GamePanel({ board }: { readonly board: GameBoard }) {
   if (board.bikes) return <BikesPanel board={board} bikes={board.bikes} />;
   if (board.choi) return <ChoiPanel board={board} choi={board.choi} />;
+  if (board.heist) return <HeistPanel board={board} heist={board.heist} />;
   return <RoundPanel board={board} />;
 }
 

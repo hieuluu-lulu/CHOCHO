@@ -37,7 +37,12 @@ export interface HipRoofPlan {
  * Mái bốn: tiles on four slopes that hang through a little, corners that sweep up, and limewashed
  * hips that run down to them from both ends of the ridge.
  */
-export function addHipRoof(prop: PropBuilder, plan: HipRoofPlan, tiles: string): void {
+export function addHipRoof(
+  prop: PropBuilder,
+  plan: HipRoofPlan,
+  tiles: string,
+  mortar: string = PALETTE.wallWhite,
+): void {
   const { x: aside = 0, y, rise, halfX, halfZ, ridge, lift } = plan;
   /** A point of one side: `along` it from -1 to 1, and `up` it from 0 to 1. */
   const at = (side: 0 | 1 | 2 | 3, along: number, up: number): Point => {
@@ -87,7 +92,7 @@ export function addHipRoof(prop: PropBuilder, plan: HipRoofPlan, tiles: string):
     for (const end of [-1, 1])
       for (let row = 0; row < UP; row += 1) {
         const [low, high] = [at(side, end, row / UP), at(side, end, (row + 1) / UP)];
-        prop.shape(tube(low, high, 0.1, 5), PALETTE.wallWhite);
+        prop.shape(tube(low, high, 0.1, 5), mortar);
       }
 }
 
@@ -122,8 +127,9 @@ export const hipRoofRise = (depth: number): number =>
 export const hippedRoof: HouseModule = (world, { frame, look }) => {
   world.place({}, (prop) => {
     const plan = planOf(frame);
-    addHipRoof(prop, plan, look.roof);
-    addRidgeBeam(prop, plan.ridge * 2 + 0.24, plan.y + plan.rise - 0.04);
+    const mortar = look.ridge ?? PALETTE.wallWhite;
+    addHipRoof(prop, plan, look.roof, mortar);
+    addRidgeBeam(prop, plan.ridge * 2 + 0.24, plan.y + plan.rise - 0.04, mortar);
     for (const end of [-1, 1]) {
       // The ends of the ridge roll up like a wave.
       const [x, y] = [end * (plan.ridge + 0.26), plan.y + plan.rise + 0.3];
@@ -136,10 +142,7 @@ export const hippedRoof: HouseModule = (world, { frame, look }) => {
       curl.slice(1).forEach((to, index) => {
         const from = curl[index];
         if (from)
-          prop.shape(
-            tube(from, to, 0.075 - index * 0.016, 6, 0.06 - index * 0.016),
-            PALETTE.wallWhite,
-          );
+          prop.shape(tube(from, to, 0.075 - index * 0.016, 6, 0.06 - index * 0.016), mortar);
       });
     }
 
@@ -163,7 +166,7 @@ export const hippedRoof: HouseModule = (world, { frame, look }) => {
       const x = end * (length / 2 - 0.05);
       const from: Point = [x, low + ROOF_THICKNESS + 0.02, eave + 0.02];
       const to: Point = [x, low + LEAN_TO_PITCH * run + ROOF_THICKNESS + 0.02, frame.front];
-      prop.shape(tube(from, to, 0.09, 6), PALETTE.wallWhite);
+      prop.shape(tube(from, to, 0.09, 6), mortar);
     }
   });
 };

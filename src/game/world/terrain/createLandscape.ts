@@ -23,6 +23,8 @@ const BARE: Lay = [3, 0, 0];
 const EDGE_OF_BARE: Lay = [0, 0, 0];
 /** So many stretches of a way are one mesh, so that what is out of sight is not drawn. */
 const STRETCHES = 24;
+/** Nobody drives where a way is no wider than this: it is trodden bare in the middle. */
+const FOOTPATH = 1.3;
 /** On a hill the bank of a way is this wide, on ground at least this high. */
 const HILL_BANK = 2.4;
 const ON_HILL = 0.4;
@@ -120,10 +122,12 @@ function pave(way: Way, stations: readonly Station[], landscape: Landscape): Soi
   for (let index = 0; index + 1 < stations.length; index += 1) {
     const [from, to] = [stations[index], stations[index + 1]];
     if (!from || !to) continue;
-    const middle = from.y < TRACK_HEIGHT ? half * BETWEEN : 0;
+    const driven = way.width > FOOTPATH;
+    const middle = driven && from.y < TRACK_HEIGHT ? half * BETWEEN : 0;
+    const ruts = driven ? half * RUTS : 0;
     const on = (station: Station, side: number): Corner => ({
       at: at(station, side * half),
-      lay: [half * (1 - Math.abs(side)), half * RUTS, middle],
+      lay: [half * (1 - Math.abs(side)), ruts, middle],
     });
     for (const side of [-1, 1]) {
       soil.quad(on(from, 0), on(from, side), on(to, side), on(to, 0));
@@ -133,7 +137,7 @@ function pave(way: Way, stations: readonly Station[], landscape: Landscape): Soi
           const [top, low] = [at(station, side * half), foot(station, side)];
           const spot = mix(top, low, share);
           const away = Math.hypot(spot[0] - top[0], spot[2] - top[2]);
-          return { at: spot, lay: [-away, half * RUTS, middle] };
+          return { at: spot, lay: [-away, ruts, middle] };
         };
         const [upper, lower] = [band / bands, (band + 1) / bands];
         soil.quad(down(from, upper), down(from, lower), down(to, lower), down(to, upper));

@@ -2,8 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { FIRST_PULLER, PULLER_COUNT, type TugPlayer } from '../../shared/tugOfWar';
 import { FIRST_RAIDER, GRANNY, RAIDER_COUNT, RIPE_COUNT } from '../../shared/gardenRaid';
+import { HELPER_COUNT, PAIR_COUNT } from '../../shared/sandalHeist';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { RAID_CONFIG, RAID_KIDS, villagerName } from '../../src/data/raid';
+import { HEIST_KIDS, HEIST_VICTIMS } from '../../src/data/heist';
 import { HIDE_KIDS } from '../../src/data/hiding';
 import { CALLERS, HELMSMEN, ROWERS } from '../../src/data/race';
 import { pullerName, TUG_CONFIG, TUG_DRUMMER, TUG_KIDS } from '../../src/data/tug';
@@ -13,6 +15,7 @@ import type { Spot } from '../../src/game/navigation/Spot';
 import { WalkPaths } from '../../src/game/pastimes/group/WalkPaths';
 import { isInside } from '../../src/game/pastimes/raid/RaidCrew';
 import { placeOnRope } from '../../src/game/pastimes/tug/TugPlace';
+import { HEIST_PLACE as dogYard } from '../../src/game/world/countryside/dogYardLayout';
 import { GARDEN_RAID as garden } from '../../src/game/world/countryside/gardenRaid';
 import { NEIGHBORHOOD_FOLK } from '../../src/game/world/neighborhood/neighborhoodFolk';
 import { NEIGHBORHOOD_PASTIMES } from '../../src/game/world/neighborhood/neighborhoodPastimes';
@@ -42,9 +45,10 @@ function expectWay(paths: WalkPaths, from: Spot, to: Spot): void {
 describe('the children of the games', () => {
   it('are called by names that nobody else in the village has', () => {
     const crews = [...ROWERS, ...CALLERS, ...HELMSMEN];
-    const players = [...HIDE_KIDS, ...RAID_KIDS, ...TUG_KIDS, TUG_DRUMMER, ...crews];
+    const heist = [...HEIST_KIDS, ...HEIST_VICTIMS];
+    const players = [...HIDE_KIDS, ...RAID_KIDS, ...TUG_KIDS, TUG_DRUMMER, ...crews, ...heist];
     const kids = players.map(({ name }) => name);
-    for (const { seed } of crews) expect(seeds.has(seed)).toBe(false);
+    for (const { seed } of [...crews, ...heist]) expect(seeds.has(seed)).toBe(false);
     const others: string[] = [...Object.values(viStory.speakers), ...viMenu.name.ideas];
     expect(new Set(kids).size).toBe(kids.length);
     expect(kids.filter((name) => others.includes(name))).toEqual([]);
@@ -103,6 +107,26 @@ describe('the garden of bà Tám', () => {
     for (const { seed } of [...RAID_KIDS, ...TUG_KIDS]) expect(seeds.has(seed)).toBe(false);
     const names = [...RAID_KIDS, ...TUG_KIDS].map(({ name }) => name);
     expect(new Set(names).size).toBe(names.length);
+  });
+});
+
+describe('the house of ông Cửu', () => {
+  it('has a way for the children to everything that they do there', () => {
+    expect(NEIGHBORHOOD_PASTIMES.heist).toBe(dogYard);
+    const { heap, hole, basket, meeting, lure, kids, victims } = dogYard;
+    expect([heap.length, kids.length, victims.length]).toEqual([
+      ...[PAIR_COUNT, HELPER_COUNT, HEIST_VICTIMS.length],
+    ]);
+    const paths = new WalkPaths(world, dogYard.ground, meeting, 'heist');
+    for (const kid of kids) {
+      expect(isFree(kid), JSON.stringify(kid)).toBe(true);
+      for (const to of [lure, basket, hole.outside]) expectWay(paths, kid, to);
+    }
+    // The sandals lie far enough from the hole for somebody to be heard on the way.
+    for (const pair of heap) {
+      expectWay(paths, hole.inside, pair);
+      expect(Math.hypot(pair.x - hole.inside.x, pair.z - hole.inside.z)).toBeGreaterThan(1.4);
+    }
   });
 });
 

@@ -6,6 +6,7 @@ import type { Report } from '../../shared/report';
 import { ChoiGame, playChoi, type ChoiRequest } from '../../shared/baiChoi';
 import { BikeGame, playBikes, type BikeRequest } from '../../shared/bikeRace';
 import { playRace, RaceGame, type RaceRequest } from '../../shared/boatRace';
+import { HeistGame, isHelper, playHeist, type HeistRequest } from '../../shared/sandalHeist';
 import { playTug, TugGame, type TugRequest } from '../../shared/tugOfWar';
 
 /**
@@ -53,10 +54,17 @@ const matchAsOfNow = (match: MatchGame) => {
   return now && { ...now, clock: match.clock };
 };
 
+/** Of a yard full of dogs there is more: how much they want the fish by now. */
+const heistAsOfNow = (heist: HeistGame) => {
+  const now = asOfNow(heist);
+  return now && { ...now, appetite: heist.appetite };
+};
+
 /**
  * The games of a room, of which the room is the referee: trốn tìm at the market, hái trộm rau
  * in the garden, kéo co before the communal house, đá banh and đua ghe by the river, đua xe đạp
- * round the village, and bài chòi at the fair. All of them can go on at once.
+ * round the village, bài chòi at the fair, and lấy lại dép at the house of ông Cửu. All of them can
+ * go on at once.
  */
 export class VillageGames {
   readonly #options: GamesOptions;
@@ -67,6 +75,7 @@ export class VillageGames {
   readonly #race: RaceGame;
   readonly #bikes: BikeGame;
   readonly #choi: ChoiGame;
+  readonly #heist: HeistGame;
   readonly #tables: readonly Table[];
 
   constructor(options: GamesOptions) {
@@ -86,6 +95,8 @@ export class VillageGames {
     [this.#match, this.#race, this.#bikes] = [match, race, bikes];
     const choi = new ChoiGame({ random, present });
     this.#choi = choi;
+    const heist = new HeistGame({ present });
+    this.#heist = heist;
     this.#tables = [
       {
         game: hide,
@@ -120,6 +131,11 @@ export class VillageGames {
       {
         game: choi,
         message: (now) => ({ type: 'choi', game: now ? asOfNow(choi) : choi.state }),
+        told: null,
+      },
+      {
+        game: heist,
+        message: (now) => ({ type: 'heist', game: now ? heistAsOfNow(heist) : heist.state }),
         told: null,
       },
     ];
@@ -180,6 +196,22 @@ export class VillageGames {
 
   choi(seat: number, request: ChoiRequest): void {
     playChoi(this.#choi, seat, request);
+    this.tell();
+  }
+
+  /**
+   * Something of lấy lại dép, for themselves or for one of the children who help them. Whether they
+   * stand by the heap, or at the basket, is not looked at: the room knows no places, only how far
+   * people are from each other, and here nobody plays against anybody. Whoever cheats has the same
+   * basket as their friends, takes no more than two pairs at a time, and spoils nobody's fun but
+   * their own.
+   */
+  heist(seat: number, request: HeistRequest): void {
+    const { act, by } = request;
+    if (act === 'call' || act === 'quit' || by === seat)
+      playHeist(this.#heist, { ...request, by: seat });
+    else if (isHelper(by) && this.#isAlone(this.#heist.state?.players, isHelper, seat))
+      playHeist(this.#heist, request);
     this.tell();
   }
 

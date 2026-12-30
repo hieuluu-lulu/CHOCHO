@@ -2,6 +2,7 @@ import type { AreaFinds } from '../../systems/ExplorationSystem';
 import { HALL_GATE, SCHOOL_GATE } from '../countryside/civicLayout';
 import { BURNER } from '../countryside/pagodaLayout';
 import { HILL_TOP, LAKE_WALK } from '../countryside/eastLayout';
+import { HEIST_PLACE } from '../countryside/dogYardLayout';
 import { BIRD_HUT } from '../countryside/groveLayout';
 import { STREET } from '../countryside/isletLayout';
 import { BRIDGE, MOUND } from '../countryside/layout';
@@ -51,6 +52,8 @@ export const NEIGHBORHOOD_FINDS: AreaFinds = {
     // Across the dike road the yard of the communal house, and east along it the market.
     { id: 'communal-house', x: -24, z: 18.4, radius: 3.6 },
     { id: 'fair-ground', x: FAIR_LANE, z: 19, radius: 5 },
+    // Among the paddies behind the hamlet, before the gate of ông Cửu.
+    { id: 'dog-yard', x: HEIST_PLACE.meeting.x, z: HEIST_PLACE.meeting.z, radius: 5 },
     { id: 'market', x: 65, z: -10, radius: 3.4 },
     { id: 'bike-repair', x: 81.6, z: -3.4, radius: 2.6 },
     // West along it: the football field by the river, and the landing at the end of the road.

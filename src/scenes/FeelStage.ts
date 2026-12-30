@@ -247,6 +247,7 @@ export class FeelStage {
     this.#since.set(id, 0);
     switch (to) {
       case 'NOTICE_PLAYER':
+      case 'LISTEN':
         if (dog.profile.reaction === 'chase')
           this.#sounds.at('growl', spot, {
             key: `growl:${id}`,
@@ -256,6 +257,7 @@ export class FeelStage {
         break;
       case 'BARK_REACT':
       case 'CHASE_PLAYER':
+      case 'SEE_OFF':
         this.#sounds.bark(dog.profile, spot);
         this.#untilBark.set(id, this.#wait(to === 'BARK_REACT' ? FEEL.warnBark : FEEL.chaseBark));
         break;
@@ -269,6 +271,7 @@ export class FeelStage {
         });
         break;
       case 'SEARCH':
+      case 'EAT':
         this.#sounds.at('sniff', spot, { key: `sniff:${id}`, every: 0.8 });
         break;
       case 'COOLDOWN':
@@ -278,6 +281,7 @@ export class FeelStage {
       case 'WANDER':
       case 'INSPECT_SANDAL':
       case 'RETURN_HOME':
+      case 'BEG':
         // What these sound like, if anything, is heard while they last.
         break;
     }
@@ -581,9 +585,11 @@ export class FeelStage {
         break;
       case 'won':
         play('chime');
+        if (id === 'heist') play(SCHOOL_VOICES.cheer, { gain: 0.8, reach: FEEL.hooray });
         break;
       case 'lost':
-        if (id === 'hide' || id === 'raid' || id === 'tug') play('lose', { gain: 0.7 });
+        if (id === 'hide' || id === 'raid' || id === 'tug' || id === 'heist')
+          play('lose', { gain: 0.7 });
         break;
       case 'disguise':
         this.#sounds.near('flutter', { rate: rate * 1.15 });
@@ -606,12 +612,19 @@ export class FeelStage {
       case 'begin':
         play('whistle', { gain: 0.7 });
         break;
+      case 'dangle':
+        this.#sounds.near('whoosh', { gain: 0.25, rate: rate * 1.4 });
+        break;
+      case 'whistleOut':
+        this.#sounds.near('finger-whistle', { rate });
+        break;
       case 'snatch':
         this.#sounds.near('pluck', { rate: rate * 0.85 });
         break;
       case 'unload':
         this.#sounds.near('pickup', { rate });
-        this.#sounds.near('step-grass', { gain: 0.8, rate: rate * 0.8 });
+        // Sandals are heard as they land, whoever has brought them.
+        if (id !== 'heist') this.#sounds.near('step-grass', { gain: 0.8, rate: rate * 0.8 });
         break;
       case 'nab':
         this.#sounds.near('chime', { gain: 0.7 });
@@ -920,14 +933,17 @@ export class FeelStage {
       this.#since.set(id, since);
       const near = dog.playerDistance <= FEEL.pawsReach;
 
-      if (state === 'BARK_REACT' || state === 'CHASE_PLAYER') {
+      if (state === 'BARK_REACT' || state === 'CHASE_PLAYER' || state === 'SEE_OFF') {
         const left = (this.#untilBark.get(id) ?? 0) - dt;
         const due =
           left <= 0 && this.#sounds.bark(dog.profile, spot, state === 'CHASE_PLAYER' ? 0.9 : 1);
         const gap = state === 'BARK_REACT' ? FEEL.warnBark : FEEL.chaseBark;
         this.#untilBark.set(id, due ? this.#wait(gap) : left);
       }
-      const running = state === 'CHASE_PLAYER' || state === 'FLEE_PLAYER';
+      // The fish! It whimpers now and then, softly, or it would have to share.
+      if (state === 'BEG' && since > 1.5 && this.#sounds.due(`whine:${id}`, 3.4))
+        this.#sounds.at('yip', spot, { gain: 0.3, rate: dog.profile.voice.pitch * 1.25 });
+      const running = state === 'CHASE_PLAYER' || state === 'FLEE_PLAYER' || state === 'SEE_OFF';
       if (running && near && dog.body.speed > 2) {
         this.#sounds.at('paws', spot, {
           key: `paws:${id}`,
@@ -950,7 +966,8 @@ export class FeelStage {
       // With a scrap of cloth between its teeth nobody pants.
       const { hasTrophy } = dog.brain;
       if (state === 'COOLDOWN' && hasTrophy) this.#cry(dog, LAST_CRY, since - dt, since);
-      if (state === 'COOLDOWN' && !hasTrophy && near && since <= FEEL.pantTime) {
+      const outOfBreath = state === 'COOLDOWN' && !hasTrophy && since <= FEEL.pantTime;
+      if ((outOfBreath || (state === 'BEG' && dog.body.speed < 0.2)) && near) {
         this.#sounds.at('pant', spot, {
           key: `pant:${id}`,
           // The recording is a second and a bit of breathing: it is taken up where it ends.
@@ -958,7 +975,7 @@ export class FeelStage {
           rate: dog.profile.voice.pitch,
         });
       }
-      if (state === 'INSPECT_SANDAL' && near) {
+      if ((state === 'INSPECT_SANDAL' || state === 'EAT') && near) {
         this.#sounds.at('sniff', spot, { key: `sniff:${id}`, every: 0.95 });
       }
     }

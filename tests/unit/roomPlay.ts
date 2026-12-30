@@ -1,4 +1,5 @@
 import type { ChoiState } from '../../shared/baiChoi';
+import type { HeistRequest, HeistState } from '../../shared/sandalHeist';
 import type { Object3D } from 'three';
 import type { MatchRequest, MatchState } from '../../shared/footballMatch';
 import type { RaceRequest, RaceState } from '../../shared/boatRace';
@@ -49,6 +50,7 @@ export function together(
     race: RaceState | null;
     bikes: BikeState | null;
     choi: ChoiState | null;
+    heist: HeistState | null;
     open: boolean;
     clock: number | null;
     cameras: readonly FriendCamera[];
@@ -62,6 +64,7 @@ export function together(
       race: null,
       bikes: null,
       choi: null,
+      heist: null,
       cameras: [],
     },
   };
@@ -71,6 +74,7 @@ export function together(
   /** What it has asked the server for in one of the games: trốn tìm, hái trộm rau, kéo co and so on. */
   const asked: HideRequest[] = [];
   const raided: RaidRequest[] = [];
+  const heisted: HeistRequest[] = [];
   const tugged: TugRequest[] = [];
   const matched: MatchRequest[] = [];
   const rowed: RaceRequest[] = [];
@@ -158,6 +162,12 @@ export function together(
       return room.choi;
     },
     askChoi: () => undefined,
+    get heist() {
+      return room.heist;
+    },
+    askHeist: (request) => {
+      heisted.push(request);
+    },
   };
   const compass: CompassView[] = [];
   const huds: GameplayHud[] = [];

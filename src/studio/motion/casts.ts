@@ -1,5 +1,6 @@
 import { DOG_PROFILES } from '../../data/dogs';
 import type { FigureLookId } from '../../data/figureLooks';
+import { HEIST_VICTIMS } from '../../data/heist';
 import { OUTFITS } from '../../data/outfits';
 import { PUPPY_COATS } from '../../data/puppy';
 import { viProgress } from '../../ui/strings/viProgress';
@@ -20,6 +21,8 @@ export const CASTS: Readonly<Record<Cast, readonly Player[]>> = {
     ...(Object.keys(FIGURE_NAMES) as FigureLookId[]).map((id) => ({ id, name: FIGURE_NAMES[id] })),
     ...OUTFITS.slice(1).map(({ id }) => ({ id: `outfit:${id}`, name: viProgress.outfits[id] })),
   ],
+  /** Those who wait for their sandals, at lấy lại dép. */
+  barefoot: HEIST_VICTIMS.map(({ name }, index) => ({ id: String(index), name })),
   villager: numbered('Người', [3, 8, 12, 17, 21, 26, 31, 41]),
   dog: DOG_IDS.map((id) => ({ id, name: DOG_PROFILES[id].displayName })),
   puppy: PUPPY_COATS.map((id) => ({ id, name: PUPPY_COAT_NAMES[id] })),

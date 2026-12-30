@@ -12,6 +12,7 @@ import type { BoxSolid, Solid } from '../physics/Solid';
 import { SHADOW_LAYER } from '../rendering/shadowLayer';
 import { BLANK } from './foliage/atlas';
 import { applyBoxUv, type Surface, type SurfaceMaterials } from './surfaces';
+import { withoutUndersides } from './undersides';
 import { createWornWalls, weathers } from './weathering';
 
 /** Position in meters and rotation around Y in radians. For boxes and cylinders `y` is the underside. */
@@ -229,8 +230,11 @@ export class WorldBuilder {
     for (const part of prop.parts) {
       part.geometry.rotateY(yaw);
       part.geometry.translate(x, y, z);
+      const geometry = withoutUndersides(part.geometry);
+      // Something may have consisted of nothing else.
+      if (geometry.getAttribute('position').count === 0) continue;
       const parts = this.#parts.get(part.surface) ?? [];
-      parts.push(part);
+      parts.push({ ...part, geometry });
       this.#parts.set(part.surface, parts);
     }
     for (const light of prop.lights)

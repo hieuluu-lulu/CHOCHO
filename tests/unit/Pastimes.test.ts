@@ -719,6 +719,12 @@ describe('what is said of it', () => {
   it.each(['vi', 'en'] as const)('has words for every line, in %s', (language) => {
     const { about, ways } = stringsOf(language).play.pastimes;
     const lines: Record<PastimeId, string[]> = {
+      heist: [
+        ...['called', 'waiting', 'ready', 'sneak', 'inYard', 'carry', 'handsFull', 'listening'],
+        ...['suspect', 'chased', 'bitten', 'lure', 'lured', 'tooMuch', 'bolted', 'watch', 'warn'],
+        ...['whistled', 'gotOne', 'spotted', 'warned', 'dropped', 'brought', 'nextRound'],
+        ...['comeBack', 'full', 'timeUp', 'brokenOff'],
+      ],
       ferry: [
         ...['away', 'called', 'coming', 'board', 'asleep', 'closed'],
         ...['leave', 'leak', 'flood', 'help', 'sail', 'arrive'],

@@ -23,6 +23,8 @@ import { addHarvest } from '../neighborhood/harvest';
 import { FACING, MARKET, MEADOW, ROAD } from '../neighborhood/layout';
 import { CANAL_LEVEL } from '../terrain/Channel';
 import type { Offset, WorldBuilder } from '../WorldBuilder';
+import { contains } from '../paddy/paddyPlots';
+import { DOG_YARD_GROUNDS } from './dogYardLayout';
 import { EAST_CANAL, PLANK_BRIDGE } from './eastLayout';
 import { COUNTRY_LANDSCAPE } from './fields';
 import { PASTURE_KITES } from './isletLayout';
@@ -261,6 +263,8 @@ const NO_TREES: readonly (readonly [x: number, z: number, radius: number])[] = [
   [237.6, 3, 9],
   // In front of the pagoda's gate.
   [156, -53, 9],
+  // Across the middle path from the yard of ông Cửu, which is to be seen from there.
+  [4.6, -70.5, 6],
   // Behind the huts of the fair, where children wait with their lanterns.
   [-54.1, 22, 4],
 ];
@@ -310,6 +314,8 @@ function partOf(x: number): WaysidePart {
 function hasRoom(x: number, z: number): boolean {
   // Among the bamboo in the north nothing else grows.
   if (z < COUNTRY.north) return false;
+  // Ông Cửu has trees of his own, and before his gate one wants to see something.
+  if (contains(DOG_YARD_GROUNDS, x, z)) return false;
   if (NO_TREES.some(([atX, atZ, radius]) => Math.hypot(x - atX, z - atZ) < radius)) return false;
   for (const [dx, dz] of [
     [0.9, 0],

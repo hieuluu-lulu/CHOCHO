@@ -66,6 +66,8 @@ export const PASTIME_IDS = [
   'visit',
   /** At the fair: bài chòi in the huts, and a lantern that one makes and carries round the village. */
   'choi',
+  /** Lấy lại dép, from the dogs of ông Cửu. */
+  'heist',
   'lantern',
 ] as const;
 export type PastimeId = (typeof PASTIME_IDS)[number];
@@ -260,7 +262,19 @@ export type PastimeAction =
   | 'strikeMo'
   | 'sitToCraft'
   | 'nextLantern'
-  | 'makeLantern';
+  | 'makeLantern'
+  /**
+   * Lấy lại dép: asks for a round, or comes along, begins without waiting any longer, once more, or
+   * goes; dangles the fish, whistles, and takes a pair out of the heap.
+   */
+  | 'callHeist'
+  | 'joinHeist'
+  | 'startHeist'
+  | 'againHeist'
+  | 'leaveHeist'
+  | 'dangleFish'
+  | 'whistleOut'
+  | 'takeSandals';
 
 /** What may hang on the hook, and how often. Fish go into the creel, for as long as there is room. */
 export const CATCHES = [

@@ -78,7 +78,8 @@ export class PackKeeper implements DogKeeping {
       if (this.isMine(index)) return;
       const keeper = this.keeperOf(index);
       if (keeper && this.#concerns(keeper, player)) plight = worse(plight, dog, keeper);
-      if (!dog.canBeTeased || since < CLAIM.every) return;
+      // One that has its ears up at somebody stays with them, however far away they are.
+      if (!dog.canBeTeased || dog.brain.state === 'LISTEN' || since < CLAIM.every) return;
       const { x, z } = dog.body.position;
       const mine = Math.hypot(player.x - x, player.z - z) - (pillion ? CLAIM.behind : 0);
       if (mine > CLAIM.reach) return;

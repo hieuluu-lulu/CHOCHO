@@ -33,6 +33,7 @@ import { easyStroke } from '../../pastimes/race/raceBeat';
 import type { RaceMoment } from '../../pastimes/race/raceDoing';
 import { crewPose } from '../Race/racePoses';
 import { RousingGesture } from './RousingGesture';
+import { HeistGestures, type HeistActing } from './HeistGestures';
 import { SneakGestures } from './SneakGestures';
 import { StormGesture } from './StormGesture';
 import { HelpingGesture, type Helping } from './HelpingGesture';
@@ -104,6 +105,8 @@ export interface PlayerMotion {
   /** On tiptoe, where nobody is to hear them; and with both arms round what they carry off. */
   readonly creeping?: boolean;
   readonly armful?: boolean;
+  /** In a round of lấy lại dép: what they are at there; null anywhere else. */
+  readonly heist?: Readonly<HeistActing> | null;
   /** With a broom in both hands: the clock by which it goes; null without one. */
   readonly sweeping?: number | null;
   /** In a boat of the race: what its crew is at, and on which side they paddle; null elsewhere. */
@@ -368,6 +371,7 @@ export class PlayerAnimator {
   /** Whether the wave is meant for a dog. */
   #teases = false;
   readonly #sneak = new SneakGestures();
+  readonly #heist = new HeistGestures();
   readonly #storm = new StormGesture();
   readonly #tumble = new TumbleGesture(createPose);
   readonly #help = new HelpingGesture();
@@ -468,6 +472,24 @@ export class PlayerAnimator {
   startScold(seconds?: number): void {
     this.#sneak.startScold(seconds);
     this.#still();
+  }
+
+  /** Lấy lại dép: the fish is waved, a whistle on two fingers, and a pair out of the heap. */
+  startHeist(what: 'dangle' | 'whistle' | 'take'): void {
+    this.#still();
+    if (what === 'dangle') this.#heist.startWave();
+    else if (what === 'whistle') this.#heist.startWhistle();
+    else this.#heist.startTake();
+  }
+
+  /** Whether they have two fingers in their mouth. */
+  get whistling(): boolean {
+    return this.#heist.whistling;
+  }
+
+  /** Whether their hands are at what they bend down for, or have just got hold of it. */
+  get taking(): boolean {
+    return this.#heist.taking;
   }
 
   /** Gets somebody out of bed, by the shoulder or from their door. */
@@ -620,6 +642,7 @@ export class PlayerAnimator {
     this.#kick = MathUtils.damp(this.#kick, this.#kickTimer > 0 ? 1 : 0, 30, dt);
     this.#float(dt, player);
     this.#sneak.step(dt, player);
+    this.#heist.step(dt, player.heist ?? null, speed);
     this.#storm.step(dt, player);
     this.#tumble.step(dt, player.tumbling ?? null, this.pose);
     this.#help.step(dt, player.helping ?? null);
@@ -670,7 +693,7 @@ export class PlayerAnimator {
     if (this.#stoopTimer > 0) return 'stoop';
     if (this.#pluckTimer > 0) return 'pluck';
     if (this.waving) return this.#teases ? 'tease' : 'wave';
-    return null;
+    return this.#heist.deed;
   }
 
   /** In the water: how far they are stretched out in it, and how fast they pull. */
@@ -748,6 +771,7 @@ export class PlayerAnimator {
     if (this.#perch > 1e-3) this.#dangle();
     if (this.#lying > 1e-3) lie(pose, this.#time, this.#lying);
     this.#sneak.pose(pose, this.#stride);
+    this.#heist.pose(pose, this.#stride);
     this.#storm.pose(pose);
     this.#pray();
     this.#sitInHut();

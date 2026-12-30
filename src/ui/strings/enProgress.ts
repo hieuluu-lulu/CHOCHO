@@ -83,6 +83,7 @@ export const enProgress: UiStrings['progress'] = {
     lighthouse: 'Lighthouse',
     'egret-garden': 'Egret garden',
     'fair-ground': 'Fair ground',
+    'dog-yard': 'Ông Cửu’s house',
   },
   missions: {
     'first-steps': { title: 'Getting to know the hamlet', hint: 'Try each of the controls.' },
@@ -259,6 +260,10 @@ export const enProgress: UiStrings['progress'] = {
       title: 'Bài chòi at the fair',
       hint: 'Every other evening there is a fair beside the communal house: climb into a hut, listen to the verses, and strike the block for your own cards.',
     },
+    'lay-lai-dep': {
+      title: 'Everybody’s sandals',
+      hint: 'At ông Cửu’s house in the fields behind the hamlet: one lures, one watches, one sneaks in for the sandals.',
+    },
     'lantern-parade': {
       title: 'The lantern walk',
       hint: 'At the fair, sit down on the mat, make a lantern, and carry it round the village with everybody.',
@@ -431,6 +436,12 @@ export const enProgress: UiStrings['progress'] = {
         'At the fair, press E at the foot of a hut to climb up. Strike with E when your card is called.',
       touch:
         'At the fair, press Bài chòi at the foot of a hut. Press Strike! when your card is called.',
+    },
+    'sandal-heist': {
+      desktop:
+        'Press E before ông Cửu’s gate to get a round going. E dangles the fish at the gate, whistles from the bricks, and takes sandals in the yard.',
+      touch:
+        'Press Get them back before ông Cửu’s gate. Then Dangle at the gate, Whistle from the bricks, or Take in the yard.',
     },
     'carry-lantern': {
       desktop:

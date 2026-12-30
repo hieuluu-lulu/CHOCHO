@@ -101,16 +101,21 @@ export function addCountryRoof(
 }
 
 /** A beam of mortar over the ridge, at the height `y`; its ends turn up. */
-export function addRidgeBeam(prop: PropBuilder, length: number, y: number): void {
+export function addRidgeBeam(
+  prop: PropBuilder,
+  length: number,
+  y: number,
+  mortar: string = PALETTE.wallWhite,
+): void {
   // Sunk into the tiles a little, so that no gap shows under its edges.
   const beam = createSlab(length + 0.06, RIDGE_BEAM.height, RIDGE_BEAM.depth);
   beam.translate(0, y + RIDGE_BEAM.height / 2, 0);
-  prop.shape(age(beam, length, 1), PALETTE.wallWhite);
+  prop.shape(age(beam, length, 1), mortar);
   for (const end of [-1, 1]) {
     const tip = new BoxGeometry(0.42, 0.16, RIDGE_BEAM.depth)
       .rotateZ(end * 0.42)
       .translate(end * (length / 2 - 0.12), y + 0.26, 0);
-    prop.shape(tip, PALETTE.wallWhite);
+    prop.shape(tip, mortar);
   }
 }
 

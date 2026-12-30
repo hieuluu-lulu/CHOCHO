@@ -141,7 +141,7 @@ describe('talking to strangers in xóm chung', () => {
 describe('the list of a big game of trốn tìm', () => {
   const board = (count: number): GameBoard => ({
     ...{ game: 'hide', phase: 'seek', seconds: 60 },
-    ...{ blind: null, rope: null, race: null, bikes: null, choi: null },
+    ...{ blind: null, rope: null, race: null, bikes: null, choi: null, heist: null },
     roster: Array.from({ length: count }, (_, who) => ({
       ...{ who, name: who === 1 ? '' : `Bạn ${String(who)}`, role: 'hides' as const },
       ...{ points: who === 1 ? 0 : who, me: who === 1 },

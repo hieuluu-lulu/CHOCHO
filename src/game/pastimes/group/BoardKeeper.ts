@@ -17,6 +17,7 @@ export interface BoardSource {
   readonly bikes?: GameBoard['bikes'];
   /** Of bài chòi; then everybody's flags are shown as well. */
   readonly choi?: GameBoard['choi'];
+  readonly heist?: GameBoard['heist'];
   readonly nameOf: (who: number) => string;
 }
 
@@ -24,8 +25,9 @@ export interface BoardSource {
 function draw(source: BoardSource): GameBoard {
   const { game, phase, players, left, self, blind, nameOf } = source;
   const { rope = null, score = null, race = null, bikes = null, choi = null } = source;
+  const { heist = null } = source;
   return {
-    ...{ game, phase, blind, rope, score, race, bikes, choi },
+    ...{ game, phase, blind, rope, score, race, bikes, choi, heist },
     seconds: Math.max(Math.ceil(left), 0),
     roster: players.map(({ who, role, points, side, flags }) => ({
       ...{ who, role, points, name: nameOf(who), me: who === self },
@@ -58,6 +60,16 @@ function isSameCall(one: GameBoard['choi'], other: GameBoard['choi']): boolean {
   );
 }
 
+function isSameWatch(one: GameBoard['heist'], other: GameBoard['heist']): boolean {
+  if (!one || !other) return one === other;
+  const { minds, ...rest } = one;
+  return (
+    minds.length === other.minds.length &&
+    minds.every((dog, at) => isAlike(dog, other.minds[at] ?? null)) &&
+    (Object.keys(rest) as (keyof typeof rest)[]).every((key) => rest[key] === other[key])
+  );
+}
+
 function isSame(one: GameBoard, other: GameBoard): boolean {
   return (
     one.game === other.game &&
@@ -68,6 +80,7 @@ function isSame(one: GameBoard, other: GameBoard): boolean {
     isAlike(one.race, other.race) &&
     isAlike(one.bikes, other.bikes) &&
     isSameCall(one.choi, other.choi) &&
+    isSameWatch(one.heist, other.heist) &&
     isSameScore(one.score, other.score) &&
     one.roster.length === other.roster.length &&
     one.roster.every(({ who, role, points, name, side, flags }, index) => {

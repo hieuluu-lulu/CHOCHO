@@ -6,6 +6,7 @@ import { FACES } from './faces';
 import { FAIR_THINGS } from './fair';
 import { FARM, TREES } from './nature';
 import { ANIMALS, CROWD, DOGS, PEOPLE } from './people';
+import { HEIST_PEOPLE, HEIST_THINGS } from './heist';
 import { RACE_THINGS } from './race';
 import { FESTIVE, PAGODA, SCHOOL, SEA } from './sacred';
 import {
@@ -50,6 +51,7 @@ const ALL: readonly StudioAsset[] = [
     ...PEOPLE,
     ...FACES,
     ...CROWD,
+    ...HEIST_PEOPLE,
     ...DOGS,
     ...ANIMALS,
     ...HOUSES,
@@ -68,6 +70,7 @@ const ALL: readonly StudioAsset[] = [
     ...TOOLS,
     ...ITEMS,
     ...CHOI_CARD_THINGS,
+    ...HEIST_THINGS,
     ...PAGODA,
     ...TET_THINGS,
   ],

@@ -1,4 +1,5 @@
 import { viFair } from './viFair';
+import { viHeist } from './viHeist';
 import type { PastimeId } from '../../data/pastimes';
 import { viLifePastimes } from './viLife';
 
@@ -554,6 +555,7 @@ export const viPastimes = {
       },
     },
     choi: viFair.choi,
+    heist: viHeist.pastime,
     lantern: viFair.lantern,
     bikes: {
       title: 'Đua xe đạp',

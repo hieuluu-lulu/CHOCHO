@@ -6,6 +6,8 @@ import type { PlantingBed } from '../createVegetation';
 import { alongEdge, findPavingEdges } from '../pavingEdges';
 import { COUNTRY_LANDSCAPE } from '../countryside/fields';
 import { HALL_PAVING, HALL_YARD, SCHOOL, SCHOOL_PAVING } from '../countryside/civicLayout';
+import { DOG_YARD_BARE, DOG_YARD_EARTH, DOG_YARD_SLABS } from '../countryside/dogYardEarth';
+import { DOG_YARD_GROUNDS, DOG_YARD_VERGE } from '../countryside/dogYardLayout';
 import { PAGODA } from '../countryside/eastLayout';
 import { FRIENDS_EARTH, FRIENDS_GROUNDS } from '../countryside/friendsLaneLayout';
 import { GARDEN_EARTH } from '../countryside/gardenLayout';
@@ -168,6 +170,7 @@ const EARTH: readonly Strip[] = [
   ...FRIENDS_EARTH,
   ...FAIR_EARTH,
   ...ISLET_EARTH,
+  ...DOG_YARD_EARTH,
 ];
 
 /** What is laid with slabs or brick: the main lane, the yards and the ground under every gate. */
@@ -190,6 +193,7 @@ const PAVED: readonly PavedStrip[] = [
   { ...SCHOOL_PAVING, tint: BRICK },
   ...ISLET_PAVING,
   ...PAGODA_PAVING,
+  { ...DOG_YARD_SLABS, tint: BRICK },
 ];
 
 const surfaced = [...PAVED, ...EARTH];
@@ -232,6 +236,7 @@ const plan: GroundPlan = {
     [56.5, -3.3, 2.4, 1.9],
     [-46.3, -4.3, 2.3, 1.9],
     ...FAIR_BARE,
+    ...DOG_YARD_BARE,
   ],
 };
 
@@ -306,6 +311,8 @@ const beds: readonly PlantingBed[] = [
   ...HAMLET_SITES.map(({ grounds }) => meadow(grounds)),
   meadow(FRIENDS_GROUNDS),
   meadow(FAIR_GROUNDS, 1),
+  meadow(DOG_YARD_GROUNDS, 0.9),
+  meadow(DOG_YARD_VERGE, 0.9),
   meadow(GROVE, 0.1),
   ...COUNTRY_WATER.flatMap(banksOf),
 ];

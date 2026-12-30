@@ -1,4 +1,6 @@
+import { enHeist } from './enHeist';
 import { enVisit } from './enVisit';
+import { heistLines } from './heistWords';
 import type { PastimeText } from './viPastimes';
 import type { LifePastimeId, LifeStrings } from './viLife';
 
@@ -18,6 +20,11 @@ export const enLife: LifeStrings = {
     belly: { name: 'Your tummy', me: 'I', you: 'you' },
     self: { name: 'Oh, look', me: 'I', you: 'you' },
     you: { name: 'You', me: 'I', you: 'you' },
+    'cu-li': { name: 'Cu Lì', me: 'I', you: 'you' },
+    'be-rom': { name: 'Bé Rơm', me: 'I', you: 'you' },
+    'me-nay': { name: 'Mệ Nậy', me: 'I', you: 'dear' },
+    'o-lua': { name: 'O Lụa', me: 'I', you: 'dear' },
+    'duong-the': { name: 'Dượng Thể', me: 'I', you: 'kid' },
     ...enVisit.who,
   },
   lines: {
@@ -77,6 +84,7 @@ export const enLife: LifeStrings = {
     stuck: 'Hee hee, I slipped. Will you pull me out?',
     pulled: 'Thank you! Wet as a fish, but that was fun!',
     muddy: 'Good gracious, where did you get all that mud? In with you, and change your clothes!',
+    ...heistLines(enHeist.words),
     ...enVisit.lines,
   },
   friend: 'my friend',

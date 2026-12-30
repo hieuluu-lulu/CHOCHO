@@ -4,6 +4,7 @@ import type { Rise } from '../terrain/Landscape';
 import type { Way } from '../terrain/Way';
 import type { Canal } from '../water/waterSheet';
 import { HALL_YARD } from './civicLayout';
+import { DOG_YARD_WAYS } from './dogYardLayout';
 import {
   EAST_CANAL,
   EAST_END,
@@ -138,6 +139,7 @@ export const COUNTRY_WAYS: readonly Way[] = [
   ...SOUTH_WAYS,
   ...SALT_WAYS,
   ...GROVE_WAYS,
+  ...DOG_YARD_WAYS,
 ];
 
 /** The mound in the middle of the fields, with the old banyan and its shrine. */

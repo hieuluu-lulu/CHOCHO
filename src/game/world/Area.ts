@@ -38,6 +38,7 @@ import type { FootballPlacement } from '../pastimes/football/Football';
 import type { DeliveryPlaces } from '../pastimes/Delivery';
 import type { HidePlace } from '../pastimes/hiding/HidePlace';
 import type { RaidPlace } from '../pastimes/raid/RaidPlace';
+import type { HeistPlace } from '../pastimes/heist/HeistPlace';
 import type { RacePlace } from '../pastimes/race/RacePlace';
 import type { FairPlace } from '../pastimes/fair/FairPlace';
 import type { TugPlace } from '../pastimes/tug/TugPlace';
@@ -112,6 +113,8 @@ export interface AreaPastimes {
   readonly bikes: BikePlace | null;
   /** Where the fair is held, with bài chòi and lanterns; null where there is none. */
   readonly fair: FairPlace | null;
+  /** The yard with the three dogs that have the sandals; null where there is none. */
+  readonly heist: HeistPlace | null;
 }
 
 export const NO_PASTIMES: AreaPastimes = {
@@ -138,6 +141,7 @@ export const NO_PASTIMES: AreaPastimes = {
   race: null,
   bikes: null,
   fair: null,
+  heist: null,
 };
 
 /** What is put up in an area for Tết, and where it is celebrated. */

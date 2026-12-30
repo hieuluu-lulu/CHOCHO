@@ -28,15 +28,16 @@ Not a roadmap phase. The owner agreed to a proposal: bài chòi, the fair of cen
 - [x] The procession out of the gate, along the dike road, round the banyan and back, with dogs that trot along, and room in the line for the player and friends (D-345)
 - [x] Light, music and people at the fair (D-346)
 - [x] Room protocol 14; the save stays at version 8 (D-347)
+- [x] Bug (owner, "khi nghe tiếng chuông thì người bị chớp chớp"): the people of the story flickered between two places while they made way for a bell. They were drawn between where they had got to and where they had stood before, not between their last two steps. This was so before the fair as well
 - [x] The course of the bicycle race by the communal house goes round the new ground (D-348)
 
 | Check, on all of it together (Apple M4, macOS) | Result |
 |---|---|
 | Typecheck, lint, format, build | Pass |
-| Unit tests | 3,356 pass in 201 files (2026-12-30), in three parts at the same time |
+| Unit tests | 3,358 pass in 201 files (2026-12-30), in three parts at the same time, with the flicker at the bell put right |
 | End-to-end, desktop Chromium | 61 passed, 19 were skipped (touch), none failed. In the run before that three failed: one still expected 28 places in the journal, where there are 29 now; the run by the shortcuts ran out of time, and in the bell ride a ring at the third marker was not counted. Those two passed when run by themselves and in the whole run after that, with nothing changed for them; why they failed once was not found out. The phone profiles were not run |
 | Frame rate at the fair with everybody there, 1280×720, high | 60 fps on the road, at the end of the lane, at the stalls, in a hut during a round and beside the procession; worst frame 16.8 ms; at most 329 draw calls and 1.69 million triangles; 0.42 to 0.56 ms for a step of the simulation |
-| Frame rate elsewhere | 60 fps in the hamlet (at most 299 draw calls, 1.49 million triangles) and at the market (309, 1.68 million), high, 1280×720 and 2560×1440; single frames of up to 66.6 ms at the market in one of the four runs on high, and of 200 ms on low |
+| Frame rate elsewhere | 60 fps in the hamlet (at most 299 draw calls, 1.49 million triangles) and at the market (309, 1.68 million), high, 1280×720 and 2560×1440. The first time the market was measured, single frames took up to 66.6 ms on high and 200 ms on low; the second time none took more than 16.8 ms |
 | Bài chòi, played by the computer many times | A round lasts 124 s at the median, 178 s at the 95th percentile and 244 s at the longest. Somebody who listens and strikes in time wins about one round in five against seven others; somebody who strikes at every card about one in seventy |
 | Played in the built game | A whole round alone, at dusk and at night: up the ladder, a wrong strike, right ones, the win with the pennant, and down again; the procession from the gate to the gate, watched and walked along with; an evening from the afternoon to the next dawn; the view out of six of the huts |
 | Two browser windows in one room | A whole round with the same cards, flags and winner in both. In three moments one window was a little ahead of the other. Each saw the other in their hut, and the other's lantern grow and be lit |

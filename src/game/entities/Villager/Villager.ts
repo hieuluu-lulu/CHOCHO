@@ -277,7 +277,7 @@ export class Villager {
   /** Where they are `alpha` of the way between the last two steps. */
   positionAt(alpha: number, out: { x: number; y: number; z: number }): void {
     const { lerp } = MathUtils;
-    const { x, y = 0, z } = this.#placement;
+    const { x, y = 0, z } = this.placement;
     const { x: fromX, y: fromY, z: fromZ } = this.#previous;
     [out.x, out.y, out.z] = [lerp(fromX, x, alpha), lerp(fromY, y, alpha), lerp(fromZ, z, alpha)];
     out.x += Math.cos(this.#facing) * this.#along;

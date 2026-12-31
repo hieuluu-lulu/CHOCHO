@@ -35,6 +35,7 @@ import { crewPose } from '../Race/racePoses';
 import { RousingGesture } from './RousingGesture';
 import { HeistGestures, type HeistActing } from './HeistGestures';
 import { SneakGestures } from './SneakGestures';
+import { StockGestures, type StockActing } from './StockGestures';
 import { StormGesture } from './StormGesture';
 import { HelpingGesture, type Helping } from './HelpingGesture';
 import { TumbleGesture } from './TumbleGesture';
@@ -107,6 +108,8 @@ export interface PlayerMotion {
   readonly armful?: boolean;
   /** In a round of lấy lại dép: what they are at there; null anywhere else. */
   readonly heist?: Readonly<HeistActing> | null;
+  /** Behind the house: what they do for their hens, ducks and pigs; null anywhere else. */
+  readonly stock?: Readonly<StockActing> | null;
   /** With a broom in both hands: the clock by which it goes; null without one. */
   readonly sweeping?: number | null;
   /** In a boat of the race: what its crew is at, and on which side they paddle; null elsewhere. */
@@ -372,6 +375,7 @@ export class PlayerAnimator {
   #teases = false;
   readonly #sneak = new SneakGestures();
   readonly #heist = new HeistGestures();
+  readonly #stock = new StockGestures();
   readonly #storm = new StormGesture();
   readonly #tumble = new TumbleGesture(createPose);
   readonly #help = new HelpingGesture();
@@ -643,6 +647,7 @@ export class PlayerAnimator {
     this.#float(dt, player);
     this.#sneak.step(dt, player);
     this.#heist.step(dt, player.heist ?? null, speed);
+    this.#stock.step(dt, player.stock ?? null, speed);
     this.#storm.step(dt, player);
     this.#tumble.step(dt, player.tumbling ?? null, this.pose);
     this.#help.step(dt, player.helping ?? null);
@@ -680,7 +685,7 @@ export class PlayerAnimator {
     const lasts = EMOTE_TIME[this.#emote];
     cues.emoteShare = Number.isFinite(lasts) ? Math.min(this.#emoteTime / lasts, 1) : 0;
     cues.under = this.#dunkTimer > 0;
-    cues.tumbling = this.#tumble.face ?? this.#help.face;
+    cues.tumbling = this.#tumble.face ?? this.#help.face ?? this.#stock.face;
     return cues;
   }
 
@@ -772,6 +777,7 @@ export class PlayerAnimator {
     if (this.#lying > 1e-3) lie(pose, this.#time, this.#lying);
     this.#sneak.pose(pose, this.#stride);
     this.#heist.pose(pose, this.#stride);
+    this.#stock.pose(pose, this.#stride);
     this.#storm.pose(pose);
     this.#pray();
     this.#sitInHut();

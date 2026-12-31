@@ -2,6 +2,7 @@ import { Box3, Color, Mesh, Vector3 } from 'three';
 import type { Solid } from '../../src/game/physics/Solid';
 import { onSheet, type Cell } from '../../src/game/world/foliage/atlas';
 import { WorldBuilder } from '../../src/game/world/WorldBuilder';
+import { cornersOf } from './cornersOf';
 import { createFakeMaterials } from './fakeAssets';
 
 /** A player can jump onto anything up to this height… */
@@ -61,7 +62,7 @@ export function build(place: (world: WorldBuilder) => void): Built {
     const positions = geometry.getAttribute('position');
     const tints = geometry.getAttribute('color');
     const seen = new Set<string>();
-    for (let i = 0; i < positions.count; i += 1) {
+    for (const i of cornersOf(geometry)) {
       vertices.push(new Vector3().fromBufferAttribute(positions, i));
       seen.add(colorKey(tints.getX(i), tints.getY(i), tints.getZ(i)));
     }
@@ -84,7 +85,7 @@ export function grown(
     if (!(object instanceof Mesh) || object.name !== 'piece-plain') return;
     const { geometry } = object as Mesh;
     const [positions, uvs] = [geometry.getAttribute('position'), geometry.getAttribute('uv')];
-    for (let i = 0; i < positions.count; i += 1) {
+    for (const i of cornersOf(geometry)) {
       const [u, v] = [uvs.getX(i), uvs.getY(i)];
       const shown = areas.some(
         ([[left, bottom], [right, top]]) =>

@@ -1,6 +1,7 @@
 import { PLOT_CROPS } from '../../data/farm';
 import type { Gift } from '../../data/feast';
 import { CROPS } from '../../data/garden';
+import { BREEDS } from '../../data/livestock';
 import {
   CREEL_ROOM,
   DELIVERY_CONFIG,
@@ -11,6 +12,7 @@ import {
 } from '../../data/work';
 import { NEIGHBORHOOD_PASTIMES } from '../../game/world/neighborhood/neighborhoodPastimes';
 import { DEPOT, TEA_PLACES, WAGES_SPOT } from '../../game/world/neighborhood/workPlaces';
+import { STOCK_SELLER } from '../../game/world/neighborhood/stockStall';
 import { stringsOf } from '../../ui/strings';
 import { capital, dong, type Fact, type Marker } from './marker';
 
@@ -98,6 +100,12 @@ export const JOBS: readonly Marker[] = [
       ['Đồ ở ruộng mình', between(Object.values(PLOT_CROPS).map(({ price }) => price))],
     ]),
   ),
+  work('job-stock', 'Hàng con giống của o Lành', STOCK_SELLER.x, STOCK_SELLER.z, [
+    ['Bán', 'gà con, vịt con, heo con'],
+    ['Giá', between(Object.values(BREEDS).map(({ price }) => price))],
+    ['Nhận lại con lớn', between(Object.values(BREEDS).map(({ worth }) => worth))],
+    ['Giờ', 'ban ngày; tối o về nhà'],
+  ]),
   ...gifts.stalls.map(({ x, z }, index) =>
     work(
       `gift-stall-${String(index + 1)}`,

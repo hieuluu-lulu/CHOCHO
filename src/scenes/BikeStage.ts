@@ -32,6 +32,7 @@ import type { FairNight } from '../game/systems/FairNight';
 import type { Hush } from '../game/systems/Hush';
 import type { Passerby } from '../game/systems/Passerby';
 import { createRandom } from '../utils/createRandom';
+import { AT_ONCE, type Works } from '../utils/Works';
 import { floorOf } from './floorOf';
 import type { GameStage } from './GameStage';
 import { MovingPosts } from './MovingPosts';
@@ -71,6 +72,8 @@ export interface BikeStageSources {
   readonly onBell: (spot: Spot) => void;
   readonly onRacedBy: (spot: Spot) => void;
   readonly emit: OnPastime;
+  /** What does not have to be made in the same breath as the rest. */
+  readonly works?: Works;
 }
 
 type Mutable<T> = { -readonly [Key in keyof T]: T[Key] };
@@ -87,9 +90,10 @@ export class BikeStage implements GameStage {
   readonly #tones = createToneRamp();
   readonly #floorAt: (x: number, z: number) => number;
   readonly #people: Onlookers;
-  readonly #crowd: OnlookersView;
-  readonly #riders: RidersView;
-  readonly #ground: StartGround;
+  // Made before anybody looks, see `works`.
+  #crowd!: OnlookersView;
+  #riders!: RidersView;
+  #ground!: StartGround;
   readonly #podium = new Podium();
   readonly #drum: TugDrum;
   readonly #marks: CourseMarks;
@@ -139,9 +143,13 @@ export class BikeStage implements GameStage {
       },
     });
     this.#people = new Onlookers(place, sees);
-    this.#crowd = new OnlookersView(this.#people, this.#tones, this.#floorAt);
-    this.#riders = new RidersView(this.pastime.field.riders, this.#tones);
-    this.#ground = new StartGround(place, this.#floorAt, (course) => times.bestOf(course));
+    const { works = AT_ONCE } = sources;
+    works.soon(() => {
+      this.#crowd = new OnlookersView(this.#people, this.#tones, this.#floorAt);
+      this.#riders = new RidersView(this.pastime.field.riders, this.#tones);
+      this.#ground = new StartGround(place, this.#floorAt, (course) => times.bestOf(course));
+      this.object.add(this.#ground.object, this.#riders.object, this.#crowd.object);
+    });
     const { arch, podium, board, drum } = place;
     this.#podium.object.position.set(podium.x, this.#floorAt(podium.x, podium.z), podium.z);
     this.#podium.object.rotation.y = podium.yaw + Math.PI;
@@ -180,8 +188,8 @@ export class BikeStage implements GameStage {
     });
     this.object.name = 'bike-stage';
     this.object.add(
-      ...[this.#ground.object, this.#podium.object, this.#drum.object, this.#marks.object],
-      ...[this.#ribbon.object, this.#riders.object, this.#crowd.object, this.#treats.object],
+      ...[this.#podium.object, this.#drum.object, this.#marks.object],
+      ...[this.#ribbon.object, this.#treats.object],
       ...[this.#wind.object, this.#lamps.object, this.#dust.object, this.#confetti.object],
     );
   }

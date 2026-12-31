@@ -1,5 +1,6 @@
 import type { Bounds } from '../../physics/CollisionWorld';
 import { BED, type Vegetable } from '../kit/gardenBed';
+import { BAMBOO, HOME_YARD, TI_GARDEN } from '../neighborhood/layout';
 import { COUNTRY_LANDSCAPE } from './fields';
 import { GARDEN } from './layout';
 
@@ -24,7 +25,7 @@ const FIRST_ROW = -0.7;
 const BESIDE_WAY = 3.15;
 const VERGE = 0.6;
 /** A shorter bed is not worth the digging. */
-const SHORTEST = 2.6;
+const SHORTEST = 2.5;
 
 /** The hut in which the gardeners rest, with some room round it. */
 export const GARDEN_HUT = { x: -27.4, z: -30.4 } as const;
@@ -77,13 +78,25 @@ function wayAt(z: number): number {
   return x;
 }
 
+/**
+ * Where the garden ends in the east: at the edge of the paddies of old, but beside the hamlet at
+ * the bamboo round Tí's garden, and at the fence of the yard behind the player's house.
+ */
+function eastEnd(z: number): number {
+  const [from, to] = [z - ROW_PITCH / 2, z + ROW_PITCH / 2];
+  const beside = ({ minZ, maxZ }: Bounds): boolean => from < maxZ && to > minZ;
+  if (from < HOME_YARD.maxZ - 0.1 && to > HOME_YARD.minZ) return HOME_YARD.minX - VERGE;
+  const outside = { ...TI_GARDEN, minZ: TI_GARDEN.minZ - BAMBOO };
+  return beside(outside) ? TI_GARDEN.minX - BAMBOO - VERGE : GARDEN.maxX - VERGE;
+}
+
 /** How far a row reaches along X on one side of the way. */
 function reachOf(side: GardenSide, z: number): readonly [minX: number, maxX: number] {
   // Where the way bends it is the nearest of it that counts, all along the width of the bed.
   const near = [-BED.width, 0, BED.width].map((off) => wayAt(z + off));
   return side === 'west'
     ? [GARDEN.minX + VERGE, Math.min(...near) - BESIDE_WAY]
-    : [Math.max(...near) + BESIDE_WAY, GARDEN.maxX - VERGE];
+    : [Math.max(...near) + BESIDE_WAY, eastEnd(z)];
 }
 
 const underArbour = (side: GardenSide, row: number): boolean =>

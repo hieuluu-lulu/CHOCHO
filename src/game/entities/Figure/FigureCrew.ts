@@ -1,13 +1,13 @@
 import {
   BackSide,
   Bone,
+  BufferAttribute,
   Group,
   Matrix4,
   MeshBasicMaterial,
   MeshToonMaterial,
   Skeleton,
   SkinnedMesh,
-  Uint16BufferAttribute,
   type BufferGeometry,
   type Color,
   type DataTexture,
@@ -212,7 +212,10 @@ export class FigureCrew {
 /** One geometry of all shapes, the bones of each counted on from those of the one before. */
 function merge(shapes: readonly BufferGeometry[]): BufferGeometry {
   const merged = mergeGeometries([...shapes]);
-  const bones = new Uint16Array(merged.getAttribute('position').count * 4);
+  const { count } = merged.getAttribute('position');
+  // A byte is enough for the bones of two dozen people.
+  const few = shapes.length * FIGURE_BONES.length <= 256;
+  const bones = few ? new Uint8Array(count * 4) : new Uint16Array(count * 4);
   let at = 0;
   shapes.forEach((shape, person) => {
     const own = shape.getAttribute('skinIndex');
@@ -220,7 +223,7 @@ function merge(shapes: readonly BufferGeometry[]): BufferGeometry {
       bones[(at + i) * 4] = own.getX(i) + person * FIGURE_BONES.length;
     at += own.count;
   });
-  merged.setAttribute('skinIndex', new Uint16BufferAttribute(bones, 4));
+  merged.setAttribute('skinIndex', new BufferAttribute(bones, 4));
   for (const shape of shapes) shape.dispose();
   return merged;
 }

@@ -9,7 +9,16 @@ import { COCK_CROW } from '../data/evening';
 import type { ThirdPersonCamera } from '../game/camera/ThirdPersonCamera';
 import type { Dog } from '../game/entities/Dog/Dog';
 import type { DogState } from '../game/entities/Dog/DogState';
-import { CALLS, CHANT, FEAST_TUNE, RAIN, SCHOOL_VOICES, THUNDER } from '../game/audio/recordings';
+import {
+  BARN_CALLS,
+  CALLS,
+  CHANT,
+  FEAST_TUNE,
+  isBarnCall,
+  RAIN,
+  SCHOOL_VOICES,
+  THUNDER,
+} from '../game/audio/recordings';
 import type { SoundCue } from '../game/audio/soundCues';
 import { DustPuffs } from '../game/entities/Effects/DustPuffs';
 import type { AnimalBody, AnimalCall } from '../game/entities/Fauna/AnimalBody';
@@ -32,6 +41,7 @@ import type { Surface } from '../game/world/createGround';
 import { createRandom } from '../utils/createRandom';
 import { SchoolSounds } from './SchoolSounds';
 import { SwimStage } from './SwimStage';
+import { yardNoises } from './stock/yardSounds';
 
 /** What of a scene the feel of it is made from. */
 export interface FeelSources {
@@ -288,8 +298,14 @@ export class FeelStage {
   }
 
   /** An animal makes itself heard. Several at once are a flock, not a wall of noise. */
-  called(call: AnimalCall, { x, z, scale }: AnimalBody): void {
+  called(call: AnimalCall, { x, z, scale, voice }: AnimalBody): void {
     const vary = this.#sounds.vary(0.16);
+    if (isBarnCall(call)) {
+      const takes = BARN_CALLS[call];
+      const take = takes[Math.floor(vary * 1000) % takes.length] ?? takes[0];
+      this.#sounds.at(take, { x, z }, { key: call, every: 0.25, rate: vary * voice });
+      return;
+    }
     if (call === 'meow' || call === 'low') {
       const takes = CALLS[call];
       // A calf has a higher voice than a cow, and a kitten than a cat.
@@ -303,7 +319,7 @@ export class FeelStage {
       this.#sounds.at(take, { x, z }, { rate: 1.3 / scale, reach: COCK_CROW.reach });
       return;
     }
-    const rate = (call === 'quack' || call === 'moo' ? 1 / scale : 1) * vary;
+    const rate = (call === 'quack' || call === 'moo' ? 1 / scale : 1) * vary * voice;
     this.#sounds.at(call, { x, z }, { key: call, every: 0.12, rate });
   }
 
@@ -373,6 +389,11 @@ export class FeelStage {
       if (spot) this.#sounds.at(cue, spot, choice);
       else this.#sounds.near(cue, choice);
     };
+    const noises = yardNoises(event, id);
+    if (noises) {
+      for (const { cue, gain = 1, rate: own = 1 } of noises) play(cue, { gain, rate: rate * own });
+      return;
+    }
     switch (event) {
       case 'cast-off':
       case 'moored':
@@ -677,6 +698,20 @@ export class FeelStage {
         break;
       // Heard from where bà Tám is.
       case 'alarm':
+        break;
+      // Only behind the houses, and `yardNoises` has them all.
+      case 'uncage':
+      case 'ladle':
+      case 'bran':
+      case 'egg':
+      case 'scrub':
+      case 'scratch':
+      case 'shakeOff':
+      case 'breakOut':
+      case 'lunge':
+      case 'slip':
+      case 'hold':
+      case 'penned':
         break;
     }
   }

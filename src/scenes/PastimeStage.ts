@@ -50,6 +50,7 @@ import type { Pack } from '../game/pastimes/heist/SandalHeist';
 import { RicePlanting } from '../game/pastimes/RicePlanting';
 import { SchoolDrum } from '../game/pastimes/SchoolDrum';
 import type { School } from '../game/school/School';
+import { AT_ONCE } from '../utils/Works';
 import { SchoolStage } from './SchoolStage';
 import { Worship } from '../game/pastimes/Worship';
 import type { FairNight } from '../game/systems/FairNight';
@@ -72,7 +73,9 @@ import { LifeStage, type LifeHooks } from './life/LifeStage';
 import { PuppyStage, type ToldPuppy } from './PuppyStage';
 import { RiverStage } from './RiverStage';
 import { LanternStage } from './fair/LanternStage';
+import { StockStage, type StockFriend, type StockRoom } from './stock/StockStage';
 import type { Hear } from './heist/HeistSounds';
+import type { OnCall } from '../game/entities/Fauna/AnimalBody';
 import type { Craft } from '../game/entities/Fair/CraftView';
 import type { MakersStage } from './fair/MakersStage';
 import { TetGames } from './TetGames';
@@ -123,7 +126,11 @@ type Idle =
   | 'hens'
   /** And a hand for somebody in a ditch; and the parents of a friend, who are only greeted. */
   | 'rescue'
-  | 'visit';
+  | 'visit'
+  /** Buying young animals, driving a flock home, and running after a pig. */
+  | 'stock-shop'
+  | 'flock'
+  | 'runaway';
 /** What has been learned once a pastime has been done. */
 export const PASTIME_LESSONS = {
   ferry: 'cross-river',
@@ -148,6 +155,7 @@ export const PASTIME_LESSONS = {
   choi: 'play-choi',
   heist: 'sandal-heist',
   lantern: 'carry-lantern',
+  yard: 'raise-animals',
   wish: 'wish-new-year',
   cake: 'wrap-cake',
   lion: 'treat-lion',
@@ -156,7 +164,7 @@ export const PASTIME_LESSONS = {
 /** What needs somebody at the other end, who goes home in the evening. */
 const DEALS: readonly LessonId[] = [
   ...(['sell-fish', 'pick-tea', 'deliver-parcel'] as const),
-  ...(['plant-rice', 'bring-offering', 'float'] as const),
+  ...(['plant-rice', 'bring-offering', 'float', 'raise-animals'] as const),
 ];
 
 const landingOf = (side: FerrySide): Landing =>
@@ -189,8 +197,12 @@ export interface PastimeSources {
   readonly residence: Residence | null;
   /** Everybody in the streets, the room, and whoever else is seen in it: for the games. */
   readonly folk: readonly Folk[];
-  readonly room: GamesRoom | null;
+  readonly room: (GamesRoom & StockRoom) | null;
   readonly fellows: () => readonly GamesFellow[];
+  /** Friends who live here too, with their animals; nobody among strangers. */
+  readonly keepers: () => readonly StockFriend[];
+  /** An animal behind one of the houses is heard. */
+  readonly onCall: OnCall;
   /** What goes on for Tết; null where nothing does. */
   readonly tet: () => TetStage | null;
   /** Whether there is a fair, and how far it has got; and who makes lanterns there. */
@@ -233,9 +245,10 @@ export class PastimeStage {
   readonly #sources: PastimeSources;
   readonly #ferry: Ferry | null;
   readonly #ferryView: FerryView | null;
-  readonly #ferryCrew: FerryCrewView | null;
+  // Some of what is only looked at is made after all this, but before anybody looks: see `works`.
+  #ferryCrew: FerryCrewView | null = null;
   readonly #fishing: Fishing;
-  readonly #fishingView: FishingView;
+  #fishingView!: FishingView;
   readonly #kite: KiteFlying;
   readonly #kiteView: KiteView;
   readonly #skyKites: SkyKites;
@@ -250,7 +263,7 @@ export class PastimeStage {
   readonly #giftView: GiftView;
   readonly #speaker: SpeakerView | null;
   readonly #worship: Worship;
-  readonly #worshipView: WorshipView;
+  #worshipView!: WorshipView;
   /** The paddle of whoever sits in a boat of the river. */
   readonly #paddle = new HandPaddle();
   readonly #blade = new Vector3();
@@ -272,6 +285,8 @@ export class PastimeStage {
   readonly #tet: TetGames | null;
   /** The lantern that the player makes at the fair. */
   readonly #lantern: LanternStage | null;
+  /** The animals behind the houses; null where nobody lives. */
+  readonly stock: StockStage | null;
   /** Being told off, dinner, fields of one's own, and whatever comes along by chance. */
   readonly life: LifeStage;
   readonly #steering = { moveX: 0, moveY: 0, cameraYaw: 0 };
@@ -320,7 +335,7 @@ export class PastimeStage {
     this.#school = area.school
       ? new SchoolStage({
           ...{ plan: area.school, world: area.world, hush: sources.hush, hour: sources.hour },
-          ways: sources.homeward,
+          ...{ ways: sources.homeward, works: area.works ?? AT_ONCE },
           holiday: () => progress.festive,
           player: () => sources.player.position,
           onStroke: (spot) => {
@@ -342,7 +357,10 @@ export class PastimeStage {
     if (crew) for (const { solid } of crew.people) area.world.addMover(solid, crew.range);
     for (const pastime of [this.#ferry, beaten, paddy]) if (pastime) all.push(pastime);
     this.#river = area.river
-      ? new RiverStage({ river: area.river, ferry: this.#ferry, onStroke: sources.onOar })
+      ? new RiverStage({
+          ...{ river: area.river, ferry: this.#ferry, works: area.works ?? AT_ONCE },
+          onStroke: sources.onOar,
+        })
       : null;
     // A friend at the landing would see it too, and nobody but this window decides about boats.
     if (this.#river)
@@ -434,6 +452,25 @@ export class PastimeStage {
         })
       : null;
     if (this.#lantern) all.push(...this.#lantern.pastimes);
+    this.stock = residence
+      ? new StockStage({
+          ...{ place: area.pastimes.livestock, residence, world: area.world, progress, exchange },
+          ...{ hush: sources.hush, hour: sources.hour, room: sources.room },
+          ...{ player: sources.player, animator: sources.animator, friends: sources.keepers },
+          ...{ hear: sources.hear, call: sources.onCall, emit: this.#onEvent },
+          ...{ busy: () => this.system.active, hunted: sources.life.hunted },
+          soil: (level) => {
+            sources.life.ditch?.soil(level);
+          },
+          basket: () => (sources.ride.riding ? sources.basket() : null),
+          disguised: () => this.disguised,
+          dealers: sources.dealers,
+          say: (word, seconds) => {
+            this.life.say(word, seconds);
+          },
+        })
+      : null;
+    if (this.stock) all.push(...this.stock.pastimes);
     this.life = new LifeStage({
       ...{ area, player: sources.player, animator: sources.animator, fauna, progress, exchange },
       meal: residence?.meal ?? null,
@@ -448,21 +485,29 @@ export class PastimeStage {
         (crop === 'tea' && this.#work.load === 'basket') ||
         (crop === 'rice' && paddy?.attended === true),
       hooks: sources.life,
-      lent: () => this.games.choi?.tool ?? null,
+      lent: () => this.games.choi?.tool ?? this.stock?.tool ?? null,
       emit: this.#onEvent,
     });
     all.push(...this.life.pastimes);
     this.system = new PastimeSystem(all);
 
     this.#ferryView = this.#ferry && boat ? new FerryView(this.#ferry, boat) : null;
-    this.#ferryCrew = crew ? new FerryCrewView(crew.passengers, sources.hush) : null;
-    this.#fishingView = new FishingView(this.#fishing);
+    const works = area.works ?? AT_ONCE;
+    if (crew)
+      works.soon(() => {
+        this.#ferryCrew = new FerryCrewView(crew.passengers, sources.hush);
+        this.object.add(this.#ferryCrew.object);
+      });
+    works.soon(() => {
+      this.#fishingView = new FishingView(this.#fishing);
+      this.#worshipView = new WorshipView(this.#worship, worship);
+      this.object.add(this.#fishingView.object, this.#worshipView.object);
+    });
     this.#kiteView = new KiteView(this.#kite);
     this.#skyKites = new SkyKites(kites, sources.hush);
     this.#seedlings = paddy ? new SeedlingsView(paddy) : null;
     this.#drumView = beaten ? new DrumView(beaten) : null;
     this.#feastView = new FeastView(meal);
-    this.#worshipView = new WorshipView(this.#worship, worship);
     this.#giftView = new GiftView(this.#gift);
     this.#exchangeView = new ExchangeView(exchange);
     this.#speaker = speaker ? new SpeakerView(speaker) : null;
@@ -471,15 +516,12 @@ export class PastimeStage {
     this.object.name = 'pastimes';
     for (const view of [
       this.#ferryView,
-      this.#ferryCrew,
-      this.#fishingView,
       this.#kiteView,
       this.#skyKites,
       this.#seedlings,
       this.#drumView,
       this.#school,
       this.#feastView,
-      this.#worshipView,
       this.#giftView,
       this.#exchangeView,
       this.#speaker,
@@ -493,6 +535,7 @@ export class PastimeStage {
       this.games,
       this.#tet,
       this.#lantern,
+      this.stock,
       this.life,
       this.#splash,
     ]) {
@@ -543,11 +586,11 @@ export class PastimeStage {
 
   /** How fast the player walks, and runs, for what they do just now; null at their own pace. */
   get stroll(): number | null {
-    return this.games.stroll ?? this.life.stroll;
+    return this.games.stroll ?? this.life.stroll ?? this.stock?.stroll ?? null;
   }
 
   get haste(): number | null {
-    return this.games.haste ?? this.life.haste;
+    return this.games.haste ?? this.life.haste ?? this.stock?.haste ?? null;
   }
 
   /** Where the player stands at somebody's counter, for the camera; null at none. */
@@ -597,6 +640,7 @@ export class PastimeStage {
   /** And lives somewhere else now: so do their puppy, and whoever cooks for them. */
   moved(): void {
     this.#puppy?.moved();
+    this.stock?.moved();
     this.life.moved();
   }
 
@@ -615,9 +659,12 @@ export class PastimeStage {
     return this.#puppy?.pet ?? null;
   }
 
-  /** Where the player stands who looks at a puppy or plays with it, for the camera; else null. */
+  /**
+   * Where the player stands who looks at a puppy, plays with it, or looks after the animals behind
+   * the house, for the camera; else null.
+   */
   get watching(): Counter | null {
-    return this.#puppy?.watched ?? null;
+    return this.#puppy?.watched ?? this.stock?.watched ?? null;
   }
 
   /** The lantern from the fair that the player carries; null without one. */
@@ -709,6 +756,7 @@ export class PastimeStage {
     if (errand && load !== 'basket') return this.#onThisSide(errand);
     if (this.#gift.carried) return this.spotsFor(PASTIME_LESSONS.gift);
     if (errand) return this.#onThisSide(errand);
+    if (this.stock?.shop?.wished) return this.#onThisSide(this.#work.wages);
     return this.#shop.wished ? this.spotsFor(PASTIME_LESSONS.gift) : null;
   }
 
@@ -725,7 +773,10 @@ export class PastimeStage {
   /** Where one goes to learn something that a pastime teaches; nowhere while whoever does sleeps. */
   spotsFor(lesson: LessonId): readonly Spot[] {
     const spots =
-      this.games.spotsFor(lesson) ?? this.#tet?.spotsFor(lesson) ?? this.#spotsFor(lesson);
+      this.games.spotsFor(lesson) ??
+      this.#tet?.spotsFor(lesson) ??
+      this.stock?.spotsFor(lesson) ??
+      this.#spotsFor(lesson);
     const { asleep } = this.#sources.hush;
     if (lesson === 'join-feast' && this.#isFeastOver) return [];
     if (!asleep && !DEALS.includes(lesson)) return spots;
@@ -795,6 +846,7 @@ export class PastimeStage {
       case 'race-bikes':
       case 'play-choi':
       case 'sandal-heist':
+      case 'raise-animals':
       case 'wish-new-year':
       case 'wrap-cake':
       case 'treat-lion':
@@ -804,11 +856,18 @@ export class PastimeStage {
 
   interact(): void {
     this.system.interact(this.#sources.player);
+    this.#handOver();
   }
 
   /** What the button that throws sandals does while the hands are full. */
   interactOther(): void {
     this.system.interactOther(this.#sources.player);
+    this.#handOver();
+  }
+
+  /** Whoever leads a pig to the market goes on from there with whoever takes it over. */
+  #handOver(): void {
+    for (const pastime of this.stock?.pastimes ?? []) this.system.join(pastime);
   }
 
   /** One simulation step, after the player has moved, unless they are carried. */
@@ -825,6 +884,7 @@ export class PastimeStage {
     this.#school?.step(dt);
     this.games.step(dt);
     this.life.step(dt);
+    this.stock?.step(dt);
     // In a room it is the room that lets one in, a moment after one has asked.
     for (const game of this.games.pastimes) this.system.join(game);
     this.#play(dt);
@@ -932,12 +992,14 @@ export class PastimeStage {
     if (football) football.absent = bikes?.isOut(BOM_RIDES) === true ? BOM : null;
     this.games.cull(alpha, time, camera);
     this.life.cull(camera);
+    this.stock?.update(alpha, time, camera);
   }
 
   setOutlineDistance(distance: number): void {
     this.#home?.setOutlineDistance(distance);
     this.#school?.setOutlineDistance(distance);
     this.games.setOutlineDistance(distance);
+    this.stock?.setOutlineDistance(distance);
   }
 
   describe(info: Record<string, number | string | boolean>): void {
@@ -953,6 +1015,7 @@ export class PastimeStage {
     this.life.describe(info);
     this.#tet?.describe(info);
     this.#lantern?.describe(info);
+    this.stock?.describe(info);
   }
 
   dispose(): void {
@@ -971,6 +1034,7 @@ export class PastimeStage {
     this.#school?.dispose();
     this.games.dispose();
     this.#lantern?.dispose();
+    this.stock?.dispose();
     this.life.dispose();
   }
 
@@ -1118,7 +1182,8 @@ export class PastimeStage {
         animator.startLabour('taunt', HERD_CONFIG.warns);
         break;
       case 'strew':
-        animator.startThrow();
+        // Behind a house it is a gesture of its own, out of a basket.
+        if (id !== 'yard') animator.startThrow();
         break;
       case 'plop':
       case 'bite':
@@ -1237,6 +1302,18 @@ export class PastimeStage {
       case 'rung':
       case 'strike':
       case 'tap':
+      case 'uncage':
+      case 'ladle':
+      case 'bran':
+      case 'egg':
+      case 'scrub':
+      case 'scratch':
+      case 'shakeOff':
+      case 'breakOut':
+      case 'lunge':
+      case 'slip':
+      case 'hold':
+      case 'penned':
         break;
     }
     this.life.happened(event, id);

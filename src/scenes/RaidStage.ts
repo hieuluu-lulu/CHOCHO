@@ -21,6 +21,7 @@ import type { CollisionWorld } from '../game/physics/CollisionWorld';
 import type { Hush } from '../game/systems/Hush';
 import type { Passerby } from '../game/systems/Passerby';
 import { createRandom } from '../utils/createRandom';
+import { AT_ONCE, type Works } from '../utils/Works';
 import { floorOf } from './floorOf';
 import type { GameStage } from './GameStage';
 import { MovingPosts } from './MovingPosts';
@@ -53,6 +54,8 @@ export interface RaidStageSources {
   readonly fellows: () => readonly Fellow[];
   readonly emit: OnPastime;
   readonly onAlarm: (spot: Spot) => void;
+  /** What does not have to be made in the same breath as the rest. */
+  readonly works?: Works;
 }
 
 /**
@@ -64,9 +67,10 @@ export class RaidStage implements GameStage {
   readonly pastime: GardenRaid;
   readonly #sources: RaidStageSources;
   readonly #tones = createToneRamp();
-  readonly #crew: RaidCrewView;
-  readonly #harvest: HarvestView;
-  readonly #basket: RaidBasket;
+  // Made before anybody looks, see `works`.
+  #crew!: RaidCrewView;
+  #harvest!: HarvestView;
+  #basket!: RaidBasket;
   readonly #earth: DustPuffs;
   readonly #marker = new PointMarker();
   readonly #posts: MovingPosts;
@@ -90,19 +94,29 @@ export class RaidStage implements GameStage {
       ...{ hush, ways },
     });
     const { crew } = this.pastime;
-    this.#crew = new RaidCrewView(
-      crew,
-      place.bench.height,
-      this.#tones,
-      this.#floorAt,
-      (who) => this.#isLaden(who),
-      this.pastime.homegoers,
-    );
+    const { works = AT_ONCE } = sources;
+    works.soon(() => {
+      this.#crew = new RaidCrewView(
+        crew,
+        place.bench.height,
+        this.#tones,
+        this.#floorAt,
+        (who) => this.#isLaden(who),
+        this.pastime.homegoers,
+      );
+      this.object.add(this.#crew.object);
+    });
     const { basket } = place;
     const floor = this.#floorAt(basket.x, basket.z);
     const top = new Vector3(basket.x, floor + RAID_BASKET.height, basket.z);
-    this.#harvest = new HarvestView(place.ripe, top, this.#tones);
-    this.#basket = new RaidBasket(basket, floor, this.#tones);
+    works.soon(() => {
+      this.#harvest = new HarvestView(place.ripe, top, this.#tones);
+      this.object.add(this.#harvest.object);
+    });
+    works.soon(() => {
+      this.#basket = new RaidBasket(basket, floor, this.#tones);
+      this.object.add(this.#basket.object);
+    });
     this.#earth = new DustPuffs(random, EARTH.color);
     const { minX, maxX, minZ, maxZ } = place.ground;
     this.#middle = new Vector3((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
@@ -121,10 +135,7 @@ export class RaidStage implements GameStage {
       place.ground,
     );
     this.object.name = 'raid-stage';
-    this.object.add(
-      ...[this.#crew.object, this.#harvest.object, this.#basket.object],
-      ...[this.#earth.object, this.#marker.object],
-    );
+    this.object.add(this.#earth.object, this.#marker.object);
   }
 
   setOutlineDistance(distance: number): void {

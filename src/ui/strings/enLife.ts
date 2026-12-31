@@ -1,4 +1,5 @@
 import { enHeist } from './enHeist';
+import { enStock } from './enStock';
 import { enVisit } from './enVisit';
 import { heistLines } from './heistWords';
 import type { PastimeText } from './viPastimes';
@@ -25,6 +26,8 @@ export const enLife: LifeStrings = {
     'me-nay': { name: 'Mệ Nậy', me: 'I', you: 'dear' },
     'o-lua': { name: 'O Lụa', me: 'I', you: 'dear' },
     'duong-the': { name: 'Dượng Thể', me: 'I', you: 'kid' },
+    'o-lanh': { name: 'O Lành', me: 'I', you: 'child' },
+    friend: { name: '{child}', me: 'I', you: 'you' },
     ...enVisit.who,
   },
   lines: {
@@ -85,6 +88,7 @@ export const enLife: LifeStrings = {
     pulled: 'Thank you! Wet as a fish, but that was fun!',
     muddy: 'Good gracious, where did you get all that mud? In with you, and change your clothes!',
     ...heistLines(enHeist.words),
+    ...enStock.words,
     ...enVisit.lines,
   },
   friend: 'my friend',

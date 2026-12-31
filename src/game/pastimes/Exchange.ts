@@ -14,6 +14,8 @@ export type Goods =
   | ('notes' | 'lixi' | 'creel' | 'greens' | 'basket' | 'parcel' | 'dented' | 'ring')
   /** What somebody has lost: their hat, or so many oranges. */
   | ('hat' | 'oranges')
+  /** A bamboo cage, with whoever sits in it; and the rope of a pig. */
+  | ('cage' | 'rope')
   | Gift;
 
 /** Somebody to do business with: a `Folk` or a `Villager` is one. */
@@ -29,7 +31,10 @@ export interface Dealer {
 /** One thing that is handed over. */
 export interface Handing {
   readonly goods: Goods;
-  /** How much money it is, in đồng; how full a basket is, from 0 to 1; or how many oranges. */
+  /**
+   * How much money it is, in đồng; how full a basket is, from 0 to 1; how many oranges; or who sits
+   * in a cage, as `cageCode` has it.
+   */
   readonly amount?: number;
   readonly from: 'player' | 'dealer';
   /** For so many seconds it is counted or weighed before it is held out. */
@@ -195,9 +200,10 @@ export class Exchange {
     this.#offer = offer;
   }
 
-  /** Agreed: these are handed over, and that is it. */
-  settleFor(handings: readonly Handing[]): void {
-    this.#lingers = false;
+  /** Agreed: these are handed over, and that is it; or `again`, another one, is held up after it. */
+  settleFor(handings: readonly Handing[], again: Goods | null = null): void {
+    this.#lingers = again !== null;
+    if (again) this.#offer = again;
     this.#start(handings);
   }
 

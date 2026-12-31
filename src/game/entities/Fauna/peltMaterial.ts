@@ -1,4 +1,4 @@
-import { MeshLambertMaterial, ShaderChunk } from 'three';
+import { MeshLambertMaterial, ShaderChunk, type WebGLProgramParametersWithUniforms } from 'three';
 import { SPOT_NOISE } from '../../world/ground/spotNoise';
 
 /**
@@ -7,43 +7,46 @@ import { SPOT_NOISE } from '../../world/ground/spotNoise';
  */
 export function createPeltMaterial(): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ vertexColors: true });
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        `#include <common>
+  material.onBeforeCompile = wearPelt;
+  return material;
+}
+
+/** Paints it on, whatever way a material is lit. */
+export function wearPelt(shader: WebGLProgramParametersWithUniforms): void {
+  shader.vertexShader = shader.vertexShader
+    .replace(
+      '#include <common>',
+      `#include <common>
         attribute float cover;
         varying float vCover;
         varying vec2 vRow;
         varying vec3 vHere;`,
-      )
-      .replace(
-        '#include <color_vertex>',
-        // The coat does not dye beaks, legs and eyes.
-        ShaderChunk.color_vertex.replace(
-          'instanceColor.rgb',
-          'mix(vec3(1.0), instanceColor.rgb, step(0.25, cover))',
-        ),
-      )
-      .replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
+    )
+    .replace(
+      '#include <color_vertex>',
+      // The coat does not dye beaks, legs and eyes.
+      ShaderChunk.color_vertex.replace(
+        'instanceColor.rgb',
+        'mix(vec3(1.0), instanceColor.rgb, step(0.25, cover))',
+      ),
+    )
+    .replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
         vCover = cover;
         vRow = uv;
         vHere = position;`,
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
+    );
+  shader.fragmentShader = shader.fragmentShader
+    .replace(
+      '#include <common>',
+      `#include <common>
         varying float vCover;
         varying vec2 vRow;
         varying vec3 vHere;
         ${SPOT_NOISE}`,
-      )
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${PELT}`);
-  };
-  return material;
+    )
+    .replace('#include <color_fragment>', `#include <color_fragment>\n${PELT}`);
 }
 
 const PELT = /* glsl */ `

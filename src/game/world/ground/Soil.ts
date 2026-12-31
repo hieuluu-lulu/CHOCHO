@@ -1,6 +1,7 @@
-import { BufferGeometry, Color, Float32BufferAttribute } from 'three';
+import { BufferGeometry, Float32BufferAttribute } from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE } from '../../../data/palette';
+import { linearOf } from '../../../utils/linearOf';
 import type { Spot } from '../terrain/Patches';
 
 /**
@@ -29,8 +30,7 @@ export class Soil {
   readonly #positions: number[] = [];
   readonly #lays: number[] = [];
   readonly #colors: number[] = [];
-  readonly #tint = new Color();
-  readonly #earth = new Color(PALETTE.earthPath);
+  readonly #earth = linearOf(PALETTE.earthPath);
 
   get isEmpty(): boolean {
     return this.#positions.length === 0;
@@ -40,14 +40,19 @@ export class Soil {
     // Seen from above the corners have to run anticlockwise.
     const [p, q, r] = [a.at, b.at, c.at];
     const area = (q[0] - p[0]) * (r[2] - p[2]) - (q[2] - p[2]) * (r[0] - p[0]);
-    for (const { at, lay = GRASS, tint = PALETTE.earthPath } of area < 0 ? [a, b, c] : [a, c, b]) {
-      this.#positions.push(...at);
-      this.#lays.push(...lay);
-      // As a share of the colour that the earth is painted in.
-      const { r: red, g, b: blue } = this.#tint.set(tint);
-      this.#colors.push(red / this.#earth.r, g / this.#earth.g, blue / this.#earth.b);
-    }
+    this.#corner(a);
+    this.#corner(area < 0 ? b : c);
+    this.#corner(area < 0 ? c : b);
     return this;
+  }
+
+  #corner({ at, lay = GRASS, tint = PALETTE.earthPath }: Corner): void {
+    this.#positions.push(at[0], at[1], at[2]);
+    this.#lays.push(lay[0], lay[1], lay[2]);
+    // As a share of the colour that the earth is painted in.
+    const color = linearOf(tint);
+    const earth = this.#earth;
+    this.#colors.push(color[0] / earth[0], color[1] / earth[1], color[2] / earth[2]);
   }
 
   quad(a: Corner, b: Corner, c: Corner, d: Corner): this {

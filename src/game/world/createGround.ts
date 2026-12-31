@@ -15,6 +15,7 @@ import { Soil, type Corner } from './ground/Soil';
 import { SPOT_NOISE } from './ground/spotNoise';
 import { trailOf, type Patch, type Strip } from './ground/trails';
 import type { SurfaceMaterials } from './surfaces';
+import { coverOf } from './terrain/coverOf';
 import { WorldBuilder } from './WorldBuilder';
 
 export type { Strip } from './ground/trails';
@@ -29,6 +30,8 @@ const EARTH_HEIGHT = 0.014;
 /** Trodden earth is cut into squares of this size, out to where the last of it peters out. */
 const EARTH_CELL = 0.5;
 const EARTH_FRINGE = 0.6;
+/** More than there are rows of such squares, to number them all. */
+const ROWS = 1 << 16;
 /** Wheels run this far in from the edge of a road. */
 const RUT = 1.35;
 
@@ -117,9 +120,9 @@ function createSoil({ grass, dug = [], earth, paved, dirt }: GroundPlan): Buffer
       minZ: z - radiusZ,
       maxZ: z + radiusZ,
     }));
-    const corners = new Map<string, Corner>();
+    const corners = new Map<number, Corner>();
     const cornerAt = (column: number, row: number): Corner => {
-      const key = `${String(column)}|${String(row)}`;
+      const key = column * ROWS + row;
       const known = corners.get(key);
       if (known) return known;
       const [x, z] = [column * EARTH_CELL, row * EARTH_CELL];
@@ -128,7 +131,7 @@ function createSoil({ grass, dug = [], earth, paved, dirt }: GroundPlan): Buffer
       corners.set(key, corner);
       return corner;
     };
-    const laid = new Set<string>();
+    const laid = new Set<number>();
     for (const piece of [...strips, ...around]) {
       const [fromColumn, fromRow, toColumn, toRow] = [
         Math.floor((piece.minX - EARTH_FRINGE) / EARTH_CELL),
@@ -138,7 +141,7 @@ function createSoil({ grass, dug = [], earth, paved, dirt }: GroundPlan): Buffer
       ];
       for (let column = fromColumn; column < toColumn; column += 1) {
         for (let row = fromRow; row < toRow; row += 1) {
-          const key = `${String(column)}|${String(row)}`;
+          const key = column * ROWS + row;
           if (laid.has(key)) continue;
           laid.add(key);
           const cell = [
@@ -252,11 +255,9 @@ const WEAR = /* glsl */ `
 
 /** Tells what the ground of a plan is made of at a spot: paving, a trodden lane, or grass. */
 export function surfaceOf(plan: GroundPlan): (x: number, z: number) => Surface {
-  const within = ({ minX, maxX, minZ, maxZ }: Bounds, x: number, z: number): boolean =>
-    x >= minX && x <= maxX && z >= minZ && z <= maxZ;
+  const [isStone, isEarth] = [coverOf(plan.paved), coverOf(plan.earth)];
   return (x, z) => {
-    if (plan.paved.some((strip) => within(strip, x, z))) return 'stone';
-    if (plan.earth.some((lane) => within(lane, x, z))) return 'earth';
-    return 'grass';
+    if (isStone(x, z)) return 'stone';
+    return isEarth(x, z) ? 'earth' : 'grass';
   };
 }

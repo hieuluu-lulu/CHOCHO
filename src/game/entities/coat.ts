@@ -18,8 +18,9 @@ export function dyed(
   const [positions, normals] = [geometry.getAttribute('position'), geometry.getAttribute('normal')];
   const colors = new Float32Array(positions.count * 3);
   const [color, at, normal] = [new Color(), new Vector3(), new Vector3()];
+  const bare = new Color(coat);
   for (let i = 0; i < positions.count; i += 1) {
-    color.set(coat);
+    color.copy(bare);
     paint(color, at.fromBufferAttribute(positions, i), normal.fromBufferAttribute(normals, i));
     color.toArray(colors, i * 3);
   }

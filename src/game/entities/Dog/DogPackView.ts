@@ -1,6 +1,7 @@
 import { Group, type Camera, type Object3D } from 'three';
 import { DOG_LOOKS } from '../../../data/dogLooks';
 import { QUALITY_PRESETS } from '../../../data/settings';
+import { AT_ONCE, type Works } from '../../../utils/Works';
 import type { Spot } from '../../navigation/Spot';
 import { ViewCuller } from '../../rendering/ViewCuller';
 import { createToneRamp } from '../celShading';
@@ -39,21 +40,23 @@ export class DogPackView {
   readonly tones = createToneRamp();
   /** Something very odd that goes on over there: whoever is near looks at it, head to one side. */
   oddity: Spot | null = null;
-  readonly #views: readonly DogView[];
+  readonly #views: DogView[] = [];
   readonly #culler = new ViewCuller();
   #outlineDistance: number = QUALITY_PRESETS.high.outlineDistance;
   /** Something that dogs at rest look up at, if it is not far; null for nothing. */
   #curious: { readonly x: number; readonly z: number; readonly reach: number } | null = null;
 
-  constructor(dogs: readonly Dog[]) {
+  constructor(dogs: readonly Dog[], works: Works = AT_ONCE) {
     this.object.name = 'dogs';
-    this.#views = dogs.map((dog) => {
-      const { id, look } = dog.profile;
-      const character = new DogCharacter(id, DOG_LOOKS[look], this.tones);
-      this.object.add(character.object);
-      const motion: Motion = { state: dog.brain.state, speed: 0, turnSpeed: 0, attention: null };
-      return { dog, character, animator: new DogAnimator(dog.profile), motion, thoughts: null };
-    });
+    for (const dog of dogs)
+      works.soon(() => {
+        const { id, look } = dog.profile;
+        const character = new DogCharacter(id, DOG_LOOKS[look], this.tones);
+        this.object.add(character.object);
+        const motion: Motion = { state: dog.brain.state, speed: 0, turnSpeed: 0, attention: null };
+        const animator = new DogAnimator(dog.profile);
+        this.#views.push({ dog, character, animator, motion, thoughts: null });
+      });
   }
 
   /** Dogs are drawn with their outline up to this far from the camera. */

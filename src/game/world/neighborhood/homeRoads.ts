@@ -224,11 +224,11 @@ const PUBLIC_ROOFS: ShelterPlan['roofs'] = [
   { minX: 26.5, maxX: 38, minZ: -12.4, maxZ: -9.8 },
   { minX: 118.5, maxX: 146, minZ: -22.5, maxZ: -16 },
   { minX: 119.5, maxX: 134, minZ: -62.6, maxZ: -43.5 },
-  // On the islet: the tent of the feast, the hall by the landing and the eaves along the street.
+  // On the islet: the tent of the feast, and close to the wall along the shops of the street, whose
+  // eaves are no deeper than for one row.
   { minX: -239, maxX: -215, minZ: -21.2, maxZ: -8.2 },
-  { minX: -199, maxX: -190, minZ: 11.8, maxZ: 20.6 },
-  { minX: -265, maxX: -196, minZ: 2.2, maxZ: 3.2 },
-  { minX: -265, maxX: -196, minZ: 8.8, maxZ: 9.8 },
+  { minX: -265, maxX: -196, minZ: 2.5, maxZ: 2.5 },
+  { minX: -265, maxX: -196, minZ: 9.38, maxZ: 9.38 },
   { minX: -233, maxX: -221, minZ: -25.4, maxZ: -23.8 },
   // Out in the country: the weavers' shed, and the huts of fields, salt pans, tea, lake and beach.
   { minX: 29, maxX: 36.5, minZ: -216.4, maxZ: -204.2 },

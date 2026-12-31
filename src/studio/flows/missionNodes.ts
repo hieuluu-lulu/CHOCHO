@@ -66,6 +66,10 @@ const LESSONS: Readonly<Record<LessonId, Lesson>> = {
   'group-photo': { name: 'Chụp một tấm hình có thêm người khác' },
   'play-choi': { name: 'Chơi bài chòi đêm hội', place: 'game-choi', pastimes: ['choi'] },
   'sandal-heist': { name: 'Lấy lại dép một ván', place: 'game-heist', pastimes: ['heist'] },
+  'raise-animals': {
+    name: 'Mua con giống, thả ra sân sau, cho ăn bữa đầu',
+    ...{ place: 'job-stock', also: ['home-backyard'], pastimes: ['yard'] },
+  },
   'carry-lantern': { name: 'Làm đèn, đi rước đèn', place: 'game-lantern', pastimes: ['lantern'] },
   'race-bikes': { name: 'Đua xe đạp một vòng', place: 'game-bikes', pastimes: ['bikes'] },
   'wish-new-year': { name: 'Chúc Tết người lớn', place: 'tet-pot', pastimes: ['wish'] },

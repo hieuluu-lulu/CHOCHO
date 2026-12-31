@@ -719,6 +719,19 @@ describe('what is said of it', () => {
   it.each(['vi', 'en'] as const)('has words for every line, in %s', (language) => {
     const { about, ways } = stringsOf(language).play.pastimes;
     const lines: Record<PastimeId, string[]> = {
+      'stock-shop': [
+        ...['deal', 'chicken', 'duck', 'pig', 'full', 'packed', 'apart', 'poor', 'bought'],
+        'given',
+      ],
+      yard: [
+        ...['look', 'nest', 'sty', 'abed', 'carried', 'uncage', 'fed', 'bucket', 'empty', 'bait'],
+        ...['lured', 'left', 'eggs', 'full', 'brood', 'wash', 'washed', 'scratch', 'caged'],
+        ...['fled', 'led', 'late', 'strayed', 'home', 'helped'],
+      ],
+      flock: ['drive', 'home'],
+      runaway: [
+        ...['out', 'tired', 'slipped', 'missed', 'held', 'lured', 'caught', 'penned', 'bored'],
+      ],
       heist: [
         ...['called', 'waiting', 'ready', 'sneak', 'inYard', 'carry', 'handsFull', 'listening'],
         ...['suspect', 'chased', 'bitten', 'lure', 'lured', 'tooMuch', 'bolted', 'watch', 'warn'],

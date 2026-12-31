@@ -1,5 +1,6 @@
-import { IcosahedronGeometry, SphereGeometry, type BufferGeometry } from 'three';
+import { SphereGeometry, type BufferGeometry } from 'three';
 import type { ColoredPart } from '../../../utils/mergeColoredParts';
+import { ellipsoid } from '../../../utils/ellipsoid';
 import { tube, turned, type Point } from '../../world/kit/shapes';
 
 /**
@@ -25,7 +26,7 @@ const { cos, sin, PI } = Math;
 
 /** A small lump of paint or paper. */
 export const dab = (x: number, y = x, z = x, detail = 1): BufferGeometry =>
-  new IcosahedronGeometry(1, detail).scale(x, y, z);
+  ellipsoid(x, y, z, detail);
 
 /** Tua: a tassel of cut paper that hangs from here, in two colours. */
 export function tassel(

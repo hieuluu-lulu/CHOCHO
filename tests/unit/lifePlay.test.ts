@@ -282,6 +282,9 @@ describe('what comes along by chance', () => {
   });
 });
 
+/** Where four hens scratch, beside the market. */
+const ORCHARD = { x: 55.6, z: -28 };
+
 describe('being kind to animals', () => {
   it('strokes a cat, which stays where it is', () => {
     const game = playAlone({ x: -19.7, z: -22.6 });
@@ -296,7 +299,7 @@ describe('being kind to animals', () => {
   });
 
   it('feeds the hens, which come for the grain', () => {
-    const game = playAlone({ x: 47, z: -26 });
+    const game = playAlone(ORCHARD);
     const { run, hud, ask, until } = game;
     until('there are some', () => {
       run(0.2);
@@ -314,17 +317,17 @@ describe('being kind to animals', () => {
 
 describe('hens in the way', () => {
   it('are not chased by whoever stands there when they come by', () => {
-    const game = playAlone({ x: 47, z: -26 });
+    const game = playAlone(ORCHARD);
     game.run(90);
     expect(game.read('scold.level')).toBe(0);
   });
 
   it('are when somebody runs at them again and again, and their owner minds', () => {
-    const game = playAlone({ x: 47, z: -26 });
+    const game = playAlone(ORCHARD);
     const { read, run, towards } = game;
     for (let time = 0; time < 60 && read('scold.level') === 0; time += 1)
       run(0.8, {
-        ...towards(47 + (time % 2 === 0 ? 5 : -5), -26 + ((time % 3) - 1) * 4),
+        ...towards(ORCHARD.x + (time % 2 === 0 ? 5 : -5), ORCHARD.z + ((time % 3) - 1) * 4),
         sprint: true,
       });
     expect(read('scold.level')).toBeGreaterThan(0);

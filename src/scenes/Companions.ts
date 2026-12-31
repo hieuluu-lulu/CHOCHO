@@ -2,6 +2,8 @@ import { Vector3 } from 'three';
 import type { Sitting } from '../../shared/boardGame';
 import { LOAN_NONE, LOAN_RIDDEN } from '../../shared/loans';
 import { BICYCLE_LEFT, isRiding, type Motion } from '../../shared/motion';
+import { cageFrom, type Cage } from '../data/livestock';
+import type { ToldPig } from '../game/entities/Livestock/LoosePig';
 import { DEFAULT_OUTFIT, OUTFITS, type OutfitId } from '../data/outfits';
 import type { Spot } from '../game/navigation/Spot';
 import type { FerryGuest } from '../game/pastimes/Ferry';
@@ -158,6 +160,22 @@ export class Companion implements Rack, FerryGuest, RiverGuest, Rider {
   /** And their patches in the fields. */
   get farm(): number {
     return this.moment.motion.farm;
+  }
+
+  /** And the animals behind their house, as one number; see `yardCode`. */
+  get yard(): number {
+    return this.moment.motion.yard;
+  }
+
+  /** A pig of theirs that is out of its sty. */
+  get pig(): Readonly<ToldPig> {
+    const { pig, pigX, pigY, pigZ, pigFacing, pigDoing } = this.moment.motion;
+    return { pig, x: pigX, y: pigY, z: pigZ, facing: pigFacing, doing: pigDoing };
+  }
+
+  /** Who sits in the cage that they carry; null without one. */
+  get cage(): Cage | null {
+    return cageFrom(this.moment.motion.cage);
   }
 
   /** Their puppy, as one number, and where it is. */

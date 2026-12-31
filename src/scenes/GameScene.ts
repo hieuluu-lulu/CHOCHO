@@ -3,6 +3,7 @@ import type { QualityPreset } from '../data/settings';
 import type { TetSeason } from '../data/tet';
 import type { PlayerActions } from '../game/input/PlayerActions';
 import type { PhotoFacts } from '../game/photo/PhotoView';
+import type { Steps } from '../utils/Works';
 
 /** Values shown by the debug panel, e.g. player position or speed. */
 export type DebugInfo = Readonly<Record<string, number | string | boolean>>;
@@ -17,6 +18,11 @@ export type SceneView = 'title' | 'play';
 export interface GameScene {
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
+  /**
+   * Makes what could wait until the title was up, step by step. Whatever is needed before its turn
+   * is made when it is, so nobody has to finish this.
+   */
+  leftovers?(): Steps<void>;
   /** Advances simulation state by a fixed step. `actions` is only valid during the call. */
   update(dt: number, actions: PlayerActions): void;
   /** Writes simulation state, interpolated by `alpha`, into the scene graph. */

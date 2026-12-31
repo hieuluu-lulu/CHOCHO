@@ -1,5 +1,6 @@
 import type { RunId } from '../../data/collectibles';
 import type { DayPart } from '../../data/day';
+import type { Cage } from '../../data/livestock';
 import type { Word } from '../../data/words';
 import type {
   ActiveEncounter,
@@ -12,6 +13,7 @@ import type {
   InteractionAction,
   PastimeView,
   SungVerse,
+  YardBoard,
 } from '../GameplayHud';
 import type { PhotoView } from '../photo/PhotoView';
 import type { ProgressNews, ProgressView } from '../ProgressView';
@@ -42,6 +44,8 @@ export interface HudSources {
   readonly life: { readonly word: Word | null; readonly hunger: number | null };
   /** The camera on its tripod; the same object until something of it changes. */
   readonly photo: { readonly view: PhotoView | null };
+  /** The animals behind the houses: both the same objects until something of them changes. */
+  readonly stock: { readonly board: YardBoard | null; readonly cage: Cage | null } | null;
 }
 
 /**
@@ -81,6 +85,8 @@ export class HudReporter {
   #word: Word | null = null;
   #hunger: number | null = null;
   #photo: PhotoView | null = null;
+  #yard: YardBoard | null = null;
+  #cage: Cage | null = null;
 
   constructor(sources: HudSources, publish: (hud: GameplayHud) => void) {
     this.#sources = sources;
@@ -114,6 +120,8 @@ export class HudReporter {
     const fair = this.#sources.fair.ahead;
     const { word, hunger } = this.#sources.life;
     const photo = this.#sources.photo.view;
+    const yard = this.#sources.stock?.board ?? null;
+    const cage = this.#sources.stock?.cage ?? null;
 
     const same =
       this.#started &&
@@ -144,7 +152,9 @@ export class HudReporter {
       fair === this.#fair &&
       word === this.#word &&
       hunger === this.#hunger &&
-      photo === this.#photo;
+      photo === this.#photo &&
+      yard === this.#yard &&
+      cage === this.#cage;
     if (same) return;
 
     this.#started = true;
@@ -176,6 +186,8 @@ export class HudReporter {
     this.#word = word;
     this.#hunger = hunger;
     this.#photo = photo;
+    this.#yard = yard;
+    this.#cage = cage;
 
     let encounter: ActiveEncounter | null = null;
     if (kind === 'escape' && dog !== null) {
@@ -217,6 +229,8 @@ export class HudReporter {
       word,
       hunger,
       photo,
+      yard,
+      cage,
     });
   }
 }

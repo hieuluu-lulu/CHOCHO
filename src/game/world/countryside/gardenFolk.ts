@@ -42,7 +42,7 @@ export const GARDEN_FOLK: readonly FolkGroup[] = [
     id: 'garden-front',
     people: [
       waterer('west', 1, 1701),
-      atBed('east', 4, 0.56, { task: 'reap', seed: 1702 }),
+      atBed('east', 12, 0.56, { task: 'reap', seed: 1702 }),
       atBed('east', 9, 0.4, { task: 'pick', seed: 1703 }),
       atBed('west', 6, 0.62, { task: 'reap', seed: 1704, old: true }),
     ],

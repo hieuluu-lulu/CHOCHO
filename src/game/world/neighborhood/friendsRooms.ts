@@ -3,11 +3,13 @@ import { PALETTE } from '../../../data/palette';
 import { bodyOf } from '../../entities/Villager/VillagerBodies';
 import { Obstacle } from '../../physics/Obstacle';
 import type { Solid } from '../../physics/Solid';
-import { DOOR, VERANDA_FLOOR, WALL, WINDOW } from '../kit/countryHouseFrame';
+import { BACK_DOOR, DOOR, VERANDA_FLOOR, WALL, WINDOW } from '../kit/countryHouseFrame';
 import { addCountryRoom } from '../kit/countryRoom';
-import { addDoorLeaf } from '../kit/doorLeaf';
+import { addDoorLeaf, addPlankLeaf } from '../kit/doorLeaf';
+import { Backyard } from '../Backyard';
 import type { SurfaceMaterials } from '../surfaces';
 import { WorldBuilder, type LightSpot, type PropBuilder } from '../WorldBuilder';
+import { GATE_GAP, GATE_HINGE, raiseWicketLeaf } from './backyard';
 import type { CompoundOptions } from './compounds';
 import { FRIEND_COMPOUNDS } from './friendsLane';
 import { HOME } from './homePlan';
@@ -25,12 +27,12 @@ const BLIND = { slats: 11, thick: 0.02, shades: ['#C9B677', '#BBA768'] } as cons
 /** What there is of a home beside its walls and its yard, on the map. */
 export interface HomeFittings {
   readonly compound: CompoundOptions;
-  /** What is solid in the room; the one by the gate has that already. */
+  /** What is solid behind the house and in the room; the one by the gate has that already. */
   readonly solids: readonly Solid[];
-  /** The lamps in there. */
+  /** The lamps in there, and the one in the yard behind. */
   readonly lights: readonly LightSpot[];
-  /** The front door while it is shut. */
-  readonly lock: Obstacle;
+  /** The front door and the back one while they are shut. */
+  readonly locks: readonly Obstacle[];
   /** And the mother of the house, by day; the player's has her body from the story. */
   readonly mother: Obstacle | null;
 }
@@ -40,14 +42,16 @@ const { front: FRONT, rear: REAR } = {
   rear: HOME.house.middle + HOME.house.depth / 2,
 };
 
+const BACK = HOME.back.door;
+
 /** The room as all the friends have it, in the coordinates of a compound. */
 function raiseRoom(): WorldBuilder {
   const room = new WorldBuilder();
   const { width, depth, middle } = HOME.house;
-  const { kitchen, parents, bedroom } = HOME.windows;
+  const { parents, bedroom } = HOME.windows;
   room.within({ z: middle }, () => {
     addCountryRoom(room, {
-      ...{ width, depth, rear: [kitchen, parents], gable: bedroom - middle },
+      ...{ width, depth, rear: [parents], gable: bedroom - middle, back: HOME.back.door.x },
       // Bars stand before the windows outside: all that differs in the houses of the lane.
       model: 'chu-l',
     });
@@ -68,7 +72,7 @@ function addBlind(prop: PropBuilder, x: number, z: number, along: 'x' | 'z'): vo
   }
 }
 
-/** What shuts a house up: both leaves of its door, with a bar across, and blinds. */
+/** What shuts a house up: both leaves of its door and that of the back door, bars, and blinds. */
 function addShutters(world: WorldBuilder): void {
   const { width } = HOME.house;
   const z = FRONT + 0.04;
@@ -79,37 +83,43 @@ function addShutters(world: WorldBuilder): void {
   world.place({}, (prop) => {
     const bar = { y: VERANDA_FLOOR + 1.06, z: z - 0.06 };
     prop.box(PALETTE.woodDark, 0.62, 0.07, 0.05, bar, 'wood');
+    const hinge = { x: BACK.x + BACK_DOOR.width / 2 - 0.03, y: VERANDA_FLOOR, z: REAR - 0.05 };
+    addPlankLeaf(prop, hinge);
+    const across = { x: BACK.x, y: VERANDA_FLOOR + 1.16, z: REAR + 0.03 };
+    prop.box(PALETTE.woodDark, BACK_DOOR.width + 0.16, 0.08, 0.05, across, 'wood');
     const inside = WALL - 0.03;
     for (const side of [-1, 1]) addBlind(prop, (side * width) / 3, FRONT + inside, 'x');
-    for (const x of [HOME.windows.kitchen, HOME.windows.parents])
-      addBlind(prop, x, REAR - inside, 'x');
+    addBlind(prop, HOME.windows.parents, REAR - inside, 'x');
     addBlind(prop, width / 2 - inside, HOME.windows.bedroom, 'z');
   });
 }
 
-/** Everything of the homes that one bumps into or that burns there, in their order. */
-export function fitHomes(): readonly HomeFittings[] {
+/** Everything of the homes that one bumps into or that burns there, in their order; with `yard`. */
+export function fitHomes(yard: WorldBuilder): readonly HomeFittings[] {
   const { solids, lights } = raiseRoom();
   return [HOME_COMPOUND, ...FRIEND_COMPOUNDS].map((compound, index) => {
     const lot = new WorldBuilder();
     const { x, z, yaw } = compound;
     lot.place({ x, z, yaw }, (prop) => {
-      const at = { y: 0, z: FRONT + WALL / 2 };
-      prop.solidBox(DOOR.width, LOCKED.height, LOCKED.depth, at);
+      const { height, depth } = LOCKED;
+      prop.solidBox(DOOR.width, height, depth, { z: FRONT + WALL / 2 });
+      prop.solidBox(BACK_DOOR.width, height, depth, { x: BACK.x, z: REAR - WALL / 2 });
+      prop.solids.push(...yard.solids);
+      prop.lights.push(...yard.lights);
       // The room of the one by the gate is a part of the hamlet.
       if (index === 0) return;
       prop.solids.push(...solids);
       prop.lights.push(...lights);
     });
-    const [door, ...inside] = lot.solids;
-    if (!door) throw new Error('A house without a door');
+    const [door, back, ...inside] = lot.solids;
+    if (!door || !back) throw new Error('A house without a door');
     const plan = HOME_PLANS[index];
     return {
       compound,
       solids: inside,
       lights: lot.lights,
       // Whoever plays alone lives by the gate; the others are shut until somebody moves in.
-      lock: new Obstacle(door, index !== 0),
+      locks: [door, back].map((each) => new Obstacle(each, index !== 0)),
       mother: index === 0 || !plan ? null : away(bodyOf(plan.family.mother)),
     };
   });
@@ -120,14 +130,17 @@ function away(body: Obstacle): Obstacle {
   return body;
 }
 
+/** Puts one more yard behind the house of a compound. */
+export type BackyardMaker = (compound: CompoundOptions, name: string) => Backyard;
+
 /** The meshes of something that is built once and stands in several places. */
 export class SharedPart {
   readonly #name: string;
   readonly #built: Group;
 
-  constructor(name: string, build: WorldBuilder, materials: SurfaceMaterials) {
+  constructor(name: string, build: WorldBuilder, materials: SurfaceMaterials, castShadow = false) {
     this.#name = name;
-    this.#built = build.build(name, materials, { castShadow: false });
+    this.#built = build.build(name, materials, { castShadow });
   }
 
   /** One more of it, over there, made of these materials. */
@@ -144,6 +157,9 @@ export class SharedPart {
       copy.receiveShadow = true;
       group.add(copy);
     }
+    // Nobody sees what throws its shadow, so that is made of the same everywhere.
+    const shadow = this.#built.getObjectByName(`${this.#name}-shadow`);
+    if (shadow) group.add(shadow.clone());
     group.updateMatrixWorld(true);
     return group;
   }
@@ -151,6 +167,20 @@ export class SharedPart {
 
 export const shareRoom = (materials: SurfaceMaterials): SharedPart =>
   new SharedPart(ROOM, raiseRoom(), materials);
+
+/** The yard behind the house that `raiseBackyard` has raised, and the leaf of its gate. */
+export function shareBackyard(yard: WorldBuilder, materials: SurfaceMaterials): BackyardMaker {
+  const [ground, leaf] = [
+    new SharedPart('backyard', yard, materials, true),
+    new SharedPart('wicket', raiseWicketLeaf(), materials, true),
+  ];
+  return (compound, name) =>
+    new Backyard(name, {
+      yard: ground.at(compound, materials),
+      leaf: leaf.at({ ...compound, x: 0, z: 0, yaw: 0 }, materials),
+      ...{ hinge: GATE_HINGE, gap: GATE_GAP },
+    });
+}
 
 export function shareShutters(materials: SurfaceMaterials): SharedPart {
   const world = new WorldBuilder();

@@ -18,6 +18,19 @@ import { createSeedlings, createSickle } from '../Folk/handTools';
 import { createWateringCan } from '../Folk/watering';
 import { createHoe } from '../Villager/hoeing';
 import { tube } from '../../world/kit/shapes';
+import { holdLevel, showEgg, type LevelTool } from '../Stock/toolHold';
+import {
+  baitParts,
+  bucketParts,
+  dipperParts,
+  EGG_SHELL,
+  eggBasketParts,
+  eggGeometry,
+  loofahParts,
+  poleParts,
+  riceBasketParts,
+  ropeParts,
+} from '../Stock/toolShapes';
 import { HAND_DROP } from './playerRig';
 
 /**
@@ -27,10 +40,28 @@ import { HAND_DROP } from './playerRig';
 export const TOOLS = [
   ...(['hoe', 'can', 'sickle', 'seedlings', 'broom', 'cloth', 'fingers'] as const),
   'beater',
+  /**
+   * For the animals behind the house: a bucket with bran, a long bamboo pole, a flat basket with
+   * grain, and a dipper made of half a coconut; the bucket again, with nothing left in it; a loofah
+   * with lather on it, a rope, and the basket for the eggs; a few grains in the palm, for a fowl
+   * that is about to be caught: the open cage stands beside whoever has them; and another dipper,
+   * for the bran.
+   */
+  ...(['bucket', 'pole', 'rice-basket', 'dipper'] as const),
+  ...(['empty-bucket', 'loofah', 'rope', 'egg-basket', 'bait'] as const),
+  'scoop',
 ] as const;
 export type Tool = (typeof TOOLS)[number];
 
 export const CLOTH_RED = '#D8352A';
+/** What stays level, or hangs down, whatever the arm does that has it. */
+const LEVEL: ReadonlySet<Tool> = new Set<LevelTool>([
+  ...(['bucket', 'empty-bucket', 'pole', 'rice-basket', 'egg-basket'] as const),
+  ...(['dipper', 'scoop'] as const),
+]);
+const isLevel = (tool: Tool | null): tool is LevelTool => tool !== null && LEVEL.has(tool);
+/** What is held in the left hand. */
+const LEFT: ReadonlySet<Tool> = new Set<Tool>(['seedlings', 'rice-basket', 'egg-basket']);
 /** The cloth: how wide and long, and how far it blows about. */
 const CLOTH = { width: 0.5, length: 0.62, blow: 0.09 } as const;
 
@@ -55,6 +86,8 @@ export class HandTools {
   });
   readonly #tools = new Map<Tool, Mesh>();
   readonly #cloth: BufferGeometry;
+  /** One that has just been found, in the hand that is held up with it. */
+  readonly #egg: Mesh;
   #shown: Tool | null = null;
 
   constructor() {
@@ -67,10 +100,26 @@ export class HandTools {
       ['broom', createBroom()],
       ['fingers', createFingers()],
       ['beater', beaterParts()],
+      ['bucket', bucketParts(true)],
+      ['empty-bucket', bucketParts(false)],
+      ['pole', poleParts()],
+      ['rice-basket', riceBasketParts()],
+      ['dipper', dipperParts('water')],
+      ['scoop', dipperParts('bran')],
+      ['egg-basket', eggBasketParts()],
+      ['loofah', loofahParts()],
+      ['rope', ropeParts()],
+      ['bait', baitParts()],
     ];
     for (const [tool, made] of parts)
       this.#add(tool, new Mesh(mergeColoredParts(made), this.#paint));
     this.#add('cloth', new Mesh(this.#cloth, this.#red));
+    const shell = mergeColoredParts([{ geometry: eggGeometry(), color: EGG_SHELL }]);
+    this.#egg = new Mesh(shell, this.#paint);
+    this.#egg.name = 'egg-in-hand';
+    this.#egg.visible = false;
+    this.#egg.renderOrder = BODY_ORDER;
+    this.right.add(this.#egg);
   }
 
   /** Shows one tool, or none; the cloth flutters with `time`. */
@@ -80,6 +129,10 @@ export class HandTools {
       this.#shown = tool;
     }
     if (tool === 'cloth') this.#flutter(time);
+    const mesh = isLevel(tool) ? this.#tools.get(tool) : null;
+    if (mesh && isLevel(tool)) holdLevel(tool, mesh, this.right, this.left);
+    if (tool === 'egg-basket') showEgg(this.#egg, this.right);
+    else this.#egg.visible = false;
   }
 
   /** The same light as on whoever holds them. */
@@ -88,7 +141,7 @@ export class HandTools {
   }
 
   dispose(): void {
-    for (const { geometry } of this.#tools.values()) geometry.dispose();
+    for (const { geometry } of [...this.#tools.values(), this.#egg]) geometry.dispose();
     this.#paint.dispose();
     this.#red.dispose();
     this.#tones.dispose();
@@ -101,7 +154,7 @@ export class HandTools {
     mesh.visible = false;
     mesh.renderOrder = BODY_ORDER;
     this.#tools.set(tool, mesh);
-    (tool === 'seedlings' ? this.left : this.right).add(mesh);
+    (LEFT.has(tool) ? this.left : this.right).add(mesh);
   }
 
   /** Waves run down the cloth from the hand to its hem. */

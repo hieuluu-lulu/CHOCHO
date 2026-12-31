@@ -11,6 +11,7 @@ import {
 } from 'three';
 import type { AnimalKind } from '../../../data/animals';
 import { ViewCuller } from '../../rendering/ViewCuller';
+import { AT_ONCE, type Works } from '../../../utils/Works';
 import type { FaunaSystem } from '../../systems/FaunaSystem';
 import { wrapAngle, type AnimalBody } from './AnimalBody';
 import type { AnimalPart, PartRole } from './animalShapes';
@@ -95,26 +96,28 @@ export class FaunaView {
   readonly #turn = new Quaternion();
   readonly #angles = new Euler(0, 0, 0, 'YXZ');
 
-  constructor(fauna: Pick<FaunaSystem, 'of'>) {
+  constructor(fauna: Pick<FaunaSystem, 'of'>, works: Works = AT_ONCE) {
     this.#fauna = fauna;
     this.object.name = 'fauna';
     for (const kind of KINDS) {
       const count = fauna.of(kind).length;
       if (count === 0) continue;
-      const parts = ANIMAL_PARTS[kind]().map((part) => {
-        const mesh = new InstancedMesh(part.geometry, this.#material, count * part.joints.length);
-        mesh.name = `${kind}-${part.role}`;
-        // Its bounds say nothing once the animals move: they are culled one by one instead.
-        mesh.frustumCulled = false;
-        mesh.count = 0;
-        this.object.add(mesh);
-        return { part, mesh };
+      works.soon(() => {
+        const parts = ANIMAL_PARTS[kind]().map((part) => {
+          const mesh = new InstancedMesh(part.geometry, this.#material, count * part.joints.length);
+          mesh.name = `${kind}-${part.role}`;
+          // Its bounds say nothing once the animals move: they are culled one by one instead.
+          mesh.frustumCulled = false;
+          mesh.count = 0;
+          this.object.add(mesh);
+          return { part, mesh };
+        });
+        this.#parts.set(kind, parts);
+        this.#coats.set(
+          kind,
+          COATS[kind].map((tint) => new Color(tint)),
+        );
       });
-      this.#parts.set(kind, parts);
-      this.#coats.set(
-        kind,
-        COATS[kind].map((tint) => new Color(tint)),
-      );
     }
   }
 

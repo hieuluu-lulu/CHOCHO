@@ -1,4 +1,4 @@
-import { Color, Fog, MathUtils, PerspectiveCamera, Scene, Vector3 } from 'three';
+import { Color, Fog, MathUtils, PerspectiveCamera, Vector3 } from 'three';
 import { BICYCLE_CONFIG } from '../data/bicycle';
 import { BIKE_CONFIG, VILLAGE_RIDERS } from '../data/bikeRace';
 import type { ChanceId } from '../data/chances';
@@ -35,6 +35,7 @@ import type { GameplayHud } from '../game/GameplayHud';
 import type { PlayerActions } from '../game/input/PlayerActions';
 import type { PhotoFacts } from '../game/photo/PhotoView';
 import { showHints } from '../game/rendering/hints';
+import { ThriftyScene } from '../game/rendering/ThriftyScene';
 import type { Spot } from '../game/navigation/Spot';
 import { isInside } from '../game/pastimes/HomePlaces';
 import { DogAISystem } from '../game/systems/DogAISystem';
@@ -69,6 +70,7 @@ import {
   type Weather,
 } from '../game/world/weather/weather';
 import { disposeObject3D } from '../utils/disposeObject3D';
+import { AT_ONCE, type Steps, type Works } from '../utils/Works';
 import { BicycleStage } from './BicycleStage';
 import { BiteStage } from './BiteStage';
 import { createPack } from './createPack';
@@ -160,6 +162,8 @@ const NO_INPUT: PlayerActions = {
 };
 
 export interface AreaSceneOptions {
+  /** The player as drawn, if somebody has made them beforehand, in a step of its own. */
+  readonly character?: PlayerCharacter;
   /** Draws what the dogs know and intend into the world. */
   readonly debug?: boolean;
   /** What would come by chance and is wanted right away, as soon as there is a place for it. */
@@ -199,12 +203,12 @@ export interface AreaSceneOptions {
  * stands at the spawn and waves, and nothing is found, learned or scored.
  */
 export class AreaScene implements GameScene {
-  readonly scene = new Scene();
+  readonly scene = new ThriftyScene();
   readonly camera = new PerspectiveCamera(BASE_FOV, 1, 0.1, 200);
   /** What is looked at in a race. */
   readonly #between = new Vector3();
   readonly #area: Area;
-  readonly #character = new PlayerCharacter();
+  readonly #character: PlayerCharacter;
   readonly #animator = new PlayerAnimator();
   readonly #player: PlayerController;
   readonly #cameraRig: ThirdPersonCamera;
@@ -221,6 +225,8 @@ export class AreaScene implements GameScene {
   readonly #tradeView: TradeView;
   readonly #slumber: SlumberStage;
   readonly #folkView: FolkView;
+  /** What does not have to be made in the same breath as the rest. */
+  readonly #works: Works;
   readonly #houses: OpenHouses;
   readonly #evening: EveningStage;
   /** Whether the player would see it if somebody came or went there. */
@@ -295,8 +301,10 @@ export class AreaScene implements GameScene {
   #shownAt = 0;
 
   constructor(area: Area, options: AreaSceneOptions = {}) {
-    const { world, navigation } = area;
+    const { world, navigation, works = AT_ONCE } = area;
     this.#area = area;
+    this.#works = works;
+    this.#character = options.character ?? new PlayerCharacter();
     this.#player = new PlayerController(world, area.spawn);
     this.#cameraRig = new ThirdPersonCamera(this.camera, world);
     this.#gaze = new SkyGaze(this.#cameraRig);
@@ -306,7 +314,11 @@ export class AreaScene implements GameScene {
     this.#exploration = new ExplorationSystem(area.finds, progress);
     this.#lessons = new LessonSystem(progress);
     this.#news = new NewsFeed(progress);
-    this.#keepsakes = new KeepsakeView(area.finds.keepsakes, (id) => progress.hasKeepsake(id));
+    this.#keepsakes = new KeepsakeView(
+      area.finds.keepsakes,
+      (id) => progress.hasKeepsake(id),
+      works,
+    );
     this.#encounters = new EncounterSystem(area.encounters, progress);
     this.#dogs = new DogAISystem(
       world,
@@ -350,7 +362,7 @@ export class AreaScene implements GameScene {
       const chased = call === 'cackle' && player.horizontalSpeed > TRAMPLE_CONFIG.running;
       if (chased) this.#pastimes.life.report('hens', body);
     });
-    this.#faunaView = new FaunaView(this.#fauna);
+    this.#faunaView = new FaunaView(this.#fauna, works);
     const hush = new Hush();
     this.#sees = (x, z) => hush.sees(x, z);
     this.#storms = () => hush.storm;
@@ -366,7 +378,7 @@ export class AreaScene implements GameScene {
     const { doors } = this.#evening;
     const shelters = area.homeward?.shelters ?? null;
     this.#folk = new FolkSystem(world, area.folk, onKnock, hush, roads, doors, shelters);
-    this.#folkView = new FolkView(this.#folk, area.surf);
+    this.#folkView = new FolkView(this.#folk, area.surf, works, area.spawn);
     const people = this.#folk.groups.flatMap((group) => group.people);
     this.#houses = new OpenHouses([
       ...area.homesteads.map(({ house }) => house),
@@ -407,7 +419,7 @@ export class AreaScene implements GameScene {
         this.#secrets.found(flag);
         if (note !== undefined) this.#interactions.hand(note, this.#player.position);
       },
-      hush,
+      ...{ hush, works },
       homeward: roads && { world, roads, doors: this.#evening.doors },
     });
     this.#slumber = new SlumberStage({
@@ -454,6 +466,10 @@ export class AreaScene implements GameScene {
       crafts: () => this.#company?.crafts ?? [],
       room: options.company ?? null,
       fellows: () => this.#company?.known ?? [],
+      keepers: () => (this.#company?.open === false ? this.#company.others : NOBODY),
+      onCall: (call, body) => {
+        this.#feel.called(call, body);
+      },
       basket: () => this.#bicycles.ridden?.basket ?? null,
       onEvent: (event, id, spot) => {
         this.#feel.pursued(event, id, spot);
@@ -571,11 +587,12 @@ export class AreaScene implements GameScene {
                 return photo().view;
               },
             },
+            stock: this.#pastimes.stock,
           },
           options.onHud,
         )
       : null;
-    this.#dogViews = new DogPackView(this.#dogs.dogs);
+    this.#dogViews = new DogPackView(this.#dogs.dogs, works);
     this.#scraps = new Scraps(this.#dogViews.tones, (dog) => this.#dogViews.mouthOf(dog));
     this.#bite = new BiteStage({
       player,
@@ -703,7 +720,6 @@ export class AreaScene implements GameScene {
 
     this.scene.fog = this.#haze;
     showHints(this.camera);
-    this.setQuality(QUALITY_PRESETS.high);
     this.scene.add(
       area.object,
       this.#character.object,
@@ -732,6 +748,14 @@ export class AreaScene implements GameScene {
     if (this.#fair) this.scene.add(this.#fair.object);
     if (this.#company) this.scene.add(this.#company.object);
     if (this.#dogOverlay) this.scene.add(this.#dogOverlay.object);
+    works.soon(() => {
+      this.#open();
+    });
+  }
+
+  /** Everything is there now. */
+  #open(): void {
+    this.setQuality(QUALITY_PRESETS.high);
     this.respawnPlayer();
     this.interpolate(1);
     this.#hud?.report();
@@ -740,6 +764,15 @@ export class AreaScene implements GameScene {
   /** Whether Escape puts the camera away, and does not stop the game. */
   get holdsEscape(): boolean {
     return this.#photo.active;
+  }
+
+  /** Makes the rest of an area that is opened step by step; before that nobody may use it. */
+  opening(): Steps<void> {
+    return this.#works.opening();
+  }
+
+  leftovers(): Steps<void> {
+    return this.#works.leftovers();
   }
 
   update(dt: number, pressed: PlayerActions): void {
@@ -1482,6 +1515,15 @@ export class AreaScene implements GameScene {
         get farm() {
           return progress.farm.code;
         },
+        get yard() {
+          return progress.livestock.code;
+        },
+        get pig() {
+          return pastimes.stock?.toldPig ?? null;
+        },
+        get cage() {
+          return pastimes.stock?.cage ?? null;
+        },
         get tool() {
           return pastimes.life.tool;
         },
@@ -1865,8 +1907,9 @@ export class AreaScene implements GameScene {
 
   /** Throws a sandal, if there is one left: where a dog is, else where the camera looks. */
   #throw(): void {
-    // The hands are full, but there may be something else for them to do.
-    if (this.#pastimes.system.active) {
+    // The hands are full, but there may be something else for them to do; or a second thing here.
+    const { active, other, action } = this.#pastimes.system;
+    if (active || (other !== null && this.#interactions.action === action)) {
       this.#pastimes.interactOther();
       return;
     }

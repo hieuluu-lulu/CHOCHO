@@ -24,6 +24,12 @@ export interface SentBoot {
   readonly boot: Boot;
 }
 
+/** What somebody has done for the animals of the player: see `CARE_DEEDS`. */
+export interface CareDone {
+  readonly seat: number;
+  readonly deed: number;
+}
+
 /** The camera of somebody else in the room. The same object until anything about it changes. */
 export interface FriendCamera {
   readonly seat: number;
@@ -95,6 +101,10 @@ export interface Company {
   take(dog: number): void;
   /** A sandal of the player has landed beside a dog that somebody else keeps. */
   lure(dog: number, x: number, z: number): void;
+  /** Tells whoever has a place in the room what the player has done for their animals. */
+  care(to: number, deed: number): void;
+  /** Takes the next thing that a friend has done for the player's own; null for none. */
+  nextCare(): CareDone | null;
   /** Takes the next sandal of a friend that has landed beside a dog kept here; null for none. */
   nextLure(): Lure | null;
 }

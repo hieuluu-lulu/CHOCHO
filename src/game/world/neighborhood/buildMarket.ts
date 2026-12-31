@@ -1,5 +1,4 @@
 import { PALETTE } from '../../../data/palette';
-import { addBambooClump } from '../kit/bamboo';
 import { addClayJar, addDryingTray, addHaystack } from '../kit/farmyard';
 import { addMangoTree } from '../kit/mangoTree';
 import { addMarketStall, type StallGoods } from '../kit/marketStall';
@@ -11,10 +10,12 @@ import { addMarketArch } from '../kit/signs';
 import { addBunting, addStoolTable, addStreetVendor } from '../kit/streetLife';
 import { addTeaStall } from '../kit/teaStall';
 import type { WorldBuilder } from '../WorldBuilder';
+import { FRIEND_LOTS } from '../countryside/friendsLaneLayout';
 import { viewFence } from './barriers';
 import { addFence } from './compounds';
 import { MARKET_TABLES, STREET_VENDORS } from './marketFolk';
 import { FACING, FENCE, MARKET, ORCHARD, ROADSIDE_FENCE, run } from './layout';
+import { buildStockStall } from './stockStall';
 
 /** What the market is called: over its arch, and over its hall across the road. */
 export const MARKET_NAME = 'CHỢ XÓM QUẸO';
@@ -76,9 +77,11 @@ export function buildMarket(world: WorldBuilder): void {
 /** Fences that look out over the paddies on three sides, and a low wall with three ways in. */
 function addEnclosure(world: WorldBuilder): void {
   const { west, east, north } = MARKET;
-  viewFence(world, run(west + FENCE / 2, north, west + FENCE / 2, ROADSIDE_FENCE));
+  // In the north-west two of the friends have the yards behind their houses.
+  const { front, south, depth } = FRIEND_LOTS;
+  viewFence(world, run(west + FENCE / 2, south, west + FENCE / 2, ROADSIDE_FENCE));
   viewFence(world, run(east - FENCE / 2, north, east - FENCE / 2, ROADSIDE_FENCE));
-  viewFence(world, run(west, north - FENCE / 2, east, north - FENCE / 2));
+  viewFence(world, run(front + depth, north - FENCE / 2, east, north - FENCE / 2));
 
   const arch = ARCH_WIDTH / 2 + ARCH_PILLAR;
   const ways = [
@@ -120,6 +123,7 @@ function addSquare(world: WorldBuilder): void {
     addBunting(world, { from: [from, 3.3, -12.4], to: [to, 3.3, -7.4] });
   addBunting(world, { from: [59, 3.4, -12.4], to: [71, 3.4, -12.4], sag: 0.7 });
   addBunting(world, { from: [57, 3.4, -7.4], to: [73.5, 3.4, -7.4], sag: 0.8 });
+  buildStockStall(world);
   addShadeTree(world, { x: 56.5, z: -3.3 });
   addTeaStall(world, { x: 76, z: -2.7, yaw: FACING.north });
   world.stand({ x: 69.3, z: -1.9, color: PALETTE.plasticRed });
@@ -161,15 +165,12 @@ function addOrchard(world: WorldBuilder): void {
   addBananaPlant(world, { x: 73.6, z: -38, yaw: 3.6, scale: 1.7, solid: true });
 }
 
-/** Banana, areca and bamboo to either side of it, and a haystack in the far corner. */
+/** Banana and areca to either side of it, and a haystack in the far corner. */
 function addGardens(world: WorldBuilder): void {
-  addBananaPlant(world, { x: 44.6, z: -24.2, yaw: 0.4, scale: 1.6, solid: true });
-  addBananaPlant(world, { x: 47.2, z: -29.6, yaw: 2.2, scale: 1.5, solid: true });
-  addBananaPlant(world, { x: 44.4, z: -35.2, yaw: 4, scale: 1.7, solid: true });
-  addArecaPalm(world, { x: 47.6, z: -22.4, height: 6.4 });
-  addArecaPalm(world, { x: 45.4, z: -32, yaw: 2, height: 7.1 });
-  addBambooClump(world, { x: 46.9, z: -37.4, scale: 0.9 });
-  addClayJar(world, { x: 48.6, z: -26 });
+  addBananaPlant(world, { x: 43.1, z: -23.7, yaw: 0.4, scale: 1.6, solid: true });
+  addArecaPalm(world, { x: 47.6, z: -23.8, height: 6.4 });
+  addArecaPalm(world, { x: 50.3, z: -23.7, yaw: 2, height: 7.1 });
+  addClayJar(world, { x: 45.5, z: -23.6 });
 
   addHaystack(world, { x: 84.1, z: -35.4, scale: 0.9 });
   addTree(world, { x: 83.8, z: -29.6, scale: 1.6, solid: true });

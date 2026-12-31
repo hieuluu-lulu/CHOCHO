@@ -1,10 +1,21 @@
-import { Group, Matrix4, Mesh, MeshLambertMaterial, Quaternion, Vector3, type Camera } from 'three';
+import {
+  BufferGeometry,
+  Group,
+  Matrix4,
+  Mesh,
+  MeshLambertMaterial,
+  Quaternion,
+  Vector3,
+  type Camera,
+} from 'three';
 import { RACE_SIDES, type RaceSide } from '../../../../shared/boatRace';
 import { RACE_BOAT, RACE_COLORS } from '../../../data/race';
 import { RACE_WATER_LEVEL, type RaceBoat } from '../../pastimes/race/RaceBoat';
+import { Later, type Works } from '../../../utils/Works';
 import type { BoatSpot } from '../../pastimes/race/raceCourse';
 import { ViewCuller } from '../../rendering/ViewCuller';
 import { Wakes, type Plough } from '../River/Wakes';
+import { carveDragon } from './dragon';
 import { createRaceBoat } from './raceBoatModel';
 
 /** From this far their shadows are smaller than the grain of the picture. */
@@ -27,16 +38,23 @@ export class RaceHulls {
   readonly #spaces: readonly Matrix4[];
   readonly #turns: readonly Quaternion[];
 
-  constructor(boats: readonly RaceBoat[]) {
+  constructor(boats: readonly RaceBoat[], works: Works) {
     this.#boats = boats;
     const wood = new MeshLambertMaterial({ vertexColors: true });
     this.#hulls = RACE_SIDES.map((side) => {
-      const hull = new Mesh(createRaceBoat(RACE_COLORS[side]), wood);
+      const hull = new Mesh(new BufferGeometry(), wood);
       hull.name = `race-boat-${String(side)}`;
       hull.rotation.order = 'YXZ';
       hull.receiveShadow = true;
       return hull;
     });
+    const dragon = new Later(carveDragon);
+    works.soon(() => void dragon.get());
+    for (const side of RACE_SIDES)
+      works.soon(() => {
+        const hull = this.#hulls[side];
+        if (hull) hull.geometry = createRaceBoat(RACE_COLORS[side], dragon.get());
+      });
     this.#spaces = this.#hulls.map(({ matrixWorld }) => matrixWorld);
     this.#turns = this.#hulls.map(({ quaternion }) => quaternion);
     this.#ploughs = boats.map(() => ({ x: 0, z: 0, speed: 0, beam: RACE_BOAT.beam }));

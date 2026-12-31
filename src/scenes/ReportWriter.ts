@@ -37,6 +37,8 @@ import { TOOLS, type Tool } from '../game/entities/Player/HandTools';
 import { wheelAngle } from '../game/entities/Friend/reported';
 import type { PlayerPose, Posture } from '../game/entities/Player/PlayerAnimator';
 import type { PlayerController } from '../game/entities/Player/PlayerController';
+import { cageCode, type Cage } from '../data/livestock';
+import type { ToldPig } from '../game/entities/Livestock/LoosePig';
 import type { Sandal } from '../game/entities/Sandals/Sandal';
 import type { BoatLift } from '../game/pastimes/BoatLift';
 import type { Ferry } from '../game/pastimes/Ferry';
@@ -85,6 +87,10 @@ export interface ReportSources {
     readonly garden: number;
     /** And their patches in the fields. */
     readonly farm: number;
+    /** And the animals behind their house, a pig of theirs that is out, and who sits in their cage. */
+    readonly yard: number;
+    readonly pig: Readonly<ToldPig> | null;
+    readonly cage: Cage | null;
     /** What they work with, or wave. */
     readonly tool: Tool | null;
     /** What is to be read in the player's face. */
@@ -204,6 +210,15 @@ export class ReportWriter {
     motion.home = looks.home;
     motion.garden = looks.garden;
     motion.farm = looks.farm;
+    motion.yard = looks.yard;
+    const { pig } = looks;
+    motion.pig = pig?.pig ?? 0;
+    motion.pigX = pig?.x ?? 0;
+    motion.pigY = pig?.y ?? 0;
+    motion.pigZ = pig?.z ?? 0;
+    motion.pigFacing = pig?.facing ?? 0;
+    motion.pigDoing = pig?.doing ?? 0;
+    motion.cage = cageCode(looks.cage);
     motion.tool = looks.tool ? TOOLS.indexOf(looks.tool) + 1 : 0;
     motion.face = EXPRESSION_IDS.indexOf(looks.face);
     motion.soak = looks.soak;

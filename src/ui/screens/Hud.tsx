@@ -29,6 +29,7 @@ import {
 } from '../components/PlayPanels';
 import { ObjectivePanel } from '../components/ProgressPanels';
 import { TouchControls } from '../components/TouchControls';
+import { CageBadge, YardPanel, yardTitle } from '../components/YardPanel';
 import { useCompany, useGameplayHud } from '../hooks/useGameStatus';
 import { PhotoNews } from '../photo/PhotoNews';
 import { isFraming, PhotoLine, PhotoOpen, PhotoTouch, Viewfinder } from '../photo/Viewfinder';
@@ -85,6 +86,9 @@ export function Hud({
   // Through the lens of a camera there is nothing to be seen but the picture.
   const framing = isFraming(photo);
   const shooting = photo?.kind === 'mine';
+  const canPhotograph = touch && !dialogue && !shooting && !game;
+  // Behind a house: the camera is beside the panel of the yard, and not under it.
+  const inYard = game || photo ? null : hud.yard;
   const seat: Seat = hud.riding ? 'saddle' : hud.pillion ? 'rack' : null;
   // What is sung to others stands back as well, but not for the mission, which is elsewhere.
   const listening =
@@ -116,8 +120,9 @@ export function Hud({
       {!framing && (
         <>
           <ScoreBadge score={hud.score} keepsakes={hud.keepsakes} />
-          <PurseBadge amount={hud.money} fish={hud.fish} produce={hud.produce} />
+          <PurseBadge amount={hud.money} fish={hud.fish} produce={hud.produce} cage={hud.cage} />
           {hud.time && <TimeBadge time={hud.time} />}
+          {hud.cage && <CageBadge cage={hud.cage} />}
           {hud.hunger !== null && <HungerBadge fullness={hud.hunger} />}
         </>
       )}
@@ -131,7 +136,11 @@ export function Hud({
       </button>
       <EncounterBanner warning={hud.warning} encounter={hud.encounter} seat={seat} />
       {pastime && !hud.warning && !hud.encounter && (
-        <PastimePanel pastime={withoutTwice(pastime, game)} touch={touch} />
+        <PastimePanel
+          pastime={withoutTwice(pastime, game)}
+          title={pastime.id === 'yard' && inYard ? yardTitle(inYard) : undefined}
+          touch={touch}
+        />
       )}
       <OutcomePanel result={hud.result} news={hud.news} />
       {quiet && objective && <ObjectivePanel objective={objective} touch={touch} />}
@@ -140,10 +149,16 @@ export function Hud({
       <PhotoLine view={photo} />
       {!hud.encounter && !game && !shooting && <PhotoNews touch={touch} />}
       <WordBubble word={dialogue ? null : hud.word} />
+      {inYard && (
+        <div className="yard-side">
+          <YardPanel board={inYard} chased={pastime?.id === 'runaway' && pastime.gauge !== null} />
+          {canPhotograph && <PhotoOpen controls={controls} />}
+        </div>
+      )}
       {hud.verse && listening && <ChoiVerse verse={hud.verse} aside />}
       {dialogue && <DialogueBox dialogue={dialogue} touch={touch} controls={controls} />}
       {!dialogue && <GestureBoard controls={controls} touch={touch} />}
-      {touch && !dialogue && !shooting && !game && <PhotoOpen controls={controls} />}
+      {canPhotograph && !inYard && <PhotoOpen controls={controls} />}
       {isVillage
         ? !dialogue && (
             <PhraseBox

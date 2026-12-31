@@ -4,7 +4,15 @@ import { applyBoxUv } from '../surfaces';
 import type { Offset, PropBuilder, WorldBuilder } from '../WorldBuilder';
 import { frameHouse, HOUSE_MODELS_BY_ID, type HouseModelId } from './house/models';
 import { TOWARDS_GABLE } from './house/walls';
-import { DOOR, VERANDA_FLOOR, WALL, WINDOW, type CountryHouseFrame } from './countryHouseFrame';
+import {
+  BACK_DOOR,
+  DOOR,
+  VERANDA_FLOOR,
+  WALL,
+  WINDOW,
+  type CountryHouseFrame,
+} from './countryHouseFrame';
+import { addPlankLeaf } from './doorLeaf';
 import { DADO, LIMEWASH } from './roomPaint';
 
 /** Gạch tàu: square floor tiles of baked clay, in two shades. */
@@ -32,6 +40,8 @@ export interface CountryRoomOptions extends Offset {
   readonly rear?: readonly number[];
   /** And where in the gable towards +X. */
   readonly gable?: number;
+  /** Where along the rear wall there is a door to the yard, whose leaf opens towards +X. */
+  readonly back?: number;
   /** A wall stands close to the front door on this side: that leaf opens along it. */
   readonly against?: 1 | -1;
 }
@@ -43,15 +53,16 @@ export interface CountryRoomOptions extends Offset {
  */
 export function addCountryRoom(
   world: WorldBuilder,
-  { width, depth, model = 'gian', rear = [], gable, against, ...origin }: CountryRoomOptions,
+  { width, depth, model = 'gian', rear = [], gable, back, against, ...origin }: CountryRoomOptions,
 ): void {
   const { barsInside = false } = HOUSE_MODELS_BY_ID[model];
   world.place(origin, (prop) => {
     const frame = frameHouse(model, width, depth);
-    addFloor(prop, frame);
+    addFloor(prop, frame, back);
     addInnerWalls(prop, frame, gable);
-    addRearWall(prop, frame, rear);
+    addRearWall(prop, frame, rear, back);
     addOpenLeaves(prop, frame, against);
+    if (back !== undefined) addBackLeaf(prop, back, depth / 2 - WALL);
     addCeiling(prop, frame);
     for (const side of [-1, 1])
       addWindowFrame(prop, (side * width) / 3, frame.front + WALL, barsInside);
@@ -65,7 +76,11 @@ export function addCountryRoom(
     });
 }
 
-function addFloor(prop: PropBuilder, { width, depth, front }: CountryHouseFrame): void {
+function addFloor(
+  prop: PropBuilder,
+  { width, depth, front }: CountryHouseFrame,
+  back: number | undefined,
+): void {
   prop.solidBox(width, VERANDA_FLOOR, depth);
   const [wide, deep] = [width - WALL * 2, depth - WALL * 2];
   const flat = (geometry: BufferGeometry): BufferGeometry => geometry.rotateX(-Math.PI / 2);
@@ -73,6 +88,10 @@ function addFloor(prop: PropBuilder, { width, depth, front }: CountryHouseFrame)
   prop.shape(flat(new PlaneGeometry(wide, deep)), TILE.grout, { y: VERANDA_FLOOR });
   const sill = { y: VERANDA_FLOOR + 0.001, z: front + WALL / 2 };
   prop.shape(flat(new PlaneGeometry(DOOR.width, WALL)), PALETTE.stone, sill);
+  if (back !== undefined) {
+    const behind = { x: back, y: sill.y, z: -sill.z };
+    prop.shape(flat(new PlaneGeometry(BACK_DOOR.width, WALL)), PALETTE.stone, behind);
+  }
   const [columns, rows] = [Math.round(wide / TILE.size), Math.round(deep / TILE.size)];
   const [pitchX, pitchZ] = [wide / columns, deep / rows];
   for (let column = 0; column < columns; column += 1)
@@ -132,20 +151,54 @@ function addInnerWalls(
   paint(prop, panel(DOOR.width, wallHeight - lintel), LIMEWASH, over, lintel);
 }
 
-/** The wall at the back, in as many pieces as there are windows in it. */
+/** The wall at the back, on both sides of the door in it, and over that. */
 function addRearWall(
   prop: PropBuilder,
-  { width, depth, wallHeight }: CountryHouseFrame,
+  frame: CountryHouseFrame,
+  windows: readonly number[],
+  back: number | undefined,
+): void {
+  const half = frame.width / 2 - WALL;
+  if (back === undefined) {
+    addRearPart(prop, frame, -half, half, windows);
+    return;
+  }
+  const [left, right] = [back - BACK_DOOR.width / 2, back + BACK_DOOR.width / 2];
+  addRearPart(
+    prop,
+    frame,
+    -half,
+    left,
+    windows.filter((x) => x < back),
+  );
+  addRearPart(
+    prop,
+    frame,
+    right,
+    half,
+    windows.filter((x) => x > back),
+  );
+  const lintel = VERANDA_FLOOR + BACK_DOOR.height;
+  const z = frame.depth / 2 - WALL - SKIN;
+  const over: Side = { width: BACK_DOOR.width, x: back, z, yaw: Math.PI };
+  paint(prop, panel(over.width, frame.wallHeight - lintel), LIMEWASH, over, lintel);
+}
+
+/** A stretch of it, in as many pieces as there are windows in it. */
+function addRearPart(
+  prop: PropBuilder,
+  { depth, wallHeight }: CountryHouseFrame,
+  start: number,
+  end: number,
   windows: readonly number[],
 ): void {
-  const half = width / 2 - WALL;
   const upper = wallHeight - DADO.height;
   const z = depth / 2 - WALL - SKIN;
   const sorted = [...windows].sort((one, other) => one - other);
   const edges = sorted.slice(1).map((x, index) => (x + (sorted[index] ?? x)) / 2);
-  const corners = [-half, ...edges, half];
+  const corners = [start, ...edges, end];
   corners.slice(1).forEach((to, index) => {
-    const from = corners[index] ?? -half;
+    const from = corners[index] ?? start;
     const at: Side = { width: to - from, x: (from + to) / 2, z, yaw: Math.PI };
     paint(prop, panel(at.width, DADO.height), DADO.color, at, 0);
     const x = sorted[index];
@@ -214,6 +267,12 @@ function addOpenLeaves(
     prop.box(PALETTE.wood, 0.5, 1, 0.02, { x, y: y + 0.84, z: z + 0.03 }, 'wood');
     prop.box(PALETTE.wood, 0.5, 0.5, 0.02, { x, y: y + 0.16, z: z + 0.03 }, 'wood');
   }
+}
+
+/** The one leaf of the back door, of planks: it stands straight into the kitchen, hung towards +X. */
+function addBackLeaf(prop: PropBuilder, back: number, wall: number): void {
+  const hinge = { x: back + BACK_DOOR.width / 2 + 0.06, y: VERANDA_FLOOR, z: wall - 0.03 };
+  addPlankLeaf(prop, { ...hinge, yaw: -Math.PI / 2 });
 }
 
 /** A frame in the opening of a window, and `barred` if one is to look out between bars of wood. */

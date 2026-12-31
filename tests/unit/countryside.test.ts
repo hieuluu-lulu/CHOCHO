@@ -8,7 +8,11 @@ import { COUNTRY_LANDSCAPE } from '../../src/game/world/countryside/fields';
 import { CLASSROOMS, HALL, SCHOOL_DRUM } from '../../src/game/world/countryside/civicLayout';
 import { LAKE_PAVILION } from '../../src/game/world/countryside/buildEast';
 import { HILL_TOP, PAGODA, PLANK_BRIDGE } from '../../src/game/world/countryside/eastLayout';
-import { FRIENDS_GREEN, FRIENDS_LANE } from '../../src/game/world/countryside/friendsLaneLayout';
+import {
+  FRIENDS_GREEN,
+  FRIENDS_LANE,
+  FRIENDS_YARDS,
+} from '../../src/game/world/countryside/friendsLaneLayout';
 import {
   GUANYIN_POND,
   HALL_SPOT,
@@ -191,7 +195,8 @@ describe('the fields', () => {
       [FRIENDS_LANE.x, -60],
       [27.5, FRIENDS_GREEN.maxZ - 2],
       [28.4, FRIENDS_GREEN.maxZ + 3],
-      [44, -58],
+      // Behind their houses, on the path along the gates of their yards.
+      [FRIENDS_YARDS.maxX, -58],
       [HALL.x, HALL.z + 5],
       [SCHOOL_DRUM.x, SCHOOL_DRUM.z + 1.4],
       [CLASSROOMS.x, CLASSROOMS.z + 3.6],
@@ -242,13 +247,14 @@ describe('the fields', () => {
     let [mire, dry] = [0, 0];
     for (let x = -58; x < 54; x += 0.7) {
       for (let z = -108; z < -52; z += 0.7) {
-        // Among them stands a house in its yard: see `dogYard.test.ts`.
-        if (contains(DOG_YARD_GROUNDS, x, z)) continue;
+        // Among them stands a house in its yard: see `dogYard.test.ts`. And seven more have theirs
+        // at the edge of them: see `backyards.test.ts`.
+        if (contains(DOG_YARD_GROUNDS, x, z) || contains(FRIENDS_YARDS, x, z)) continue;
         if (COUNTRY_LANDSCAPE.heightAt(x, z) < MIRE_DEPTH) mire += 1;
         else dry += 1;
       }
     }
-    expect(mire / (mire + dry)).toBeGreaterThan(0.58);
+    expect(mire / (mire + dry)).toBeGreaterThan(0.57);
     expect(dry / (mire + dry)).toBeGreaterThan(0.1);
   });
 

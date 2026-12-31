@@ -1,6 +1,7 @@
 import type { WebGLRenderer } from 'three';
 import { QUALITY_PRESETS, type QualityPreset } from '../data/settings';
 import type { TetSeason } from '../data/tet';
+import type { Steps } from '../utils/Works';
 import type { DebugInfo, GameScene } from '../scenes/GameScene';
 import { AssetLoadError, type LoadedAssets } from './assets/assetTypes';
 import type { AssetManager } from './assets/AssetManager';
@@ -14,13 +15,18 @@ import { developPicture } from './photo/developPicture';
 import type { PhotoFacts } from './photo/PhotoView';
 import { WebGLUnavailableError } from './rendering/createRenderer';
 import { observeViewport, type ViewportSize } from './rendering/observeViewport';
+import {
+  drawShadows,
+  measureShapes,
+  prepareShaders,
+  type WarmingRenderer,
+} from './rendering/warmUp';
+import { idleMoment, nextTask, runInSlices } from './runInSlices';
 
-export type GameRenderer = Pick<
-  WebGLRenderer,
-  'render' | 'setSize' | 'setPixelRatio' | 'dispose'
-> & {
-  readonly info: { readonly render: { readonly calls: number; readonly triangles: number } };
-};
+export type GameRenderer = Pick<WebGLRenderer, 'render' | 'setSize' | 'setPixelRatio' | 'dispose'> &
+  WarmingRenderer & {
+    readonly info: { readonly render: { readonly calls: number; readonly triangles: number } };
+  };
 
 export interface GameDependencies {
   readonly canvas: HTMLCanvasElement;
@@ -32,7 +38,8 @@ export interface GameDependencies {
   /** Receives every rendered frame when debugging is on. */
   readonly debugPanel?: { frame(read: () => DebugInfo): void } | undefined;
   createRenderer(canvas: HTMLCanvasElement): GameRenderer;
-  createScene(assets: LoadedAssets<typeof BOOT_ASSETS>): GameScene;
+  /** Step by step, if it takes so long that the loading screen would stand still. */
+  createScene(assets: LoadedAssets<typeof BOOT_ASSETS>): GameScene | Steps<GameScene>;
   onStatus(status: GameStatus): void;
   /** Told how long every drawn frame took, in seconds; whoever tunes the quality listens. */
   onFrame?: ((seconds: number) => void) | undefined;
@@ -58,6 +65,8 @@ export class Game {
   readonly #cleanup = new AbortController();
   #renderer: GameRenderer | null = null;
   #scene: GameScene | null = null;
+  /** Aborted when the scene goes, for whatever is still being made for it. */
+  #wanted: AbortController | null = null;
   #viewport: ViewportSize | null = null;
   #starting = false;
   /** False while the title is shown: the world idles and nobody plays. */
@@ -89,6 +98,7 @@ export class Game {
       },
       onComplete: () => {
         this.#syncRunState();
+        void this.#catchUp();
       },
     });
   }
@@ -106,21 +116,73 @@ export class Game {
       this.#renderer ??= this.#initRenderer();
       this.#loading.begin();
       const assets = await this.#deps.assets.load(BOOT_ASSETS, (loaded, total) => {
-        // Building the scene counts as one more asset, so the bar is never full before it exists.
-        this.#loading.advance(loaded / (total + 1));
+        // The scene is still to be built, so the bar is never full before it exists.
+        this.#loading.advance((loaded / total) * GAME_CONFIG.loading.shares.files);
       });
       if (this.#isDisposed()) return;
 
-      this.#scene = this.#deps.createScene(assets);
-      this.#scene.setQuality(this.#quality);
-      if (this.#tet) this.#scene.setTet(this.#tet);
-      this.#scene.present('title');
+      const scene = await this.#raise(assets);
+      if (!scene) return;
+      this.#scene = scene;
+      scene.setQuality(this.#quality);
+      if (this.#tet) scene.setTet(this.#tet);
+      scene.present('title');
+      await this.#warmUp(scene);
+      if (this.#scene !== scene) return;
       this.#applyViewport();
       this.#loading.advance(1);
     } catch (error) {
       if (!this.#isDisposed()) this.#fail(error);
     } finally {
       this.#starting = false;
+    }
+  }
+
+  /** Builds the scene, bit by bit if it can be; null if nobody wants it any more. */
+  async #raise(assets: LoadedAssets<typeof BOOT_ASSETS>): Promise<GameScene | null> {
+    const made = this.#deps.createScene(assets);
+    if (!('next' in made)) return made;
+    const { files, scene } = GAME_CONFIG.loading.shares;
+    return runInSlices(made, {
+      signal: this.#cleanup.signal,
+      breathe: nextTask,
+      onProgress: (share) => {
+        this.#loading.advance(files + (scene - files) * share);
+      },
+    });
+  }
+
+  /** Has the shaders ready before the first picture, which would stand still for them. */
+  async #warmUp(scene: GameScene): Promise<void> {
+    const renderer = this.#renderer;
+    if (!renderer?.compileAsync || this.#cannotDraw()) return;
+    const { shares, patience } = GAME_CONFIG.loading;
+    if (this.#viewport) scene.resize(this.#viewport.width / this.#viewport.height);
+    scene.interpolate(1);
+    const options = { signal: this.#cleanup.signal, breathe: nextTask };
+    await runInSlices(measureShapes(scene.scene), options);
+    const shaders = await runInSlices(prepareShaders(renderer, scene.scene, scene.camera), {
+      ...options,
+      onProgress: (share) => {
+        this.#loading.advance(shares.scene + (1 - shares.scene) * 0.5 * share);
+      },
+    });
+    const enough = new Promise((resolve) => setTimeout(resolve, patience.shaders));
+    await Promise.race([shaders?.ready, enough]);
+    if (this.#cannotDraw()) return;
+    drawShadows(renderer, scene.scene);
+    await nextTask();
+  }
+
+  /** Makes what could wait until the title was up. */
+  async #catchUp(): Promise<void> {
+    const steps = this.#scene?.leftovers?.();
+    if (!steps) return;
+    const { signal } = (this.#wanted = new AbortController());
+    try {
+      await runInSlices(steps, { signal, breathe: idleMoment });
+    } catch (error) {
+      if (!signal.aborted) this.#fail(error);
     }
   }
 
@@ -202,6 +264,10 @@ export class Game {
 
   #isDisposed(): boolean {
     return this.#cleanup.signal.aborted;
+  }
+
+  #cannotDraw(): boolean {
+    return this.#isDisposed() || this.#contextLost;
   }
 
   #initRenderer(): GameRenderer {
@@ -339,6 +405,7 @@ export class Game {
   }
 
   #releaseScene(): void {
+    this.#wanted?.abort();
     this.#scene?.dispose();
     this.#scene = null;
     this.#playing = false;

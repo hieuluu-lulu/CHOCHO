@@ -1,11 +1,12 @@
 import {
   ConeGeometry,
   CylinderGeometry,
-  IcosahedronGeometry,
   SphereGeometry,
   TorusGeometry,
+  type BufferGeometry,
 } from 'three';
 import { PALETTE } from '../../../data/palette';
+import { ellipsoid } from '../../../utils/ellipsoid';
 import type { PropBuilder } from '../WorldBuilder';
 import { Facets } from './facets';
 import { FAIR_TABLE_TOP } from './fairTable';
@@ -29,8 +30,7 @@ type Kind = 'cock' | 'flower' | 'rabbit' | 'fish';
 const KINDS: readonly Kind[] = ['cock', 'flower', 'fish', 'rabbit'];
 
 /** A piece of dough, rolled smooth. */
-const roll = (x: number, y: number, z: number): IcosahedronGeometry =>
-  new IcosahedronGeometry(1, 1).scale(x, y, z);
+const roll = (x: number, y: number, z: number): BufferGeometry => ellipsoid(x, y, z);
 
 /** Tò he: a small figure of coloured dough on a skewer that stands or leans; `tip` is its top. */
 function addFigure(prop: PropBuilder, foot: Point, tip: Point, kind: Kind, index: number): void {

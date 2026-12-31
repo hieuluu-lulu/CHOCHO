@@ -140,7 +140,7 @@ export function byHand(
   const own = new PropBuilder();
   build(own);
   const tint = new Color();
-  for (const part of own.parts) {
+  for (const part of own.settle()) {
     const spots = part.geometry.getAttribute('position');
     for (let corner = 0; corner < spots.count; corner += 1) {
       const up = Math.max(spots.getY(corner), 0);

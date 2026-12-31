@@ -69,6 +69,14 @@ export const PASTIME_IDS = [
   /** Lấy lại dép, from the dogs of ông Cửu. */
   'heist',
   'lantern',
+  /**
+   * Nuôi gà, vịt, heo: at o Lành's cages in the market; in the yard behind the house; with the pole,
+   * behind a flock that is to go home; and after a pig that is out of its sty.
+   */
+  'stock-shop',
+  'yard',
+  'flock',
+  'runaway',
 ] as const;
 export type PastimeId = (typeof PASTIME_IDS)[number];
 
@@ -274,7 +282,41 @@ export type PastimeAction =
   | 'leaveHeist'
   | 'dangleFish'
   | 'whistleOut'
-  | 'takeSandals';
+  | 'takeSandals'
+  /**
+   * At o Lành's: looks at the young ones, sees others, buys one, and hands over grown ones, or a pig
+   * on its rope, to be raised by somebody else.
+   */
+  | 'seeStock'
+  | 'nextStock'
+  | 'buyStock'
+  | 'giveStock'
+  | 'givePig'
+  /**
+   * Behind the house: opens the cage, strews grain for the hens or the ducks, fills the bucket with
+   * bran, or puts it back, and pours it into the trough; takes the eggs, or leaves them under a hen;
+   * washes a pig, scratches it, and takes it out on a rope or back in, or lets go of the rope; puts
+   * a fowl into the cage.
+   */
+  | 'openCage'
+  | 'strewHens'
+  | 'strewDucks'
+  | 'takeBran'
+  | 'putBran'
+  | 'pourBran'
+  | 'gatherEggs'
+  | 'leaveEggs'
+  | 'washPig'
+  | 'scratchPig'
+  | 'leadPig'
+  | 'letIn'
+  | 'dropRope'
+  | 'cageFowl'
+  /** Takes the pole for the flock, and puts it back; throws themselves at a pig that has got out. */
+  | 'takePole'
+  | 'putPole'
+  | 'grabPig'
+  | 'pushIn';
 
 /** What may hang on the hook, and how often. Fish go into the creel, for as long as there is room. */
 export const CATCHES = [

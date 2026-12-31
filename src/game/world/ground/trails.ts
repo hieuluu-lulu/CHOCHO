@@ -32,17 +32,26 @@ export function trailOf(
   patches: readonly Patch[],
 ): (x: number, z: number) => number {
   const edges = strips.flatMap((strip) => openEdges(strip, [...strips, ...paved]));
+  // This is asked for tens of thousands of spots, of hundreds of edges each: squares will do.
+  const [alongX, alongZ] = [true, false].map((way) => edges.filter((edge) => edge.alongX === way));
+  const away = (of: readonly Edge[], beside: number, along: number, least: number): number => {
+    let nearest = least;
+    for (const edge of of) {
+      const across = beside - edge.at;
+      if (across * across >= nearest) continue;
+      const beyond = along < edge.from ? edge.from - along : along > edge.to ? along - edge.to : 0;
+      const square = across * across + beyond * beyond;
+      if (square < nearest) nearest = square;
+    }
+    return nearest;
+  };
   return (x, z) => {
     let into = -Infinity;
     for (const [middleX, middleZ, radiusX, radiusZ] of patches) {
       const away = Math.hypot((x - middleX) / radiusX, (z - middleZ) / radiusZ);
       into = Math.max(into, (1 - away) * Math.min(radiusX, radiusZ));
     }
-    let nearest = Infinity;
-    for (const { alongX, at, from, to } of edges) {
-      const [across, along] = alongX ? [z - at, x] : [x - at, z];
-      nearest = Math.min(nearest, Math.hypot(across, Math.max(from - along, along - to, 0)));
-    }
+    const nearest = Math.sqrt(away(alongZ ?? [], x, z, away(alongX ?? [], z, x, Infinity)));
     const inside = strips.some((strip) => isWithin(strip, x, z));
     return Math.max(into, inside ? nearest : -nearest);
   };

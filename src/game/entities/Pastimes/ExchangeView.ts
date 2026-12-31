@@ -1,5 +1,6 @@
 import { DoubleSide, Group, MathUtils, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { FIGURE_LOOKS } from '../../../data/figureLooks';
+import { cageFrom } from '../../../data/livestock';
 import { mergeColoredParts } from '../../../utils/mergeColoredParts';
 import { ORANGE_CONFIG } from '../../../data/chances';
 import type { Exchange, Goods, Passing } from '../../pastimes/Exchange';
@@ -17,6 +18,9 @@ import {
   parcelParts,
 } from '../Player/backLoads';
 import type { PlayerPose } from '../Player/PlayerAnimator';
+import { BREEDER_STALL } from '../../world/kit/breederStall';
+import { CAGE_SHAPE } from '../Stock/cageModel';
+import { HandCage } from '../Stock/HandCage';
 import {
   creelParts,
   envelopeParts,
@@ -46,6 +50,9 @@ const GRIPS: Readonly<Record<Goods, Grip>> = {
   ring: { below: -0.16, ahead: 0.06 },
   hat: { below: 0.02, ahead: 0.2 },
   oranges: { below: -0.04, ahead: 0.06 },
+  // By its bail, with both hands.
+  cage: { below: CAGE_SHAPE.grip, ahead: 0.08 },
+  rope: { below: 0, ahead: 0.05 },
   sweets: GIFT_GRIP,
   fruit: GIFT_GRIP,
   flowers: GIFT_GRIP,
@@ -90,6 +97,8 @@ export class ExchangeView {
   readonly #notes = new Map<Note, Mesh['geometry']>();
   readonly #fan: Mesh[] = [];
   readonly #leaves: Mesh;
+  /** A bamboo cage on its way, with whoever sits in it. */
+  readonly #cage = new HandCage();
   /** A parcel that somebody has put down beside them, and where it lies. */
   readonly #laid: Mesh;
   readonly #ground = new Vector3();
@@ -97,6 +106,8 @@ export class ExchangeView {
   readonly #from = new Vector3();
   readonly #to = new Vector3();
   readonly #spot = new Vector3();
+  /** Whether those in the cage are grown ones, which she keeps. */
+  #grown = false;
   /** What is held up, and how far it is. */
   #offer: Goods | null = null;
   #raised = 0;
@@ -141,7 +152,8 @@ export class ExchangeView {
       this.#mine.object.rotation.y = yaw;
       this.#mine.take(pose);
       this.#pass(passing, theirs, yaw, dealer.sells);
-    } else if (this.#offer) this.#holdUp(this.#offer, theirs, time);
+      // Whoever holds up a chick has it in her hands already: see `StallView`.
+    } else if (this.#offer && this.#offer !== 'cage') this.#holdUp(this.#offer, theirs, time);
   }
 
   /** The seller turns a basket this way and that. */
@@ -205,9 +217,9 @@ export class ExchangeView {
       position.y += ROUND.up * round;
     } else {
       this.#mine.at(-1, spot);
-      spot.y -= GIFT_HANDLE;
+      spot.y -= goods === 'cage' ? CAGE_SHAPE.grip : GIFT_HANDLE;
       position.lerp(spot, away);
-      rotation.y = yaw + (Math.PI / 2) * away;
+      if (goods !== 'cage') rotation.y = yaw + (Math.PI / 2) * away;
     }
   }
 
@@ -236,6 +248,14 @@ export class ExchangeView {
     if (goods === 'ring') {
       const { aside, y: up } = RACK;
       position.lerp(spot.set(x + Math.cos(yaw) * aside, y + up, z - Math.sin(yaw) * aside), away);
+      return;
+    }
+    if (goods === 'cage') {
+      // From the ground beside her stool, and back to it.
+      const { given, packs } = BREEDER_STALL;
+      const at = this.#exchange.passing?.from === 'player' && this.#grown ? given : packs;
+      const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
+      position.lerp(spot.set(x + at.x * cos + at.z * sin, y, z - at.x * sin + at.z * cos), away);
       return;
     }
     if (sells) {
@@ -286,6 +306,11 @@ export class ExchangeView {
       this.object.add(thing);
     }
     if (goods === 'notes') this.#spread(amount);
+    if (goods === 'cage') {
+      const cage = cageFrom(amount);
+      this.#cage.fill(cage);
+      this.#grown = cage?.grown === true;
+    }
     if (goods === 'oranges')
       thing.children.forEach((orange, index) => {
         orange.visible = index < amount;
@@ -343,6 +368,14 @@ export class ExchangeView {
           thing.add(orange);
         }
         break;
+      case 'cage':
+        this.#cage.stand(0, 0, 0, 0);
+        this.#cage.object.visible = true;
+        thing.add(this.#cage.object);
+        break;
+      // From the hand of whoever has it to the pig: see `StallShow`.
+      case 'rope':
+        break;
       case 'sweets':
       case 'fruit':
       case 'flowers':
@@ -386,6 +419,7 @@ export class ExchangeView {
       if (child instanceof Mesh) (child as Mesh).geometry.dispose();
     });
     this.#leaves.geometry.dispose();
+    this.#cage.dispose();
     for (const geometry of this.#notes.values()) geometry.dispose();
     this.#material.dispose();
   }

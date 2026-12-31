@@ -1,3 +1,4 @@
+import { viStock } from './viStock';
 import type { ChallengeId, KeepsakeId, PlaceId } from '../../data/collectibles';
 import type { LessonId, MissionId } from '../../data/missions';
 import type { OutfitId } from '../../data/outfits';
@@ -16,7 +17,7 @@ const KEEPSAKES = {
   'spinning-top': { name: 'Con quay gỗ', hint: 'Góc sân giếng, chỗ khuất gần ngã tư phía tây.' },
   marbles: { name: 'Bi ve', hint: 'Trong sân tạp hóa.' },
   'clay-pig': { name: 'Lợn đất', hint: 'Sân nhà đầu tiên bên trái cổng làng.' },
-  pinwheel: { name: 'Chong chóng', hint: 'Vườn sau có cây rơm ở góc tây nam.' },
+  pinwheel: { name: 'Chong chóng', hint: 'Vườn nhà Tí, bên cây rơm.' },
   'star-lantern': { name: 'Đèn ông sao', hint: 'Sân nhà ngói lớn nhìn ra ao sen.' },
   kite: { name: 'Diều giấy', hint: 'Cuối ngõ sau, phía đông, chỗ lộng gió.' },
   'dough-rooster': { name: 'Tò he gà trống', hint: 'Dọc ngõ phía tây.' },
@@ -221,6 +222,7 @@ const MISSIONS = {
     title: 'Lấy lại dép cho xóm',
     hint: 'Ra nhà ông Cửu giữa đồng sau xóm: một người dụ, một người canh, một người lẻn vô lấy lại dép.',
   },
+  'nuoi-trong-san': viStock.mission,
   'lantern-parade': {
     title: 'Rước đèn quanh làng',
     hint: 'Đêm hội, ngồi chiếu làm một cái lồng đèn, rồi xách đèn đi rước với cả xóm.',
@@ -376,6 +378,7 @@ const LESSONS = {
     touch:
       'Trước cổng nhà ông Cửu bấm Lấy lại dép. Ở cổng bấm Huơ cá, trên đống gạch bấm Huýt sáo, trong vườn bấm Lấy dép.',
   },
+  'raise-animals': viStock.lesson,
   'carry-lantern': {
     desktop: 'Đêm hội, ra chiếu bấm E làm lồng đèn, rồi xách đèn đi theo đoàn rước.',
     touch: 'Đêm hội, ra chiếu bấm Làm đèn, rồi xách đèn đi theo đoàn rước.',
@@ -603,7 +606,8 @@ export const viProgress = {
       planting: 'Tiền công cấy lúa',
       tea: 'Tiền công hái chè',
       delivery: 'Tiền công giao hàng',
-      garden: 'Tiền bán rau',
+      garden: 'Tiền bán rau, trứng',
+      stock: 'O Lành nhận nuôi tiếp',
       lixi: 'Lì xì lấy hên',
     },
     /** Another part of the day begins. */

@@ -1,10 +1,4 @@
-import {
-  LatheGeometry,
-  TorusGeometry,
-  Uint8BufferAttribute,
-  Vector2,
-  type BufferGeometry,
-} from 'three';
+import { LatheGeometry, TorusGeometry, BufferAttribute, Vector2, type BufferGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { FigureColors, FigureLook } from '../../../data/figureLooks';
 import { mergeColoredParts, type ColoredPart } from '../../../utils/mergeColoredParts';
@@ -143,16 +137,22 @@ export function bindParts(parts: readonly FigurePart[]): {
   readonly geometry: BufferGeometry;
   readonly ranges: Readonly<Record<'left' | 'right', VertexRange>>;
 } {
-  const skinIndices: number[] = [];
+  const placed: ColoredPart[] = [];
+  const bones: number[] = [];
+  const counts: number[] = [];
   const ranges = { left: { start: 0, count: 0 }, right: { start: 0, count: 0 } };
   let offset = 0;
   for (const part of parts) {
     const [x, y, z] = bindPosition(part.frame ?? part.bone);
-    part.geometry.translate(x, y, z);
+    const { geometry, color } = part;
+    placed.push({
+      ...{ geometry, color },
+      ...{ x: x + (part.x ?? 0), y: y + (part.y ?? 0), z: z + (part.z ?? 0) },
+    });
     // Counted as they will be merged: every shape without an index.
-    const count = part.geometry.index?.count ?? part.geometry.getAttribute('position').count;
-    const bone = FIGURE_BONES.indexOf(part.bone);
-    for (let i = 0; i < count; i += 1) skinIndices.push(bone, 0, 0, 0);
+    const count = geometry.index?.count ?? geometry.getAttribute('position').count;
+    bones.push(FIGURE_BONES.indexOf(part.bone));
+    counts.push(count);
     if (part.sandal) {
       const range = ranges[part.sandal];
       if (range.count === 0) range.start = offset;
@@ -160,14 +160,21 @@ export function bindParts(parts: readonly FigurePart[]): {
     }
     offset += count;
   }
-  const geometry = mergeColoredParts(parts);
+  const geometry = mergeColoredParts(placed);
   // Nobody wears a texture.
   geometry.deleteAttribute('uv');
   // A byte is plenty for eleven bones, and for weights that are all or nothing.
-  const weights = new Uint8Array(offset * 4);
-  for (let i = 0; i < offset; i += 1) weights[i * 4] = 255;
-  geometry.setAttribute('skinIndex', new Uint8BufferAttribute(skinIndices, 4));
-  geometry.setAttribute('skinWeight', new Uint8BufferAttribute(weights, 4, true));
+  const [indices, weights] = [new Uint8Array(offset * 4), new Uint8Array(offset * 4)];
+  let at = 0;
+  counts.forEach((count, part) => {
+    const bone = bones[part] ?? 0;
+    for (const end = at + count * 4; at < end; at += 4) {
+      indices[at] = bone;
+      weights[at] = 255;
+    }
+  });
+  geometry.setAttribute('skinIndex', new BufferAttribute(indices, 4));
+  geometry.setAttribute('skinWeight', new BufferAttribute(weights, 4, true));
   return { geometry, ranges };
 }
 

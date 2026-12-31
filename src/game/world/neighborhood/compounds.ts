@@ -81,7 +81,8 @@ export function addOpenHouse(
   { room, ...house }: Omit<CountryHouseOptions, 'open'> & { readonly room: OpenRoom },
 ): void {
   const parts = open(room.id);
-  const { x = 0, y = 0, z = 0, yaw = 0, width, depth = HOUSE_DEPTH, model, rear, gable } = house;
+  const { x = 0, y = 0, z = 0, yaw = 0, width, depth = HOUSE_DEPTH, model } = house;
+  const { rear, gable, back } = house;
   addCountryHouse(parts.shell, { ...house, open: true });
   const { furnish } = room;
   if (!furnish) return;
@@ -92,6 +93,7 @@ export function addOpenHouse(
       ...(model && { model }),
       ...(rear && { rear }),
       ...(gable !== undefined && { gable }),
+      ...(back !== undefined && { back }),
       ...(room.against && { against: room.against }),
     });
     furnish(parts.room);

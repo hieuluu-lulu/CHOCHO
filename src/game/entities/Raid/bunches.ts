@@ -1,13 +1,14 @@
-import { IcosahedronGeometry, type BufferGeometry } from 'three';
+import { type BufferGeometry } from 'three';
 import { mergeColoredParts, type ColoredPart } from '../../../utils/mergeColoredParts';
 import { createRandom } from '../../../utils/createRandom';
+import { ellipsoid } from '../../../utils/ellipsoid';
 import type { Vegetable } from '../../world/kit/gardenBed';
 import { tube, type Point } from '../../world/kit/shapes';
 
 const { cos, sin, PI } = Math;
 
 const lump = (wide: number, high = wide, deep = wide, detail = 1): BufferGeometry =>
-  new IcosahedronGeometry(1, detail).scale(wide, high, deep);
+  ellipsoid(wide, high, deep, detail);
 
 interface Leaf {
   readonly angle: number;

@@ -13,6 +13,15 @@ export const GAME_CONFIG = {
     catchUpRate: 3,
     /** Time the full bar stays on screen before the game is entered, in seconds. */
     fullHold: 0.15,
+    /** While something is being built it takes this long at a time, in milliseconds. */
+    slice: 8,
+    /**
+     * The longest that the title waits for the shaders, and that what can wait until the title is
+     * up waits for its turn, in milliseconds.
+     */
+    patience: { shaders: 4000, turn: 120 },
+    /** How far the bar has got when all files are there, and when the scene is built. */
+    shares: { files: 0.12, scene: 0.85 },
   },
   simulation: {
     fixedStep: 1 / 60,

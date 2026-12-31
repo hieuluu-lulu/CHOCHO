@@ -78,6 +78,7 @@ export const SCHOOL_PLAN: SchoolPlan = {
     stool: stand(DRUM_STOOL.x, DRUM_STOOL.z, south),
     seat: 0.45,
     drum: stand(SCHOOL_DRUM.x, SCHOOL_DRUM.z + 1.05, north),
+    porch: stand(DRUM_STOOL.x, -16.9, south),
   },
   drill: {
     leader: stand(126.4, -7.9, north),

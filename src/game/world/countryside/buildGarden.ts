@@ -41,7 +41,12 @@ export function buildGardenFrames(world: WorldBuilder): void {
   };
   addClayJar(world, { x: beside('west', 3) - 0.1, z: rowAt(2.5), lid: false });
   addClayJar(world, { x: beside('east', 6) + 0.1, z: rowAt(5.5), lid: false });
-  addHarvestBasket(world, { x: beside('east', 4) + 0.1, z: rowAt(3.5), load: 'cabbage', seed: 3 });
+  addHarvestBasket(world, {
+    x: beside('east', 22) + 0.1,
+    z: rowAt(21.5),
+    load: 'cabbage',
+    seed: 3,
+  });
   addHarvestBasket(world, { x: beside('east', 9) + 0.1, z: rowAt(8.5), load: 'tomato', seed: 4 });
   addHarvestBasket(world, {
     x: beside('east', 20) + 0.1,

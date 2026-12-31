@@ -12,6 +12,7 @@ import { HAMLET_FOLK } from './hamletFolk';
 import { MARKET_FOLK } from './marketFolk';
 import { MARKET_SOUTH_FOLK } from './marketSouthFolk';
 import { NEIGHBOUR_KIN } from './neighbourHomes';
+import { STOCK_STALL_FOLK } from './stockStall';
 import { WORK_FOLK } from './workPlaces';
 
 /** Everybody who fills the streets and fields of xóm Quẹo without a part in the story. */
@@ -28,6 +29,7 @@ export const NEIGHBORHOOD_FOLK: readonly FolkGroup[] = [
   ...ISLET_FOLK,
   ...HAMLET_FOLK,
   GIFT_STALL_FOLK,
+  STOCK_STALL_FOLK,
   ...WORK_FOLK,
   ...NEIGHBOUR_KIN,
 ];

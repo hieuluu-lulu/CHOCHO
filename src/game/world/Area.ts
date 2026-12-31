@@ -39,6 +39,7 @@ import type { DeliveryPlaces } from '../pastimes/Delivery';
 import type { HidePlace } from '../pastimes/hiding/HidePlace';
 import type { RaidPlace } from '../pastimes/raid/RaidPlace';
 import type { HeistPlace } from '../pastimes/heist/HeistPlace';
+import type { StockPlace } from '../pastimes/stock/StockPlace';
 import type { RacePlace } from '../pastimes/race/RacePlace';
 import type { FairPlace } from '../pastimes/fair/FairPlace';
 import type { TugPlace } from '../pastimes/tug/TugPlace';
@@ -48,6 +49,7 @@ import type { TetPlaces } from '../pastimes/tet/TetPlaces';
 import type { Hanging } from './kit/lanternLine';
 import type { SchoolPlan } from '../school/SchoolPlan';
 import type { BoardPlace } from '../pastimes/mandarin/boardPlan';
+import type { Works } from '../../utils/Works';
 import type { AreaLife } from './AreaLife';
 import type { Homestead } from './Homestead';
 import type { OpenHouse } from './OpenHouse';
@@ -115,6 +117,8 @@ export interface AreaPastimes {
   readonly fair: FairPlace | null;
   /** The yard with the three dogs that have the sandals; null where there is none. */
   readonly heist: HeistPlace | null;
+  /** Where young hens, ducks and pigs are sold; null where there are none. */
+  readonly livestock: StockPlace | null;
 }
 
 export const NO_PASTIMES: AreaPastimes = {
@@ -142,6 +146,7 @@ export const NO_PASTIMES: AreaPastimes = {
   bikes: null,
   fair: null,
   heist: null,
+  livestock: null,
 };
 
 /** What is put up in an area for Tết, and where it is celebrated. */
@@ -187,6 +192,8 @@ export interface Surf {
 export interface Area {
   /** Sky, light, ground and scenery. */
   readonly object: Object3D;
+  /** What of all this can wait until the game has opened; without it nothing does. */
+  readonly works?: Works;
   readonly world: CollisionWorld;
   /** Safe spot the player starts at and is brought back to. */
   readonly spawn: SpawnPoint;

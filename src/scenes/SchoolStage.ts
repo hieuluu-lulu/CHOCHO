@@ -13,6 +13,7 @@ import type { SchoolPlan } from '../game/school/SchoolPlan';
 import type { Hush } from '../game/systems/Hush';
 import type { Passerby } from '../game/systems/Passerby';
 import { MovingPosts } from './MovingPosts';
+import { AT_ONCE, type Works } from '../utils/Works';
 
 /** From farther away than this nobody of the school is seen, nor whether they have a shadow. */
 const SIGHT = { drawn: 125, shadow: 34 } as const;
@@ -32,6 +33,8 @@ export interface SchoolStageSources {
   readonly player: () => Spot;
   readonly onStroke: (spot: Spot) => void;
   readonly onCheer: (spot: Spot) => void;
+  /** What does not have to be made in the same breath as the rest. */
+  readonly works?: Works;
 }
 
 /** Trường làng in a scene: its pupils and whoever looks after them, and all they have with them. */
@@ -40,8 +43,9 @@ export class SchoolStage {
   readonly school: School;
   readonly #sources: SchoolStageSources;
   readonly #tones = createToneRamp();
-  readonly #people: SchoolPeopleView;
-  readonly #things: SchoolThingsView;
+  // Made before anybody looks, see `works`.
+  #people!: SchoolPeopleView;
+  #things!: SchoolThingsView;
   readonly #posts: MovingPosts;
   readonly #middle: Vector3;
   /** Everybody of the school, for a bicycle that rings: in class one gets up only for the wheel. */
@@ -58,8 +62,11 @@ export class SchoolStage {
       return world.groundHeight(x, z, 0.1, world.terrainHeight(x, z) + STEP);
     };
     const seats = { room: room.seat, bench: games.bench.seat, stool: keeper.seat };
-    this.#people = new SchoolPeopleView(this.school, seats, this.#tones, floorAt);
-    this.#things = new SchoolThingsView(this.school, plan, this.#people, this.#tones, floorAt);
+    (sources.works ?? AT_ONCE).soon(() => {
+      this.#people = new SchoolPeopleView(this.school, seats, this.#tones, floorAt);
+      this.#things = new SchoolThingsView(this.school, plan, this.#people, this.#tones, floorAt);
+      this.object.add(this.#people.object, this.#things.object);
+    });
     this.#posts = new MovingPosts(world, yard, SCHOOL.pupils.length + 2);
     this.passersby = passersOf(this.school.everybody, {
       ...{ seed: PASSING_SEED, floorAt },
@@ -68,7 +75,6 @@ export class SchoolStage {
     });
     this.#middle = new Vector3((yard.minX + yard.maxX) / 2, 1, (yard.minZ + yard.maxZ) / 2);
     this.object.name = 'school';
-    this.object.add(this.#people.object, this.#things.object);
   }
 
   setOutlineDistance(distance: number): void {

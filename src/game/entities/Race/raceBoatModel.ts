@@ -4,7 +4,7 @@ import { RACE_BOAT, type RaceColors } from '../../../data/race';
 import { mergeColoredParts, type ColoredPart } from '../../../utils/mergeColoredParts';
 import { Facets } from '../../world/kit/facets';
 import { tube, turned, type Point } from '../../world/kit/shapes';
-import { dragonHead, dragonTail } from './dragon';
+import { carveDragon, dragonHead, dragonTail, type CarvedDragon } from './dragon';
 
 /**
  * Ghe đua: long and slender, both ends drawn up into the neck and the tail of a dragon, and its
@@ -192,13 +192,16 @@ function fittings({ cloth }: RaceColors): ColoredPart[] {
 }
 
 /** All of a boat in one shape: hull, dragon, benches and drum. */
-export function createRaceBoat(colors: RaceColors): BufferGeometry {
+export function createRaceBoat(
+  colors: RaceColors,
+  { head, tail }: CarvedDragon = carveDragon(),
+): BufferGeometry {
   return mergeColoredParts([
     ...hull(colors),
     ...scales(colors),
     ...fittings(colors),
-    ...dragonHead(colors),
-    ...dragonTail(colors),
+    ...dragonHead(head, colors),
+    ...dragonTail(tail, colors),
   ]);
 }
 

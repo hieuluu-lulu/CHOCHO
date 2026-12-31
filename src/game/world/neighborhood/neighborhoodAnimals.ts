@@ -16,11 +16,11 @@ const FLOCKS: readonly Flock[] = [
   [3, [-51.4, -84], [-30, -104], [-46, -132]],
   [4, [-24.6, -124], [14, -126], [9, -80]],
   [5, [20.6, -98], [44, -86], [12, -60]],
-  [4, [22, -94], [48, -70], [30, -130]],
+  [4, [22, -94], [64, -70], [30, -130]],
   [3, [44, -112], [16, -112], [44, -152]],
   [4, [93, -26], [104, -40], [92, -10]],
-  [5, [19.6, -60], [48, -58], [20, -88]],
-  [4, [-30, EDGE.north + 2], [-38, -22], [-27, -14]],
+  [5, [19.6, -60], [64, -58], [20, -88]],
+  [4, [-30, EDGE.north + 2], [-38, -22], [-27, -21.4]],
   [3, [126, -86], [134, -100], [122, -140]],
   [4, [174, -40], [226, -42], [184, -24]],
   [3, [244, -40], [244, -80], [236, -100]],
@@ -101,14 +101,14 @@ export const NEIGHBORHOOD_ANIMALS: readonly AnimalPlacement[] = [
   { kind: 'cat', home: [91, -83.2], range: area(90.6, -88, 97, -77.6), coat: 2 },
   { kind: 'cat', home: [91, -82], range: area(90.6, -88, 97, -77.6), coat: 1, scale: 0.6 },
 
-  // The hamlet: the village yard, and the garden beside the market's orchard.
+  // The hamlet: the village yard, and the market's orchard.
   {
     kind: 'chicken',
     range: area(VILLAGE_YARD.minX + 0.6, -33.6, -3.4, VILLAGE_YARD.maxZ - 1),
     count: 6,
     rooster: true,
   },
-  { kind: 'chicken', range: area(43.2, -38.6, 49.2, -21), count: 4 },
+  { kind: 'chicken', range: area(52.4, -38.6, 58.4, -21.4), count: 4 },
   { kind: 'chicken', range: area(43.4, -18, 49, -8), count: 3 },
   // The yards of xóm Đồng, open to the way, and the kiln.
   { kind: 'chicken', range: area(88.6, -76, 97.4, -65.4), count: 5, rooster: true },

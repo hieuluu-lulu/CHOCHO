@@ -12,6 +12,7 @@ import {
   type Object3D,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { takenOut } from '../../world/bakeShapes';
 
 /**
  * Many rigid things, each going its own way, drawn with one call for every material they are made
@@ -71,7 +72,7 @@ export class RigidCrew {
 
 /** A copy of a shape with all its corners on one bone. */
 function hang(geometry: BufferGeometry, bone: number): BufferGeometry {
-  const hung = geometry.clone();
+  const hung = takenOut(geometry);
   const { count } = hung.getAttribute('position');
   const [indices, weights] = [new Uint16Array(count * 4), new Float32Array(count * 4)];
   for (let corner = 0; corner < count; corner += 1) {

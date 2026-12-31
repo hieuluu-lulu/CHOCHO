@@ -433,6 +433,7 @@ export class Ferry implements Pastime {
       heading: this.#heading,
       night: this.hushed,
       laidUp: this.laidUp,
+      stormy: this.stormy,
       open: this.#open,
     };
   }
@@ -474,11 +475,13 @@ export class Ferry implements Pastime {
 
   /**
    * Under dark clouds nobody sets out: whoever sits in it already gets out again, and it is laid
-   * up until the storm is over and the ferryman, who has gone under a roof, is back.
+   * up until the storm is over, and the ferryman and his passengers, who have gone under a roof,
+   * are back.
    */
   #heedStorm(dt: number, player: Performer): void {
     if (this.stormy) this.#laidUp = true;
-    else if (!this.crew.ferryman.abed || this.hushed) this.#laidUp = false;
+    else if (!this.crew.sheltering && (!this.crew.ferryman.abed || this.hushed))
+      this.#laidUp = false;
     this.#open = this.#laidUp ? 0 : this.#open + dt;
     if (!this.laidUp) return;
     this.#leaving = false;

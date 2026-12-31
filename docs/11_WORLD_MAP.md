@@ -37,16 +37,24 @@ See the map in `layout.ts`. Vàng guards the yard at the crossroads, Mực leads
 - **The ending:** the list is pinned up at the corner of bác Tư's counter, in the light of the evening (D-123).
 
 - **People (the story, D-092):** Tí and Na stand in the cross lane at the shop's corner, 9 m from where Vàng lives; bác Tư stands behind the shop's counter and is spoken to from the main lane. The page of Chapter 1 comes down in the main lane before the gate of Vàng's yard. All of it is data in `neighborhoodStory.ts`.
+- **Tí's garden** lies west of their house, behind the bamboo, which stands 2 m farther out there: a haystack, a shed, a banana plant, and the pinwheel.
 - **Pastime:** fishing in the pond, from the washing jetty and from stools on the bank. Its 22 fish can be seen.
 - **Work (D-181):** the stall GỬI HÀNG beside the village gate, where every parcel sets out; behind the hamlet the plot of rice that is planted for wages, with the farmer at the edge of the path.
+
+## The back yards (behind the house of everybody who plays)
+- **Where:** one behind the home by the village gate, out into the garden by the dike as far as the way through it, and one behind each of the seven houses in the lane of the friends, over what was the market's west garden and the first of the paddies. `HOME_YARD` in `layout.ts`, `FRIENDS_YARDS` in `friendsLaneLayout.ts`.
+- **Layout:** the same in all eight, 7.4 by 10 m; `HOME.back` in `homePlan.ts` draws it. Out of the kitchen by the back door onto a paved strip under a lamp, with the bran jar on the one side and pegs for the long pole on the other. The pigsty stands beside that, its front wall no higher than 0.48 m, so that a child can pour over it; then the ducks' hut and their pond behind a bank. Across from them gourds climb the fence, and the coop stands on stilts in the far corner. In between is trodden earth with a hole full of mud, free for whoever runs after a pig.
+- **Ways:** the back door, and a gate of bamboo at the far end that opens for whoever walks up to it. That of the home leads to the garden by the dike, those of the friends to the market's orchard or a path along the paddies. Both have a sill of 0.14 m, which people step over and no dog does; no dog gets in, and none of the animals out.
+- **Houses that nobody lives in** have the yard as well, with nothing in it that would want looking after. Their back door is barred.
+- **Budget:** it is built once, of 8,700 triangles in five meshes, and stands there eight times; beyond 78 m it is not drawn, and beyond 40 m it throws no shadow.
 
 ## The market (east)
 - **Estimated play time:** 5–8 minutes on a first visit.
 - **Two quarters (D-146):** the old one below, north of the road, and across a culvert the new one: a roofed hall of counters, stalls to either side, more people than anywhere on this side of the river. The old one is unchanged but for its crowd, since Ú's chase and the bell ride are measured on it; nobody of the crowd stands in the way of either.
-- **Layout:** an arch on the road, a paved aisle straight north to the orchard behind the market, a cross aisle with five stalls on each side, a tea stall and Chú Bảy's bicycle repair stall in the south-east corner, a big tree in the south-west. Behind the square an orchard, and gardens to either side of it that make a way round.
+- **Layout:** an arch on the road, a paved aisle straight north to the orchard behind the market, a cross aisle with five stalls on each side, a tea stall and Chú Bảy's bicycle repair stall in the south-east corner, a big tree in the south-west. Behind the square an orchard, and a garden to the east of it that makes a way round; in the west it ends at the yards of the first two friends.
 - **Trốn tìm (D-261):** just inside the arch the children of the village wait for somebody to play with, and whoever seeks counts at a pillar of it. The square of the old quarter is the field; whoever stays more than 14 m outside for eight seconds is out of the round.
 - **Critical path:** arch → aisle → orchard. Two places are discovered on it or beside it (market, bicycle repair).
-- **Optional paths:** behind the stalls; round the orchard through the gardens (a loop of about 110 m that a dog has to take the long way); over the low front wall instead of through the arch.
+- **Optional paths:** behind the stalls; round the orchard and through the garden (a loop that a dog has to take the long way); over the low front wall instead of through the arch.
 - **Encounter:** Ú, small and loud, dozes behind the stalls at the north end of the aisle. It warns for 1.6 s, the longest of any dog, and chases slowly but for 11 s. The escape is the 17 m down the aisle to the road, or a hop onto a stall table.
 - **Pacing:** calm (road) → busy and colourful (stalls) → the warning → a short straight run → calm again on the road, or quiet in the orchard.
 - **People:** bà Sáu behind her stall by the arch, chú Bảy beside his bicycles.
@@ -116,7 +124,7 @@ All of it is data in `buildTet.ts`, and none of it is there for the rest of the 
 - **Animals:** four buffaloes with egrets on their backs in the pasture, ducks that file across the way of xóm Đồng, hens in the yards. Cows with their calf graze below the dyke, and two more by the way in the north-east.
 - **Pastimes:** sitting on a buffalo and flying a kite in the pasture; a corner of a paddy beside the footpath, just behind the hamlet, that is still to be planted.
 
-- **The garden (D-196):** west of the footpath behind the hamlet, beds of vegetables to either side of a way with furrows to walk in between, an arbour of gourds and a hut. Nobody pays there. Bà Tám has her bamboo bed among the beds, and three children wait at the corner by the dike road for whoever comes along to pick something behind her back (hái trộm rau, D-270); outside the fence nobody is chased.
+- **The garden (D-196):** west of the footpath behind the hamlet, beds of vegetables to either side of a way with furrows to walk in between, an arbour of gourds and a hut. In its south-east corner is the yard behind the player's home. Nobody pays there. Bà Tám has her bamboo bed among the beds, and three children wait at the corner by the dike road for whoever comes along to pick something behind her back (hái trộm rau, D-270); outside the fence nobody is chased.
 
 ## Vườn cò, the egrets' garden (far north)
 - **Estimated play time:** 3 minutes.

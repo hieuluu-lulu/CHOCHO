@@ -1,8 +1,8 @@
 # Implementation Status
 
-- Current phase: Phase 09 complete, and after it "Lấy lại dép ở nhà ông Cửu", "Đêm hội xóm Quẹo", "Seven things to do together", "A thunderstorm", "Faces, and a bell that everybody hears", "Everyday life", "A studio to judge the game in", "Six kinds of houses", "Playing together without a server", "A school with children in it", "Stealing vegetables, tug of war, and Tết", "Hide and seek at the market, and a village for everybody", "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, friends by room code and a village for everybody, nine pastimes, four games for everybody, Tết in its season, and a beach to bathe at, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
+- Current phase: Phase 09 complete, and after it "Hens, ducks and pigs behind the house", "A game that opens faster", "Lấy lại dép ở nhà ông Cửu", "Đêm hội xóm Quẹo", "Seven things to do together", "A thunderstorm", "Faces, and a bell that everybody hears", "Everyday life", "A studio to judge the game in", "Six kinds of houses", "Playing together without a server", "A school with children in it", "Stealing vegetables, tug of war, and Tết", "Hide and seek at the market, and a village for everybody", "The way home", "Village friends", "Village life", "A village full of people", "A village that looks real", "A dog that bites, into the shorts", "Together, and a river full of boats", "Money, and trades by hand", "The sea, the garden, the north and the canals", "Part Two: the box of forty years" and "A name, a home, day and night, and a village asleep" (all below): a story in two parts, twenty hidden missions, friends by room code and a village for everybody, nine pastimes, four games for everybody, Tết in its season, a beach to bathe at, and hens, ducks and pigs of one's own, 410 people who walk home in the evening, seven houses to go into, a second market quarter, a town across the river, a pagoda
 - Current build status: Passing
-- Last updated: 2026-12-30
+- Last updated: 2026-12-31
 
 ## Phase checklist
 - [x] Phase 01 — Foundation
@@ -15,6 +15,57 @@
 - [x] Phase 08 — Audio/polish
 - [x] Phase 09 — Content/optimization
 - [ ] Phase 10 — Release
+
+## Hens, ducks and pigs behind the house (2026-12-31, owner request)
+Not a roadmap phase. The owner: "làm nuôi lợn, nuôi gà, nuôi vịt đi e", and "mở rông sân ra e". Decisions D-362 to D-366.
+- [x] A yard of 7.4 by 10 m behind each of the eight houses, through a back door in the kitchen: pigsty, mud hole, coop, duck pond with a hut, bran jar, gate (D-362)
+- [x] O Lành sells chicks, ducklings and piglets at the market and takes grown ones over; the young ones are carried home in a cage, a grown pig walks to her on a rope (D-363, D-364)
+- [x] Feeding, washing, scratching, eggs, a hen that sits on them, catching, driving home with a pole, each with its things in one's hands, for the player and for friends
+- [x] A pig that gets out, with a chase through the mud, alone or by several, or lured home with the bucket (D-365)
+- [x] In a room everybody sees each other's animals and can look after them (D-366)
+- [x] A panel in the yard, what is in the cage beside the purse, an entry in the journal, and all of it in the studio
+- [x] Twelve recordings of pigs, chicks and ducklings, all CC0; grown hens and ducks sound like those of the village, which the program makes. Listed in `public/assets/ASSET_CREDITS.md`
+- [x] Room protocol 16, save version 9; saves from before are read
+
+| Check, on all of it together (Apple M4, macOS) | Result |
+|---|---|
+| Typecheck, lint, format, build | Pass |
+| Unit tests | 3,875, in four parts at the same time: all passed |
+| End-to-end, desktop Chromium | 61 passed, 19 were skipped (touch), none failed. The phone profiles were not run |
+| Frame rate, 1280×720 on low, medium and high, 2560×1440 on high | 60 fps in the hamlet and at the market, worst frame 16.8 ms, at most 351 draw calls and 1.81 million triangles |
+| Frame rate in a yard with five hens, five ducks and two pigs, 1280×720, high | 60 fps, worst frame 16.8 ms, at most 382 draw calls and 1.82 million triangles; 0.53 to 0.59 ms for a step of the simulation |
+| Played through in the browser | Bought, carried home, let out, fed, washed, scratched, eggs taken, fowls and a pig given to o Lành; the walk to the market with the pig takes about a minute |
+| Chased in the browser | Alone the pig was caught at the sixth to ninth try; in two windows of one room both ran after the same pig, and the friend's feeding, bran and help were seen and thanked for in both |
+| Upright and sideways phone, 390×844 and 844×390 | Stall, purchase, yard and chase in pictures. Upright the line at the top lies over the money and the hour, as it does with every other pastime |
+
+None of this has an end-to-end test of its own; unit and play tests, the two windows and the pictures cover it.
+
+Found and put right on the way: with an empty bucket in the hand nobody could go after the pig; in a friend's yard the title said it was one's own; o Lành called out for customers to somebody who had just handed her a pig.
+
+Known limits: nobody has listened to the hens, ducks and pigs in the game yet. With three or more people, and on a real phone, it was not tried.
+
+## A game that opens faster (2026-12-31, owner request)
+The owner: "tối ưu game nhé e, a thấy load hơi chậm rồi". Decision D-367.
+- [x] The hamlet is made in slices of 8 ms: the loading screen stays alive, and its bar tells the truth
+- [x] What nobody can see from the start is made after the title; recordings are fetched then as well
+- [x] The districts share compact buffers, and hidden things are left alone until they are shown
+
+| Check (Apple M4, production build, 1280×720) | Before | Now |
+|---|---|---|
+| Until the title can be used | 5.6 to 6.0 s | 2.5 to 2.6 s, two of them the shortest time the loading bar takes (D-051) |
+| Longest time in which nothing moves | 3.2 to 3.5 s | 0.09 s |
+
+It was measured on this one computer, from its own disk; over the internet the download comes on top.
+
+## Nobody under a tree in the rain (2026-12-31, a bug the owner found)
+- [x] Tree crowns keep nobody dry: the people of the market and of the islet's square run for a real roof (D-361)
+- [x] The eaves along the islet's street give shelter, as they were meant to
+- [x] The keeper of the school waits on the porch; those who wait for the ferry run for a roof, and it waits until they are back
+- Checked: typecheck, lint, the tests for storms, river, ferry, school and bells; a count of everybody in the open during a storm, at three hours of the day
+
+## People on the tea hill no longer flicker (2026-12-31, a bug the owner found)
+- [x] Whether a group is in view is asked where its people stand. It used to be asked just above sea level, so the pickers, 6 to 10 m up the hill, vanished and came back as the camera turned
+- Checked: a unit test that fails without the change; in the browser every one of the 62 groups of the crowd from 108 sides: before, the pickers were missing in 36 of 108 pictures, now nobody is in any; no leaps while walking and ringing past them
 
 ## Lấy lại dép ở nhà ông Cửu (2026-12-30, owner request)
 Not a roadmap phase. The owner agreed to a proposal called "Cả nhóm chọc chó": the game is named after teasing dogs, and what was built last was all about village life. Decisions D-349 to D-360.

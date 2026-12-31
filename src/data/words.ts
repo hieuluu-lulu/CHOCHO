@@ -15,7 +15,9 @@ export type WordBy =
   | (Scolder | 'tieu' | 'hang' | 'kid' | 'kids' | HostId)
   | ('belly' | 'self' | 'you')
   /** At the house of ông Cửu: the children who help, and those who wait for their sandals. */
-  | ('cu-li' | 'be-rom' | 'me-nay' | 'o-lua' | 'duong-the');
+  | ('cu-li' | 'be-rom' | 'me-nay' | 'o-lua' | 'duong-the')
+  /** Whoever sells young animals; and a friend in the room, who is `child`. */
+  | ('o-lanh' | 'friend');
 
 export type WordLine =
   /** Told off: for a field, for mischief, once more, for the last time; and by mother, at home. */
@@ -46,6 +48,12 @@ export type WordLine =
   | ('heist-lure' | 'heist-watch' | 'heist-sneak' | 'heist-run')
   | ('heist-lost-1' | 'heist-lost-2' | 'heist-lost-3')
   | ('heist-found-1' | 'heist-found-2' | 'heist-found-3')
+  /**
+   * Nuôi gà, vịt, heo: o Lành has young ones to sell; and what friends say who have looked after each
+   * other's animals.
+   */
+  | ('stock-call' | 'stock-thanks' | 'stock-fed-chicken' | 'stock-fed-duck' | 'stock-fed-pig')
+  | ('stock-washed' | 'stock-scratched' | 'stock-caught')
   /** At home in the lane of the friends, and as a guest there. */
   | VisitLine;
 
@@ -56,6 +64,6 @@ export interface Word {
   readonly tone: 'cross' | 'kind' | 'note';
   /** The friend it is about, by name; left out where it is about none. */
   readonly name?: string;
-  /** Whose parents they are who say it. */
+  /** Whose parents they are who say it, or which friend it is. */
   readonly child?: string;
 }

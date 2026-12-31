@@ -6,12 +6,14 @@ import type {
   InteractionPrompt as Prompt,
   PastimeView,
 } from '../../game/GameplayHud';
+import type { Cage } from '../../data/livestock';
 import type { ProgressNews } from '../../game/ProgressView';
 import { STUCK_KID } from '../../data/pastimes';
 import { fill, lookUp, money, strings } from '../strings';
 import { Icon } from './Icon';
 import { Keys } from './Keys';
 import { NewsToast } from './ProgressPanels';
+import { CageCount } from './YardPanel';
 
 const text = strings.play;
 
@@ -40,13 +42,15 @@ interface PurseBadgeProps {
   /** How many fish there are to be sold, and how much from the garden. */
   readonly fish: number;
   readonly produce: number;
+  /** What is in the bamboo cage that they carry; null without one. */
+  readonly cage: Cage | null;
 }
 
 /**
  * What the player has to spend, below their points, with the fish in their creel and what they
- * have picked in their garden, if any.
+ * have picked in their garden, if any, and the animals in the cage that they carry.
  */
-export function PurseBadge({ amount, fish, produce }: PurseBadgeProps) {
+export function PurseBadge({ amount, fish, produce, cage }: PurseBadgeProps) {
   return (
     <p className="purse-badge">
       <Icon name="coin" />
@@ -65,6 +69,11 @@ export function PurseBadge({ amount, fish, produce }: PurseBadgeProps) {
           <span aria-hidden="true">{produce}</span>
           <span className="visually-hidden">{fill(text.basket, { count: produce })}</span>
         </>
+      )}
+      {cage && (
+        <span className="purse-badge__cage">
+          <CageCount cage={cage} />
+        </span>
       )}
     </p>
   );
@@ -164,6 +173,8 @@ export function EncounterBanner({ warning, encounter, seat }: EncounterBannerPro
 
 interface PastimePanelProps {
   readonly pastime: PastimeView;
+  /** What it is called here, if that is not what it is always called. */
+  readonly title?: string | undefined;
   readonly touch: boolean;
 }
 
@@ -172,7 +183,7 @@ interface PastimePanelProps {
  * done, and how full the boat is. The line is read out, the numbers are not, or it would never stop.
  * Where there is a keyboard it names the key for the other thing to do, like winding in the kite.
  */
-export function PastimePanel({ pastime, touch }: PastimePanelProps) {
+export function PastimePanel({ pastime, title, touch }: PastimePanelProps) {
   const { id, line, subject, count, total, gauge, other } = pastime;
   const copy = text.pastimes.about[id];
   const label = copy.gauge ?? copy.title;
@@ -181,7 +192,7 @@ export function PastimePanel({ pastime, touch }: PastimePanelProps) {
   return (
     <div className="play-status">
       <div className={line === 'flood' || line === 'bite' ? 'banner banner--warning' : 'banner'}>
-        <strong>{copy.title}</strong>
+        <strong>{title ?? copy.title}</strong>
         <span role="status">{fill(lookUp(copy.lines, line) ?? '', { name })}</span>
         {((copy.count !== undefined && count !== null) || gauge !== null) && (
           <span className="banner__meter">
@@ -279,6 +290,7 @@ function nameOf(action: Prompt['action'], target: string): string {
   if (action === 'furnish') return lookUp(text.pastimes.spots, target) ?? target;
   if (action === 'pullOut' && target === STUCK_KID) return strings.life.who.kid.name;
   if (action === 'taunt') return lookUp(text.pastimes.cattle, target) ?? target;
+  if (action === 'buyStock') return lookUp(text.pastimes.stock, target) ?? target;
   if (action === 'greetHost') return lookUp(text.pastimes.hosts, target) ?? target;
   if (action === 'water' || action === 'harvest')
     return lookUp(text.pastimes.crops, target) ?? target;

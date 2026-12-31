@@ -1,4 +1,5 @@
-import { IcosahedronGeometry, Vector3, type BufferGeometry } from 'three';
+import { Vector3, type BufferGeometry } from 'three';
+import { icosahedron } from '../../../utils/ellipsoid';
 import { PALETTE } from '../../../data/palette';
 import { CELLS, type Cell } from '../foliage/atlas';
 import { Leaves, type Tint } from '../foliage/Leaves';
@@ -90,7 +91,9 @@ const cabbage: Grower = (prop, patch, random) => {
         warm: (random() - 0.5) * 0.08,
       });
     }
-    const head = new IcosahedronGeometry(0.152 * size, 1).scale(1, 0.88, 1).rotateY(turn);
+    const head = icosahedron(0.152 * size, 1)
+      .scale(1, 0.88, 1)
+      .rotateY(turn);
     prop.shape(
       shaded(head, ({ y }) => 0.86 + y * 1.5),
       '#C3DB9C',

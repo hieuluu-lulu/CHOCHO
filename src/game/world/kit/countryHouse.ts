@@ -30,6 +30,8 @@ export interface CountryHouseOptions extends Offset {
   readonly rear?: readonly number[];
   /** And where in the gable towards +X. */
   readonly gable?: number;
+  /** Where along the rear wall there is a door to the yard behind, if the house is `open`. */
+  readonly back?: number;
   /**
    * Whether the door stands open and one can go in. This is only the outside of such a house: walls,
    * porch and roof. The floor and everything on it is `addCountryRoom`.
@@ -65,6 +67,7 @@ export function addCountryHouse(
     solid = true,
     rear = open ? [] : HOUSE_MODELS_BY_ID[model].rear.map((share) => share * width),
     gable,
+    back,
     ...origin
   }: CountryHouseOptions,
 ): void {
@@ -73,7 +76,7 @@ export function addCountryHouse(
     raiseHouse(
       world,
       model,
-      { frame, look: { wall, roof, paint, washing }, side, open, solid, rear, gable },
+      { frame, look: { wall, roof, paint, washing }, side, open, solid, rear, gable, back },
       annex,
     );
   });

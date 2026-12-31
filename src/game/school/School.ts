@@ -282,7 +282,7 @@ export class School implements Drenchable {
     const { drum } = this.#sources.plan.keeper;
     if (!this.attendance.isGone(KEEPER) && !this.attendance.isLeaving(KEEPER)) {
       const taken = Math.hypot(player.x - drum.x, player.z - drum.z) < SCHOOL.drum.reach;
-      this.keeper.step(dt, time, taken);
+      this.keeper.step(dt, time, taken, this.#storms);
     }
     this.#regroup();
     this.#play(dt, player);

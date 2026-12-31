@@ -273,6 +273,7 @@ describe('what the HUD is told', () => {
         pastimes: { view: null },
         games: { board: null, verse: null },
         photo: { view: null },
+        stock: null,
         pillion: { riding: false },
         friends: { plight: null },
         life: { word: null, hunger: null },

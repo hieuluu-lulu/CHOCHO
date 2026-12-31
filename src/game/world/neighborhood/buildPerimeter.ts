@@ -17,11 +17,13 @@ import {
   FACING,
   FENCE,
   GATE_HALF_WIDTH,
+  HOME_YARD,
   MARKET,
   MEADOW,
   ROAD,
   ROADSIDE_FENCE,
   run,
+  TI_GARDEN,
 } from './layout';
 import { NOTICE_BOARD } from './neighborhoodPlay';
 import { buildWorkStall, DEPOT } from './workPlaces';
@@ -56,14 +58,27 @@ const ROADSIDE_TREES: readonly (readonly [x: number, scale: number])[] = [
  * falls away from the lanes and it does not need to cast one.
  */
 export function buildBambooRing(world: WorldBuilder): void {
-  const west = (OUTER.west + EDGE.west) / 2;
   const north = (OUTER.north + EDGE.north) / 2;
+  /** Along the west, its inner face on the line `x`. */
+  const west = (x: number, from: number, to: number): void => {
+    addBambooHedge(world, {
+      x: x - BAMBOO / 2,
+      z: (from + to) / 2,
+      sizeX: BAMBOO,
+      sizeZ: to - from,
+    });
+  };
+  // Round Tí's garden it stands farther out, and from there to the dike road the yard behind the
+  // player's house has a hedge of its own.
+  west(EDGE.west, OUTER.north, TI_GARDEN.minZ);
+  west(TI_GARDEN.minX, TI_GARDEN.minZ - BAMBOO, TI_GARDEN.maxZ);
   addBambooHedge(world, {
-    x: west,
-    z: (OUTER.north + ROADSIDE.north) / 2,
-    sizeX: BAMBOO,
-    sizeZ: ROADSIDE.north - OUTER.north,
+    x: (TI_GARDEN.minX + OUTER.west) / 2,
+    z: TI_GARDEN.minZ - BAMBOO / 2,
+    sizeX: OUTER.west - TI_GARDEN.minX,
+    sizeZ: BAMBOO,
   });
+  west(EDGE.west, HOME_YARD.maxZ, ROADSIDE.north);
   addBambooHedge(world, {
     x: (EDGE.west - NORTH_VIEW) / 2,
     z: north,

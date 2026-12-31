@@ -13,10 +13,13 @@ import type { RunId } from '../data/collectibles';
 import type { DayPart } from '../data/day';
 import type { PastimeAction, PastimeId } from '../data/pastimes';
 import type { Emotion, SpeakerId } from '../data/story';
+import type { Cage } from '../data/livestock';
 import type { Word } from '../data/words';
+import type { YardBoard } from './pastimes/stock/yardDeeds';
 import type { PhotoView } from './photo/PhotoView';
 import type { Objective, ProgressNews } from './ProgressView';
 
+export type { YardBoard } from './pastimes/stock/yardDeeds';
 export type { PhotoFacts, PhotoPlace, PhotoView } from './photo/PhotoView';
 
 /**
@@ -71,6 +74,10 @@ export interface GameplayHud {
   readonly hunger: number | null;
   /** The camera on its tripod: the player's own, or a friend's nearby; null with none about. */
   readonly photo: PhotoView | null;
+  /** The back yard in which the player stands, their own or that of a friend; null anywhere else. */
+  readonly yard: YardBoard | null;
+  /** What is in the bamboo cage that they carry; null without one. */
+  readonly cage: Cage | null;
 }
 
 /** A dog is after a friend, or has them by the shorts. */
@@ -367,6 +374,8 @@ export const EMPTY_HUD: GameplayHud = {
   word: null,
   hunger: null,
   photo: null,
+  yard: null,
+  cage: null,
 };
 
 /** Whether an outcome is a win for the player. */

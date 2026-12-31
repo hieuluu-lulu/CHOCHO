@@ -1,0 +1,346 @@
+/* What there is behind a house, for whoever stands there: where the list of a game would be. */
+
+.yard-side {
+  position: absolute;
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 1.2rem);
+  left: max(var(--edge), env(safe-area-inset-left));
+  z-index: 2;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.yard-side .photo-open {
+  position: static;
+}
+
+.yard-panel {
+  display: grid;
+  gap: 0.3rem;
+  box-sizing: border-box;
+  width: 15.5rem;
+  padding: 0.5rem 0.7rem 0.5rem;
+  border: 2px solid var(--paper-edge-dark);
+  border-radius: 1rem;
+  background: rgb(253 246 231 / 94%);
+  box-shadow: 0 3px 0 rgb(var(--shade) / 35%);
+  color: var(--ink);
+  font-size: 0.95rem;
+  line-height: 1.15;
+  animation: play-pop 180ms ease-out both;
+}
+
+.yard-panel__title {
+  overflow: hidden;
+  margin: 0;
+  color: var(--ink-soft);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yard-pens {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0.35rem 0 0;
+  border-top: 2px dashed var(--paper-edge);
+  list-style: none;
+}
+
+.yard-pen {
+  display: grid;
+  grid-template-columns: 1.95rem minmax(0, 1fr) auto 4.1rem;
+  grid-template-areas:
+    'icon kind eggs state'
+    'icon age eggs state';
+  column-gap: 0.45rem;
+  align-items: center;
+  min-height: 2rem;
+}
+
+.yard-pen__icon {
+  display: grid;
+  grid-area: icon;
+  width: 1.95rem;
+  height: 1.95rem;
+  border-radius: 50%;
+  background: #2f6b4f;
+  color: #f4fff2;
+  place-items: center;
+}
+
+.yard-pen__icon .icon {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+
+.yard-pen__kind {
+  grid-area: kind;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Without a word on how old they are it stands in the middle. */
+.yard-pen__kind:not(:has(~ .yard-pen__age)) {
+  grid-row: kind-start / age-end;
+}
+
+.yard-pen__kind b {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.yard-pen__age {
+  grid-area: age;
+  color: var(--ink-soft);
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.yard-pen__eggs {
+  display: flex;
+  grid-area: eggs;
+  align-items: center;
+  gap: 0.12rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.yard-pen__eggs b {
+  animation: count-pop 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.yard-pen__eggs .icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  color: #a8561a;
+}
+
+.yard-pen__state {
+  grid-area: state;
+  padding: 0.16rem 0.2rem 0.09rem;
+  border-radius: 0.55rem;
+  background: #2f6b4f;
+  color: #f4fff2;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Whoever is hungry is what one looks for. */
+.yard-pen--hungry :is(.yard-pen__icon, .yard-pen__state) {
+  background: var(--terracotta-dark);
+  color: #fff8e8;
+}
+
+.yard-pen--none .yard-pen__icon {
+  background: rgb(var(--shade) / 22%);
+  color: var(--paper-light);
+}
+
+.yard-pen--none .yard-pen__state {
+  background: none;
+  color: var(--ink-soft);
+}
+
+.yard-pen--none .yard-pen__kind {
+  color: var(--ink-soft);
+}
+
+.yard-panel__note {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.yard-panel__note .icon {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  color: #a8561a;
+}
+
+.yard-panel__note--clean .icon {
+  color: #235cb5;
+}
+
+.yard-panel__tired {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.yard-panel__tired .gauge {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.purse-badge__cage {
+  display: contents;
+}
+
+/* Under the time of the day, where the mission does not lie over it. */
+.cage-badge {
+  display: none;
+}
+
+/* A phone held sideways: a picture, a number and a state for each, clear of the joystick. */
+@media (height < 30rem) {
+  .yard-side {
+    top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 0.7rem);
+    display: flex;
+    align-items: flex-end;
+  }
+
+  /* Below whatever is told at the top, which ends lower than the mission. */
+  .hud:has(.banner) .yard-side {
+    margin-top: 0.8rem;
+  }
+
+  .yard-panel {
+    gap: 0.15rem;
+    width: auto;
+    padding: 0.25rem 0.5rem 0.2rem;
+    border-radius: 0.8rem;
+    font-size: 0.8rem;
+  }
+
+  .yard-panel__title,
+  .yard-panel__note--clean,
+  .yard-pen__age {
+    display: none;
+  }
+
+  .yard-pens {
+    gap: 0.15rem;
+    padding: 0;
+    border: 0;
+  }
+
+  .yard-pen {
+    grid-template-columns: 1.35rem auto auto auto;
+    grid-template-areas: 'icon kind state eggs';
+    justify-content: start;
+    column-gap: 0.35rem;
+    min-height: 0;
+  }
+
+  .yard-pen__icon {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+
+  .yard-pen__icon .icon {
+    width: 1.05rem;
+    height: 1.05rem;
+  }
+
+  .yard-pen__state {
+    min-width: 2.6rem;
+    font-size: 0.72rem;
+  }
+
+  .yard-panel__note {
+    font-size: 0.74rem;
+  }
+}
+
+/* An upright phone: below the panel that says what to do, and narrow, so that one sees the yard. */
+@media (width < 40rem) and (height >= 30rem) {
+  .yard-side {
+    top: calc(max(var(--edge), env(safe-area-inset-top)) + 48px + 6.2rem);
+  }
+
+  .yard-panel {
+    width: 13.4rem;
+    padding: 0.35rem 0.55rem;
+    font-size: 0.86rem;
+  }
+
+  .yard-pen {
+    grid-template-columns: 1.6rem minmax(0, 1fr) auto 3.7rem;
+    column-gap: 0.35rem;
+    min-height: 1.7rem;
+  }
+
+  .yard-pen__icon {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+
+  .yard-pen__icon .icon {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+
+  .yard-pen__state {
+    font-size: 0.72rem;
+  }
+
+  .yard-pen__age {
+    font-size: 0.7rem;
+  }
+}
+
+@media (height < 30rem) and (width < 45rem) {
+  .hud:has(.banner) .yard-side {
+    margin-top: 1.9rem;
+  }
+}
+
+@media (width < 40rem) and (height >= 30rem) {
+  .purse-badge__cage {
+    display: none;
+  }
+
+  .cage-badge {
+    position: absolute;
+    top: calc(var(--under-badges) - 2.4rem);
+    right: max(var(--edge), env(safe-area-inset-right));
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    box-sizing: border-box;
+    height: 32px;
+    margin: 0;
+    padding: 0.05rem 0.7rem 0 0.5rem;
+    border: 2px solid var(--paper-edge-dark);
+    border-radius: 0.8rem;
+    background: rgb(245 233 210 / 94%);
+    box-shadow: 0 3px 0 rgb(var(--shade) / 35%);
+    color: var(--ink);
+    font-size: 0.95rem;
+    font-weight: 800;
+  }
+
+  .cage-badge .icon {
+    width: 20px;
+    height: 20px;
+    color: var(--terracotta);
+  }
+
+  /* Whatever hangs under the badges makes room for this one, and for the one of an empty stomach. */
+  .hud:has(.cage-badge) {
+    --under-badges: calc(
+      max(var(--edge), env(safe-area-inset-top)) + 48px + 36px + 32px + 32px + 2.4rem
+    );
+  }
+
+  .hud:has(.cage-badge):has(.hunger-badge) {
+    --under-badges: calc(
+      max(var(--edge), env(safe-area-inset-top)) + 48px + 36px + 32px + 32px + 32px + 2.9rem
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yard-panel,
+  .yard-pen__eggs b {
+    animation: none;
+  }
+}

@@ -8,6 +8,11 @@ import { Hush } from '../../src/game/systems/Hush';
 import { BATHES } from '../../src/game/systems/Sheltering';
 import { createHomeRoads, createShelters } from '../../src/game/world/neighborhood/homeRoads';
 import { NEIGHBORHOOD_FOLK } from '../../src/game/world/neighborhood/neighborhoodFolk';
+import { isCovered } from '../../src/game/navigation/Shelters';
+import { CollisionWorld } from '../../src/game/physics/CollisionWorld';
+import { addBodhiTree } from '../../src/game/world/kit/bodhiTree';
+import { addShadeTree } from '../../src/game/world/kit/plants';
+import { WorldBuilder } from '../../src/game/world/WorldBuilder';
 import { createNeighborhoodNav } from './neighborhoodMap';
 
 const DT = 1 / 30;
@@ -135,5 +140,21 @@ describe('the crowd in a thunderstorm', () => {
       const { x, z } = person.placement;
       expect(Math.hypot(person.x - x, person.z - z), person.placement.task).toBeLessThan(1.6);
     }
+  });
+});
+
+describe('a tree in the rain', () => {
+  const bounds = { minX: -20, maxX: 20, minZ: -20, maxZ: 20 };
+  it.each([
+    ['the shade tree', addShadeTree],
+    ['the bodhi tree', addBodhiTree],
+  ])('%s keeps nobody dry, however broad it is', (_, add) => {
+    const builder = new WorldBuilder();
+    add(builder, {});
+    const world = new CollisionWorld(builder.solids, bounds);
+    // There is a crown overhead, but the rain comes through.
+    expect(world.isCircleFree(2.6, 0, 0.05, 1.8, 7)).toBe(false);
+    expect(isCovered(world, 2.6, 0)).toBe(false);
+    expect(world.skyHeight(2.6, 0)).toBeLessThan(1);
   });
 });

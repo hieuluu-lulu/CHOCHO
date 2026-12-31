@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { FERRY_CONFIG } from '../../src/data/pastimes';
 import { STORM_CONFIG } from '../../src/data/storm';
+import { DoorWatch } from '../../src/game/systems/DoorWatch';
 import { Hush } from '../../src/game/systems/Hush';
 import { Storm } from '../../src/game/systems/Storm';
+import { createHomeRoads, createShelters } from '../../src/game/world/neighborhood/homeRoads';
 import { NEIGHBORHOOD_PASTIMES } from '../../src/game/world/neighborhood/neighborhoodPastimes';
+import { createNeighborhoodNav } from './neighborhoodMap';
 import { berthOf, DT, launchFerry, playRiver, Traveller } from './riverPlay';
 
 const { rain, people } = STORM_CONFIG;
@@ -219,5 +222,50 @@ describe('the ferry in a storm', () => {
     ferry.stormy = false;
     wait(ferry, who, 12);
     expect(ferry.crossing || ferry.side === 'islet').toBe(true);
+  });
+});
+
+describe('whoever waits for the ferry when a storm comes up', () => {
+  const { world, nav } = createNeighborhoodNav();
+  const roads = createHomeRoads(world, nav.graph);
+  const shelters = createShelters(world, roads);
+
+  it.each([5, 30])('runs for a roof, and is back when it is over (%s s after mooring)', (lead) => {
+    const ferry = launchFerry();
+    const { crew } = ferry;
+    const { passengers } = crew;
+    crew.homeward = { roads, doors: new DoorWatch(), shelters };
+    crew.isSeen = crew.isMissed = () => true;
+    const nobody = new Traveller();
+    let farthest = 0;
+    const run = (seconds: number): void => {
+      for (let time = 0; time < seconds; time += DT) {
+        ferry.update(DT, nobody);
+        if (ferry.crossing) continue;
+        for (const { position, previousPosition } of passengers)
+          farthest = Math.max(farthest, position.distanceTo(previousPosition));
+      }
+    };
+    run(lead);
+    ferry.stormy = true;
+    // Those in the boat are over the river first.
+    run(60);
+    expect(ferry.crossing).toBe(false);
+    for (const { dry, abed, x, z } of passengers) {
+      expect(dry).toBe(true);
+      expect(abed || shelters.isCovered(x, z)).toBe(true);
+    }
+    const { side } = ferry;
+    ferry.stormy = false;
+    run(1);
+    // It waits for them, and then goes on with its round.
+    expect([ferry.laidUp, crew.sheltering]).toEqual([true, true]);
+    run(45);
+    expect([ferry.laidUp, crew.sheltering]).toEqual([false, false]);
+    expect(passengers.every(({ dry, abed }) => !dry && !abed)).toBe(true);
+    run(30);
+    expect(ferry.crossing || ferry.side !== side).toBe(true);
+    // No more than a step at once.
+    expect(farthest).toBeLessThan(0.12);
   });
 });

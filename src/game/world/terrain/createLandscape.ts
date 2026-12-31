@@ -30,6 +30,8 @@ const HILL_BANK = 2.4;
 const ON_HILL = 0.4;
 /** The patches of a hill are about this wide; those this near to a way are sunk this deep. */
 const HILL_PATCH = 2.4;
+/** More patches than a hill has from end to end, to number them. */
+const GRID = 1 << 12;
 const SUNK_BESIDE = 1.2;
 const SINK = 0.7;
 /** To tell how far in tilled earth lies one looks at a spot, and at so many round it. */
@@ -215,6 +217,13 @@ function heap(
     if (tilled === 0) return grass(at);
     return { at, lay: [(tilled / TILL.length - 0.4) * HILL_PATCH, 0, 0], tint: PALETTE.earthTea };
   };
+  // Every corner is one of four patches, and each looks at the land in a dozen places.
+  const spots = new Map<number, Spot>();
+  const corners = new Map<number, Corner>();
+  const spotAt = (column: number, row: number): Spot =>
+    remember(spots, column, row, () => spot(column, row));
+  const cornerAt = (column: number, row: number): Corner =>
+    remember(corners, column, row, () => ground(spotAt(column, row)));
   const quarters: Soil[] = [];
   for (const [fromColumn, fromRow] of [
     [-columns, -rows],
@@ -225,15 +234,24 @@ function heap(
     const soil = new Soil();
     for (let i = fromColumn; i < fromColumn + columns; i += 1) {
       for (let j = fromRow; j < fromRow + rows; j += 1) {
-        const corners = [spot(i, j), spot(i + 1, j), spot(i + 1, j + 1), spot(i, j + 1)] as const;
-        if (corners.every(([, y]) => y <= FOOT)) continue;
-        const [a, b, c, d] = corners;
-        soil.quad(ground(a), ground(b), ground(c), ground(d));
+        const patch = [spotAt(i, j), spotAt(i + 1, j), spotAt(i + 1, j + 1), spotAt(i, j + 1)];
+        if (patch.every(([, y]) => y <= FOOT)) continue;
+        soil.quad(cornerAt(i, j), cornerAt(i + 1, j), cornerAt(i + 1, j + 1), cornerAt(i, j + 1));
       }
     }
     quarters.push(soil);
   }
   return quarters;
+}
+
+/** What has been worked out for a corner of a grid; it is only worked out once. */
+function remember<T>(known: Map<number, T>, column: number, row: number, make: () => T): T {
+  const key = column * GRID + row;
+  const found = known.get(key);
+  if (found !== undefined) return found;
+  const made = make();
+  known.set(key, made);
+  return made;
 }
 
 /** A mound, an island or the ground of a farm: its edge, and its top ring by ring. */

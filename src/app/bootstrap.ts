@@ -4,7 +4,6 @@ import { CHANCES } from '../data/chances';
 import { PHRASES } from '../data/phrases';
 import { AssetManager } from '../game/assets/AssetManager';
 import { AudioSystem } from '../game/audio/AudioSystem';
-import { BATCHES, loadRecordings } from '../game/audio/recordings';
 import { createAssetLoaders } from '../game/assets/createAssetLoaders';
 import { DebugPanel } from '../game/debug/DebugPanel';
 import { Game } from '../game/Game';
@@ -14,7 +13,8 @@ import { SettingsStore } from '../game/settings/SettingsStore';
 import { ProgressSystem } from '../game/systems/ProgressSystem';
 import { createRenderer } from '../game/rendering/createRenderer';
 import { QualityDirector } from '../game/rendering/QualityDirector';
-import { NeighborhoodScene } from '../scenes/NeighborhoodScene';
+import type { AreaSceneOptions } from '../scenes/AreaScene';
+import { openNeighborhood } from '../scenes/NeighborhoodScene';
 import { PracticeScene } from '../scenes/PracticeScene';
 import { App } from '../ui/App';
 import { language, strings } from '../ui/strings';
@@ -28,6 +28,7 @@ import { RoomClient } from '../net/RoomClient';
 import { createCompassStore, createGameStore, createHudStore } from './gameStore';
 import { PhotoAlbum } from './PhotoAlbum';
 import { createNameStore } from './playerName';
+import { wireRecordings } from './wireRecordings';
 import { wireRoom } from './wireRoom';
 import { wirePreferences } from './wirePreferences';
 import { wireSounds } from './wireSounds';
@@ -59,7 +60,6 @@ export function bootstrap(): void {
   const fair = query.get('chance') === 'fair';
   // The practice yard is the test arena for movement and dogs; the game plays in the neighbourhood.
   const practice = query.get('scene') === 'practice';
-  const Scene = practice ? PracticeScene : NeighborhoodScene;
   const storage = openStorage();
   // What happens in the practice yard stays there.
   const saves = new SaveStore(storage);
@@ -78,17 +78,16 @@ export function bootstrap(): void {
     () => (typeof AudioContext === 'undefined' ? null : new AudioContext()),
     createRandom(AMBIENCE_SEED),
   );
-  // The recorded voices come while the game loads, and nobody waits for them.
-  const read = async (url: string): Promise<ArrayBuffer> => {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${url}: ${String(response.status)}`);
-    return response.arrayBuffer();
-  };
-  for (const cues of BATCHES) {
-    void loadRecordings(ASSETS_URL, read, cues).then((files) => {
-      audio.addRecordings(files);
-    });
-  }
+  wireRecordings({
+    audio,
+    status: store,
+    baseUrl: ASSETS_URL,
+    read: async (url) => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`${url}: ${String(response.status)}`);
+      return response.arrayBuffer();
+    },
+  });
   // Whoever asked their device for less motion gets no camera jolts and no widening view.
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // `auto` starts lower on a phone or a tablet than at a desk.
@@ -125,8 +124,8 @@ export function bootstrap(): void {
         }
       : undefined,
     createRenderer,
-    createScene: (assets) =>
-      new Scene(assets, {
+    createScene: (assets) => {
+      const options: AreaSceneOptions = {
         debug,
         wanted,
         fair,
@@ -143,7 +142,9 @@ export function bootstrap(): void {
           album.showOwn();
           game.pause({ picture: true });
         },
-      }),
+      };
+      return practice ? new PracticeScene(assets, options) : openNeighborhood(assets, options);
+    },
     onStatus: store.setStatus,
     onFrame: (seconds) => {
       quality.frame(seconds);

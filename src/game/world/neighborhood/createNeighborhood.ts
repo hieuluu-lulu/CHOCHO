@@ -1,4 +1,4 @@
-import { Box3, Group, Vector3 } from 'three';
+import { Group, Vector3 } from 'three';
 import type { LoadedAssets } from '../../assets/assetTypes';
 import type { BOOT_ASSETS } from '../../assets/manifest';
 import { Ditches } from '../../ditch/Ditches';
@@ -8,6 +8,7 @@ import type { Solid } from '../../physics/Solid';
 import { MIRE_DEPTH } from '../../physics/Terrain';
 import { QUALITY_PRESETS } from '../../../data/settings';
 import { createRandom } from '../../../utils/createRandom';
+import { atOnce, between, Works, type Steps } from '../../../utils/Works';
 import type { Area } from '../Area';
 import { createFollowingDaylight } from '../createDaylight';
 import { createGround, surfaceOf } from '../createGround';
@@ -78,6 +79,7 @@ import { buildNorthHomes, buildSouthHomes } from '../islet/buildHomes';
 import { buildShore } from '../islet/buildShore';
 import { buildFerrySquare, buildStreet } from '../islet/buildStreet';
 import { Sky } from '../Sky';
+import { Stretch } from '../Stretch';
 import { createBanks } from '../terrain/createBanks';
 import { createLandscape } from '../terrain/createLandscape';
 import { depthInside } from '../terrain/Landscape';
@@ -102,6 +104,7 @@ import { swellAt, wavesBroken } from '../sea/swell';
 import { createInlandWater } from '../water/createInlandWater';
 import { NightLights } from '../night/NightLights';
 import { WorldBuilder, type LightSpot } from '../WorldBuilder';
+import { raiseBackyard } from './backyard';
 import { buildBackdrop, isRiceLand, NEIGHBORHOOD_PADDIES, RIVER } from './buildBackdrop';
 import { buildCommunalYard } from './buildCommunalYard';
 import { buildXomBen, buildXomChua, buildXomDuoi } from './buildHamlets';
@@ -296,8 +299,10 @@ const DISTRICTS: readonly District[] = [
 ];
 
 /** Everything solid in the hamlet, and what it looks like. */
-export function buildNeighborhood(materials: SurfaceMaterials): {
+export interface BuiltNeighborhood {
   readonly object: Group;
+  /** The districts, each of which is only shown where it can be seen. */
+  readonly stretches: readonly Stretch[];
   readonly solids: readonly Solid[];
   /** Those of the people of the story, who do not always stand in the same place. */
   readonly bodies: VillagerBodies;
@@ -311,7 +316,20 @@ export function buildNeighborhood(materials: SurfaceMaterials): {
   readonly open: ReadonlyMap<string, HouseBuilders>;
   /** What opens and shuts of the homes of the player and their friends. */
   readonly homes: readonly HomeFittings[];
-} {
+  /** The yard behind each of these, put up once for all of them. */
+  readonly yard: WorldBuilder;
+}
+
+export function buildNeighborhood(materials: SurfaceMaterials): BuiltNeighborhood {
+  return atOnce(raiseDistricts(materials, new Works(false)));
+}
+
+/** Where the game opens, and how far one sees from there at the most. */
+const OPENING = new Vector3(NEIGHBORHOOD_SPAWN.x, NEIGHBORHOOD_SPAWN.y, NEIGHBORHOOD_SPAWN.z);
+const SIGHT = QUALITY_PRESETS.high.viewDistance;
+
+/** District by district. What lies out of sight of the opening is planned among `works`. */
+function* raiseDistricts(materials: SurfaceMaterials, works: Works): Steps<BuiltNeighborhood> {
   const object = new Group();
   object.name = 'neighborhood';
   const { villagers, gathering = [] } = NEIGHBORHOOD_STORY;
@@ -321,6 +339,8 @@ export function buildNeighborhood(materials: SurfaceMaterials): {
   const stands: BicycleStand[] = [];
   const lamps: LightSpot[] = [];
   const open = new Map<string, HouseBuilders>();
+  const stretches: Stretch[] = [];
+  const outlook = { works, opening: OPENING, sight: SIGHT };
   for (const { name, build, castShadow } of DISTRICTS) {
     const world = new WorldBuilder();
     build(world, (id) => {
@@ -330,19 +350,25 @@ export function buildNeighborhood(materials: SurfaceMaterials): {
       open.set(id, parts);
       return parts;
     });
-    object.add(world.build(name, materials, { castShadow }));
+    const stretch = world.raise(name, materials, { castShadow, ...outlook });
+    stretches.push(stretch);
+    object.add(stretch.object);
     solids.push(...world.solids);
     for (const light of world.lights) (lotAt(light.x, light.z) > 0 ? lamps : lights).push(light);
     stands.push(...world.stands);
+    yield stretches.length / DISTRICTS.length;
   }
   for (const [id, { shell, room }] of open) {
     if (id === OWN_HOUSE) solids.push(...shell.solids);
     solids.push(...room.solids);
   }
-  const homes = fitHomes();
-  for (const { solids: inside, lock, mother } of homes)
-    solids.push(...inside, lock.solid, ...(mother ? [mother.solid] : []));
-  return { object, solids, bodies, lights, lamps, stands, open, homes };
+  const yard = raiseBackyard();
+  const homes = fitHomes(yard);
+  for (const { solids: inside, locks, mother } of homes) {
+    solids.push(...inside, ...locks.map(({ solid }) => solid));
+    if (mother) solids.push(mother.solid);
+  }
+  return { object, stretches, solids, bodies, lights, lamps, stands, open, homes, yard };
 }
 
 /** The ferry: a broad boat, for people and a bicycle. */
@@ -398,10 +424,21 @@ const TEA_REACH = 2.1;
 
 /** Xóm Quẹo: the hamlet among the paddies that the game plays in, ready for a scene. */
 export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Area {
+  return atOnce(raiseNeighborhood(assets, new Works(false)));
+}
+
+/**
+ * The same step by step, so that something can move on the screen meanwhile. What is out of sight
+ * where the game opens is planned among `works`.
+ */
+export function* raiseNeighborhood(
+  assets: LoadedAssets<typeof BOOT_ASSETS>,
+  works: Works,
+): Steps<Area> {
   const random = createRandom(WORLD_SEED);
   const wind = createRiceUniforms();
   const materials = createSurfaceMaterials(assets, wind);
-  const built = buildNeighborhood(materials);
+  const built = yield* between(0, 0.6, raiseDistricts(materials, works));
   const gate = new VillageGate(materials);
   const world = new CollisionWorld(built.solids, NEIGHBORHOOD_BOUNDS, COUNTRY_LANDSCAPE);
   const sky = new Sky(random);
@@ -416,9 +453,13 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     return land > MIRE_DEPTH && world.groundHeight(x, z, TUFT_RADIUS, Infinity) === land;
   };
 
+  yield 0.62;
+
   // In this order, for they share the dice.
   const ground = createGround(assets.paving, materials, NEIGHBORHOOD_GROUND.plan);
+  yield 0.67;
   const paddies = createPaddies(NEIGHBORHOOD_PADDIES, wind);
+  yield 0.7;
   const rice = new RiceStand(
     NEIGHBORHOOD_PADDIES.fields.flatMap(({ plots }) => plots),
     isRiceLand,
@@ -429,6 +470,7 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     const land = COUNTRY_LANDSCAPE.heightAt(x, z);
     return world.groundHeight(x, z, TEA_ROOM, Infinity) === land;
   });
+  yield 0.74;
   const lawn = new Lawn(wind, lawnReach, (x, z) =>
     isMown(x, z) || tea.covers(x, z) || !isBare(x, z) ? null : COUNTRY_LANDSCAPE.heightAt(x, z),
   );
@@ -442,14 +484,18 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     (x, z) => COUNTRY_LANDSCAPE.heightAt(x, z),
     wind,
   );
+  yield 0.81;
   const river = createRiver(
     { bounds: RIVER, island: ISLET, current: RIVER_CONFIG.current },
     wind.uTime,
   );
   const waters = createInlandWater(INLAND_WATERS, wind.uTime);
   const banks = createBanks(COUNTRY_LANDSCAPE, COUNTRY_CHANNELS);
+  yield 0.83;
   const landscape = createLandscape(COUNTRY_LANDSCAPE, (x, z) => tea.covers(x, z));
+  yield 0.88;
   const hedges = createTea(tea, wind, teaReach);
+  yield 0.9;
   const garden = createGardenEarth();
   const beach = createBeach();
   // Whoever swims in it goes by the clock of the scene, which no storm drives on.
@@ -470,7 +516,6 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
   const mills = new SaltMills(SALT_MILLS, materials);
   /** What is left out of the picture when it is too far off to be seen. */
   const districts = [
-    built.object,
     landscape,
     banks,
     hedges,
@@ -481,13 +526,9 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     salt.object,
     mills.object,
     { children: [river.object, sea.object, craft.object] },
-  ].flatMap(({ children }) =>
-    children.map((district) => ({
-      district,
-      bounds: new Box3().setFromObject(district),
-      standIn: district.children.find(({ layers }) => !layers.isEnabled(0)),
-    })),
-  );
+  ].flatMap(({ children }) => children.map((child) => new Stretch(child)));
+  const stretches = [...built.stretches, ...districts];
+  yield 0.92;
   // Rooms have materials of their own, since lamps light them at night: that of the player's home
   // burns on when everybody else has put out theirs.
   const indoors = (): SurfaceMaterials => createSurfaceMaterials(assets, wind);
@@ -495,12 +536,14 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
   const homesteads = createHomesteads({
     own: partsOf(built.open, OWN_HOUSE),
     fittings: built.homes,
+    yard: built.yard,
     lamps: built.lamps,
     bodies: built.bodies,
     materials,
     indoors,
   });
   const lights = new NightLights([...built.lights, ...lamps]);
+  yield 0.94;
   const surfaceOnPlan = surfaceOf(NEIGHBORHOOD_GROUND.plan);
 
   const object = new Group();
@@ -535,6 +578,7 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
     ...neighbours.map(({ object: friends }) => friends),
     lights.object,
   );
+  yield 0.96;
   const navigation = createNeighborhoodNavigation(world);
   const roads = createHomeRoads(world, navigation.graph);
   const under = { dusk: 0, gloom: 0 };
@@ -548,6 +592,7 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
   };
   return {
     object,
+    works,
     world,
     spawn: NEIGHBORHOOD_SPAWN,
     navigation,
@@ -641,12 +686,8 @@ export function createNeighborhood(assets: LoadedAssets<typeof BOOT_ASSETS>): Ar
       focus.set(around.x, around.y, around.z);
       for (const each of homesteads) each.pose(around.x, around.z, viewDistance);
       for (const each of neighbours) each.pose(around.x, around.z, viewDistance);
-      for (const { district, bounds, standIn } of districts) {
-        const away = bounds.distanceToPoint(focus);
-        district.visible = away < viewDistance;
-        // Its shadow falls outside what the sun's map covers long before that.
-        if (standIn) standIn.visible = away < SHADED;
-      }
+      // Their shadows fall outside what the sun's map covers long before they are out of sight.
+      for (const stretch of stretches) stretch.show(focus, viewDistance, SHADED);
       vegetation.cull(around.x, around.z, viewDistance * GRASS_REACH);
       wind.uTime.value += Math.max(time - swell.value, 0) * (1 + wind.uGale.value * STORM_HASTE);
       swell.value = time;

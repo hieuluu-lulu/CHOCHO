@@ -121,7 +121,7 @@ export function addShadeTree(
   world.place(origin, (prop) => {
     prop.solidCylinder(SHADE_TREE_RING, SEAT_HEIGHT);
     prop.solidCylinder(SHADE_TRUNK_RADIUS, SHADE_CROWN_UNDERSIDE);
-    prop.solidCylinder(SHADE_CROWN_RADIUS, SHADE_CROWN_TOP - SHADE_CROWN_UNDERSIDE, {
+    prop.solidCrown(SHADE_CROWN_RADIUS, SHADE_CROWN_TOP - SHADE_CROWN_UNDERSIDE, {
       y: SHADE_CROWN_UNDERSIDE,
     });
 

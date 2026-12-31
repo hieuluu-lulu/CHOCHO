@@ -21,6 +21,11 @@ export class Soak {
     this.#become(SOAK.green);
   }
 
+  /** Splashed, or muddied in some other way: at least so wet they are now. */
+  raise(level: SoakLevel): void {
+    if (level >= this.#level) this.#become(level);
+  }
+
   /** Something else to put on, or a proper bath: nothing is left of it. */
   clear(): void {
     this.#become(SOAK.dry);

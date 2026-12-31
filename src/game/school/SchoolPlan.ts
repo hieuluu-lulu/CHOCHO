@@ -23,8 +23,13 @@ export interface SchoolPlan {
   readonly approaches: readonly Spot[];
   readonly gate: Spot;
   readonly teacher: Readonly<Record<'board' | 'class' | 'porch' | 'yard', Stand>>;
-  /** Whoever beats the drum: on a stool, so high, and before the skin. */
-  readonly keeper: { readonly stool: Stand; readonly seat: number; readonly drum: Stand };
+  /** Whoever beats the drum: on a stool, so high, before the skin, and on the porch in the rain. */
+  readonly keeper: {
+    readonly stool: Stand;
+    readonly seat: number;
+    readonly drum: Stand;
+    readonly porch: Stand;
+  };
   readonly drill: { readonly leader: Stand; readonly rows: readonly Stand[] };
   readonly games: {
     /** Two who turn the rope, and two who jump over it between them. */

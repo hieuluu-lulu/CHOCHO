@@ -1,4 +1,4 @@
-import { BufferGeometry, DataTexture, RedFormat } from 'three';
+import { BufferAttribute, BufferGeometry, DataTexture, RedFormat } from 'three';
 
 /**
  * Scenery draws first, then the sky in what is left of the picture, then the contours, then the
@@ -29,16 +29,13 @@ export function createContour(geometry: BufferGeometry, width: number): BufferGe
   for (const name of ['skinIndex', 'skinWeight']) {
     if (geometry.hasAttribute(name)) contour.setAttribute(name, geometry.getAttribute(name));
   }
-  const positions = geometry.getAttribute('position').clone();
-  contour.setAttribute('position', positions);
-  const normals = geometry.getAttribute('normal');
-  for (let i = 0; i < positions.count; i += 1) {
-    positions.setXYZ(
-      i,
-      positions.getX(i) + normals.getX(i) * width,
-      positions.getY(i) + normals.getY(i) * width,
-      positions.getZ(i) + normals.getZ(i) * width,
-    );
+  const [spots, ways] = [geometry.getAttribute('position'), geometry.getAttribute('normal')];
+  const grown = new Float32Array(spots.count * 3);
+  for (let i = 0; i < spots.count; i += 1) {
+    grown[i * 3] = spots.getX(i) + ways.getX(i) * width;
+    grown[i * 3 + 1] = spots.getY(i) + ways.getY(i) * width;
+    grown[i * 3 + 2] = spots.getZ(i) + ways.getZ(i) * width;
   }
+  contour.setAttribute('position', new BufferAttribute(grown, 3));
   return contour;
 }

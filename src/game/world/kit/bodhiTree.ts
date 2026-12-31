@@ -54,7 +54,7 @@ export function addBodhiTree(world: WorldBuilder, origin: Offset): void {
     // One sits on the rim, and nobody treads on the flowers.
     const bed = (BODHI_BED.radius - RIM) * 1.62;
     prop.barrierBox(bed, 2, bed, { y: BODHI_BED.height });
-    prop.solidCylinder(reach * 0.94, high - underside, { y: underside });
+    prop.solidCrown(reach * 0.94, high - underside, { y: underside });
     addBed(prop, random);
     addRootedTrunk(prop, TRUNK, random);
     addSash(prop);

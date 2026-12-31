@@ -32,6 +32,7 @@ import type { CollisionWorld } from '../game/physics/CollisionWorld';
 import type { Hush } from '../game/systems/Hush';
 import type { Passerby } from '../game/systems/Passerby';
 import { createRandom } from '../utils/createRandom';
+import { AT_ONCE, type Works } from '../utils/Works';
 import { floorOf } from './floorOf';
 import type { GameStage } from './GameStage';
 import { HeistSounds, type Hear } from './heist/HeistSounds';
@@ -67,6 +68,8 @@ export interface HeistStageSources {
   readonly say: Say;
   /** Something is heard from where it happens. */
   readonly hear: Hear;
+  /** What does not have to be made in the same breath as the rest. */
+  readonly works?: Works;
 }
 
 /** Lấy lại dép in a scene: the game, those who help and those who wait, the sandals and the fish. */
@@ -79,11 +82,12 @@ export class HeistStage implements GameStage {
   readonly #tones = createToneRamp();
   readonly #kids: readonly ShownKid[];
   readonly #victims: readonly ShownVictim[];
-  readonly #crew: HeistCrewView;
-  readonly #sandals: SandalsView;
-  readonly #lure: LureView;
+  // Made before anybody looks, see `works`.
+  #crew!: HeistCrewView;
+  #sandals!: SandalsView;
+  #lure!: LureView;
   readonly #props: HandProps;
-  readonly #hole: HoleView;
+  #hole!: HoleView;
   readonly #basket: HeistBasket;
   readonly #hands = new PlayerHands();
   readonly #marker = new PointMarker();
@@ -123,12 +127,19 @@ export class HeistStage implements GameStage {
     this.#kids = crew.kids;
     this.#victims = crew.victims;
     const [kids, victims, tones] = [this.#kids, this.#victims, this.#tones];
-    this.#crew = new HeistCrewView({ place, kids, victims, drenched: homegoers }, tones, floorAt);
-    this.#sandals = new SandalsView(place, floorAt, tones);
-    const treat = treatSpot(place);
-    this.#lure = new LureView(treat, floorAt(treat.x, treat.z), tones);
+    const { works = AT_ONCE } = sources;
+    works.soon(() => {
+      this.#crew = new HeistCrewView({ place, kids, victims, drenched: homegoers }, tones, floorAt);
+      this.object.add(this.#crew.object);
+    });
+    works.soon(() => {
+      this.#sandals = new SandalsView(place, floorAt, tones);
+      const treat = treatSpot(place);
+      this.#lure = new LureView(treat, floorAt(treat.x, treat.z), tones);
+      this.#hole = new HoleView(place, floorAt, tones);
+      this.object.add(this.#sandals.object, this.#lure.object, this.#hole.object);
+    });
     this.#props = new HandProps(HEIST_VICTIM_LOOKS[LEANS]?.scale ?? 1, tones);
-    this.#hole = new HoleView(place, floorAt, tones);
     const { basket } = place;
     const floor = floorAt(basket.x, basket.z);
     this.#basket = new HeistBasket(basket, floor, tones);
@@ -159,10 +170,7 @@ export class HeistStage implements GameStage {
       fitting: (index) => this.#crew.fitting(index),
     };
     this.object.name = 'heist-stage';
-    this.object.add(
-      ...[this.#crew.object, this.#sandals.object, this.#lure.object],
-      ...[this.#hole.object, this.#basket.object, this.#marker.object, this.#props.object],
-    );
+    this.object.add(this.#basket.object, this.#marker.object, this.#props.object);
   }
 
   /** What the player is at with their whole body. */

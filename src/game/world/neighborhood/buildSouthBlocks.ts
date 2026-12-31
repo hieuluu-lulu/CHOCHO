@@ -1,5 +1,6 @@
 import { PALETTE } from '../../../data/palette';
 import { addBambooBed } from '../kit/bambooBed';
+import { addWashingLine } from '../kit/backyard/yardThings';
 import { addKiosk } from '../kit/kiosk';
 import { addTree } from '../kit/plants';
 import { addBarrel, addCrate } from '../kit/props';
@@ -8,20 +9,19 @@ import { addCompound, addFence, houseOf, type BuildersOf } from './compounds';
 import {
   A_NORTH,
   BLOCK_SPLIT,
-  COMPOUND_C,
   D_NORTH,
   HOME_COMPOUND,
   SHOP,
   SOUTH_COMPOUNDS,
 } from './compoundPlan';
-import { BAMBOO, CROSS, EDGE, FACING, FENCE, HEDGE, MAIN } from './layout';
+import { BAMBOO, CROSS, EDGE, FACING, FENCE, HEDGE, HOME_YARD, MAIN } from './layout';
 
 /** Where the bamboo hedge along the front of the hamlet begins. */
 const FRONT = EDGE.south - BAMBOO;
 /** The fences and the wall along the cross lane stand on this line. */
 const CROSS_LINE = CROSS.south + HEDGE / 2;
-/** The rear wall of the house in compound C. */
-const COMPOUND_C_REAR = houseOf(COMPOUND_C).maxZ;
+/** Between the hens and the fence, where the sun is all afternoon. */
+const HOME_WASHING = { x: -24.55, z: -9.42, long: 2.4 } as const;
 const BICYCLES = [PALETTE.accentTurquoise, PALETTE.plasticRed, PALETTE.plasticBlue] as const;
 
 /**
@@ -36,11 +36,15 @@ export function buildSouthBlocks(world: WorldBuilder, open: BuildersOf): void {
   addFence(world, 'hedge', -BLOCK_SPLIT + FENCE / 2, A_NORTH, -MAIN - HEDGE, A_NORTH);
   addFence(world, 'brick', -BLOCK_SPLIT, CROSS_LINE, -MAIN - 0.4, CROSS_LINE);
   addFence(world, 'bamboo', -BLOCK_SPLIT, CROSS_LINE + FENCE / 2, -BLOCK_SPLIT, A_NORTH);
-  // From there on the back of the player's house stands in C's garden, with a fence on either side.
-  const { minX, minZ, maxZ } = houseOf(HOME_COMPOUND);
-  const back = minX + FENCE / 2;
-  addFence(world, 'bamboo', back, COMPOUND_C_REAR, back, minZ);
-  addFence(world, 'bamboo', back, maxZ, back, FRONT);
+  // The yard behind the player's house: between it and Tí's garden, and towards the dike road, as
+  // far as the bamboo does not stand there. What shuts it beside the house is behind that.
+  const { minX: back, minZ, maxZ } = houseOf(HOME_COMPOUND);
+  const { minX: end, minZ: north, maxZ: south } = HOME_YARD;
+  addFence(world, 'bamboo', end, north, back + FENCE / 2, north);
+  addFence(world, 'hedge', end, south, EDGE.west - BAMBOO, south);
+  addFence(world, 'bamboo', back + FENCE / 2, north, back + FENCE / 2, minZ);
+  addFence(world, 'bamboo', back + FENCE / 2, maxZ, back + FENCE / 2, FRONT);
+  addWashingLine(world, { ...HOME_WASHING, yaw: FACING.north });
   // East of it: D's side towards the shop, and E's side.
   addFence(world, 'hedge', MAIN + 0.4, D_NORTH, BLOCK_SPLIT - FENCE / 2, D_NORTH);
   addFence(world, 'bamboo', BLOCK_SPLIT, CROSS.south + HEDGE, BLOCK_SPLIT, FRONT);

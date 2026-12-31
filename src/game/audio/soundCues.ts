@@ -1,4 +1,5 @@
 import type { Voice } from './audioEngine';
+import { HANDLING_CUES } from './handlingCues';
 import type { RecordedCue } from './recordings';
 
 /**
@@ -415,6 +416,8 @@ export const SOUND_CUES = {
     { wave: 'sine', frequency: 3000, slideTo: 1900, at: 0.31, duration: 0.34, level: 0.11 },
     { noise: 'bandpass', frequency: 2900, q: 5, at: 0, duration: 0.55, level: 0.07 },
   ],
+
+  ...HANDLING_CUES,
 
   // --- The village around it all ---
   /** A bird somewhere: two quick notes. */

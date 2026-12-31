@@ -78,18 +78,17 @@ export function laneOf(ferry: Liner): FerryLane {
 
 /** Where a way comes too close to that of the ferry for both to be there at once. */
 export function findCrossings(route: RiverWay, ferry: Liner): Crossing[] {
-  const [here, there]: [Spot, Spot] = [
-    { x: 0, z: 0 },
-    { x: 0, z: 0 },
-  ];
+  const here: Spot = { x: 0, z: 0 };
   const { zone } = CONFIG.lookout;
+  // Asked for once, and not again at every step along the way of the boat.
+  const lane = Array.from({ length: WAY_CHECKS + 1 }, (_, check) => {
+    const there = { x: 0, z: 0 };
+    ferry.wayAt(check / WAY_CHECKS, there);
+    return there;
+  });
   const isNear = (along: number): boolean => {
     route.at(along, here);
-    for (let check = 0; check <= WAY_CHECKS; check += 1) {
-      ferry.wayAt(check / WAY_CHECKS, there);
-      if (Math.hypot(here.x - there.x, here.z - there.z) < zone) return true;
-    }
-    return false;
+    return lane.some(({ x, z }) => Math.hypot(here.x - x, here.z - z) < zone);
   };
   const crossings: Crossing[] = [];
   let from: number | null = null;

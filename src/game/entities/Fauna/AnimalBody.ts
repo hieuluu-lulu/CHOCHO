@@ -48,6 +48,8 @@ export class AnimalBody {
    * ground swings forward for more than 0. Both in radians. */
   pitch = 0;
   paw = 0;
+  /** How much higher its voice is than that of a grown one. */
+  voice = 1;
   /** Whether it is gone for the night, to its coop or its tree, and nowhere to be seen. */
   away = false;
 
@@ -101,7 +103,10 @@ export interface Dusk {
 }
 
 /** What an animal can be heard to do. */
-export type AnimalCall = 'moo' | 'low' | 'meow' | 'cluck' | 'cackle' | 'crow' | 'quack' | 'flap';
+export type AnimalCall =
+  | ('moo' | 'low' | 'meow' | 'cluck' | 'cackle' | 'crow' | 'quack' | 'flap')
+  /** Behind the houses: pigs, one of them at its trough, chicks and ducklings. */
+  | ('grunt' | 'squeal' | 'guzzle' | 'peep' | 'cheep');
 export type OnCall = (call: AnimalCall, body: AnimalBody) => void;
 
 /** A wait with chance in it. */

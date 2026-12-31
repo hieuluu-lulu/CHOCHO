@@ -1,5 +1,6 @@
 import { Group, type Object3D } from 'three';
 import type { Obstacle } from '../physics/Obstacle';
+import type { Backyard } from './Backyard';
 import type { Homestead, HomePlan, Tenant } from './Homestead';
 import type { NightLights } from './night/NightLights';
 import type { OpenHouse } from './OpenHouse';
@@ -7,12 +8,14 @@ import type { OpenHouse } from './OpenHouse';
 /** What stands there of a home, for `LivedInHouse` to open and to shut. */
 export interface HouseParts {
   readonly house: OpenHouse;
+  /** What is behind it, whoever lives there. */
+  readonly backyard: Backyard;
   /** The lamps at its door and behind its windows. */
   readonly lights: NightLights;
-  /** Door and blinds while nobody lives there. */
+  /** Doors and blinds while nobody lives there. */
   readonly shut: Object3D;
   /** The same as something solid. */
-  readonly lock: Obstacle;
+  readonly locks: readonly Obstacle[];
   readonly body: Obstacle;
 }
 
@@ -36,7 +39,8 @@ export class LivedInHouse implements Homestead {
     [this.id, this.places, this.meal, this.family] = [plan.id, plan.places, plan.meal, plan.family];
     [this.house, this.body, this.#parts] = [parts.house, parts.body, parts];
     this.object.name = `homestead-${plan.id}`;
-    this.object.add(parts.house.object, parts.shut, parts.lights.object);
+    const { house, backyard, shut, lights } = parts;
+    this.object.add(house.object, backyard.object, shut, lights.object);
     this.#tenant = tenant;
     this.#open();
   }
@@ -70,6 +74,7 @@ export class LivedInHouse implements Homestead {
 
   pose(x: number, z: number, viewDistance: number): void {
     this.house.pose(x, z, viewDistance);
+    this.#parts.backyard.pose(x, z, viewDistance);
     const { visible } = this.house.object;
     this.#parts.shut.visible = visible && this.#tenant === 'nobody';
     if (!visible || this.#tenant === 'nobody') this.#parts.lights.object.visible = false;
@@ -79,7 +84,7 @@ export class LivedInHouse implements Homestead {
   #open(): void {
     const lived = this.#tenant !== 'nobody';
     this.house.open = lived;
-    this.#parts.lock.stands = !lived;
+    for (const lock of this.#parts.locks) lock.stands = !lived;
     this.#parts.shut.visible = !lived;
     if (!lived) this.body.stands = false;
     this.setSlumber(this.#slumber);

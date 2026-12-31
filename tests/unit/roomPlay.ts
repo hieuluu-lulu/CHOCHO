@@ -16,7 +16,7 @@ import { ProgressSystem } from '../../src/game/systems/ProgressSystem';
 import type { SoundRequest } from '../../src/game/systems/SoundDirector';
 import type { Area } from '../../src/game/world/Area';
 import { createNeighborhood } from '../../src/game/world/neighborhood/createNeighborhood';
-import type { Company, Friend, FriendCamera, Saying } from '../../src/net/Company';
+import type { CareDone, Company, Friend, FriendCamera, Saying } from '../../src/net/Company';
 import { RemoteTrack } from '../../src/net/RemoteTrack';
 import { AreaScene, type AreaSceneOptions } from '../../src/scenes/AreaScene';
 import { actionsWith } from './actionsWith';
@@ -71,6 +71,9 @@ export function together(
   /** The dogs that the scene has asked for, and the sandals it told others of. */
   const taken: number[] = [];
   const lures: Lure[] = [];
+  /** What it has done for the animals of others, and what they have done for the player's. */
+  const cared: CareDone[] = [];
+  const helped: CareDone[] = [];
   /** What it has asked the server for in one of the games: trốn tìm, hái trộm rau, kéo co and so on. */
   const asked: HideRequest[] = [];
   const raided: RaidRequest[] = [];
@@ -105,6 +108,10 @@ export function together(
     take: (dog) => {
       taken.push(dog);
     },
+    care: (to, deed) => {
+      cared.push({ seat: to, deed });
+    },
+    nextCare: () => helped.shift() ?? null,
     lure: (dog, x, z) => {
       lures.push({ type: 'lure', dog, x, z });
     },
@@ -214,6 +221,8 @@ export function together(
     photographed,
     raced,
     thrown,
+    cared,
+    helped,
     sounds,
     compass,
     huds,

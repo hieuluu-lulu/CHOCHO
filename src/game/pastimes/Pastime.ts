@@ -168,6 +168,23 @@ export type PastimeEvent =
   /** Lấy lại dép: the fish is waved at the gate; and a whistle on two fingers from the bricks. */
   | 'dangle'
   | 'whistleOut'
+  /**
+   * With hens, ducks and pigs: the cage is opened; bran into the bucket, and into the trough; an egg
+   * out of the straw; a pig is scrubbed, scratched, and shakes itself; one is out, somebody throws
+   * themselves at it, it slips out of their arms, or they have it; and it is back in its sty.
+   */
+  | 'uncage'
+  | 'ladle'
+  | 'bran'
+  | 'egg'
+  | 'scrub'
+  | 'scratch'
+  | 'shakeOff'
+  | 'breakOut'
+  | 'lunge'
+  | 'slip'
+  | 'hold'
+  | 'penned'
   /** It has been done the way it is done: worth remembering. */
   | 'done';
 export type OnPastime = (event: PastimeEvent, id: PastimeId) => void;
@@ -197,6 +214,8 @@ export interface Pastime {
   readonly amount?: number | null;
   /** What the button that throws sandals does for it instead; none for most. */
   readonly other?: PastimeAction | null;
+  /** The same for whoever stands near and has not begun: a second thing to do there; none for most. */
+  readonly offers?: PastimeAction | null;
   /** What is told about it while it goes on: which line, how much of how many, and how full. */
   readonly line: string;
   readonly count: number | null;
@@ -206,7 +225,7 @@ export interface Pastime {
   /** How far whoever stands there is from beginning it; Infinity if they cannot. */
   distanceFrom(player: Point3, riding: boolean): number;
   interact(player: Performer): void;
-  /** Does what `other` says. */
+  /** Does what `other` says, or `offers`. */
   interactOther?(player: Performer): void;
   update(dt: number, player: Performer, steering: Steering): void;
   /** Broken off, e.g. because a dog gives chase. */

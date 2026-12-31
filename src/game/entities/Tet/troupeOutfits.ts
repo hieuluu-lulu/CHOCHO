@@ -2,13 +2,13 @@ import {
   BoxGeometry,
   CircleGeometry,
   CylinderGeometry,
-  IcosahedronGeometry,
   SphereGeometry,
   TorusGeometry,
   type BufferGeometry,
 } from 'three';
 import type { TroupeRole } from '../../../data/tet';
 import type { ColoredPart } from '../../../utils/mergeColoredParts';
+import { ellipsoid } from '../../../utils/ellipsoid';
 import { tube, turned } from '../../world/kit/shapes';
 import { limb, type FigurePart } from '../Figure/figureModel';
 import { HAND_DROP } from '../Player/playerRig';
@@ -25,7 +25,7 @@ const BRASS = '#E9B949';
 const { sin, cos, PI } = Math;
 
 const lump = (x: number, y: number, z: number, detail = 2): BufferGeometry =>
-  new IcosahedronGeometry(1, detail).scale(x, y, z);
+  ellipsoid(x, y, z, detail);
 
 /** The mask of ông Địa goes over the whole head: half its width, height and depth. */
 const MASK = [0.5, 0.45, 0.44] as const;

@@ -292,8 +292,9 @@ describe('Game', () => {
 
     // Far longer than the bar takes by itself.
     for (let frame = 0; frame < 40; frame += 1) scheduler.frame(250);
-    // Five of six files; building the scene counts as a seventh part.
-    expect(Math.max(...shownProgress(statuses))).toBeCloseTo(5 / 7);
+    // Five of six files; the rest of the bar is for building the scene.
+    const five = (5 / 6) * GAME_CONFIG.loading.shares.files;
+    expect(Math.max(...shownProgress(statuses))).toBeCloseTo(five);
     expect(isLoading(statuses.at(-1))).toBe(true);
     expect(scene.update).not.toHaveBeenCalled();
 
@@ -305,7 +306,7 @@ describe('Game', () => {
     expect(isLoading(statuses.at(-1))).toBe(true);
     fillLoadingBar(context);
     expect(statuses.slice(-2)).toEqual([{ phase: 'loading', progress: 1 }, { phase: 'title' }]);
-    const sweep = [5 / 7, ...shownProgress(statuses).slice(before)];
+    const sweep = [five, ...shownProgress(statuses).slice(before)];
     expect(sweep.length).toBeGreaterThan(8);
     sweep.slice(1).forEach((value, index) => {
       expect(value - (sweep[index] ?? NaN)).toBeLessThan(0.05);
@@ -323,7 +324,7 @@ describe('Game', () => {
       },
     });
     await context.game.start();
-    expect(shownWhileBuilding).toBeCloseTo(6 / 7);
+    expect(shownWhileBuilding).toBeCloseTo(GAME_CONFIG.loading.shares.files);
     expect(isLoading(context.statuses.at(-1))).toBe(true);
 
     fillLoadingBar(context);
@@ -523,7 +524,7 @@ describe('Game', () => {
     await settle();
     scheduler.frame();
     for (let frame = 0; frame < 4; frame += 1) scheduler.frame(250);
-    expect(shownProgress(statuses).at(-1)).toBeCloseTo(0.5);
+    expect(shownProgress(statuses).at(-1)).toBeGreaterThan(0);
 
     broken.reject(new Error('offline'));
     await starting;

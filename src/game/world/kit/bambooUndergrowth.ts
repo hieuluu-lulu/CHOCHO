@@ -11,6 +11,8 @@ const STATION = 0.6;
 /** The dark ridge keeps this far inside the faces, and the leaves stand about this close. */
 const HEART = 0.8;
 const SPACING = 0.36;
+/** At its ends it stays so far behind them. */
+const END = 0.04;
 
 /**
  * The tangle at the foot of a bamboo hedge: a ridge of dark growth, 0.5 to 0.9 m high, that fills
@@ -30,7 +32,7 @@ export function addUndergrowth(
     alongX ? [along, y, across] : [across, y, along];
   const bays = Math.max(Math.round(length / STATION), 1);
   const sections = Array.from({ length: bays + 1 }, (_, index): Point[] => {
-    const along = -length / 2 + (index / bays) * length;
+    const along = (index / bays - 0.5) * (length - END * 2);
     const top = 0.5 + random() * 0.4;
     const ridge = (random() - 0.5) * thickness * 0.4;
     return [
@@ -68,6 +70,25 @@ export function addUndergrowth(
         CELLS.hedge,
         new Vector3(...spot(along, tall, face * half * 0.94)),
         new Vector3(...spot(0.36, 0, 0)),
+        new Vector3(0, tall, 0),
+        new Vector3(x * 0.7, 0.7, z * 0.7).normalize(),
+        { shade: 1.1 + random() * 0.35, warm: random() * 0.12 },
+        { shade: 0.55 },
+      );
+    }
+  }
+  // And at both ends, where one can walk round it.
+  const wide = Math.min(0.36, half);
+  const across = Math.max(Math.round(thickness / SPACING), 1);
+  for (const end of [-1, 1]) {
+    for (let card = 0; card < across; card += 1) {
+      const tall = 0.32 + random() * 0.15;
+      const beside = (((card + 0.5) / across) * 2 - 1) * (half - wide);
+      const [x, , z] = spot(end, 0, 0);
+      leaves.card(
+        CELLS.hedge,
+        new Vector3(...spot((end * length) / 2, tall, beside)),
+        new Vector3(...spot(0, 0, wide)),
         new Vector3(0, tall, 0),
         new Vector3(x * 0.7, 0.7, z * 0.7).normalize(),
         { shade: 1.1 + random() * 0.35, warm: random() * 0.12 },

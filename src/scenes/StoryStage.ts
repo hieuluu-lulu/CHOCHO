@@ -14,6 +14,7 @@ import type { Hush } from '../game/systems/Hush';
 import type { Homeward } from '../game/systems/VillagerRounds';
 import type { ProgressSystem } from '../game/systems/ProgressSystem';
 import { StorySystem, type AreaStory, type StoryListener } from '../game/systems/StorySystem';
+import { AT_ONCE, type Works } from '../utils/Works';
 
 interface StoryStageOptions {
   /** Something happens in the story: for whoever makes it heard, or hands over a postcard. */
@@ -24,6 +25,8 @@ interface StoryStageOptions {
   readonly hush?: Hush;
   /** How they get home; without it that is where nobody looks. */
   readonly homeward?: Homeward | null;
+  /** What does not have to be made in the same breath as the rest. */
+  readonly works?: Works;
 }
 
 /**
@@ -33,8 +36,9 @@ interface StoryStageOptions {
 export class StoryStage {
   readonly object = new Group();
   readonly system: StorySystem;
-  readonly #villagers: VillagersView;
-  readonly #view: StoryView;
+  // Made before anybody looks, see `works`.
+  #villagers!: VillagersView;
+  #view!: StoryView;
   /** The shading ramp that the people and the story's things share. */
   readonly #tones = createToneRamp();
   readonly #hush: Hush | null;
@@ -52,13 +56,18 @@ export class StoryStage {
         this.#villagers.greet(id);
       },
     };
-    const { hush, homeward } = options;
+    const { hush, homeward, works = AT_ONCE } = options;
     this.#hush = hush ?? null;
     this.system = new StorySystem(progress, story, listener, hush, homeward);
-    this.#villagers = new VillagersView(this.system.villagers, this.#tones);
-    this.#view = new StoryView(this.system, this.#tones, story.festival);
     this.object.name = 'story-stage';
-    this.object.add(this.#villagers.object, this.#view.object);
+    works.soon(() => {
+      this.#villagers = new VillagersView(this.system.villagers, this.#tones);
+      this.object.add(this.#villagers.object);
+    });
+    works.soon(() => {
+      this.#view = new StoryView(this.system, this.#tones, story.festival);
+      this.object.add(this.#view.object);
+    });
   }
 
   /**

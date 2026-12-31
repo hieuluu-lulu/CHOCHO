@@ -1,5 +1,6 @@
 import { viFair } from './viFair';
 import { viHeist } from './viHeist';
+import { viStock } from './viStock';
 import { viLife } from './viLife';
 import { viMenu } from './viMenu';
 import { viPastimes } from './viPastimes';
@@ -9,6 +10,7 @@ import { viGestures } from './viGestures';
 import { viPhoto } from './viPhoto';
 import { viTogether } from './viTogether';
 import { viVillage } from './viVillage';
+import { viYard } from './viYard';
 
 /**
  * Something to read, found by the id the game reports: the hamlet's board as a list of rules, a
@@ -242,7 +244,7 @@ export const vi = {
       sow: 'Gieo',
       water: 'Tưới',
       harvest: 'Hái',
-      sellProduce: 'Bán rau',
+      sellProduce: 'Bán rau trứng',
       seePuppies: 'Xem chó con',
       nextPuppy: 'Bé khác',
       takePuppy: 'Nhận nuôi',
@@ -333,6 +335,7 @@ export const vi = {
       dangleFish: 'Huơ cá',
       whistleOut: 'Huýt sáo',
       takeSandals: 'Lấy dép',
+      ...viStock.buttons,
       wish: 'Chúc Tết',
       sitAtMat: 'Gói bánh',
       wrapCake: 'Gói tiếp',
@@ -476,7 +479,7 @@ export const vi = {
       sow: 'Gieo hạt này',
       water: 'Tưới {name}',
       harvest: 'Hái {name}',
-      sellProduce: 'Bán hết rau quả trong rổ ({amount})',
+      sellProduce: 'Bán hết rau, trứng trong rổ ({amount})',
       seePuppies: 'Xem mấy bé chó con',
       nextPuppy: 'Xem bé khác',
       takePuppy: 'Nhận nuôi bé này',
@@ -567,6 +570,7 @@ export const vi = {
       dangleFish: 'Huơ con cá khô',
       whistleOut: 'Huýt sáo cho tụi nó quay đầu',
       takeSandals: 'Lấy đôi dép này',
+      ...viStock.prompts,
       wish: 'Khoanh tay chúc Tết',
       sitAtMat: 'Ngồi xuống gói bánh chưng',
       wrapCake: 'Gói tiếp',
@@ -702,7 +706,8 @@ export const vi = {
     /** Read out for the purse beside the points. */
     purse: 'Tiền trong túi: {amount}',
     creel: 'Cá trong giỏ: {count} con',
-    basket: 'Rau quả trong rổ: {count}',
+    basket: 'Rau, trứng trong rổ: {count}',
+    yard: viYard,
     /** Instead of "close" for something that was handed over and is kept. */
     keep: 'Cất vào sổ tay',
     warning: {

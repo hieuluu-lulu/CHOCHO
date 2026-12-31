@@ -1,3 +1,4 @@
+import { enStock } from './enStock';
 import type { UiStrings } from './vi';
 
 /** English copy about missions, finds and the journal. Names of people, dogs and the hamlet stay. */
@@ -18,7 +19,7 @@ export const enProgress: UiStrings['progress'] = {
     },
     pinwheel: {
       name: 'Pinwheel',
-      hint: 'The back garden with the haystack, in the south-west corner.',
+      hint: 'Tí’s garden, by the haystack.',
     },
     'star-lantern': {
       name: 'Star lantern',
@@ -264,6 +265,7 @@ export const enProgress: UiStrings['progress'] = {
       title: 'Everybody’s sandals',
       hint: 'At ông Cửu’s house in the fields behind the hamlet: one lures, one watches, one sneaks in for the sandals.',
     },
+    'nuoi-trong-san': enStock.mission,
     'lantern-parade': {
       title: 'The lantern walk',
       hint: 'At the fair, sit down on the mat, make a lantern, and carry it round the village with everybody.',
@@ -443,6 +445,7 @@ export const enProgress: UiStrings['progress'] = {
       touch:
         'Press Get them back before ông Cửu’s gate. Then Dangle at the gate, Whistle from the bricks, or Take in the yard.',
     },
+    'raise-animals': enStock.lesson,
     'carry-lantern': {
       desktop:
         'At the fair, sit down on the mat and make a lantern with E. Then walk along with the others.',
@@ -659,7 +662,8 @@ export const enProgress: UiStrings['progress'] = {
       planting: 'Wages for planting rice',
       tea: 'Wages for picking tea',
       delivery: 'For delivering a parcel',
-      garden: 'For the vegetables you sold',
+      garden: 'For the greens and eggs you sold',
+      stock: 'For the animals somebody else goes on raising',
       lixi: 'Lucky money',
     },
     day: {

@@ -1,5 +1,6 @@
 import { viFair } from './viFair';
 import { viHeist } from './viHeist';
+import { viStock } from './viStock';
 import type { PastimeId } from '../../data/pastimes';
 import { viLifePastimes } from './viLife';
 
@@ -52,6 +53,8 @@ export const viPastimes = {
   } as Readonly<Record<string, string>>,
   /** The kinds of lanterns that can be made at the fair. */
   lanterns: viFair.lanterns as Readonly<Record<string, string>>,
+  /** What lives behind the house, and what an action there is about. */
+  stock: viStock.targets as Readonly<Record<string, string>>,
   /** What a red cloth is waved at. */
   cattle: { buffalo: 'con trâu', cow: 'con bò' } as Readonly<Record<string, string>>,
   /** The parents of a friend, whom one greets in their house. */
@@ -391,9 +394,9 @@ export const viPastimes = {
       money: true,
     },
     produce: {
-      title: 'Bán rau',
+      title: 'Bán rau trứng',
       lines: {
-        weigh: '“Để o coi hè… Rau nhà trồng có khác, tươi roi rói!”',
+        weigh: '“Để o coi hè… Đồ nhà mình có khác, tươi roi rói!”',
         sold: '“Tiền đây con. Bữa sau hái được nữa thì lại đem ra o mua cho hí.”',
       },
     },
@@ -556,6 +559,10 @@ export const viPastimes = {
     },
     choi: viFair.choi,
     heist: viHeist.pastime,
+    'stock-shop': viStock.shop,
+    yard: viStock.yard,
+    flock: viStock.flock,
+    runaway: viStock.runaway,
     lantern: viFair.lantern,
     bikes: {
       title: 'Đua xe đạp',

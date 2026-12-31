@@ -37,6 +37,7 @@ import { crewPose } from '../Race/racePoses';
 import { SandalView } from '../Sandals/SandalView';
 import { HandLantern } from '../Story/HandLantern';
 import { createToneRamp } from '../celShading';
+import { FriendCage } from './FriendCage';
 import { FriendCraft } from './FriendCraft';
 import { FriendPuppy } from './FriendPuppy';
 import { NameTag } from './NameTag';
@@ -102,6 +103,7 @@ export class FriendView {
   readonly #bubble = new SpeechBubble(BUBBLE_LIFT);
   readonly #team: Team;
   readonly #pose = createPose();
+  readonly #cage = new FriendCage(this.#character.object.position, this.#pose);
   /** From 0, as reported, to 1: standing still, since nothing is reported any more. */
   #rest = 0;
   #bells: number | null = null;
@@ -125,7 +127,7 @@ export class FriendView {
     if (this.#bubble.object) this.object.add(this.#bubble.object);
     this.object.add(this.#character.object, this.#bicycleView.object, this.#sandalView.object);
     this.object.add(this.#paddle.object, this.#gift.object, this.#lantern.object);
-    this.object.add(this.#puppy.object, this.#craft.object);
+    this.object.add(this.#puppy.object, this.#craft.object, this.#cage.object);
     this.#character.attach('torso', this.#back.object);
   }
 
@@ -240,6 +242,7 @@ export class FriendView {
     this.#showLoan(motion, time);
     this.#puppy.update(motion, seconds);
     this.#puppy.goAlong(motion, object.position, riding ? this.#ridden.basket : null);
+    this.#cage.update(motion, riding ? this.#ridden.basket : null, ground, time);
     this.#disguise(motion.guise > 0);
     return rang;
   }
@@ -356,6 +359,7 @@ export class FriendView {
     this.#bicycleView.cull(camera);
     this.#loanView?.cull(camera);
     this.#puppy.cull(camera);
+    this.#cage.cull(camera);
   }
 
   /** Releases what `disposeObject3D` cannot reach. */
@@ -370,6 +374,7 @@ export class FriendView {
     this.#craft.dispose();
     this.#back.dispose();
     this.#tools?.dispose();
+    this.#cage.dispose();
     this.#tag.dispose();
     this.#bubble.dispose();
     this.#puppy.dispose();

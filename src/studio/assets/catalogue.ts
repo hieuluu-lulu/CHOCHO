@@ -9,6 +9,7 @@ import { ANIMALS, CROWD, DOGS, PEOPLE } from './people';
 import { HEIST_PEOPLE, HEIST_THINGS } from './heist';
 import { RACE_THINGS } from './race';
 import { FESTIVE, PAGODA, SCHOOL, SEA } from './sacred';
+import { STOCK_BEASTS, STOCK_ITEMS, STOCK_MARKET, STOCK_TOOLS, STOCK_YARD } from './stock';
 import {
   BIKE_RACE_THINGS,
   ITEMS,
@@ -75,6 +76,7 @@ const ALL: readonly StudioAsset[] = [
     ...TET_THINGS,
   ],
   ...[...FESTIVE, ...FAIR_THINGS, ...SCHOOL, ...SCHOOL_THINGS, ...SEA, ...RACE_THINGS],
+  ...[...STOCK_BEASTS, ...STOCK_YARD, ...STOCK_TOOLS, ...STOCK_ITEMS, ...STOCK_MARKET],
 ];
 
 /** Everything there is to judge, group after group. */

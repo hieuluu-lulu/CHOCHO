@@ -86,6 +86,7 @@ export class Landscape implements Terrain {
   readonly #cells = new Map<number, Stretch[]>();
   readonly #hollows = new Map<number, Hollow[]>();
   readonly #channels = new Map<number, Channel[]>();
+  readonly #rises = new Map<number, Rise[]>();
 
   constructor(plan: LandscapePlan) {
     this.plan = plan;
@@ -94,6 +95,13 @@ export class Landscape implements Terrain {
       this.#lay(way, this.stations[index] ?? []);
     });
     for (const hollow of plan.hollows) file(this.#hollows, hollow, hollow);
+    for (const rise of plan.rises) {
+      const { x, z, halfX, halfZ } = rise;
+      file(this.#rises, rise, {
+        ...{ minX: x - halfX, maxX: x + halfX },
+        ...{ minZ: z - halfZ, maxZ: z + halfZ },
+      });
+    }
     for (const channel of plan.channels ?? []) {
       const { minX, maxX, minZ, maxZ, bank } = channel;
       file(this.#channels, channel, {
@@ -118,7 +126,7 @@ export class Landscape implements Terrain {
     const dug = this.dugAt(x, z);
     height = dug > 0 ? Math.max(height, dug) : Math.min(height, dug);
     const stretches = this.#cells.get(cell) ?? NOTHING;
-    for (const rise of this.plan.rises) {
+    for (const rise of this.#rises.get(cell) ?? NO_RISES) {
       let top = riseAt(rise, x, z);
       if (top <= height) continue;
       if (rise.hill) {
@@ -175,7 +183,8 @@ export class Landscape implements Terrain {
   /** Height of the ground without the ways that run over it. */
   riseHeight(x: number, z: number): number {
     let height = 0;
-    for (const rise of this.plan.rises) height = Math.max(height, riseAt(rise, x, z));
+    for (const rise of this.#rises.get(cellOf(x, z)) ?? NO_RISES)
+      height = Math.max(height, riseAt(rise, x, z));
     return height;
   }
 
@@ -239,6 +248,7 @@ export class Landscape implements Terrain {
 const WAYSIDE = 4;
 const NOTHING: readonly Stretch[] = [];
 const NO_HOLLOWS: readonly Hollow[] = [];
+const NO_RISES: readonly Rise[] = [];
 const NO_BRIDGES: readonly Span[] = [];
 
 /** Enters something into every square that its bounds touch. */
@@ -255,7 +265,8 @@ function file<T>(cells: Map<number, T[]>, item: T, { minX, maxX, minZ, maxZ }: B
 
 /** How far inside the outline of a rise a spot lies; negative outside of it. */
 export function depthInside({ shape, x, z, halfX, halfZ }: Rise, atX: number, atZ: number): number {
-  const [dx, dz] = [Math.abs(atX - x), Math.abs(atZ - z)];
+  const dx = Math.abs(atX - x);
+  const dz = Math.abs(atZ - z);
   if (shape === 'square') return Math.min(halfX - dx, halfZ - dz);
   return (1 - Math.hypot(dx / halfX, dz / halfZ)) * Math.min(halfX, halfZ);
 }
@@ -271,7 +282,8 @@ export function riseAt(rise: Rise, x: number, z: number): number {
 function depthInHollow(hollow: Hollow, x: number, z: number): number {
   const { minX, maxX, minZ, maxZ, round } = hollow;
   if (!round) return depthInBounds(hollow, x, z);
-  const [halfX, halfZ] = [(maxX - minX) / 2, (maxZ - minZ) / 2];
+  const halfX = (maxX - minX) / 2;
+  const halfZ = (maxZ - minZ) / 2;
   const away = Math.hypot((x - minX) / halfX - 1, (z - minZ) / halfZ - 1);
   return (1 - away) * Math.min(halfX, halfZ);
 }

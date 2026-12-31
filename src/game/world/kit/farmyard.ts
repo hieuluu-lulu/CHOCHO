@@ -120,42 +120,65 @@ const JAR_SIDES = 14;
 const JAR_HEIGHT = 0.85;
 const JAR_RADIUS = 0.42;
 
+/** The jar with the bran is so low that a child reaches into it, over a rim this high and wide. */
+export const BRAN_JAR = { tall: 0.72, rim: JAR_HEIGHT * 0.72, radius: 0.29 } as const;
+
+export interface ClayJarOptions extends Offset {
+  readonly lid?: boolean;
+  /** How high it is, as a share of the usual one. */
+  readonly tall?: number;
+  /** The colour of what is heaped up in an open one that holds something dry, instead of water. */
+  readonly heap?: string;
+}
+
 /**
  * Chum sành: a glazed clay water jar, with a wooden lid and a coconut-shell ladle on it, or open
  * and full of water. Low enough to jump onto.
  */
 export function addClayJar(
   world: WorldBuilder,
-  { lid = true, ...origin }: Offset & { readonly lid?: boolean },
+  { lid = true, tall = 1, heap, ...origin }: ClayJarOptions,
 ): void {
   world.place(origin, (prop) => {
-    prop.solidCylinder(JAR_RADIUS, 0.9);
+    prop.solidCylinder(JAR_RADIUS, 0.9 * tall);
     const body = turned(
       [
         [0.2, 0],
-        [0.33, 0.13],
-        [JAR_RADIUS, 0.4],
-        [0.4, 0.58],
-        [0.33, 0.72],
-        [0.26, 0.8],
+        [0.33, 0.13 * tall],
+        [JAR_RADIUS, 0.4 * tall],
+        [0.4, 0.58 * tall],
+        [0.33, 0.72 * tall],
+        [0.26, 0.8 * tall],
       ],
       JAR_SIDES,
     );
     // The glaze has run down from the shoulder and left the foot dull.
     const glaze = ({ x, y, z }: Vector3): number =>
-      0.72 + (y / JAR_HEIGHT) * 0.5 + mottle(Math.atan2(z, x) * 3 + 9, y * 2) * 0.25;
+      0.72 + (y / (JAR_HEIGHT * tall)) * 0.5 + mottle(Math.atan2(z, x) * 3 + 9, y * 2) * 0.25;
     prop.shape(shaded(body, glaze), PALETTE.clayJar);
     const rim = turned(
       [
-        [0.25, 0.79],
-        [0.31, 0.815],
-        [0.29, JAR_HEIGHT],
-        [0.24, 0.8],
+        [0.25, 0.79 * tall],
+        [0.31, 0.815 * tall],
+        [0.29, JAR_HEIGHT * tall],
+        [0.24, 0.8 * tall],
       ],
       JAR_SIDES,
     );
     prop.shape(rim, PALETTE.pot);
 
+    if (!lid && heap !== undefined) {
+      const grains = turned(
+        [
+          [0.25, 0.74 * tall],
+          [0.16, 0.79 * tall],
+          [0, 0.82 * tall],
+        ],
+        JAR_SIDES,
+      );
+      prop.shape(grains, heap);
+      return;
+    }
     if (!lid) {
       const water = new CircleGeometry(0.28, JAR_SIDES).rotateX(-Math.PI / 2);
       prop.shape(water, PALETTE.water, { y: 0.78 });

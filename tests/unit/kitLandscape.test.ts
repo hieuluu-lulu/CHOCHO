@@ -10,6 +10,7 @@ import { addArecaPalm } from '../../src/game/world/kit/palms';
 import { addShadeTree } from '../../src/game/world/kit/plants';
 import { addLotusPond, POND_KERB } from '../../src/game/world/kit/pond';
 import { WorldBuilder } from '../../src/game/world/WorldBuilder';
+import { cornersOf } from './cornersOf';
 import { createFakeMaterials } from './fakeAssets';
 import {
   BLOCKING,
@@ -71,7 +72,7 @@ function painted(place: Place, ...hexes: readonly string[]): Vector3[] {
     const { geometry } = object as Mesh;
     const positions = geometry.getAttribute('position');
     const tints = geometry.getAttribute('color');
-    for (let i = 0; i < positions.count; i += 1) {
+    for (const i of cornersOf(geometry)) {
       if (!wanted.has(colorKey(tints.getX(i), tints.getY(i), tints.getZ(i)))) continue;
       found.push(new Vector3().fromBufferAttribute(positions, i));
     }

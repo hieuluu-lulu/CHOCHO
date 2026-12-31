@@ -39,7 +39,7 @@ type Thing =
   | 'jars';
 
 interface Household {
-  readonly house: Omit<HouseLooks, 'width' | 'depth' | 'rear' | 'gable'>;
+  readonly house: Omit<HouseLooks, 'width' | 'depth' | 'rear' | 'gable' | 'back'>;
   readonly fence: FenceKind;
   readonly gate: 'tile' | 'bamboo';
   readonly things: readonly Thing[];
@@ -173,7 +173,8 @@ export const FRIEND_COMPOUNDS: readonly CompoundOptions[] = HOUSEHOLDS.map(
         ...{ ...house, washing: false },
         width: HOME.house.width,
         depth: HOME.house.depth,
-        rear: [HOME.windows.kitchen, HOME.windows.parents],
+        rear: [HOME.windows.parents],
+        back: HOME.back.door.x,
         gable: HOME.windows.bedroom,
         yard: 4,
         open: {

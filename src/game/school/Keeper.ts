@@ -3,14 +3,15 @@ import type { Spot } from '../navigation/Spot';
 import { Walker } from '../pastimes/group/Walker';
 import type { SchoolPlan } from './SchoolPlan';
 
-export type KeeperMood = 'rest' | 'beat';
+export type KeeperMood = 'rest' | 'beat' | 'shelter';
 
 /** The last stroke still rings: then he goes back to his stool. */
 const RINGS = 1.1;
 
 /**
  * Bác bảo vệ: he sits by the drum, gets up in good time, and beats three strokes when a lesson
- * begins or is over. If somebody else stands at the drum he leaves it to them.
+ * begins or is over. If somebody else stands at the drum he leaves it to them. In a storm he waits
+ * on the porch.
  */
 export class Keeper {
   readonly walker: Walker<KeeperMood>;
@@ -24,7 +25,7 @@ export class Keeper {
   constructor(plan: SchoolPlan['keeper'], onStroke: (spot: Spot) => void) {
     this.#plan = plan;
     this.#onStroke = onStroke;
-    this.walker = new Walker(0, plan.stool, ['rest', 'beat']);
+    this.walker = new Walker(0, plan.stool, ['rest', 'beat', 'shelter']);
     this.walker.put(plan.stool, 'rest');
   }
 
@@ -34,11 +35,17 @@ export class Keeper {
   }
 
   /** One step, while he is there. `taken`: somebody else stands before the drum. */
-  step(dt: number, time: SchoolTime, taken: boolean): void {
+  step(dt: number, time: SchoolTime, taken: boolean, storms = false): void {
     const { walker } = this;
-    const { drum, stool } = this.#plan;
+    const { drum, stool, porch } = this.#plan;
     this.#since += dt;
     const { ahead, every, strokes } = SCHOOL.drum;
+    if (storms || walker.goal === porch) {
+      const { old, storm } = SCHOOL.pace;
+      if (!storms) walker.go([stool], stool, 'rest', old);
+      else if (walker.goal !== porch) walker.go([stool, porch], porch, 'shelter', old + storm);
+      return;
+    }
     const next = SCHOOL_BELLS[(time.bell + 1) % SCHOOL_BELLS.length]?.part;
     const due = next === 'lesson' || next === 'recess' || next === 'out';
     if (walker.mood === 'rest') {

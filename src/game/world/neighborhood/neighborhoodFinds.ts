@@ -24,7 +24,7 @@ export const NEIGHBORHOOD_FINDS: AreaFinds = {
     { id: 'spinning-top', x: -13.6, z: -23.3 },
     { id: 'marbles', x: 11.3, z: -15.4 },
     { id: 'clay-pig', x: -5.2, z: -7.6 },
-    { id: 'pinwheel', x: -21.2, z: -7.1 },
+    { id: 'pinwheel', x: -22.9, z: -13.2 },
     { id: 'star-lantern', x: 14.8, z: -35.2 },
     { id: 'kite', x: 20.6, z: -44.6 },
     { id: 'dough-rooster', x: -20.4, z: -39 },

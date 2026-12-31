@@ -161,8 +161,8 @@ describe('what is underfoot', () => {
 
   it('is told apart in the hamlet: the lanes, the dike road and the grass beside them', () => {
     const surface = surfaceOf(NEIGHBORHOOD_GROUND.plan);
-    const found = new Set([surface(0, -10), surface(0, 6), surface(10, -20), surface(-18, -6)]);
-    expect(surface(-18, -6)).toBe('grass');
+    const found = new Set([surface(0, -10), surface(0, 6), surface(10, -20), surface(-10, -6)]);
+    expect(surface(-10, -6)).toBe('grass');
     expect(surface(0, -10)).not.toBe('grass');
     expect(found.size).toBeGreaterThanOrEqual(2);
   });

@@ -12,6 +12,66 @@ export interface LyingPlace extends Spot {
   readonly out: Spot & { readonly yaw: number };
 }
 
+/** A spot, and the way somebody looks who stands there: at whatever it is about. */
+export interface Stand extends Spot {
+  readonly yaw: number;
+}
+
+/**
+ * The yard behind the house, where hens, ducks and pigs are raised. One comes into it by the back
+ * door of the kitchen, or from outside by a gate in its hedge.
+ */
+export interface BackyardPlace {
+  /** All of its ground, within the hedge. */
+  readonly bounds: Bounds;
+  /** Before the back door, outside; and inside the gate. */
+  readonly door: Stand;
+  readonly gate: Stand;
+  /** The floor of the sty, where the pigs are at home, and the gap by which they get out. */
+  readonly sty: {
+    readonly floor: Bounds;
+    readonly gap: Spot;
+    /** Where the bran goes, by its middle; and where one stands to pour it, to wash and to scratch. */
+    readonly trough: Stand;
+    readonly stand: Stand;
+    /** Where each of them sleeps. */
+    readonly beds: readonly Spot[];
+  };
+  /** Mud to lie in, out in the yard. */
+  readonly mud: Spot & { readonly radius: number };
+  /** The coop: its little door, the straw in which they lay, and where one stands to reach into it. */
+  readonly coop: {
+    readonly hatch: Spot;
+    readonly nest: Spot & { readonly y: number };
+    readonly stand: Stand;
+  };
+  /** Where grain is strewn for the hens, and where one stands to do it. */
+  readonly pan: Spot;
+  readonly strew: Stand;
+  /** The pond: an oval, and how high its water stands; and the bank where the ducks get in and out. */
+  readonly pond: {
+    readonly x: number;
+    readonly z: number;
+    readonly halfX: number;
+    readonly halfZ: number;
+    readonly level: number;
+    readonly bank: Spot;
+    /** From where one throws them grain. */
+    readonly stand: Stand;
+  };
+  /** Their hut, with straw in it. */
+  readonly hut: {
+    readonly hatch: Spot;
+    readonly nest: Spot & { readonly y: number };
+    readonly stand: Stand;
+  };
+  /** The jar with the bran and the bucket beside it; and the pole with which one drives a flock home. */
+  readonly bran: Stand;
+  readonly pole: Stand;
+  /** What nobody walks through, whoever goes about here: the sty, coop, hut and pond, from above. */
+  readonly solid: readonly Bounds[];
+}
+
 /** Where the player, or a friend of theirs, lives: what of it they use, and where. */
 export interface HomePlaces {
   /** In the yard, before the house: the way home leads there. */
@@ -39,6 +99,8 @@ export interface HomePlaces {
   readonly furnishings: Readonly<Record<FurnishingSpot, FurnishingPlace>>;
   /** The vegetable beds in the yard: the middle of each, in their order, and the way they lie. */
   readonly garden: { readonly beds: readonly Spot[]; readonly yaw: number };
+  /** The yard behind the house. */
+  readonly backyard: BackyardPlace;
   /** The basket with the puppies, which look that way out of it, and the bowl beside it. */
   readonly puppy: { readonly nest: Spot & { readonly yaw: number }; readonly bowl: Spot };
 }

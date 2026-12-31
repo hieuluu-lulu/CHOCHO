@@ -2,6 +2,7 @@ import { LOAN_COUNT, LOAN_LEFT, LOAN_NONE, LOAN_RIDDEN } from './loans.ts';
 import { across, createTable, line, step, turn, upwards, type Row } from './table.ts';
 import {
   BOAT_COUNT,
+  CAGE_LOOKS,
   CRAFT_LOOKS,
   EXPRESSION_COUNT,
   FIND_COUNT,
@@ -11,10 +12,13 @@ import {
   HOME_LOOKS,
   LANTERN_COUNT,
   LANDING_COUNT,
+  PIG_COUNT,
+  PIG_DOING_COUNT,
   PUPPY_DOING_COUNT,
   PUPPY_LOOKS,
   SEAT_COUNT,
   TOOL_COUNT,
+  YARD_LOOKS,
 } from './village.ts';
 
 /**
@@ -127,6 +131,17 @@ const TABLE = createTable({
   garden: step(GARDEN_LOOKS - 1),
   /** And their patches in the fields. */
   farm: step(FARM_LOOKS - 1),
+  /** And the animals behind their house. */
+  yard: step(YARD_LOOKS - 1),
+  /** A pig of theirs that is out of its sty, 0 for none; where it is, and what it does. */
+  pig: step(PIG_COUNT),
+  pigX: across,
+  pigY: upwards,
+  pigZ: across,
+  pigFacing: turn,
+  pigDoing: step(PIG_DOING_COUNT - 1),
+  /** What sits in the cage that hangs from their hand, 0 for none. */
+  cage: step(CAGE_LOOKS - 1),
   /** What they work with, or wave, by its order among the tools, and one more; 0: nothing. */
   tool: step(TOOL_COUNT),
   /** What is to be read in their face, by its order among the expressions; 0: nothing special. */

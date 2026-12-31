@@ -110,14 +110,11 @@ export const NEIGHBORHOOD_WAYPOINTS: readonly Waypoint[] = [
   { id: 'a-gate', x: -2.2, z: -4.05 },
   { id: 'a-yard', x: -4.9, z: -4.05 },
   { id: 'a-yard-north', x: -5.2, z: -7.6 },
-  // Compound C: its yard, the path beside the house and the garden behind.
+  // Compound C: its yard, and the garden beside the house.
   { id: 'cross-c', x: -16.4, z: -20 },
   { id: 'c-yard', x: -16.4, z: -16.1 },
   { id: 'c-yard-west', x: -21.1, z: -16 },
-  { id: 'c-side', x: -21.37, z: -14.2 },
-  { id: 'c-side-south', x: -21.37, z: -9.2 },
-  { id: 'c-garden', x: -18.8, z: -8.4 },
-  { id: 'c-garden-west', x: -21.2, z: -7.7 },
+  { id: 'c-garden', x: -21.4, z: -13.6 },
   // Compound D.
   { id: 'd-gate', x: 2.2, z: -9.95 },
   { id: 'd-yard', x: 5, z: -9.95 },
@@ -144,12 +141,14 @@ export const NEIGHBORHOOD_WAYPOINTS: readonly Waypoint[] = [
 
 /**
  * Hand-placed waypoints of market and meadow, where the grid does not reach or a gap has to be
- * found: the way into the orchard behind the stalls, the fisherman's corner.
+ * found: the way into the orchard behind the stalls, the one behind o Lành's stall, the fisherman's
+ * corner.
  */
 export const OUTLYING_WAYPOINTS: readonly Waypoint[] = [
   { id: 'orchard-gap-out', x: 65, z: -18.4 },
   { id: 'orchard-gap', x: 65, z: -20 },
   { id: 'orchard-gap-in', x: 65, z: -21.8 },
+  { id: 'behind-stock', x: 45.7, z: -15.4 },
   { id: 'hut-door', x: -73.6, z: -21 },
   { id: 'hut-north', x: -78.9, z: -25.6 },
   { id: 'hut-rack', x: -77.9, z: -18.2 },

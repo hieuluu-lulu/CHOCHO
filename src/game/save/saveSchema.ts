@@ -87,6 +87,48 @@ export interface SavedFarm {
 
 export const WILD_FARM: SavedFarm = { plots: {}, produce: {} };
 
+/** A hen, a duck or a pig: how many days it has grown, and whether it is a cock. */
+export interface SavedAnimal {
+  readonly grown: number;
+  readonly cock: boolean;
+}
+
+/** All of one kind behind the house. */
+export interface SavedPen {
+  /** By their places; null for a free one. */
+  readonly animals: readonly (SavedAnimal | null)[];
+  /** The day on which they were fed last; 0 for never. */
+  readonly fedOn: number;
+  readonly eggs: number;
+}
+
+/** What the player raises behind their house. */
+export interface SavedStock {
+  readonly pens: Readonly<Partial<Record<string, SavedPen>>>;
+  /** Eggs for the market. */
+  readonly basket: Readonly<Record<string, number>>;
+  /** Who sits in the bamboo cage; null without one. */
+  readonly cage: {
+    readonly id: string;
+    readonly grown: boolean;
+    readonly animals: readonly SavedAnimal[];
+  } | null;
+  /** Eggs under a hen, and since which day. */
+  readonly brood: number;
+  readonly broodSince: number;
+  readonly washedOn: number;
+  /** The day on which a pig got out of its sty last; 0 for never. */
+  readonly escapedOn: number;
+  /** How many chickens there have been, and up to which day all of this has been worked out. */
+  readonly hatched: number;
+  readonly day: number;
+}
+
+export const NO_STOCK: SavedStock = {
+  ...{ pens: {}, basket: {}, cage: null, brood: 0, broodSince: 0 },
+  ...{ washedOn: 0, escapedOn: 0, hatched: 0, day: 0 },
+};
+
 /** A puppy that has been taken in. */
 export interface SavedPuppy {
   readonly coatId: string;
@@ -130,6 +172,8 @@ export interface SavedProgress {
   readonly farm: SavedFarm;
   /** Their best time on each course of đua xe đạp, in hundredths of a second. Since version 8. */
   readonly bestTimes: Readonly<Record<string, number>>;
+  /** The animals behind their house. Since version 9. */
+  readonly stock: SavedStock;
   /** Their puppy; null without one. Since version 6. */
   readonly puppy: SavedPuppy | null;
 }
@@ -198,6 +242,12 @@ export const SAVE_MIGRATIONS: readonly SaveMigration[] = [
     version: 8,
     progress: isObject(save.progress) ? { ...save.progress, bestTimes: {} } : save.progress,
   }),
+  // 8 → 9: hens, ducks and pigs. There was no yard behind the house to keep them in.
+  (save) => ({
+    ...save,
+    version: 9,
+    progress: isObject(save.progress) ? { ...save.progress, stock: NO_STOCK } : save.progress,
+  }),
 ];
 
 export const EMPTY_PROGRESS: SavedProgress = {
@@ -216,6 +266,7 @@ export const EMPTY_PROGRESS: SavedProgress = {
   garden: BARE_GARDEN,
   farm: WILD_FARM,
   bestTimes: {},
+  stock: NO_STOCK,
   puppy: null,
 };
 
@@ -366,6 +417,42 @@ function validate(progress: JsonObject): SaveReading {
     );
     return { plots: Object.fromEntries(plots), produce: scores(value.produce) };
   };
+  const animal = (value: unknown): SavedAnimal | null => {
+    if (value === null) return null;
+    const { grown, cock } = isObject(value) ? value : {};
+    if (isScore(grown) && typeof cock === 'boolean') return { grown, cock };
+    intact = false;
+    return null;
+  };
+  const whole = (value: unknown): number => {
+    if (isScore(value)) return value;
+    intact = false;
+    return 0;
+  };
+  const stock = (value: unknown): SavedStock => {
+    if (!isObject(value) || !isObject(value.pens)) {
+      intact = false;
+      return NO_STOCK;
+    }
+    const pens = Object.entries(value.pens).map(([id, pen]): readonly [string, SavedPen] => {
+      const { animals, fedOn, eggs } = isObject(pen) ? pen : {};
+      if (!Array.isArray(animals)) intact = false;
+      const kept = Array.isArray(animals) ? animals.map(animal) : [];
+      return [id, { animals: kept, fedOn: whole(fedOn), eggs: whole(eggs) }];
+    });
+    const { cage } = value;
+    let caged: SavedStock['cage'] = null;
+    if (isObject(cage) && typeof cage.id === 'string' && Array.isArray(cage.animals)) {
+      const animals = cage.animals.map(animal).filter((each) => each !== null);
+      caged = { id: cage.id, grown: cage.grown === true, animals };
+    } else if (cage !== null) intact = false;
+    return {
+      ...{ pens: Object.fromEntries(pens), basket: scores(value.basket), cage: caged },
+      ...{ brood: whole(value.brood), broodSince: whole(value.broodSince) },
+      ...{ washedOn: whole(value.washedOn), escapedOn: whole(value.escapedOn) },
+      ...{ hatched: whole(value.hatched), day: whole(value.day) },
+    };
+  };
   const puppy = (value: unknown): SavedPuppy | null => {
     if (value === null) return null;
     const { coatId, nameId, ownName, meals, fedOn, along, practice } = isObject(value) ? value : {};
@@ -404,6 +491,7 @@ function validate(progress: JsonObject): SaveReading {
     garden: garden(progress.garden),
     farm: farm(progress.farm),
     bestTimes: scores(progress.bestTimes),
+    stock: stock(progress.stock),
     puppy: puppy(progress.puppy),
   };
   return { status: intact ? 'ok' : 'repaired', progress: read };

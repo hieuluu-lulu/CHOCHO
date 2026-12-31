@@ -37,6 +37,7 @@ import { Garden } from './Garden';
 import { LapTimes } from './LapTimes';
 import { Puppy } from './Puppy';
 import { Purse } from './Purse';
+import { Livestock } from './Livestock';
 import { Stock } from './Stock';
 
 interface ProgressOptions {
@@ -90,8 +91,15 @@ export class ProgressSystem implements ChallengeLedger {
   readonly laps = new LapTimes(() => {
     this.#commit();
   });
-  /** What there is of both to be sold. */
-  readonly stock = new Stock(this.garden, this.farm);
+  /** The hens, ducks and pigs behind their house, and the eggs that they have gathered. */
+  readonly livestock = new Livestock(
+    () => this.clock.day,
+    () => {
+      this.#commit();
+    },
+  );
+  /** What there is of all that to be sold. */
+  readonly stock = new Stock(this.garden, this.farm, this.livestock);
   /** The puppy that they have taken in, if they have. */
   readonly puppy = new Puppy(
     () => this.clock.day,
@@ -311,6 +319,8 @@ export class ProgressSystem implements ChallengeLedger {
     info['garden.produce'] = this.garden.produce;
     info['farm.code'] = this.farm.code;
     info['farm.produce'] = this.farm.produce;
+    info['stock.code'] = this.livestock.code;
+    info['stock.eggs'] = this.livestock.produce;
     info['puppy.name'] = this.puppy.name;
     info['puppy.stage'] = this.puppy.stage;
     info['puppy.hungry'] = this.puppy.hungry;
@@ -433,7 +443,7 @@ export class ProgressSystem implements ChallengeLedger {
     const found = [this.#keepsakes, this.#places, this.#lessons, this.#secrets];
     const facts = [...found, this.#flags, this.#best];
     const { money, fish } = this.purse;
-    const grows = !this.garden.isEmpty || !this.farm.isEmpty;
+    const grows = !this.garden.isEmpty || !this.farm.isEmpty || !this.livestock.isEmpty;
     const settled = this.furnishings.count > 0 || grows || this.puppy.exists;
     const idle = this.purse.isEmpty && !settled;
     return {
@@ -504,6 +514,7 @@ export class ProgressSystem implements ChallengeLedger {
     this.furnishings.restore(saved.home);
     this.garden.restore(saved.garden);
     this.farm.restore(saved.farm);
+    this.livestock.restore(saved.stock);
     this.laps.restore(saved.bestTimes);
     this.puppy.restore(saved.puppy);
     const [worn] = known([saved.wornCosmeticId], OUTFIT_IDS);
@@ -527,6 +538,7 @@ export class ProgressSystem implements ChallengeLedger {
       home: this.furnishings.save(),
       garden: this.garden.save(),
       farm: this.farm.save(),
+      stock: this.livestock.save(),
       bestTimes: this.laps.save(),
       puppy: this.puppy.save(),
     });

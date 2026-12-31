@@ -1,5 +1,6 @@
 import { enFair } from './enFair';
 import { enHeist } from './enHeist';
+import { enStock } from './enStock';
 import { enLife } from './enLife';
 import { enMenu } from './enMenu';
 import { enPastimes } from './enPastimes';
@@ -9,6 +10,7 @@ import { enTogether } from './enTogether';
 import { enGestures } from './enGestures';
 import { enPhoto } from './enPhoto';
 import { enVillage } from './enVillage';
+import { enYard } from './enYard';
 import type { UiStrings } from './vi';
 
 /**
@@ -109,7 +111,7 @@ export const en: UiStrings = {
       sow: 'Sow',
       water: 'Water',
       harvest: 'Pick',
-      sellProduce: 'Sell greens',
+      sellProduce: 'Sell all',
       seePuppies: 'Puppies',
       nextPuppy: 'Next',
       takePuppy: 'Take in',
@@ -200,6 +202,7 @@ export const en: UiStrings = {
       dangleFish: 'Dangle',
       whistleOut: 'Whistle',
       takeSandals: 'Take',
+      ...enStock.buttons,
       wish: 'Wish well',
       sitAtMat: 'Wrap cakes',
       wrapCake: 'Go on',
@@ -431,6 +434,7 @@ export const en: UiStrings = {
       dangleFish: 'Dangle the dried fish',
       whistleOut: 'Whistle to turn their heads',
       takeSandals: 'Take this pair',
+      ...enStock.prompts,
       wish: 'Bow, and wish them a good year',
       sitAtMat: 'Sit down to wrap a bánh chưng',
       wrapCake: 'Go on wrapping',
@@ -569,7 +573,8 @@ export const en: UiStrings = {
     fair: 'Fair tonight',
     purse: 'Money in your pocket: {amount}',
     creel: 'Fish in your creel: {count}',
-    basket: 'Vegetables in your basket: {count}',
+    basket: 'Greens and eggs in your basket: {count}',
+    yard: enYard,
     keep: 'Keep it in the journal',
     warning: {
       title: '{name} is growling…',

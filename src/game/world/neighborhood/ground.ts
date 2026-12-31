@@ -9,7 +9,7 @@ import { HALL_PAVING, HALL_YARD, SCHOOL, SCHOOL_PAVING } from '../countryside/ci
 import { DOG_YARD_BARE, DOG_YARD_EARTH, DOG_YARD_SLABS } from '../countryside/dogYardEarth';
 import { DOG_YARD_GROUNDS, DOG_YARD_VERGE } from '../countryside/dogYardLayout';
 import { PAGODA } from '../countryside/eastLayout';
-import { FRIENDS_EARTH, FRIENDS_GROUNDS } from '../countryside/friendsLaneLayout';
+import { FRIENDS_EARTH, FRIENDS_GROUNDS, FRIENDS_YARDS } from '../countryside/friendsLaneLayout';
 import { GARDEN_EARTH } from '../countryside/gardenLayout';
 import { GROVE } from '../countryside/groveLayout';
 import { HAMLET_EARTH, HAMLET_SITES, HAMLET_SLABS } from '../countryside/hamletLayout';
@@ -18,9 +18,11 @@ import { PAGODA_PAVING } from '../countryside/pagodaLayout';
 import { ISLET_EARTH, ISLET_PAVING } from '../islet/ground';
 import { COUNTRY_WATER, FARMS, KILN_YARD, PASTURE } from '../countryside/layout';
 import { bankFor } from '../terrain/Channel';
+import { coverOf } from '../terrain/coverOf';
 import { SALT_YARD } from '../countryside/coastFields';
 import { COAST } from '../countryside/seaLayout';
 import { CULVERT, FAIR_GROUNDS, YARD_CROSSING } from '../countryside/southLayout';
+import { BACKYARD_EARTH, BACKYARD_PAVING } from './backyard';
 import { SIDE_GATE, YARD_GATE } from './buildCommunalYard';
 import { MARKET_AISLE } from './buildMarket';
 import { VILLAGE_WHARF } from '../countryside/riverLayout';
@@ -171,6 +173,7 @@ const EARTH: readonly Strip[] = [
   ...FAIR_EARTH,
   ...ISLET_EARTH,
   ...DOG_YARD_EARTH,
+  ...BACKYARD_EARTH,
 ];
 
 /** What is laid with slabs or brick: the main lane, the yards and the ground under every gate. */
@@ -194,6 +197,7 @@ const PAVED: readonly PavedStrip[] = [
   ...ISLET_PAVING,
   ...PAGODA_PAVING,
   { ...DOG_YARD_SLABS, tint: BRICK },
+  ...BACKYARD_PAVING.map((slabs) => ({ ...slabs, tint: SLABS })),
 ];
 
 const surfaced = [...PAVED, ...EARTH];
@@ -214,7 +218,7 @@ const plan: GroundPlan = {
   curbs: [],
   dirt: [
     // Under the haystacks and at the feet of the palms, where nothing grows.
-    [-20.4, -5.5, 2.2, 1.9],
+    [-23.1, -11.4, 1.7, 1.7],
     [4.9, -3.4, 2, 2.2],
     [16.7, -35.7, 2.2, 2],
     [-15.6, -40.4, 2.1, 1.9],
@@ -310,6 +314,7 @@ const beds: readonly PlantingBed[] = [
   ),
   ...HAMLET_SITES.map(({ grounds }) => meadow(grounds)),
   meadow(FRIENDS_GROUNDS),
+  meadow(area(FRIENDS_YARDS.maxX - 1, FRIENDS_YARDS.minZ, FRIENDS_YARDS.maxX, MARKET.north), 1),
   meadow(FAIR_GROUNDS, 1),
   meadow(DOG_YARD_GROUNDS, 0.9),
   meadow(DOG_YARD_VERGE, 0.9),
@@ -321,11 +326,7 @@ const beds: readonly PlantingBed[] = [
 export const NEIGHBORHOOD_GROUND = { plan, beds } as const;
 
 /** Whether a spot is paved or trodden bare, so that nothing is planted there. */
-export function isPaved(x: number, z: number): boolean {
-  return surfaced.some(
-    (strip) => x >= strip.minX && x <= strip.maxX && z >= strip.minZ && z <= strip.maxZ,
-  );
-}
+export const isPaved = coverOf(surfaced);
 
 /**
  * How far around the player the sun's shadows reach, and how tall what throws them is: the map

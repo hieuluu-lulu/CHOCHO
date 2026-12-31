@@ -215,8 +215,8 @@ describe('PracticeScene', () => {
     // The shading ramps of the player and of their patches, the dogs, the cloth between the two,
     // the keepsakes, the sandals, the crowd and the story's people and things, the tools in the
     // hand, the seller of tàu hũ and the child on the bank, the haze of the incense, the halo of a lantern in the hand,
-    // and what rain falls on, are the scene's own textures and go with it.
-    expect(disposeRamp).toHaveBeenCalledTimes(14);
+    // the cage that is carried, and what rain falls on, are the scene's own textures and go with it.
+    expect(disposeRamp).toHaveBeenCalledTimes(15);
     expect(disposals.length).toBeGreaterThan(0);
     expect(disposals.every((spy) => spy.mock.calls.length > 0)).toBe(true);
     expect(disposeTexture).not.toHaveBeenCalled();

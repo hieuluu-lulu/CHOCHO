@@ -36,6 +36,11 @@ export class PastimeSystem {
     return (this.#current ?? this.#near)?.action ?? null;
   }
 
+  /** What the button that throws sandals does instead: in the middle of something, or near it. */
+  get other(): PastimeAction | null {
+    return this.#current ? (this.#current.other ?? null) : (this.#near?.offers ?? null);
+  }
+
   get target(): string | null {
     return (this.#current ?? this.#near)?.target ?? null;
   }
@@ -54,7 +59,7 @@ export class PastimeSystem {
     }
     const { id, line, count, total, gauge } = pastime;
     const subject = pastime.subject ?? undefined;
-    const other = this.#current?.other ?? null;
+    const other = this.#current || pastime === this.#near ? this.other : null;
     const full = gauge === null ? null : Math.round(gauge * GAUGE_STEPS) / GAUGE_STEPS;
     const before = this.#view;
     const same =
@@ -101,9 +106,11 @@ export class PastimeSystem {
     if (pastime.active) this.#current ??= pastime;
   }
 
-  /** Does the other thing that can be done in the middle of it, if there is one. */
+  /** Does the other thing that can be done in the middle of it, or near it, if there is one. */
   interactOther(player: Performer): void {
-    this.#current?.interactOther?.(player);
+    const pastime = this.#current ?? (this.#near?.offers ? this.#near : null);
+    pastime?.interactOther?.(player);
+    if (!this.#current && pastime?.active) this.#current = pastime;
   }
 
   /** One step. Whoever is carried is moved by it. */

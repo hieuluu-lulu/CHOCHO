@@ -1,4 +1,5 @@
-import { BoxGeometry, IcosahedronGeometry, TorusGeometry } from 'three';
+import { BoxGeometry, TorusGeometry } from 'three';
+import { icosahedron } from '../../../utils/ellipsoid';
 import { PALETTE } from '../../../data/palette';
 import type { Offset, PropBuilder, WorldBuilder } from '../WorldBuilder';
 import { Facets } from './facets';
@@ -220,14 +221,14 @@ function heap(
     const angle = (index / 6) * Math.PI * 2 + x;
     const [dx, dz] = [Math.cos(angle) * size * 1.25, Math.sin(angle) * size * 1.25];
     const color = colors[index % colors.length] ?? PALETTE.gold;
-    prop.shape(new IcosahedronGeometry(size, 0), color, {
+    prop.shape(icosahedron(size, 0), color, {
       x: x + dx,
       y: y + size * 0.6,
       z: z + dz,
     });
   }
   const top = colors[0] ?? PALETTE.gold;
-  prop.shape(new IcosahedronGeometry(size, 0), top, { x, y: y + size * 1.5, z, yaw: 0.6 });
+  prop.shape(icosahedron(size, 0), top, { x, y: y + size * 1.5, z, yaw: 0.6 });
 }
 
 const GOODS: Readonly<Record<StallGoods, (prop: PropBuilder) => void>> = {
@@ -258,7 +259,7 @@ const GOODS: Readonly<Record<StallGoods, (prop: PropBuilder) => void>> = {
   greens(prop) {
     for (let bunch = 0; bunch < 5; bunch += 1) {
       const x = -1.05 + bunch * 0.3;
-      const leaves = new IcosahedronGeometry(0.13, 0).scale(1, 0.55, 1.7);
+      const leaves = icosahedron(0.13, 0).scale(1, 0.55, 1.7);
       const tint = bunch % 2 === 0 ? PALETTE.leafGreen : PALETTE.banana;
       prop.shape(leaves, tint, { x, y: BOARD + 0.07, z: TABLE.z - 0.1, yaw: bunch * 0.7 });
       prop.shape(
@@ -269,7 +270,7 @@ const GOODS: Readonly<Record<StallGoods, (prop: PropBuilder) => void>> = {
     for (let index = 0; index < 4; index += 1) {
       const x = 0.55 + (index % 2) * 0.16;
       const z = TABLE.z - 0.2 + Math.floor(index / 2) * 0.22;
-      const aubergine = new IcosahedronGeometry(0.07, 0).scale(0.8, 0.8, 1.9);
+      const aubergine = icosahedron(0.07, 0).scale(0.8, 0.8, 1.9);
       prop.shape(aubergine, '#6B3F7A', { x, y: BOARD + 0.06, z, yaw: 0.4 + index });
     }
     const rim = basket(prop, 0.92, BOARD, TABLE.z + 0.14, 0.24);
@@ -373,9 +374,9 @@ const GOODS: Readonly<Record<StallGoods, (prop: PropBuilder) => void>> = {
       const tip: Point = [x + lean, BOARD + 0.5, TABLE.z];
       prop.shape(tube([x, BOARD + 0.12, TABLE.z], tip, 0.008, 3), PALETTE.bambooOld);
       const color = paints[figure % paints.length] ?? PALETTE.gold;
-      prop.shape(new IcosahedronGeometry(0.055, 0), color, { x: tip[0], y: tip[1], z: tip[2] });
+      prop.shape(icosahedron(0.055, 0), color, { x: tip[0], y: tip[1], z: tip[2] });
       const crest = paints[(figure + 2) % paints.length] ?? PALETTE.gold;
-      prop.shape(new IcosahedronGeometry(0.03, 0), crest, {
+      prop.shape(icosahedron(0.03, 0), crest, {
         x: tip[0],
         y: tip[1] + 0.07,
         z: tip[2],
@@ -386,7 +387,7 @@ const GOODS: Readonly<Record<StallGoods, (prop: PropBuilder) => void>> = {
       const x = -0.75 + mask * 0.5;
       const z = HALF_Z - 0.2;
       const y = under(z) - 0.5;
-      const face = new IcosahedronGeometry(0.15, 1).scale(1, 1.2, 0.35);
+      const face = icosahedron(0.15, 1).scale(1, 1.2, 0.35);
       prop.shape(face, mask % 2 === 0 ? PALETTE.wallWhite : PALETTE.paperRed, { x, y, z });
       for (const side of [-1, 1]) {
         prop.box(PALETTE.rubber, 0.045, 0.03, 0.02, {
@@ -425,7 +426,7 @@ const GOODS: Readonly<Record<StallGoods, (prop: PropBuilder) => void>> = {
     for (let index = 0; index < 7; index += 1) {
       const x = -1.02 + (index % 4) * 0.34;
       const z = TABLE.z - 0.16 + Math.floor(index / 4) * 0.32;
-      const body = new IcosahedronGeometry(0.09, 0).scale(1.9, 0.5, 0.75);
+      const body = icosahedron(0.09, 0).scale(1.9, 0.5, 0.75);
       prop.shape(body, index % 3 === 0 ? PALETTE.tinRoof : PALETTE.steel, {
         x,
         y: BOARD + 0.05,

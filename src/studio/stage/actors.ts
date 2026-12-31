@@ -62,7 +62,8 @@ export interface PlayerAct {
   /** What sets it off; and again every so many seconds, or once. */
   readonly start?: (animator: PlayerAnimator) => void;
   readonly every?: number;
-  readonly tool?: Tool;
+  /** What they have in their hands: all the time, or as it changes. */
+  readonly tool?: Tool | ((time: number) => Tool | null);
   /** Set to work on the pose itself, for what only villagers do. */
   readonly pose?: (pose: PlayerPose, time: number) => void;
   readonly asleep?: boolean;
@@ -111,10 +112,12 @@ export function playerModel(kit: Kit, who: Performer, act: PlayerAct): StudioMod
   const figure = createPerformer(kit, who);
   const animator = new PlayerAnimator();
   const tools = act.tool ? new HandTools() : null;
+  const inHand = (at: number): Tool | null =>
+    typeof act.tool === 'function' ? act.tool(at) : (act.tool ?? null);
   if (tools) {
     figure.attach('right-forearm', tools.right);
     figure.attach('left-forearm', tools.left);
-    tools.show(act.tool ?? null, 0);
+    tools.show(inHand(0), 0);
   }
   const ride = act.rides === undefined ? null : new ParkedRide();
   const bicycle = ride ? new BicycleView(ride) : null;
@@ -150,7 +153,7 @@ export function playerModel(kit: Kit, who: Performer, act: PlayerAct): StudioMod
       figure.setAsleep(act.asleep === true, liesOnBack(pose));
       figure.applyPose(pose);
       figure.feel(act.face ?? animator.expression, dt);
-      tools?.show(act.tool ?? null, time);
+      tools?.show(inHand(time), time);
       bicycle?.update(1, time, Infinity);
     },
     dispose() {
@@ -273,7 +276,7 @@ export function puppyModel(kit: Kit, look: PuppyLook, doing: PuppyDoing, speed =
 }
 
 /** Whoever draws animals leaves out what a camera does not see: this one sees all of them. */
-function watcher(away: number): PerspectiveCamera {
+export function watcher(away: number): PerspectiveCamera {
   const camera = new PerspectiveCamera(60, 1, 0.1, 100);
   camera.position.set(-away, away * 0.8, -away);
   camera.lookAt(0, 0.3, 0);

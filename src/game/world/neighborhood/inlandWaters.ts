@@ -6,6 +6,7 @@ import { GUANYIN_POND, PAGODA_LEVEL } from '../countryside/pagodaLayout';
 import { POND_KERB, WATER_LEVEL } from '../kit/pond';
 import { CANAL_LEVEL } from '../terrain/Channel';
 import type { InlandWater } from '../water/waterSheet';
+import { BACKYARD_PONDS } from './backyard';
 import { POND } from './buildPondBlock';
 import { area } from './layout';
 
@@ -39,4 +40,5 @@ export const INLAND_WATERS: readonly InlandWater[] = [
     level: PAGODA_LEVEL + WATER_LEVEL,
     current: 0,
   },
+  ...BACKYARD_PONDS,
 ];

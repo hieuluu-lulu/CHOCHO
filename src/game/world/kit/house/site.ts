@@ -42,6 +42,8 @@ export interface HouseSite {
   /** Where along the rear wall there are windows, and where in the gable towards +X. */
   readonly rear: readonly number[];
   readonly gable: number | undefined;
+  /** Where along the rear wall there is a door as well; only in a house that is `open`. */
+  readonly back?: number | undefined;
 }
 
 /** One part of a house: it adds itself to the world, whose frame is that of the house. */

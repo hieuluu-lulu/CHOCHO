@@ -416,6 +416,35 @@ describe('the rooms', () => {
     expect(host.news()).toEqual([{ type: 'left', seat: 1 }]);
   });
 
+  it('tells whoever it is about, and nobody else, what was done for their animals', () => {
+    const { hall, wait } = createHall();
+    const host = new FakeWindow(hall).create('Tí');
+    const { code } = host.welcome;
+    const [na, bi] = ['Na', 'Bi'].map((name) => new FakeWindow(hall).join(code, name));
+    if (!na || !bi) throw new Error('Nobody came');
+    const caredFor = (window: FakeWindow): ServerMessage[] =>
+      window.news().filter(({ type }) => type === 'cared');
+    for (const window of [host, na, bi]) window.news();
+    na.say({ type: 'care', to: 0, deed: 2 });
+    expect(caredFor(host)).toEqual([{ type: 'cared', seat: 1, deed: 2 }]);
+    expect([...caredFor(na), ...caredFor(bi)]).toEqual([]);
+    // Nobody is thanked for what they do for themselves, nor for somebody who is not there.
+    wait(60);
+    for (const to of [1, 7]) na.say({ type: 'care', to, deed: 0 });
+    for (const window of [host, na, bi]) expect(caredFor(window)).toEqual([]);
+    // Nor is anything done that cannot be done.
+    wait(60);
+    for (const text of ['"to":0,"deed":99', '"to":0,"deed":-1', '"to":0', '"to":"0","deed":1'])
+      na.babble(`{"type":"care",${text}}`);
+    expect(caredFor(host)).toEqual([]);
+    // Whoever says it over and over again is not heard for a while.
+    wait(60);
+    for (let time = 0; time < 30; time += 1) na.say({ type: 'care', to: 0, deed: 4 });
+    const heard = caredFor(host).length;
+    expect(heard).toBeGreaterThan(1);
+    expect(heard).toBeLessThan(6);
+  });
+
   it('keeps a game of trốn tìm, and believes nobody who points from the other end of the village', () => {
     const { hall } = createHall();
     const host = new FakeWindow(hall).create('Tí').say({ type: 'away', away: false });

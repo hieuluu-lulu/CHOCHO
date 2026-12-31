@@ -6,7 +6,7 @@ import { bankFor, joinChannels } from '../terrain/Channel';
 import { depthInside, Landscape, type Hollow } from '../terrain/Landscape';
 import { DOG_YARD_GROUNDS, DOG_YARD_VERGE } from './dogYardLayout';
 import { EAST_HOLLOWS, EAST_RISES, PLANK_BRIDGE } from './eastLayout';
-import { FRIENDS_GROUNDS } from './friendsLaneLayout';
+import { FRIENDS_GROUNDS, FRIENDS_YARDS } from './friendsLaneLayout';
 import { GROVE_BRIDGE, GROVE_HOLLOWS } from './groveLayout';
 import { HAMLET_SITES } from './hamletLayout';
 import { ISLET_HOLLOWS } from './isletLayout';
@@ -59,6 +59,7 @@ const BUILT: readonly Bounds[] = [
   FAIR_GROUNDS,
   ...HAMLET_SITES.map(({ grounds }) => grounds),
   FRIENDS_GROUNDS,
+  FRIENDS_YARDS,
   DOG_YARD_GROUNDS,
   DOG_YARD_VERGE,
 ];

@@ -20,14 +20,16 @@ export class Facets {
   }
 
   triangle(p: Point, q: Point, r: Point, inside: Point): this {
-    a.set(...p);
-    b.set(...q);
-    c.set(...r);
+    a.fromArray(p);
+    b.fromArray(q);
+    c.fromArray(r);
     normal.subVectors(b, a).cross(c.sub(a));
     // The face should look away from `inside`; `a` lies on it.
-    const faces = normal.dot(a.sub(b.set(...inside))) >= 0;
-    const [second, third] = faces ? [q, r] : [r, q];
-    this.#positions.push(...p, ...second, ...third);
+    const faces = normal.dot(a.sub(b.fromArray(inside))) >= 0;
+    const second = faces ? q : r;
+    const third = faces ? r : q;
+    this.#positions.push(p[0], p[1], p[2], second[0], second[1], second[2]);
+    this.#positions.push(third[0], third[1], third[2]);
     return this;
   }
 

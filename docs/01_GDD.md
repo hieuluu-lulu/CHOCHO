@@ -132,6 +132,7 @@ Money is pretend đồng that a child earns with odd jobs and spends on a gift f
 | Plant rice | The roped-off plot behind the hamlet; the farmer beside it pays | 35,000 đ a plot |
 | Pick tea | Basket from the stall CÂN CHÈ at the tea hill, back to the scales with it | 3,000 đ a handful, 14 to a basket |
 | Deliver a parcel | From GỬI HÀNG by the village gate to one of eleven people | 10,000 đ and 90 đ a meter; half as much again in time and undented |
+| Raise hens, ducks and pigs (D-363) | Behind one's own house; eggs go to the greens sellers, grown animals to o Lành, who has them raised on | 3,000 to 4,000 đ an egg, 32,000 to 130,000 đ a grown animal; 10,000 to 42,000 đ a day for a full yard |
 
 Gifts at the two stalls BÁNH TRÁI: flowers 30,000 đ, sweets 45,000 đ, fruit 60,000 đ. Every trade is acted out by both people, from hand to hand. A dog's bite dents the parcel and a late one brings no tip; both are always paid for.
 

@@ -16,6 +16,7 @@ const DONE: Readonly<Record<WorkId, Partial<SavedJobs>>> = {
   tea: { tea: null },
   delivery: { parcelFor: '', dented: false },
   garden: {},
+  stock: {},
   lixi: {},
 };
 

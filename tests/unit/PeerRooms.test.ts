@@ -104,6 +104,24 @@ describe('rooms without a server', () => {
     await goHome();
   });
 
+  it('tell whoever it is about what was done for their animals, whoever keeps the room', async () => {
+    const { friends, goHome } = setup();
+    const [host, na, bi] = await friends(3);
+    if (!na || !bi) throw new Error('Nobody came');
+    na.care(2, 1);
+    na.care(0, 3);
+    host.care(1, 4);
+    await vi.advanceTimersByTimeAsync(50);
+    expect([bi.nextCare(), bi.nextCare()]).toEqual([{ seat: 1, deed: 1 }, null]);
+    expect([host.nextCare(), host.nextCare()]).toEqual([{ seat: 1, deed: 3 }, null]);
+    expect([na.nextCare(), na.nextCare()]).toEqual([{ seat: 0, deed: 4 }, null]);
+    // Whoever goes takes nothing along that nobody has asked for.
+    host.care(1, 4);
+    await vi.advanceTimersByTimeAsync(50);
+    await goHome();
+    expect(na.nextCare()).toBeNull();
+  });
+
   it('go on when whoever keeps them leaves: one of the others does, and all find back', async () => {
     const { exchange, friends, codeOf, namesOf, window, settle, goHome } = setup();
     const [host, ...others] = await friends(5);
@@ -210,6 +228,17 @@ describe('xóm chung without a server', () => {
     // The sun does not jump because somebody has gone home.
     expect(Math.abs((bi.clock ?? 0) - clock - 3)).toBeLessThan(0.5);
     expect(exchange.numbers.size).toBe(1);
+    await goHome();
+  });
+
+  it('has nobody look after the animals of strangers', async () => {
+    const { window, settle, goHome } = setup();
+    const [ti, na] = [window(), window()];
+    for (const client of [ti, na]) expect(await settle(client.stroll('Tí'))).toBe(true);
+    na.care(ti.seat ?? 0, 1);
+    ti.care(na.seat ?? 1, 1);
+    await vi.advanceTimersByTimeAsync(50);
+    expect([ti.nextCare(), na.nextCare()]).toEqual([null, null]);
     await goHome();
   });
 

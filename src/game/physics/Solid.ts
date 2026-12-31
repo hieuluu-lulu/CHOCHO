@@ -17,6 +17,8 @@ interface SolidBase {
    * behind that. Whoever is in there is seen as anywhere.
    */
   readonly hollow?: boolean;
+  /** The crown of a tree: the camera keeps out of it, but the rain comes through. */
+  readonly leafy?: boolean;
 }
 
 export interface BoxSolid extends SolidBase {

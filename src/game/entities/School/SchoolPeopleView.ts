@@ -261,6 +261,7 @@ export class SchoolPeopleView {
       sitByDrum(pose, seat, clock);
       return;
     }
+    if (mood === 'shelter') watchOver(pose, clock);
     if (mood !== 'beat') return;
     const since = keeper.sinceStroke;
     const again = smoothstep(since, 0.12, STRIKES.up);

@@ -18,6 +18,7 @@ import type { CollisionWorld } from '../game/physics/CollisionWorld';
 import type { Hush } from '../game/systems/Hush';
 import type { Passerby } from '../game/systems/Passerby';
 import { createRandom } from '../utils/createRandom';
+import type { Works } from '../utils/Works';
 import { floorOf } from './floorOf';
 import type { GameStage } from './GameStage';
 import { MovingPosts } from './MovingPosts';
@@ -41,6 +42,8 @@ export interface RaceStageSources {
   readonly room: RaceRoom | null;
   readonly fellows: () => readonly Fellow[];
   readonly emit: OnPastime;
+  /** What does not have to be made in the same breath as the rest. */
+  readonly works: Works;
 }
 
 /** Đua ghe in a scene: the boats with their crews and paddles, and everybody who cheers for them. */
@@ -52,9 +55,10 @@ export class RaceStage implements GameStage {
   readonly #player: PlayerController;
   readonly #tones = createToneRamp();
   readonly #hulls: RaceHulls;
-  readonly #crews: RaceCrewView;
-  readonly #paddles: RacePaddles;
-  readonly #crowd: RaceCrowdView;
+  // Made before anybody looks, see `works`.
+  #crews!: RaceCrewView;
+  #paddles!: RacePaddles;
+  #crowd!: RaceCrowdView;
   readonly #posts: MovingPosts;
   readonly #middle: Spot;
   readonly #near = { x: 0, y: 0, z: 0 };
@@ -80,14 +84,21 @@ export class RaceStage implements GameStage {
     const { boats, hands, crowd, homegoers } = this.pastime;
     const fans = crowd.fans.map(({ walker }) => walker);
     const goneFan = (index: number): boolean => homegoers.isGone(hands.length + index);
-    this.#hulls = new RaceHulls(boats);
-    this.#crews = new RaceCrewView(this.pastime, this.#hulls, this.#tones, heightAt);
-    this.#paddles = new RacePaddles(this.pastime, this.#crews, this.#hulls, random);
-    this.#crowd = new RaceCrowdView(crowd, this.#tones, heightAt, {
-      coverOf: (index) => homegoers.coverOf(hands.length + index),
-      get clap() {
-        return homegoers.clap;
-      },
+    const { works } = sources;
+    this.#hulls = new RaceHulls(boats, works);
+    works.soon(() => {
+      this.#crews = new RaceCrewView(this.pastime, this.#hulls, this.#tones, heightAt);
+      this.#paddles = new RacePaddles(this.pastime, this.#crews, this.#hulls, random);
+      this.object.add(this.#crews.object, this.#paddles.object);
+    });
+    works.soon(() => {
+      this.#crowd = new RaceCrowdView(crowd, this.#tones, heightAt, {
+        coverOf: (index) => homegoers.coverOf(hands.length + index),
+        get clap() {
+          return homegoers.clap;
+        },
+      });
+      this.object.add(this.#crowd.object);
     });
     this.#posts = new MovingPosts(world, place.ground, hands.length + fans.length);
     this.passersby = [
@@ -105,9 +116,7 @@ export class RaceStage implements GameStage {
     ];
     this.#middle = { x: place.meeting.x, z: (place.start + place.lanes[0].post.z) / 2 };
     this.object.name = 'race-stage';
-    this.object.add(
-      ...[this.#hulls.object, this.#crews.object, this.#paddles.object, this.#crowd.object],
-    );
+    this.object.add(this.#hulls.object);
   }
 
   /** The boat that is closest to the player, from which the drum is heard. */

@@ -1,9 +1,10 @@
 import type { Farm } from './Farm';
 import type { Garden } from './Garden';
+import type { Livestock } from './Livestock';
 
-type Basket = Pick<Garden | Farm, 'produce' | 'worth' | 'sell'>;
+type Basket = Pick<Garden | Farm | Livestock, 'produce' | 'worth' | 'sell'>;
 
-/** Everything the player has grown and not sold yet, from the yard at home and from the fields. */
+/** Everything the player has grown and not sold yet, from the yard at home, from the fields and from under their hens. */
 export class Stock implements Basket {
   readonly #baskets: readonly Basket[];
 

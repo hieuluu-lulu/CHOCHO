@@ -1,4 +1,5 @@
-import { IcosahedronGeometry, TorusGeometry } from 'three';
+import { TorusGeometry } from 'three';
+import { icosahedron } from '../../../utils/ellipsoid';
 import { PALETTE } from '../../../data/palette';
 import { Leaves } from '../foliage/Leaves';
 import { CELLS } from '../foliage/atlas';
@@ -29,7 +30,7 @@ export function addNewYearBanner(
       const x = (side * width) / 2;
       prop.solidCylinder(0.07, height + 0.3, { x });
       prop.shape(tube([x, 0, 0], [x, height + 0.42, 0], 0.055, 7, 0.036), PALETTE.bambooOld);
-      prop.shape(new IcosahedronGeometry(0.075, 1), GOLD, { x, y: height + 0.44 });
+      prop.shape(icosahedron(0.075, 1), GOLD, { x, y: height + 0.44 });
       // A pennant in the colours of the festival.
       for (const [index, color] of [PALETTE.plasticRed, GOLD, PALETTE.leafGreen].entries())
         prop.box(color, 0.3 - index * 0.07, 0.09, 0.015, {
@@ -73,8 +74,7 @@ export function addCouplet(
     prop.box('#A81820', 0.42, tall - 0.08, 0.026, { y: 0.04 });
     for (const y of [-0.025, tall - 0.02]) {
       prop.shape(tube([-0.29, y, 0], [0.29, y, 0], 0.028, 8), '#6B3A22');
-      for (const side of [-1, 1])
-        prop.shape(new IcosahedronGeometry(0.036, 1), GOLD, { x: side * 0.3, y });
+      for (const side of [-1, 1]) prop.shape(icosahedron(0.036, 1), GOLD, { x: side * 0.3, y });
     }
     words.forEach((word, index) => {
       addLettering(prop, word, {
@@ -154,7 +154,7 @@ export function addNewYearPole(world: WorldBuilder, origin: Offset): void {
     // Tied to a stake, with stones round its foot.
     for (let index = 0; index < 5; index += 1) {
       const angle = index * 1.26;
-      const stone = new IcosahedronGeometry(0.13 + (index % 3) * 0.03, 1).scale(1, 0.7, 1);
+      const stone = icosahedron(0.13 + (index % 3) * 0.03, 1).scale(1, 0.7, 1);
       prop.shape(stone, PALETTE.stone, { x: cos(angle) * 0.22, y: 0.07, z: sin(angle) * 0.22 });
     }
   });
@@ -162,8 +162,8 @@ export function addNewYearPole(world: WorldBuilder, origin: Offset): void {
 
 /** A carp of paper, red and gold: the kitchen gods ride one. Its middle is here. */
 function hangFish(prop: PropBuilder, [x, y, z]: Point, yaw: number): void {
-  prop.shape(new IcosahedronGeometry(0.08, 1).scale(1.35, 0.72, 0.42), '#EE5A2A', { x, y, z, yaw });
-  prop.shape(new IcosahedronGeometry(0.05, 0).scale(0.9, 1.15, 0.22), GOLD, {
+  prop.shape(icosahedron(0.08, 1).scale(1.35, 0.72, 0.42), '#EE5A2A', { x, y, z, yaw });
+  prop.shape(icosahedron(0.05, 0).scale(0.9, 1.15, 0.22), GOLD, {
     ...{ x: x - cos(yaw) * 0.13, y, z: z + sin(yaw) * 0.13, yaw },
   });
 }
@@ -284,7 +284,7 @@ export function addCakeMat(world: WorldBuilder, origin: Offset): void {
         16,
       );
       prop.shape(shell, color, { x, y, z });
-      const heap = new IcosahedronGeometry(radius * 0.88, 2).scale(1, 0.42, 1);
+      const heap = icosahedron(radius * 0.88, 2).scale(1, 0.42, 1);
       prop.shape(heap, full, { x, y: y + radius * 0.5, z });
     };
     bowl(rice.x, rice.z, 0.22, PALETTE.straw, '#FBF8EE');

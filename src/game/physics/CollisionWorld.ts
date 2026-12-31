@@ -183,15 +183,16 @@ export class CollisionWorld {
   }
 
   /**
-   * Height of what rain falls on at a spot: a roof, the land, or the water that lies over it. Of
-   * whoever moves about it knows nothing.
+   * Height of what rain falls on at a spot: a roof, the land, or the water that lies over it. It
+   * comes through the leaves of a tree, and of whoever moves about it knows nothing.
    */
   skyHeight(x: number, z: number): number {
     const land = this.surfaceHeight(x, z);
     const shallow = this.#terrain.waterAt?.(x, z) == null ? this.#terrain.mireAt?.(x, z) : null;
     let height = Math.max(land, shallow ?? land);
     for (const solid of this.#near(x, z, 0)) {
-      if (solid.maxY <= height || solid.unseen === true || this.#moving.has(solid)) continue;
+      if (solid.maxY <= height || solid.unseen === true || solid.leafy === true) continue;
+      if (this.#moving.has(solid)) continue;
       this.#measure(solid, x, z);
       if (this.#distance <= 0) height = solid.maxY;
     }
@@ -216,6 +217,8 @@ export class CollisionWorld {
   castSphere(origin: Vector3, direction: Vector3, maxDistance: number, clearance: number): number {
     let nearest = maxDistance;
     for (const solid of this.#opaque) {
+      // Twice, for the corners of a box that stands askew.
+      if (isBeyond(solid, origin, maxDistance + 2 * clearance)) continue;
       let hit = this.#rayEntry(solid, origin, direction, clearance);
       if (hit < 0) {
         // The sphere already touches this solid. Fall back to its actual surface, so that a camera
@@ -225,6 +228,7 @@ export class CollisionWorld {
       if (hit < nearest) nearest = hit;
     }
     for (const solid of this.#hollow) {
+      if (isBeyond(solid, origin, maxDistance)) continue;
       const enter = this.#rayEntry(solid, origin, direction, 0);
       if (enter < 0 || enter === Infinity) continue;
       nearest = Math.min(nearest, Math.max(this.#exit - clearance, enter));
@@ -535,4 +539,10 @@ export class CollisionWorld {
     this.#enter = Math.max(this.#enter, (-b - root) / a);
     this.#exit = Math.min(this.#exit, (-b + root) / a);
   }
+}
+
+/** Whether all of a solid is farther away than that: a quick look, which may say no too often. */
+function isBeyond(solid: Solid, { x, z }: Point3, reach: number): boolean {
+  const far = reach + (solid.kind === 'box' ? solid.halfX + solid.halfZ : solid.radius);
+  return Math.abs(solid.x - x) > far || Math.abs(solid.z - z) > far;
 }

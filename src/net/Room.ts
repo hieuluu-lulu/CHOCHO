@@ -2,6 +2,7 @@ import {
   GRACE_TIME,
   REPORT_RATE,
   writeMessage,
+  type Care,
   type Lure,
   type MemberInfo,
   type ServerMessage,
@@ -254,6 +255,13 @@ export class Room {
   lure(member: Member, lure: Lure): void {
     const keeper = this.#members.get(this.#keepers[lure.dog] ?? member.seat);
     if (keeper !== member) keeper?.link?.send(writeMessage(lure));
+  }
+
+  /** They have looked after the animals of somebody else, who is the only one to be told. */
+  care({ seat }: Member, { to, deed }: Care): void {
+    // Among strangers nobody sees the animals of others, let alone feeds them.
+    if (this.open || to === seat) return;
+    this.#members.get(to)?.link?.send(writeMessage({ type: 'cared', seat, deed }));
   }
 
   /** They say something, which everybody else in the room hears. Not among strangers. */

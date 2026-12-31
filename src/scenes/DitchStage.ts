@@ -204,6 +204,11 @@ export class DitchStage {
     return this.#soak.level;
   }
 
+  /** The player gets wet, or muddy, without any ditch: from a pig, that is. */
+  soil(level: SoakLevel): void {
+    this.#soak.raise(level);
+  }
+
   /** Where on the bank a dog comes to have a look at them; null once they are on their way. */
   get bank(): Spot | null {
     return this.#tumble ? this.#bank : null;

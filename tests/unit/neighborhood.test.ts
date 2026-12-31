@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import type { PlayerActions } from '../../src/game/input/PlayerActions';
 import { buildNeighborhood } from '../../src/game/world/neighborhood/createNeighborhood';
+import { BACKYARD_EARTH } from '../../src/game/world/neighborhood/backyard';
 import { POND } from '../../src/game/world/neighborhood/buildPondBlock';
 import { BANYAN } from '../../src/game/world/neighborhood/buildVillageYard';
 import { isPaved, NEIGHBORHOOD_GROUND } from '../../src/game/world/neighborhood/ground';
@@ -10,12 +11,14 @@ import { NEIGHBORHOOD_STORY } from '../../src/game/world/neighborhood/neighborho
 import {
   DITCH,
   EDGE,
+  HOME_YARD,
   MARKET,
   MEADOW,
   NEIGHBORHOOD_BOUNDS,
   NEIGHBORHOOD_SPAWN,
   ROAD_END,
   ROADSIDE_FENCE,
+  TI_GARDEN,
 } from '../../src/game/world/neighborhood/layout';
 import {
   NEIGHBORHOOD_DOG_AREA,
@@ -27,10 +30,12 @@ import { POLES } from '../../src/game/world/neighborhood/buildUtilities';
 import { RACE_GROUND, RACE_PIER } from '../../src/game/world/neighborhood/raceGround';
 import { NeighborhoodScene } from '../../src/scenes/NeighborhoodScene';
 import { actionsWith } from './actionsWith';
+import { cornersOf } from './cornersOf';
 import { createFakeAssets, createFakeMaterials } from './fakeAssets';
 import { LAKE } from '../../src/game/world/countryside/eastLayout';
 import { SALT_YARD } from '../../src/game/world/countryside/coastFields';
 import { GARDEN_EARTH } from '../../src/game/world/countryside/gardenLayout';
+import { FRIENDS_YARDS } from '../../src/game/world/countryside/friendsLaneLayout';
 import { COAST, SEA_JETTY } from '../../src/game/world/countryside/seaLayout';
 import { SOUTH } from '../../src/game/world/countryside/southLayout';
 import { insideIslet } from '../../src/game/world/countryside/isletLayout';
@@ -87,7 +92,7 @@ const PLACES: Readonly<Record<string, readonly [x: number, z: number]>> = {
   'the orchard behind the market': [65, -25],
   'under the oldest tree in it': [62.2, -35.4],
   'the far end of the orchard': [55, -39],
-  'the west garden': [46, -30],
+  'the west garden': [54, -30],
   'the east garden': [84, -25],
   'the way into the meadow': [-61, -3],
   'the football field': [-61, -21],
@@ -104,7 +109,8 @@ const PLACES: Readonly<Record<string, readonly [x: number, z: number]>> = {
   "compound A's yard": [-4.6, -4],
   "Vàng's yard": [-5, -13.8],
   "compound C's yard": [-17, -16.2],
-  "compound C's garden": [-18.2, -8.2],
+  "compound C's garden": [-21.4, -13.6],
+  'the yard behind the home by the gate': [-22, -6.4],
   "compound E's garden": [17.2, -6.6],
   "compound D's yard": [5, -9.8],
   "compound E's yard": [17, -15.6],
@@ -172,6 +178,10 @@ describe('the hamlet', () => {
     { minX: MARKET.west - 1, maxX: ROAD_END.east, minZ: EDGE.north - 0.1, maxZ: MARKET.north },
     { minX: EDGE.east - 0.1, maxX: MARKET.west, minZ: EDGE.north - 0.1, maxZ: ROADSIDE_FENCE },
     { minX: MEADOW.west, maxX: EDGE.west, minZ: EDGE.north - 0.1, maxZ: MEADOW.north },
+    // Behind the player's home, Tí's garden beside that, and behind the houses of the friends.
+    HOME_YARD,
+    TI_GARDEN,
+    { ...FRIENDS_YARDS, minX: MARKET.west - 1 },
   ];
   const inside = ({ x, z }: { x: number; z: number }): boolean =>
     isOnRacePier({ x, z }) ||
@@ -203,7 +213,7 @@ describe('the hamlet', () => {
       // The stand-in that casts a district's shadow is not seen itself.
       if (!child.layers.isEnabled(0)) return;
       meshes += 1;
-      triangles += (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
+      triangles += cornersOf(geometry).length / 3;
     });
     // Seventy districts of at most five surfaces each. The island and the village are never seen
     // from close by together: the haze hides all but a third of them.
@@ -287,9 +297,11 @@ describe('the hamlet', () => {
   it('lays no paving or earth where something solid stands on the ground', () => {
     // Under a house there is no need for a floor; what matters is that lanes are not blocked.
     // Between the beds of the garden stand jars and baskets on purpose: `garden.test.ts` walks
-    // there. In the yard of the salt makers there is salt: see `saltFields.test.ts`.
+    // there. In the yard of the salt makers there is salt: see `saltFields.test.ts`; and behind the
+    // houses are pigs, hens and ducks: see `backyards.test.ts`.
     const earth = NEIGHBORHOOD_GROUND.plan.earth.filter(
-      (lane) => !GARDEN_EARTH.includes(lane) && lane !== SALT_YARD,
+      (lane) =>
+        !GARDEN_EARTH.includes(lane) && !BACKYARD_EARTH.includes(lane) && lane !== SALT_YARD,
     );
     const blocked: string[] = [];
     for (const { minX, maxX, minZ, maxZ } of earth) {
@@ -312,7 +324,9 @@ describe('the hamlet', () => {
     expect(blocked).toEqual([]);
     expect(isPaved(0, -10)).toBe(true);
     expect(isPaved(BANYAN.x, BANYAN.z)).toBe(true);
-    expect(isPaved(-18, -6)).toBe(false);
+    // Behind the player's home, but not in Tí's garden.
+    expect(isPaved(-18.4, -6)).toBe(true);
+    expect(isPaved(-21.4, -13.6)).toBe(false);
   });
 });
 
@@ -335,7 +349,7 @@ describe('hamlet waypoints', () => {
     'nook',
     'garden',
     'a-yard-north',
-    'c-yard-west',
+    'c-garden',
     'd-yard-south',
     'e-yard-east',
     'k-yard-east',

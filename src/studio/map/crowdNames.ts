@@ -44,6 +44,7 @@ export const CROWD_NAMES: Readonly<Record<string, string>> = {
   'xom-duoi': 'Xóm Dưới',
   'xom-chua': 'Xóm Chùa',
   'gift-stall': 'Cô bán bánh trái',
+  'stock-stall': 'O Lành bán con giống',
   depot: 'Người nhận gửi hàng',
   'tea-stand': 'Cô cân chè',
   'landing-fish': 'Cô mua cá ở bến',

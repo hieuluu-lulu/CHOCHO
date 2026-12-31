@@ -1,4 +1,5 @@
 import { CatmullRomCurve3, RingGeometry, TorusGeometry, TubeGeometry, Vector3 } from 'three';
+import { Later } from '../../../utils/Works';
 import type { PropBuilder } from '../WorldBuilder';
 import { addLotusThrone, LOTUS_SEAT, LOTUS_WHITE } from './petals';
 import { carve, egg, frontOf, join, limb, sculpt, type Distance } from './sculpt';
@@ -90,29 +91,33 @@ export function addGuanyin(
   const skin = { color: '#FCE3CC', gloss: 0.2 } as const;
   const cloth = { gloss: 0.2, color: '#FFFFFF' } as const;
   const tones = { shade: '#8E99AD', shine: '#FFFFFF' } as const;
-  const robe = sculpt({
-    ...tones,
-    layers: [
-      { distance: ROBE, ...cloth },
-      { distance: VEIL, ...cloth },
-      { distance: HANDS, ...skin },
-    ],
-    min: [-0.44, -0.06, -0.42],
-    max: [0.44, 1.68, 0.36],
-    cell: 0.0265,
-  });
+  const robe = new Later(() =>
+    sculpt({
+      ...tones,
+      layers: [
+        { distance: ROBE, ...cloth },
+        { distance: VEIL, ...cloth },
+        { distance: HANDS, ...skin },
+      ],
+      min: [-0.44, -0.06, -0.42],
+      max: [0.44, 1.68, 0.36],
+      cell: 0.0265,
+    }),
+  );
   // The face finer than the cloth, and the hem of the veil round it with it.
-  const head = sculpt({
-    ...tones,
-    layers: [
-      { distance: VEIL, ...cloth },
-      { distance: FACE, ...skin },
-      { distance: HAIR_OF, color: HAIR, gloss: 0 },
-    ],
-    min: [-0.25, 1.62, -0.19],
-    max: [0.25, 2.1, 0.26],
-    cell: 0.0128,
-  });
+  const head = new Later(() =>
+    sculpt({
+      ...tones,
+      layers: [
+        { distance: VEIL, ...cloth },
+        { distance: FACE, ...skin },
+        { distance: HAIR_OF, color: HAIR, gloss: 0 },
+      ],
+      min: [-0.25, 1.62, -0.19],
+      max: [0.25, 2.1, 0.26],
+      cell: 0.0128,
+    }),
+  );
   for (const part of [robe, head]) prop.shape(part, '#FFFFFF', at);
   /** A line on the face, through points given for its left half. */
   const line = (

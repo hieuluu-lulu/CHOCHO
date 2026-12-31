@@ -7,6 +7,8 @@ export const COUNTRY_HOUSE_ANNEX = 2.8;
 export const WALL = 0.16;
 /** The double door in the middle of the front, and the frame round it. */
 export const DOOR = { width: 1.5, height: 2.05, frame: 0.1 } as const;
+/** Cửa sau: the narrow one of the kitchen, for whoever has a bucket in each hand. */
+export const BACK_DOOR = { width: 1.1, height: 1.98, frame: 0.08 } as const;
 /** The barred windows on either side of it: how high they begin over the floor. */
 export const WINDOW = { size: 1, lift: 0.95, bars: 5 } as const;
 

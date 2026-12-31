@@ -39,6 +39,7 @@ export class Leaves {
   readonly #normals: number[] = [];
   readonly #uvs: number[] = [];
   readonly #colors: number[] = [];
+  readonly #faces: number[] = [];
 
   constructor({ under = true }: { readonly under?: boolean } = {}) {
     this.#under = under;
@@ -109,6 +110,7 @@ export class Leaves {
 
   build(): BufferGeometry {
     const geometry = new BufferGeometry();
+    geometry.setIndex(this.#faces);
     geometry.setAttribute('position', new Float32BufferAttribute(this.#positions, 3));
     geometry.setAttribute('normal', new Float32BufferAttribute(this.#normals, 3));
     geometry.setAttribute('uv', new Float32BufferAttribute(this.#uvs, 2));
@@ -117,14 +119,23 @@ export class Leaves {
   }
 
   #quad(cell: Cell, a: Corner, b: Corner, c: Corner, d: Corner): this {
-    const top = [a, c, b, a, d, c];
-    for (const corner of this.#under ? [a, b, c, a, c, d, ...top] : top) {
-      this.#positions.push(corner.at.x, corner.at.y, corner.at.z);
-      this.#normals.push(corner.light.x, corner.light.y, corner.light.z);
-      this.#uvs.push(...onSheet(cell, corner.u, corner.v));
-      const { shade, warm = 0 } = corner.tint;
-      this.#colors.push(shade * (1 + warm), shade * (1 + warm * 0.3), shade * (1 - warm));
-    }
+    const first = this.#positions.length / 3;
+    const [second, third, fourth] = [first + 1, first + 2, first + 3];
+    if (this.#under) this.#faces.push(first, second, third, first, third, fourth);
+    this.#faces.push(first, third, second, first, fourth, third);
+    this.#corner(cell, a);
+    this.#corner(cell, b);
+    this.#corner(cell, c);
+    this.#corner(cell, d);
     return this;
+  }
+
+  #corner(cell: Cell, { at, light, u, v, tint }: Corner): void {
+    this.#positions.push(at.x, at.y, at.z);
+    this.#normals.push(light.x, light.y, light.z);
+    const [across, along] = onSheet(cell, u, v);
+    this.#uvs.push(across, along);
+    const { shade, warm = 0 } = tint;
+    this.#colors.push(shade * (1 + warm), shade * (1 + warm * 0.3), shade * (1 - warm));
   }
 }

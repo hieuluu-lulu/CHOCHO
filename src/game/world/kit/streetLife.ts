@@ -1,5 +1,6 @@
-import { BoxGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry } from 'three';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, type BufferGeometry } from 'three';
 import { PALETTE } from '../../../data/palette';
+import { ellipsoid } from '../../../utils/ellipsoid';
 import type { Offset, PropBuilder, WorldBuilder } from '../WorldBuilder';
 import { Facets } from './facets';
 import { tube, turned, type Point } from './shapes';
@@ -8,8 +9,7 @@ import { tube, turned, type Point } from './shapes';
 
 export type VendorGoods = 'greens' | 'fruit' | 'fish' | 'flowers' | 'eggs' | 'bread';
 
-export const lump = (x: number, y = x, z = x): IcosahedronGeometry =>
-  new IcosahedronGeometry(1, 0).scale(x, y, z);
+export const lump = (x: number, y = x, z = x): BufferGeometry => ellipsoid(x, y, z, 0);
 
 export const HEAPS: Readonly<
   Record<VendorGoods, readonly (readonly [color: string, size: number])[]>

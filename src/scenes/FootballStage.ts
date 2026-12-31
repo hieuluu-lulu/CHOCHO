@@ -18,6 +18,7 @@ import type { Bounds, CollisionWorld } from '../game/physics/CollisionWorld';
 import type { Hush } from '../game/systems/Hush';
 import type { Passerby } from '../game/systems/Passerby';
 import { createRandom } from '../utils/createRandom';
+import { AT_ONCE, type Works } from '../utils/Works';
 import { floorOf } from './floorOf';
 import type { GameStage } from './GameStage';
 import { MovingPosts } from './MovingPosts';
@@ -45,6 +46,8 @@ export interface FootballStageSources {
   readonly room: MatchRoom | null;
   readonly fellows: () => readonly MatchFellow[];
   readonly emit: OnPastime;
+  /** What does not have to be made in the same breath as the rest. */
+  readonly works?: Works;
 }
 
 /** Đá banh in a scene: the game, the ball, the nets, the children, and who wears which vest. */
@@ -52,11 +55,12 @@ export class FootballStage implements GameStage {
   readonly object: Object3D = new Group();
   readonly pastime: Football;
   readonly passersby: readonly Passerby[];
-  readonly #view: FootballView;
+  // Made before anybody looks, see `works`.
+  #view!: FootballView;
   readonly #sources: FootballStageSources;
   readonly #tones = createToneRamp();
   readonly #fans: TouchlineFans;
-  readonly #crowd: FansView;
+  #crowd!: FansView;
   /** The bodies of those who look on, and of the friends on the field. */
   readonly #posts: MovingPosts;
   readonly #rivals: MovingPosts;
@@ -81,7 +85,6 @@ export class FootballStage implements GameStage {
     for (const solid of this.pastime.solids) world.addMover(solid, this.pastime.range);
     this.#fans = new TouchlineFans(place.fans ?? [], hush, ways);
     const { kids, homegoers } = this.#fans;
-    this.#crowd = new FansView(this.#fans, this.#tones, floorAt);
     const { range } = this.pastime;
     this.#rivals = new MovingPosts(world, range, MOST, () => SHOULDER);
     this.#posts = new MovingPosts(world, aroundOf(kids.map(({ home }) => home)), kids.length);
@@ -93,9 +96,12 @@ export class FootballStage implements GameStage {
         ease: {},
       }),
     ];
-    this.#view = new FootballView(this.pastime, place, floorAt);
     this.object.name = 'football-stage';
-    this.object.add(this.#view.object, this.#crowd.object);
+    (sources.works ?? AT_ONCE).soon(() => {
+      this.#view = new FootballView(this.pastime, place, floorAt);
+      this.#crowd = new FansView(this.#fans, this.#tones, floorAt);
+      this.object.add(this.#view.object, this.#crowd.object);
+    });
   }
 
   /** Where one goes to play. */

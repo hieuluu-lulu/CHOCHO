@@ -13,6 +13,7 @@ import { CLASS_SEATS } from '../../src/game/world/kit/classroomLayout';
 import { Shuttle } from '../../src/game/school/Shuttle';
 import { Kid } from '../../src/game/pastimes/football/Kid';
 import { Walker } from '../../src/game/pastimes/group/Walker';
+import { isCovered } from '../../src/game/navigation/Shelters';
 import { Hush } from '../../src/game/systems/Hush';
 import { createNeighborhood } from '../../src/game/world/neighborhood/createNeighborhood';
 import { SCHOOL_PLAN as PLAN } from '../../src/game/world/countryside/schoolPlan';
@@ -380,5 +381,25 @@ describe('what they play', () => {
         expect(kid.awayFrom(chase.x, chase.z)).toBeLessThan(chase.radius + 1);
     }
     expect(turns.length).toBeGreaterThan(3);
+  });
+});
+
+describe('a storm over the school', () => {
+  it('has the keeper wait on the porch, and sit by his drum again afterwards', () => {
+    const { school, run, hush } = schoolAt(200);
+    const { walker } = school.keeper;
+    const { porch, stool } = PLAN.keeper;
+    const off = ({ x, z }: { x: number; z: number }): number => walker.body.awayFrom(x, z);
+    hush.storm = true;
+    run(9);
+    expect([walker.mood, off(porch) < 0.1]).toEqual(['shelter', true]);
+    expect(isCovered(area.world, walker.body.x, walker.body.z)).toBe(true);
+    // Whatever the hour, he does not go out to the drum.
+    run(50, () => {
+      expect(walker.mood).toBe('shelter');
+    });
+    hush.storm = false;
+    run(9);
+    expect([walker.mood, off(stool) < 0.1]).toEqual(['rest', true]);
   });
 });

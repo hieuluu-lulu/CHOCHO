@@ -2,13 +2,13 @@ import {
   BoxGeometry,
   ConeGeometry,
   CylinderGeometry,
-  IcosahedronGeometry,
   TorusGeometry,
   type BufferGeometry,
 } from 'three';
 import type { FolkFace, FolkLook } from '../../../data/folk';
 import { PALETTE } from '../../../data/palette';
 import type { ColoredPart } from '../../../utils/mergeColoredParts';
+import { ellipsoid } from '../../../utils/ellipsoid';
 import { RING_COLORS, RING_WAIST, swimRingParts } from '../../world/kit/bathing';
 import { wovenInLap, wovenStrip } from '../../world/kit/basketWork';
 import { sheaf } from '../../world/kit/fieldProps';
@@ -30,7 +30,48 @@ const SIDES = 9;
 const HAT_TILT = 0.1;
 
 const lump = (x: number, y: number, z: number, detail = 1): BufferGeometry =>
-  new IcosahedronGeometry(1, detail).scale(x, y, z);
+  ellipsoid(x, y, z, detail);
+
+/** What is the same on everybody, whatever they wear: hundreds of people share these. */
+const UPPER_ARM = turned(
+  [
+    [0.062, -UPPER_ARM_LENGTH - 0.02],
+    [0.078, -0.09],
+    [0.08, -0.02],
+    [0.045, 0.045],
+    [0, 0.05],
+  ],
+  7,
+);
+const FOREARM = turned(
+  [
+    [0.05, -0.15],
+    [0.055, -0.04],
+    [0.05, 0.02],
+  ],
+  7,
+);
+const HAND = lump(0.068, 0.08, 0.064);
+const THIGH = turned(
+  [
+    [0.076, -THIGH_LENGTH - 0.02],
+    [0.1, -0.08],
+    [0.098, 0],
+    [0, 0.04],
+  ],
+  7,
+);
+const shinOf = (ankle: number, calf: number): BufferGeometry =>
+  turned(
+    [
+      [ankle, -0.18],
+      [calf, -0.05],
+      [0.068, 0.02],
+    ],
+    7,
+  );
+const SHIN = { bare: shinOf(0.05, 0.058), covered: shinOf(0.066, 0.07) } as const;
+const FOOT = lump(0.07, 0.046, 0.12, 0);
 
 /**
  * Somebody of the crowd on the bones of a figure, for about a tenth of its triangles: the same
@@ -48,61 +89,19 @@ export function createFolkGeometry(
     ...limb('head', head(look)),
     ...(['left', 'right'] as const).flatMap((side) => [
       ...limb(`${side}-arm`, [
-        {
-          geometry: turned(
-            [
-              [0.062, -UPPER_ARM_LENGTH - 0.02],
-              [0.078, -0.09],
-              [0.08, -0.02],
-              [0.045, 0.045],
-              [0, 0.05],
-            ],
-            7,
-          ),
-          color: look.top === 'vest' ? colors.skin : colors.top,
-        },
+        { geometry: UPPER_ARM, color: look.top === 'vest' ? colors.skin : colors.top },
       ]),
       ...limb(`${side}-forearm`, [
-        {
-          geometry: turned(
-            [
-              [0.05, -0.15],
-              [0.055, -0.04],
-              [0.05, 0.02],
-            ],
-            7,
-          ),
-          color: long ? colors.top : colors.skin,
-        },
-        { geometry: lump(0.068, 0.08, 0.064), color: colors.skin, y: -HAND_DROP },
+        { geometry: FOREARM, color: long ? colors.top : colors.skin },
+        { geometry: HAND, color: colors.skin, y: -HAND_DROP },
       ]),
-      ...limb(`${side}-leg`, [
-        {
-          geometry: turned(
-            [
-              [0.076, -THIGH_LENGTH - 0.02],
-              [0.1, -0.08],
-              [0.098, 0],
-              [0, 0.04],
-            ],
-            7,
-          ),
-          color: colors.legs,
-        },
-      ]),
+      ...limb(`${side}-leg`, [{ geometry: THIGH, color: colors.legs }]),
       ...limb(`${side}-shin`, [
         {
-          geometry: turned(
-            [
-              [look.rolled ? 0.05 : 0.066, -0.18],
-              [look.rolled ? 0.058 : 0.07, -0.05],
-              [0.068, 0.02],
-            ],
-            7,
-          ),
+          geometry: look.rolled ? SHIN.bare : SHIN.covered,
           color: look.rolled ? colors.skin : colors.legs,
         },
-        { geometry: lump(0.07, 0.046, 0.12, 0), color: colors.skin, y: -0.19, z: -0.045 },
+        { geometry: FOOT, color: colors.skin, y: -0.19, z: -0.045 },
       ]),
     ]),
     ...held(look),
@@ -214,7 +213,7 @@ function faceOf(face: FolkFace, skin: string, hair: string): ColoredPart[] {
     }
   }
   if (face.glasses) parts.push(onFace(new BoxGeometry(0.08, 0.01, 0.01), DARK, 0, -0.01, 1.07));
-  const bridge = new IcosahedronGeometry(1, 0).scale(0.036 * nose, 0.03 * nose, 0.036 * nose);
+  const bridge = lump(0.036 * nose, 0.03 * nose, 0.036 * nose, 0);
   parts.push(onFace(bridge, shade(skin), 0, -0.2, 1.02));
   if (face.mole !== 0)
     parts.push(onFace(lump(0.013, 0.013, 0.01, 0), DARK, face.mole * 0.34, -0.42, 1.01));

@@ -1,3 +1,5 @@
+import { STOCK_ICONS } from './stockIcons';
+
 const ROUND = { stroke: 'currentColor', strokeLinejoin: 'round' } as const;
 
 /** Original icons on a 24 px grid, drawn in the current text colour. */
@@ -516,6 +518,7 @@ const ICONS = {
       <ellipse cx="18.3" cy="10.95" rx="1.95" ry="2.55" />
     </>
   ),
+  ...STOCK_ICONS,
 };
 
 export type IconName = keyof typeof ICONS;

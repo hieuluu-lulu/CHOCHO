@@ -14,6 +14,7 @@ import { RiverTraffic } from '../game/river/RiverTraffic';
 import type { AreaRiver } from '../game/world/Area';
 import { MARKET_BOAT, SAIL_BOAT } from '../game/world/kit/marketBoat';
 import { createRandom } from '../utils/createRandom';
+import { AT_ONCE, type Works } from '../utils/Works';
 
 /** Fixes how long the boats stay where, and how the drops fly. */
 const RIVER_SEED = 7;
@@ -47,6 +48,8 @@ interface RiverSources {
   readonly ferry: Ferry | null;
   /** Oars go into the water here, close enough to be heard. */
   readonly onStroke: (spot: Spot) => void;
+  /** What does not have to be made in the same breath as the rest. */
+  readonly works?: Works;
 }
 
 /**
@@ -57,7 +60,8 @@ interface RiverSources {
 export class RiverStage {
   readonly object = new Group();
   readonly #traffic: RiverTraffic;
-  readonly #fleet: FleetView;
+  /** Made before anybody looks, see `works`. */
+  #fleet!: FleetView;
   readonly #wakes: Wakes;
   readonly #rings = new WaterRings('oar-rings', 48, { time: 1.7, size: 0.8 });
   readonly #drops: DustPuffs;
@@ -76,13 +80,16 @@ export class RiverStage {
   /** Which way the ferry goes, whichever end of it is in front. */
   readonly #course = { x: -1, z: 0 };
 
-  constructor({ river, ferry, onStroke }: RiverSources) {
+  constructor({ river, ferry, onStroke, works = AT_ONCE }: RiverSources) {
     const { placement, fleet, drift } = river;
     this.#traffic = new RiverTraffic(placement, RIVER_SEED, ferry);
     this.#ferry = ferry;
     this.#onStroke = onStroke;
     const { boats } = this.#traffic;
-    this.#fleet = new FleetView(boats, fleet);
+    works.soon(() => {
+      this.#fleet = new FleetView(boats, fleet);
+      this.object.add(this.#fleet.object);
+    });
     this.#ploughs = boats.map(({ plan }) => ({
       x: 0,
       z: 0,
@@ -95,7 +102,6 @@ export class RiverStage {
     this.#drops = new DustPuffs(createRandom(RIVER_SEED), DROPS);
     this.object.name = 'river-life';
     this.object.add(
-      this.#fleet.object,
       this.#wakes.object,
       this.#plants.object,
       this.#rings.object,

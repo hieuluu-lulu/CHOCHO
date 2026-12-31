@@ -5,6 +5,7 @@ import { PLAYER_CONFIG } from '../../src/data/playerConfig';
 import { ThirdPersonCamera } from '../../src/game/camera/ThirdPersonCamera';
 import { CollisionWorld } from '../../src/game/physics/CollisionWorld';
 import type { Solid } from '../../src/game/physics/Solid';
+import { createRandom } from '../../src/utils/createRandom';
 
 const DT = 1 / 60;
 const BOUNDS = { minX: -50, maxX: 50, minZ: -50, maxZ: 50 };
@@ -194,6 +195,27 @@ describe('CollisionWorld.castSphere', () => {
     expect(cast(room, [0, 1, 0], backwards)).toBeCloseTo(far - 0.25);
     expect(cast(room, [0, 1, room.z], backwards)).toBe(10);
     expect(cast(room, [0, 4, 0], backwards)).toBe(10);
+  });
+
+  it('leaves out only what is too far off to matter', () => {
+    const random = createRandom(3);
+    const spread = (size: number): number => (random() - 0.5) * size;
+    const solids = Array.from({ length: 400 }, (_, index): Solid => {
+      const place = { x: spread(60), z: spread(60), minY: 0, maxY: 1 + random() * 3 };
+      if (index % 3 === 0) return { kind: 'cylinder', ...place, radius: 0.05 + random() };
+      const [halfX, halfZ, yaw] = [random() ** 3 * 4, random() ** 3 * 4, spread(6)];
+      const hut = index % 20 === 1 ? { unseen: true, hollow: true } : {};
+      return { kind: 'box', ...place, halfX, halfZ, yaw, ...hut };
+    });
+    const world = new CollisionWorld(solids, BOUNDS);
+    for (let ray = 0; ray < 3000; ray += 1) {
+      const from = new Vector3(spread(60), random() * 3, spread(60));
+      const way = new Vector3(spread(1), spread(0.6), spread(1)).normalize();
+      const [reach, clearance] = [random() * 5, random() * 0.3];
+      // From one end of the world to the other nothing is too far off.
+      const whole = world.castSphere(from, way, 500, clearance);
+      expect(world.castSphere(from, way, reach, clearance)).toBe(Math.min(whole, reach));
+    }
   });
 
   it('passes through invisible barriers, which still stop whoever walks into them', () => {

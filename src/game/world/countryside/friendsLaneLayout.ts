@@ -8,15 +8,17 @@ import { HALL_YARD } from './civicLayout';
  * the dike road between that fence and the yard of the village hall. No dog comes over the
  * threshold in the gap, and none follows onto the road.
  *
- *      x = 22     25.5              41
- *        :  green  |                 |
- *        :  tree   +-----------------+  z = -84
- *        :         |  the seventh    |
- *        :  lane   +-----------------+
- *   paddies        |       ...       |  paddies, market
- *        :         +-----------------+
- *   back :         |  the first      |
- *   lane :         +-----------------+  z = -24.6
+ *      x = 22     25.5         41      51
+ *        :  green  |                    |
+ *        :  tree   +-----------+--------+  z = -84
+ *        :         |  seventh  |  its   |
+ *        :  lane   |  house    |  yard  = gate
+ *   paddies        +-----------+--------+  paddies,
+ *        :         |          ...       |  in the south
+ *        :         +-----------+--------+  the orchard
+ *   back :         |  first    |  its   |  of the market
+ *   lane :         |  house    |  yard  =
+ *        :         +-----------+--------+  z = -24.6
  *  cross =gap=                       |
  *   lane :  pas-  |  village hall    |
  *        :  sage  |                  |
@@ -26,17 +28,20 @@ export const FRIEND_LOTS = {
   count: 7,
   /** The edge of the lane, on which all of them have their fence. */
   front: 25.5,
-  /** The side of the first of them, and how wide each is. */
+  /** The side of the first of them, and how wide each is, and how deep with the yard behind. */
   south: -24.6,
   width: 8.5,
+  depth: 25.9,
 } as const;
 
-const { count, front, south, width } = FRIEND_LOTS;
+const { count, front, south, width, depth } = FRIEND_LOTS;
 /** The side of the last of them, and the end of the green beyond it. */
 const NORTH = south - count * width;
 export const FRIENDS_GREEN: Bounds = area(EDGE.east + FENCE, NORTH, front + 5, NORTH - 4.2);
 /** What the paddies leave to it. */
 export const FRIENDS_GROUNDS: Bounds = area(22.1, FRIENDS_GREEN.minZ, 42.2, HALL_YARD.minZ);
+/** And behind the houses: a yard for each, and the path along the gates of those. */
+export const FRIENDS_YARDS: Bounds = area(42.2, NORTH - 0.9, front + depth + 0.9, south);
 
 /** The gap in the hamlet's fence, and the stone across it. */
 export const LANE_GAP = { z: (CROSS.south + CROSS.north) / 2, half: 1.4 } as const;

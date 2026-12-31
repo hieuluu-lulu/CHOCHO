@@ -14,6 +14,7 @@ import {
 import type { KeepsakeId } from '../../../data/collectibles';
 import { PALETTE } from '../../../data/palette';
 import { QUALITY_PRESETS } from '../../../data/settings';
+import { AT_ONCE, type Works } from '../../../utils/Works';
 import type { KeepsakePlacement } from '../../systems/ExplorationSystem';
 import { BODY_ORDER, CONTOUR_ORDER, createContour, createToneRamp } from '../celShading';
 import { createKeepsakeGeometry } from './keepsakeModels';
@@ -45,13 +46,17 @@ interface Item {
 export class KeepsakeView {
   readonly object = new Group();
   readonly #isTaken: (id: KeepsakeId) => boolean;
-  readonly #items: readonly Item[];
+  readonly #items: Item[] = [];
   readonly #tones = createToneRamp();
   readonly #rings: InstancedMesh;
   readonly #matrix = new Matrix4();
   #outlineDistance: number = QUALITY_PRESETS.high.outlineDistance;
 
-  constructor(placements: readonly KeepsakePlacement[], isTaken: (id: KeepsakeId) => boolean) {
+  constructor(
+    placements: readonly KeepsakePlacement[],
+    isTaken: (id: KeepsakeId) => boolean,
+    works: Works = AT_ONCE,
+  ) {
     this.object.name = 'keepsakes';
     this.#isTaken = isTaken;
     const material = new MeshToonMaterial({
@@ -64,19 +69,21 @@ export class KeepsakeView {
       side: BackSide,
       depthWrite: false,
     });
-    this.#items = placements.map((placement) => {
-      const geometry = createKeepsakeGeometry(placement.id);
-      const mesh = new Mesh(geometry, material);
-      mesh.name = `keepsake-${placement.id}`;
-      mesh.renderOrder = BODY_ORDER;
-      const contour = new Mesh(createContour(geometry, CONTOUR_WIDTH), contourMaterial);
-      contour.renderOrder = CONTOUR_ORDER;
-      mesh.add(contour);
-      const taken = isTaken(placement.id);
-      mesh.visible = !taken;
-      this.object.add(mesh);
-      // Taken long ago, as far as the leap is concerned.
-      return { placement, mesh, contour, takenAt: taken ? -Infinity : null };
+    works.soon(() => {
+      for (const placement of placements) {
+        const geometry = createKeepsakeGeometry(placement.id);
+        const mesh = new Mesh(geometry, material);
+        mesh.name = `keepsake-${placement.id}`;
+        mesh.renderOrder = BODY_ORDER;
+        const contour = new Mesh(createContour(geometry, CONTOUR_WIDTH), contourMaterial);
+        contour.renderOrder = CONTOUR_ORDER;
+        mesh.add(contour);
+        const taken = isTaken(placement.id);
+        mesh.visible = !taken;
+        this.object.add(mesh);
+        // Taken long ago, as far as the leap is concerned.
+        this.#items.push({ placement, mesh, contour, takenAt: taken ? -Infinity : null });
+      }
     });
     this.#rings = new InstancedMesh(
       new RingGeometry(0.34, 0.46, 28).rotateX(-Math.PI / 2),

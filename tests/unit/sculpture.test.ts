@@ -89,7 +89,7 @@ describe('the statues of the pagoda', () => {
       const prop = new PropBuilder();
       add(prop, { y: 0, z: 0 });
       let [bottom, top, wide, triangles] = [Infinity, -Infinity, 0, 0];
-      for (const { geometry } of prop.parts) {
+      for (const { geometry } of prop.settle()) {
         geometry.computeBoundingBox();
         const { min, max } = geometry.boundingBox ?? { min: new Vector3(), max: new Vector3() };
         bottom = Math.min(bottom, min.y);

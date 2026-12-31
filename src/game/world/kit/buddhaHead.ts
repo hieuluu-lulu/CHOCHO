@@ -1,11 +1,6 @@
-import {
-  CatmullRomCurve3,
-  IcosahedronGeometry,
-  TubeGeometry,
-  Vector3,
-  type BufferGeometry,
-} from 'three';
-import { GILT } from './buddhaBody';
+import { CatmullRomCurve3, TubeGeometry, Vector3, type BufferGeometry } from 'three';
+import { icosahedron } from '../../../utils/ellipsoid';
+import { GILT, type Carving } from './buddhaBody';
 import { carve, egg, frontOf, join, limb, sculpt, type Distance } from './sculpt';
 
 export const HAIR = '#2B3350';
@@ -85,31 +80,33 @@ const CROWN: Distance = (() => {
 })();
 
 /** The head of the Buddha: eyes cast down, a small smile, and hair in rows of curls. */
-export function sculptHead(): readonly (readonly [geometry: BufferGeometry, color: string])[] {
+export function sculptHead(): readonly Carving[] {
   const face: Distance = (x, y, z) => join(FACE(x, y, z), EARS(x, y, z), 0.008);
-  const head = sculpt({
-    layers: [
-      { distance: face, color: GILT.skin, gloss: 0.35 },
-      { distance: CROWN, color: HAIR, gloss: 0 },
-    ],
-    min: [-0.22, 0.94, -0.24],
-    max: [0.22, 1.69, 0.28],
-    cell: 0.0155,
-    shade: GILT.shade,
-    shine: GILT.shine,
-    backless: true,
-  });
+  const head = (): BufferGeometry =>
+    sculpt({
+      layers: [
+        { distance: face, color: GILT.skin, gloss: 0.35 },
+        { distance: CROWN, color: HAIR, gloss: 0 },
+      ],
+      min: [-0.22, 0.94, -0.24],
+      max: [0.22, 1.69, 0.28],
+      cell: 0.0155,
+      shade: GILT.shade,
+      shine: GILT.shine,
+      backless: true,
+    });
   // Finer than the rest: a smile is a matter of millimeters.
-  const mouth = sculpt({
-    layers: [{ distance: MOUTH, color: LIPS, gloss: 0.5 }],
-    min: [-0.066, 1.13, -0.18],
-    max: [0.066, 1.195, -0.08],
-    cell: 0.0062,
-    shade: '#7A2A1C',
-    shine: '#F0A07E',
-    backless: true,
-  });
-  const parts: (readonly [BufferGeometry, string])[] = [
+  const mouth = (): BufferGeometry =>
+    sculpt({
+      layers: [{ distance: MOUTH, color: LIPS, gloss: 0.5 }],
+      min: [-0.066, 1.13, -0.18],
+      max: [0.066, 1.195, -0.08],
+      cell: 0.0062,
+      shade: '#7A2A1C',
+      shine: '#F0A07E',
+      backless: true,
+    });
+  const parts: Carving[] = [
     [head, '#FFFFFF'],
     [mouth, '#FFFFFF'],
   ];
@@ -144,21 +141,22 @@ export function sculptHead(): readonly (readonly [geometry: BufferGeometry, colo
       [0.088, 1.357],
       [0.122, 1.336],
     ] as const;
-    parts.push([line(across(lashes), 0.0044), '#2B2430']);
-    parts.push([line(across(fold), 0.0022), '#B9793F']);
-    parts.push([line(across(brow), 0.0038), HAIR]);
+    parts.push([() => line(across(lashes), 0.0044), '#2B2430']);
+    parts.push([() => line(across(fold), 0.0022), '#B9793F']);
+    parts.push([() => line(across(brow), 0.0038), HAIR]);
   }
   const mark = frontOf(FACE, 0, 1.352, -0.3, 0.1);
-  parts.push([bead(0.0105).translate(0, 1.352, mark), CORAL]);
-  parts.push([bead(0.027).translate(0, 1.492, frontOf(CROWN, 0, 1.492, -0.3, 0.2) - 0.012), CORAL]);
+  parts.push([() => bead(0.0105).translate(0, 1.352, mark), CORAL]);
+  const jewel = frontOf(CROWN, 0, 1.492, -0.3, 0.2) - 0.012;
+  parts.push([() => bead(0.027).translate(0, 1.492, jewel), CORAL]);
 
-  parts.push(...curls().map((curl) => [curl, HAIR] as const));
+  parts.push(...curls().map((curl) => [() => curl, HAIR] as const));
   return parts;
 }
 
 /** A small ball, smooth to the eye though it has only twenty faces. */
 function bead(radius: number): BufferGeometry {
-  const ball = new IcosahedronGeometry(1, 0);
+  const ball = icosahedron(1, 0);
   // Every corner faces straight out, and the light runs round it as on a snail shell.
   ball.setAttribute('normal', ball.getAttribute('position').clone());
   return ball.scale(radius, radius, radius);

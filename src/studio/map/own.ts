@@ -1,11 +1,13 @@
 import { FARM_ROOM, PLOT_CROPS, PLOT_IDS, type PlotId } from '../../data/farm';
 import { BASKET_ROOM } from '../../data/garden';
+import { BREEDS } from '../../data/livestock';
 import { FURNISHING_SPOTS, type FurnishingSpot } from '../../data/furnishings';
 import { HOME_PLANS } from '../../game/world/neighborhood/homePlans';
 import { NEIGHBORHOOD_HOME } from '../../game/world/neighborhood/home';
 import { inHouse, NEIGHBOUR_HOMES } from '../../game/world/neighborhood/neighbourHomes';
 import type { NeighbourId } from '../../game/world/neighborhood/neighbourPlan';
 import { OWN_PATCHES } from '../../game/world/neighborhood/ownFarm';
+import type { Bounds } from '../../game/physics/CollisionWorld';
 import { stringsOf } from '../../ui/strings';
 import { dong, type Fact, type Marker, type Point } from './marker';
 
@@ -24,6 +26,17 @@ const own = (id: string, name: string, { x, z }: Point, facts: readonly Fact[] =
   z,
   facts,
 });
+
+const middleOf = ({ minX, maxX, minZ, maxZ }: Bounds): Point => ({
+  x: (minX + maxX) / 2,
+  z: (minZ + maxZ) / 2,
+});
+const { chicken, duck, pig } = BREEDS;
+const YARD_FACTS: readonly Fact[] = [
+  ['Nuôi được', `${String(chicken.room)} gà, ${String(duck.room)} vịt, ${String(pig.room)} heo`],
+  ['Có', 'chuồng heo, chuồng gà, ao và chòi vịt, vũng bùn, lu cám'],
+  ['Cho ăn', 'mỗi ngày một lần; qua đêm thì lớn'],
+];
 
 const middle = (spots: readonly Point[]): Point => ({
   x: spots.reduce((sum, { x }) => sum + x, 0) / Math.max(spots.length, 1),
@@ -57,6 +70,7 @@ export const OWN: readonly Marker[] = [
     ['Có', `${String(home.garden.beds.length)} luống`],
     ['Rổ chứa', `${String(BASKET_ROOM)} bó`],
   ]),
+  own('backyard', 'Sân sau nuôi gà, vịt, heo', middleOf(home.backyard.bounds), YARD_FACTS),
   own('puppies', 'Ổ chó con', home.puppy.nest, [['Nhận nuôi', 'một bé, đặt tên, dạy trò']]),
   own('furnish', 'Trang trí nhà', home.furnishings.floor, [
     ['Bày được ở', FURNISHING_SPOTS.map((spot) => SPOT_NAMES[spot]).join(', ')],
@@ -73,6 +87,17 @@ export const OWN: readonly Marker[] = [
       ['Ai ở', `bạn vào phòng thứ ${String(index + 2)}, có ba mẹ và vườn rau riêng`],
       ['Chưa có ai', 'đóng cửa, treo bảng “Nhà để dành cho bạn”'],
     ]),
+  ),
+  ...kept.map(({ places }, index) =>
+    own(
+      `kept-yard-${String(index + 1)}`,
+      `Sân sau của bạn, số ${String(index + 1)}`,
+      middleOf(places.backyard.bounds),
+      [
+        ['Của ai', 'bạn ở nhà đó; qua cho ăn, tắm heo giùm được'],
+        ['Không được', 'lượm trứng, bắt gà, dắt heo của bạn'],
+      ],
+    ),
   ),
   ...PLOT_IDS.map((plot) =>
     own(`plot-${plot}`, PLOT_NAMES[plot], middle(OWN_PATCHES[plot]), [

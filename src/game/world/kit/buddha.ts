@@ -1,4 +1,5 @@
 import { RingGeometry, TorusGeometry } from 'three';
+import { Later } from '../../../utils/Works';
 import type { PropBuilder } from '../WorldBuilder';
 import { sculptBody } from './buddhaBody';
 import { sculptHead } from './buddhaHead';
@@ -31,8 +32,8 @@ const LIGHT = [
 export function addBuddha(prop: PropBuilder, { x = 0, y, z }: At): void {
   addLotusThrone(prop, THRONE, { x, y, z });
   const seat = y + THRONE * LOTUS_SEAT;
-  for (const [geometry, color] of [...sculptBody(), ...sculptHead()])
-    prop.shape(geometry.scale(SCALE, SCALE, SCALE), color, { x, y: seat, z });
+  for (const [carve, color] of [...sculptBody(), ...sculptHead()])
+    prop.shape(new Later(() => carve().scale(SCALE, SCALE, SCALE)), color, { x, y: seat, z });
 
   const halo = { x, y: seat + 1.34 * SCALE, z: z + 0.36 };
   LIGHT.forEach(([from, to, color], ring) => {

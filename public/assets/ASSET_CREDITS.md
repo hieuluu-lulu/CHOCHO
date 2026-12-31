@@ -17,6 +17,15 @@ Record every non-original asset before shipping.
 | Cock, `crow-1` | BenjaminNelan, Freesound, "Rooster Crow 3" (no. 435506) | https://freesound.org/people/BenjaminNelan/sounds/435506/ | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
 | Cock, `crow-2` | caculo, Freesound, "rooster singing in the morning" (no. 347040) | https://freesound.org/people/caculo/sounds/347040/ | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
 | Cock, `crow-3` | JarredGibb, Freesound, "Rooster - Crow 3 - 96kHz.wav" (no. 233167) | https://freesound.org/people/JarredGibb/sounds/233167/ | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
+| Pig, `grunt-1` | JarredGibb, Freesound, "Pig - Grunt 1 - 96kHz.wav" (no. 233169) | https://freesound.org/people/JarredGibb/sounds/233169/ | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
+| Pig, `grunt-2` | JarredGibb, Freesound, "Pig - Grunt 2 - 96kHz.wav" (no. 233170) | https://freesound.org/people/JarredGibb/sounds/233170/ | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
+| Pig, `grunt-3` | JarredGibb, Freesound, "Pig - Grunt 5 (deep) - 96kHz.wav" (no. 233173) | https://freesound.org/people/JarredGibb/sounds/233173/ | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
+| Pig, `grunt-4` | JarredGibb, Freesound, "Pig - Snort 5 - 96kHz.wav" (no. 233162) | https://freesound.org/people/JarredGibb/sounds/233162/ | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
+| Pig, `squeal-1` | JarredGibb, Freesound, "Pig - Grunt and Squeal 3 - 96kHz.wav" (no. 233176) | https://freesound.org/people/JarredGibb/sounds/233176/ | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
+| Pig, `squeal-2` | JarredGibb, Freesound, "Pig - Grunt and Squeal 4 - 96kHz.wav" (no. 233177) | https://freesound.org/people/JarredGibb/sounds/233177/ | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
+| Pig that eats, `guzzle` | JarredGibb, Freesound, "Pig - Chewing 2 - 96kHz.wav" (no. 233168) | https://freesound.org/people/JarredGibb/sounds/233168/ | CC0 1.0 (public domain), stated on the sound's page | No | Cut out |
+| Chicks, `peep-1`, `peep-2` and `peep-3` | TheKingOfGeeks360, Freesound, "Fowl - Chicken; Baby Chick, Peep" (no. 826677) | https://freesound.org/people/TheKingOfGeeks360/sounds/826677/ | CC0 1.0 (public domain), stated on the sound's page | No | Three peeps, cut out |
+| Ducklings, `cheep-1` and `cheep-2` | TheKingOfGeeks360, Freesound, "Waterfowl - Ducklings, Take 2" (no. 842314) | https://freesound.org/people/TheKingOfGeeks360/sounds/842314/ | CC0 1.0 (public domain), stated on the sound's page | No | Two calls, cut out |
 | The player crying out, "Đau!" | SieuAmThanh, Freesound, "Đau" (no. 531423), recorded on 2020-07-14 | https://freesound.org/people/SieuAmThanh/sounds/531423/ | CC0 1.0 (public domain), stated on the sound's page | No | Four cries, cut out; played half as fast again, which more than undoes the 30 % by which their maker had lowered the voice |
 | Monk chanting, `chant` | mycompasstv, Freesound, "Buddhist Monk Chant / prayer, China" (no. 383167), recorded at the South Shaolin Temple in Fuzhou on 2016-03-23 | https://freesound.org/people/mycompasstv/sounds/383167/ | CC0 1.0 (public domain), stated on the sound's page | No | One stretch, cut out from breath to breath; five steady tones of insects taken out |
 | Children in a school yard, `recess` | AugustSandberg, Freesound, "Elementary school Playground" (no. 252684) | https://freesound.org/s/252684/ | CC0 1.0 (public domain), stated on the sound's page | No | One stretch, made to go round |
@@ -84,6 +93,24 @@ Taken on 2026-12-28 from Freesound's previews of the recordings (MP3), mixed to 
 | `crow-2` | 347040 | 0.08 – 2.66 |
 | `crow-3` | 233167 | 0.55 – 2.19 |
 
+### How the animals behind the houses were cut
+Taken on 2026-12-31 from Freesound's previews of the recordings (MP3), mixed to one channel at 24 kHz, freed of rumble (under 70 to 120 Hz the pigs, under 1200 Hz the young birds), faded at both ends, brought to a peak of 0.9 and packed like the dogs.
+
+| File | Source | From – to, in seconds |
+|---|---|---|
+| `grunt-1` | 233169 | 0.02 – 0.66 |
+| `grunt-2` | 233170 | 0.03 – 0.80 |
+| `grunt-3` | 233173 | 0.72 – 1.62 |
+| `grunt-4` | 233162 | 0.20 – 0.46 |
+| `squeal-1` | 233176 | 0.05 – 1.27 |
+| `squeal-2` | 233177 | 0.34 – 0.97 |
+| `guzzle` | 233168 | 2.02 – 3.60, its loudest smacks held down |
+| `peep-1` | 826677 | 1.45 – 1.74 |
+| `peep-2` | 826677 | 1.73 – 1.95 |
+| `peep-3` | 826677 | 3.63 – 3.87 |
+| `cheep-1` | 842314 | 0.31 – 0.56 |
+| `cheep-2` | 842314 | 1.55 – 1.79 |
+
 ### How the chant was cut
 Taken on 2026-12-24 from Freesound's preview of the recording (MP3), 126.62 – 164.00 s: both ends are where the monk draws breath, so that it goes round without a jump. Mixed to one channel at 16 kHz, freed of rumble under 85 Hz and of the insects' tones at 1818, 2965, 3222, 3552 and 3782 Hz, faded at both ends, brought to a peak of 0.9 and packed like the dogs. The file is `audio/chant.wav`.
 
@@ -116,6 +143,6 @@ Taken on 2026-12-29 from Freesound's previews of the recordings (MP3), mixed to 
 | `src/ui/art/neighborhood.svg`, `src/ui/art/paw.svg` | Drawn for this project |
 | UI icons, dog mascot, faces, keepsakes and the postcard's picture | Drawn in code: `src/ui/components/Icon.tsx`, `DogMascot.tsx`, `SpeakerPortrait.tsx`, `KeepsakeIcon.tsx`, `PostcardPicture.tsx` |
 | All 3D models (player, villagers, dogs, keepsakes, village gate, country houses, tea stall, shop, well, shrine, banyan, bamboo, palms, pond, haystacks, fences, bicycles and other props) | Built in code under `src/game/world/` and `src/game/entities/`; no model files are shipped |
-| Every other sound but the voices of the dogs, the cats, the cattle, the cocks, the player, the monk, the children at school and the storm; the village's wind and birds; and the tune | Synthesised in code from tones and filtered noise: `src/game/audio/soundCues.ts`, played by `audioEngine.ts` |
+| Every other sound but the voices of the dogs, the cats, the cattle, the cocks, the pigs, the chicks and ducklings, the player, the monk, the children at school and the storm; the village's wind and birds; and the tune | Synthesised in code from tones and filtered noise: `src/game/audio/soundCues.ts`, played by `audioEngine.ts` |
 | The band at the feast, `feast` (`audio/feast.wav`) | Composed for this project and synthesised by `scripts/generate-feast-music.mjs`, packed by `scripts/compress-recordings.mjs` |
 | Rice paddies, earth lanes and the rest of the ground | Generated in code: `src/game/world/createPaddies.ts`, `createGround.ts`, `src/game/world/ground/` |

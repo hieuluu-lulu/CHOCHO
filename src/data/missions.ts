@@ -46,6 +46,7 @@ export const LESSON_IDS = [
   'play-choi',
   'sandal-heist',
   'carry-lantern',
+  'raise-animals',
   'wish-new-year',
   'wrap-cake',
   'treat-lion',
@@ -370,6 +371,7 @@ export const MISSIONS = [
   { id: 'bike-race', goal: { kind: 'lessons', lessons: ['race-bikes'] }, reward: 40 },
   { id: 'bai-choi', goal: { kind: 'lessons', lessons: ['play-choi'] }, reward: 50 },
   { id: 'lay-lai-dep', goal: { kind: 'lessons', lessons: ['sandal-heist'] }, reward: 50 },
+  { id: 'nuoi-trong-san', goal: { kind: 'lessons', lessons: ['raise-animals'] }, reward: 50 },
   { id: 'lantern-parade', goal: { kind: 'lessons', lessons: ['carry-lantern'] }, reward: 50 },
   { id: 'pagoda-visit', goal: { kind: 'lessons', lessons: ['visit-pagoda'] }, reward: 50 },
   {

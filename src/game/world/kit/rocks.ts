@@ -1,4 +1,5 @@
-import { IcosahedronGeometry, Vector3 } from 'three';
+import { Vector3 } from 'three';
+import { icosahedron } from '../../../utils/ellipsoid';
 import { PALETTE } from '../../../data/palette';
 import { createRandom } from '../../../utils/createRandom';
 import type { Offset, PropBuilder, WorldBuilder } from '../WorldBuilder';
@@ -44,7 +45,7 @@ function addBoulder(prop: PropBuilder, size: number, tall: number, seed: number)
     towards: new Vector3(random() - 0.5, random() * 0.9 - 0.25, random() - 0.5).normalize(),
     away: 0.62 + random() * 0.3,
   }));
-  const rock = new IcosahedronGeometry(1, size > 0.7 ? 3 : 2);
+  const rock = icosahedron(1, size > 0.7 ? 3 : 2);
   const positions = rock.getAttribute('position');
   const spot = new Vector3();
   for (let corner = 0; corner < positions.count; corner += 1) {

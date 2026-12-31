@@ -31,8 +31,8 @@ const OPENS = 5;
 /**
  * The passengers of the ferry, those in the boat and those who wait on either side: one crew, two
  * draw calls. Whoever the camera cannot make out is left out by themselves, since the two
- * landings are far apart. A storm
- * may catch them on the way, or while they wait: then each of them has an umbrella.
+ * landings are far apart. A storm may catch them on the way to a roof: then each of them has an
+ * umbrella, until they stand under it.
  */
 export class FerryCrewView {
   readonly #people: readonly FerryPerson[];
@@ -45,7 +45,8 @@ export class FerryCrewView {
   readonly #hush: Pick<Hush, 'storm' | 'clap'>;
   readonly #umbrellas: Umbrellas;
   readonly #hand = new Vector3();
-  #open = 0;
+  /** How far the umbrella of each of them is open. */
+  readonly #open: number[];
   readonly #looks = LOOKS.map((look) => ({ hold: holdOf(look) }));
   readonly #object = new Group();
   #time = 0;
@@ -55,6 +56,7 @@ export class FerryCrewView {
     this.#hush = hush;
     this.#umbrellas = new Umbrellas(people.length, this.#tones);
     this.#seated = people.map(({ aboard }) => (aboard ? 1 : 0));
+    this.#open = people.map(() => 0);
     const members = people.map((_, index) =>
       folkMember(createFolkLook(LOOKS[index % LOOKS.length] ?? LOOKS[0])),
     );
@@ -73,8 +75,6 @@ export class FerryCrewView {
     this.#time = time;
     this.#culler.set(camera);
     const { storm, clap } = this.#hush;
-    this.#open = MathUtils.damp(this.#open, storm ? 1 : 0, OPENS, seconds);
-    const open = this.#open;
     this.#umbrellas.begin();
     let nearest = Infinity;
     this.#people.forEach((person, index) => {
@@ -85,6 +85,9 @@ export class FerryCrewView {
         seconds,
       );
       this.#seated[index] = seated;
+      const up = storm && !person.dry ? 1 : 0;
+      const open = MathUtils.damp(this.#open[index] ?? 0, up, OPENS, seconds);
+      this.#open[index] = open;
       const spot = this.#spot.lerpVectors(person.previousPosition, person.position, alpha);
       const away = spot.distanceTo(camera.position);
       if (person.abed || away > FOLK_CONFIG.draw || !this.#culler.sees(spot, CULL_RADIUS)) {

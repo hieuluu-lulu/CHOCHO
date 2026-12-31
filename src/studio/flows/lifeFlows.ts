@@ -27,6 +27,7 @@ import {
   type FlowNode,
 } from './flow';
 import { anyOf, eachOf } from './spots';
+import { STOCK_CHASES, STOCK_FLOW } from './stockFlow';
 
 const { play } = stringsOf('vi');
 const { about } = play.pastimes;
@@ -359,6 +360,8 @@ export const LIFE_FLOWS: readonly Flow[] = [
       ...chain('clouds', 'rain', 'rainbow'),
     ],
   },
+  STOCK_FLOW,
+  STOCK_CHASES,
   DITCH_FLOW,
   {
     id: 'pets',

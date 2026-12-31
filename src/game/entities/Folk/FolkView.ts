@@ -4,6 +4,7 @@ import { QUALITY_PRESETS } from '../../../data/settings';
 import type { Spot } from '../../navigation/Spot';
 import { ViewCuller } from '../../rendering/ViewCuller';
 import type { FolkSystem } from '../../systems/FolkSystem';
+import type { Later, Works } from '../../../utils/Works';
 import type { Surf } from '../../world/Area';
 import { createToneRamp } from '../celShading';
 import { wrapAngle } from '../Fauna/AnimalBody';
@@ -25,6 +26,8 @@ const SPRAY = { reach: 34, floor: 0.16 } as const;
 /** More umbrellas than these are never in the picture at once. */
 const UMBRELLAS = 72;
 const NO_LAMP = new Color(1, 1, 1);
+/** Room round where they stand for all that they are and hold. */
+const ALL_ROUND = 1.8;
 
 /** Shows the crowd: every group is one crew, two draw calls, and is left out when out of sight. */
 export class FolkView {
@@ -35,9 +38,8 @@ export class FolkView {
   /** The sea that some of them bathe in. */
   readonly #surf: Surf | null;
   readonly #crews: readonly {
-    readonly crew: FigureCrew;
-    readonly center: Vector3;
-    readonly radius: number;
+    /** Shaped when somebody first sees them, unless there was time before that. */
+    readonly crew: Later<FigureCrew>;
     readonly scales: readonly number[];
     /** Whether there is a light on them that is out again in the next frame. */
     lit: boolean;
@@ -54,24 +56,23 @@ export class FolkView {
   readonly #nearest = new Vector3();
   #outlineDistance: number = QUALITY_PRESETS.high.outlineDistance;
 
-  constructor(folk: FolkSystem, surf: Surf | null = null) {
+  /** Whoever is in sight of `opening`, where the game begins, is there from the first moment. */
+  constructor(folk: FolkSystem, surf: Surf | null, works: Works, opening: Spot) {
     this.#folk = folk;
     this.#surf = surf;
     this.object.name = 'folk';
-    this.#crews = folk.groups.map(({ group, bounds }) => {
-      const members = group.people.map((person) => folkMember(createFolkLook(person)));
-      const crew = new FigureCrew(`folk-${group.id}`, members, this.#tones);
-      this.object.add(crew.object);
-      const scales = members.map(({ scale }) => scale);
-      const { minX, maxX, minZ, maxZ } = bounds;
-      const center = new Vector3((minX + maxX) / 2, 0.9, (minZ + maxZ) / 2);
-      return {
-        crew,
-        center,
-        radius: Math.hypot(maxX - minX, maxZ - minZ) / 2 + 1.8,
-        scales,
-        lit: false,
-      };
+    this.#crews = folk.groups.map(({ group, people }) => {
+      const looks = group.people.map((person) => createFolkLook(person));
+      const crew = works.later(() => {
+        const members = looks.map((look) => folkMember(look));
+        const shaped = new FigureCrew(`folk-${group.id}`, members, this.#tones);
+        this.object.add(shaped.object);
+        return shaped;
+      });
+      const { center, radius } = this.#gather(people);
+      const away = Math.hypot(center.x - opening.x, center.z - opening.z) - radius;
+      if (away < CONFIG.draw && !group.household) works.soon(() => void crew.get());
+      return { crew, scales: looks.map(({ scale }) => scale), lit: false };
     });
     this.#spray = new WaterSpray(folk.doing('water').length);
     this.#umbrellas = new Umbrellas(UMBRELLAS, this.#tones);
@@ -100,14 +101,14 @@ export class FolkView {
     this.#folk.groups.forEach(({ group, people }, index) => {
       const shown = this.#crews[index];
       if (!shown) return;
-      const { crew, scales } = shown;
-      const { center, radius } = people.some(({ trip, aside }) => trip ?? aside.out)
-        ? this.#gather(people)
-        : shown;
+      const { scales } = shown;
+      const { center, radius } = this.#gather(people);
       const away = Math.max(center.distanceTo(camera.position) - radius, 0);
       const draw = group.household === true ? CONFIG.indoors : CONFIG.draw;
-      crew.object.visible = radius > 0 && away < draw && this.#culler.sees(center, radius);
-      if (!crew.object.visible) return;
+      const seen = radius > 0 && away < draw && this.#culler.sees(center, radius);
+      if (seen || shown.crew.ready) shown.crew.get().object.visible = seen;
+      if (!seen) return;
+      const crew = shown.crew.get();
       crew.setDetail(away < this.#outlineDistance * 0.6, away < CONFIG.shadow);
       if (lightAt && everywhere) crew.setLight(lightAt(this.#nearestTo(camera, people)));
       else if (group.household === true && lightAt) crew.setLight(lightAt(center));
@@ -157,17 +158,20 @@ export class FolkView {
     return nearest;
   }
 
-  /** Round whoever is still to be seen of a group that is on its way home; nothing if nobody is. */
+  /** Round whoever of a group is to be seen, as high up a hill as they are; nothing if nobody is. */
   #gather(people: readonly Folk[]): { readonly center: Vector3; readonly radius: number } {
-    let [minX, maxX, minZ, maxZ] = [Infinity, -Infinity, Infinity, -Infinity];
-    for (const { home, x, z } of people) {
+    let [minX, maxX, minY, maxY] = [Infinity, -Infinity, Infinity, -Infinity];
+    let [minZ, maxZ] = [Infinity, -Infinity];
+    for (const { home, x, y, z } of people) {
       if (home) continue;
       [minX, maxX] = [Math.min(minX, x), Math.max(maxX, x)];
+      [minY, maxY] = [Math.min(minY, y), Math.max(maxY, y)];
       [minZ, maxZ] = [Math.min(minZ, z), Math.max(maxZ, z)];
     }
     const around = this.#around;
-    around.center.set((minX + maxX) / 2, 0.9, (minZ + maxZ) / 2);
-    around.radius = minX > maxX ? 0 : Math.hypot(maxX - minX, maxZ - minZ) / 2 + 1.8;
+    around.center.set((minX + maxX) / 2, (minY + maxY) / 2 + 0.9, (minZ + maxZ) / 2);
+    around.radius =
+      minX > maxX ? 0 : Math.hypot(maxX - minX, maxY - minY, maxZ - minZ) / 2 + ALL_ROUND;
     return around;
   }
 
@@ -189,7 +193,7 @@ export class FolkView {
   }
 
   dispose(): void {
-    for (const { crew } of this.#crews) crew.dispose();
+    for (const { crew } of this.#crews) if (crew.ready) crew.get().dispose();
     this.#umbrellas.dispose();
     this.#tones.dispose();
   }

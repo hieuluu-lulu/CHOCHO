@@ -150,8 +150,11 @@ const [NECKLINE]: readonly [Distance] = [
   egg([0, 0.96, -0.07], [0.03, 0.02, 0.03]),
 ];
 
+/** A part of a statue, carved when it is asked for, and its colour. */
+export type Carving = readonly [carve: () => BufferGeometry, color: string];
+
 /** Body, robe, hands and feet of the seated Buddha: 1 m from his seat to the shoulders. */
-export function sculptBody(): readonly (readonly [geometry: BufferGeometry, color: string])[] {
+export function sculptBody(): readonly Carving[] {
   const finish = { shade: GILT.shade, shine: GILT.shine } as const;
   const layers: readonly Layer[] = [
     {
@@ -161,32 +164,34 @@ export function sculptBody(): readonly (readonly [geometry: BufferGeometry, colo
     },
     { distance: ROBE, color: GILT.robe, gloss: 0.55 },
   ];
-  const body = sculpt({
-    ...finish,
-    layers,
-    min: [-0.78, -0.03, -0.66],
-    max: [0.78, 1.14, 0.42],
-    cell: 0.0295,
-    backless: true,
-  });
+  const body = (): BufferGeometry =>
+    sculpt({
+      ...finish,
+      layers,
+      min: [-0.78, -0.03, -0.66],
+      max: [0.78, 1.14, 0.42],
+      cell: 0.0295,
+      backless: true,
+    });
   const small = (
     distance: Distance,
     cell: number,
     min: readonly number[],
     max: readonly number[],
-  ): readonly [BufferGeometry, string] => [
-    sculpt({
-      ...finish,
-      layers: [{ distance, color: GILT.skin, gloss: 0.3 }],
-      min: min as [number, number, number],
-      max: max as [number, number, number],
-      cell,
-    }),
+  ): Carving => [
+    () =>
+      sculpt({
+        ...finish,
+        layers: [{ distance, color: GILT.skin, gloss: 0.3 }],
+        min: min as [number, number, number],
+        max: max as [number, number, number],
+        cell,
+      }),
     '#FFFFFF',
   ];
   return [
     [body, '#FFFFFF'],
-    [hem(), GILT.hem],
+    [hem, GILT.hem],
     small(HANDS, 0.0125, [-0.25, 0.23, -0.44], [0.25, 0.45, -0.2]),
     small(LEFT_FOOT, 0.0165, [-0.5, 0.16, -0.42], [-0.08, 0.36, -0.1]),
     small(RIGHT_FOOT, 0.0165, [0.08, 0.16, -0.42], [0.5, 0.36, -0.1]),

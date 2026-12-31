@@ -18,6 +18,7 @@ import type { CollisionWorld } from '../game/physics/CollisionWorld';
 import type { Hush } from '../game/systems/Hush';
 import type { Passerby } from '../game/systems/Passerby';
 import { createRandom } from '../utils/createRandom';
+import { AT_ONCE, type Works } from '../utils/Works';
 import { floorOf } from './floorOf';
 import type { GameStage } from './GameStage';
 import { MovingPosts } from './MovingPosts';
@@ -42,6 +43,8 @@ export interface TugStageSources {
   readonly room: TugRoom | null;
   readonly fellows: () => readonly Fellow[];
   readonly emit: OnPastime;
+  /** What does not have to be made in the same breath as the rest. */
+  readonly works?: Works;
 }
 
 /** Kéo co in a scene: the game, the rope, the children on it, and the drum that gives the beat. */
@@ -49,7 +52,8 @@ export class TugStage implements GameStage {
   readonly object: Object3D = new Group();
   readonly pastime: TugOfWar;
   readonly #tones = createToneRamp();
-  readonly #team: TugTeamView;
+  // Made before anybody looks, see `works`.
+  #team!: TugTeamView;
   readonly #rope: TugRope;
   readonly #drum: TugDrum;
   readonly #dust: DustPuffs;
@@ -79,7 +83,11 @@ export class TugStage implements GameStage {
     });
     const { team } = this.pastime;
     const { drum, middle, ground } = place;
-    this.#team = new TugTeamView(team, this.#tones, this.#floorAt, this.pastime.homegoers);
+    const { works = AT_ONCE } = sources;
+    works.soon(() => {
+      this.#team = new TugTeamView(team, this.#tones, this.#floorAt, this.pastime.homegoers);
+      this.object.add(this.#team.object);
+    });
     this.#rope = new TugRope(middle, this.#floorAt(middle.x, middle.z), this.#tones);
     this.#drum = new TugDrum(drum, this.#floorAt(drum.x, drum.z), this.#tones);
     this.#dust = new DustPuffs(random);
@@ -100,7 +108,7 @@ export class TugStage implements GameStage {
       ground,
     );
     this.object.name = 'tug-stage';
-    this.object.add(this.#rope.object, this.#drum.object, this.#team.object, this.#dust.object);
+    this.object.add(this.#rope.object, this.#drum.object, this.#dust.object);
   }
 
   setOutlineDistance(distance: number): void {

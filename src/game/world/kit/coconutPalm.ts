@@ -1,4 +1,4 @@
-import { IcosahedronGeometry } from 'three';
+import { icosahedron } from '../../../utils/ellipsoid';
 import { PALETTE } from '../../../data/palette';
 import { createRandom } from '../../../utils/createRandom';
 import { CELLS } from '../foliage/atlas';
@@ -59,7 +59,7 @@ export function addCoconutPalm(
     for (let nut = 0; nut < NUTS; nut += 1) {
       const angle = nut * 2.4 + random();
       const size = 0.13 + random() * 0.035;
-      const shell = new IcosahedronGeometry(size, 1).scale(1, 1.18, 1);
+      const shell = icosahedron(size, 1).scale(1, 1.18, 1);
       prop.shape(
         shaded(shell, (_, normal) => 0.8 + normal.y * 0.28),
         HUSKS[nut % HUSKS.length] ?? HUSKS[0],

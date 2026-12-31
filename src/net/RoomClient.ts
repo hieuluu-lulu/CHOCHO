@@ -22,7 +22,7 @@ import type { BikeRequest, BikeState } from '../../shared/bikeRace';
 import type { RaceRequest, RaceState } from '../../shared/boatRace';
 import type { TugRequest, TugState } from '../../shared/tugOfWar';
 import { DAY_LENGTH } from '../../shared/village';
-import type { Company, Friend, FriendCamera, Saying, SentBoot } from './Company';
+import type { CareDone, Company, Friend, FriendCamera, Saying, SentBoot } from './Company';
 import {
   NO_COMPANY,
   type ChatLine,
@@ -109,6 +109,7 @@ export class RoomClient implements Company {
   #news: CompanyNews | null = null;
   #keepers: readonly number[] | null = null;
   readonly #lures: Lure[] = [];
+  readonly #cares: CareDone[] = [];
   /** The last that was told of the football, and what others have done with it. */
   #frame: PitchFrame | null = null;
   readonly #boots: SentBoot[] = [];
@@ -247,6 +248,14 @@ export class RoomClient implements Company {
 
   lure(dog: number, x: number, z: number): void {
     this.#send({ type: 'lure', dog, x, z });
+  }
+
+  care(to: number, deed: number): void {
+    this.#send({ type: 'care', to, deed });
+  }
+
+  nextCare(): CareDone | null {
+    return this.#cares.shift() ?? null;
   }
 
   askHide(request: HideRequest): void {
@@ -473,6 +482,10 @@ export class RoomClient implements Company {
       case 'heist':
         this.#games = { ...this.#games, heist: message.game };
         return;
+      case 'cared':
+        if (this.#cares.length < LURE_LIMIT)
+          this.#cares.push({ seat: message.seat, deed: message.deed });
+        return;
       case 'lure':
         if (this.#lures.length < LURE_LIMIT) this.#lures.push(message);
     }
@@ -562,6 +575,7 @@ export class RoomClient implements Company {
     this.#games = NO_GAMES;
     this.#cameras = [];
     this.#lures.length = 0;
+    this.#cares.length = 0;
     this.#frame = null;
     this.#boots.length = 0;
     this.#lines = [];

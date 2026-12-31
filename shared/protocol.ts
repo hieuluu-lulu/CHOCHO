@@ -29,7 +29,14 @@ import {
 import { readRaceRequest, readRaceState, type RaceRequest, type RaceState } from './boatRace.ts';
 import { readBikeRequest, readBikeState, type BikeRequest, type BikeState } from './bikeRace.ts';
 import { readTugRequest, readTugState, type TugRequest, type TugState } from './tugOfWar.ts';
-import { DAY_LENGTH, DOG_COUNT, KEPT_COUNT, PHRASE_COUNT, SEAT_COUNT } from './village.ts';
+import {
+  CARE_COUNT,
+  DAY_LENGTH,
+  DOG_COUNT,
+  KEPT_COUNT,
+  PHRASE_COUNT,
+  SEAT_COUNT,
+} from './village.ts';
 
 /**
  * What a window of the game and the one that keeps the room say to each other. Both ends read with
@@ -38,7 +45,7 @@ import { DAY_LENGTH, DOG_COUNT, KEPT_COUNT, PHRASE_COUNT, SEAT_COUNT } from './v
  */
 
 /** Goes up whenever the messages change, so that an old page and a new one notice. */
-export const PROTOCOL = 15;
+export const PROTOCOL = 16;
 /** Reports of a player's motion in a second. */
 export const REPORT_RATE = 20;
 /** For how long the place of somebody whose connection broke is kept, in seconds. */
@@ -71,6 +78,13 @@ export interface Lure {
   readonly z: number;
 }
 
+/** Somebody has looked after the animals of whoever has the place `to`; see `CARE_DEEDS`. */
+export interface Care {
+  readonly type: 'care';
+  readonly to: number;
+  readonly deed: number;
+}
+
 export type ClientMessage =
   | { readonly type: 'create'; readonly protocol: number; readonly name: string }
   | {
@@ -93,6 +107,7 @@ export type ClientMessage =
   /** Asks to keep a dog from now on, which nobody is busy with. */
   | { readonly type: 'take'; readonly dog: number }
   | Lure
+  | Care
   /** Something to tell everybody in the room, in one's own words: among friends only. */
   | { readonly type: 'say'; readonly text: string }
   /** One of the things that can be said anywhere, by its order in `PHRASES`. */
@@ -153,6 +168,8 @@ export type ServerMessage =
   | { readonly type: 'biking'; readonly game: BikeState | null }
   | { readonly type: 'choi'; readonly game: ChoiState | null }
   | { readonly type: 'heist'; readonly game: HeistState | null }
+  /** Whoever has the place `seat` has done something for the animals of this window's player. */
+  | { readonly type: 'cared'; readonly seat: number; readonly deed: number }
   | Lure;
 
 export function writeMessage(message: ClientMessage | ServerMessage): string {
@@ -178,6 +195,7 @@ function parse(text: string): Fields | null {
 
 const isSeat = (value: unknown): value is number => isWhole(value, SEAT_COUNT);
 const isPhrase = (value: unknown): value is number => isWhole(value, PHRASE_COUNT);
+const isDeed = (value: unknown): value is number => isWhole(value, CARE_COUNT);
 const isDog = (value: unknown): value is number => isWhole(value, DOG_COUNT);
 
 const isHour = (value: unknown): value is number =>
@@ -222,6 +240,10 @@ export function readClientMessage(text: string): ClientMessage | null {
       return isDog(sent.dog) ? { type, dog: sent.dog } : null;
     case 'lure':
       return readLure(sent);
+    case 'care': {
+      const { to, deed } = sent;
+      return isSeat(to) && isDeed(deed) ? { type, to, deed } : null;
+    }
     case 'say': {
       const text = readSaying(sent.text);
       return text === null ? null : { type, text };
@@ -323,6 +345,8 @@ export function readServerMessage(text: string): ServerMessage | null {
       const keepers = readKeepers(sent.keepers);
       return keepers && { type, keepers };
     }
+    case 'cared':
+      return isSeat(seat) && isDeed(sent.deed) ? { type, seat, deed: sent.deed } : null;
     case 'said': {
       const text = readSaying(sent.text);
       return isSeat(seat) && text !== null ? { type, seat, text } : null;

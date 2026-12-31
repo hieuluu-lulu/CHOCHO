@@ -152,6 +152,9 @@ export class RoomHall {
       case 'lure':
         seat?.room.lure(seat.member, message);
         return;
+      case 'care':
+        if (seat && guest.sayings.take(now)) seat.room.care(seat.member, message);
+        return;
       case 'say':
         // Whoever talks too fast is not heard for a moment, and not told so.
         if (seat && guest.sayings.take(now)) seat.room.say(seat.member, message.text);

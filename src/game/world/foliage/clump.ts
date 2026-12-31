@@ -1,4 +1,5 @@
-import { IcosahedronGeometry, Vector3 } from 'three';
+import { Vector3 } from 'three';
+import { icosahedron } from '../../../utils/ellipsoid';
 import { createRandom } from '../../../utils/createRandom';
 import type { Offset, PropBuilder } from '../WorldBuilder';
 import { shaded } from '../kit/loft';
@@ -86,7 +87,7 @@ export function addClump(
   prop.sheet(leaves.build(), color, { x, y, z });
 
   const heart = radius * HEART;
-  const core = new IcosahedronGeometry(heart, 0).rotateY(turn).scale(1, flat, 1);
+  const core = icosahedron(heart, 0).rotateY(turn).scale(1, flat, 1);
   const lift = Math.max(floor - (y - heart * flat), 0);
   prop.shape(
     shaded(core, (spot) => glow * (0.42 + 0.2 * (spot.y / (heart * flat)))),

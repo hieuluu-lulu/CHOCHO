@@ -1,6 +1,13 @@
 import { PALETTE } from '../../../../data/palette';
 import type { PropBuilder } from '../../WorldBuilder';
-import { DOOR, VERANDA_FLOOR, WALL, WINDOW, type CountryHouseFrame } from '../countryHouseFrame';
+import {
+  BACK_DOOR,
+  DOOR,
+  VERANDA_FLOOR,
+  WALL,
+  WINDOW,
+  type CountryHouseFrame,
+} from '../countryHouseFrame';
 import { createEarthWalls } from '../earthWalls';
 import { tube } from '../shapes';
 import { HOUSE_PAINTS, windowsOf, type HouseModule, type HouseSite } from './site';
@@ -50,7 +57,11 @@ function piecesOf(from: number, to: number, height: number, windows: readonly nu
  * Four walls with a doorway in the front one and openings for the windows, each standing on its
  * footing, and what is over them. Nobody climbs through a window.
  */
-function addOpenWalls(prop: PropBuilder, { frame, rear, gable }: HouseSite, finish: Finish): void {
+function addOpenWalls(
+  prop: PropBuilder,
+  { frame, rear, gable, back }: HouseSite,
+  finish: Finish,
+): void {
   const { width, depth, front, wallHeight, top } = frame;
   const { color, foot } = finish;
   const more = foot.out * 2;
@@ -75,15 +86,48 @@ function addOpenWalls(prop: PropBuilder, { frame, rear, gable }: HouseSite, fini
       prop.box(color, WALL, high, part, { x, y, z: along }, 'plaster');
     prop.box(foot.color, WALL + more, foot.height, deep + more, { x }, 'plaster');
   };
-  alongX(-half, half, depth / 2 - WALL / 2, rear);
+  /** What is over a doorway of the front wall or the rear one, whose middle is at `z`. */
+  const over = (x: number, wide: number, high: number, z: number): void => {
+    const at = { x, y: VERANDA_FLOOR + high, z };
+    prop.solidBox(wide, wallHeight - at.y, WALL, at);
+    prop.box(color, wide, wallHeight - at.y, WALL, at, 'plaster');
+  };
+  const behind = depth / 2 - WALL / 2;
+  if (back === undefined) alongX(-half, half, behind, rear);
+  else {
+    const [left, right] = [back - BACK_DOOR.width / 2, back + BACK_DOOR.width / 2];
+    const before = (x: number): boolean => x < back;
+    alongX(-half, left, behind, rear.filter(before));
+    alongX(
+      right,
+      half,
+      behind,
+      rear.filter((x) => !before(x)),
+    );
+    over(back, BACK_DOOR.width, BACK_DOOR.height, behind);
+    addBackFrame(prop, back, depth / 2);
+  }
   alongZ(WALL / 2 - half);
   alongZ(half - WALL / 2, gable === undefined ? [] : [gable]);
   alongX(-half, -door, front + WALL / 2, [-width / 3]);
   alongX(door, half, front + WALL / 2, [width / 3]);
-  const over = { y: VERANDA_FLOOR + DOOR.height, z: front + WALL / 2 };
-  prop.solidBox(DOOR.width, wallHeight - over.y, WALL, over);
-  prop.box(color, DOOR.width, wallHeight - over.y, WALL, over, 'plaster');
+  over(0, DOOR.width, DOOR.height, front + WALL / 2);
   prop.solidBox(width, top - wallHeight, depth, { y: wallHeight });
+}
+
+/** The posts and the beam round the back door, a hand's breadth out from the wall on both sides. */
+function addBackFrame(prop: PropBuilder, x: number, wall: number): void {
+  const { width, height, frame } = BACK_DOOR;
+  const [deep, z] = [WALL + 0.05, wall - WALL / 2];
+  for (const side of [-1, 1]) {
+    const at = { x: x + side * (width / 2 - frame / 2 + 0.03), y: 0, z };
+    prop.box(PALETTE.woodDark, frame, VERANDA_FLOOR + height, deep, at, 'wood');
+  }
+  // One steps over a block of stone; the floor of the room begins behind it.
+  const sill = VERANDA_FLOOR - 0.004;
+  prop.box(PALETTE.stone, width, sill, deep, { x, z }, 'plaster');
+  const beam = { x, y: VERANDA_FLOOR + height - frame + 0.03, z };
+  prop.box(PALETTE.woodDark, width + 0.14, frame, deep, beam, 'wood');
 }
 
 /** The windows at the back and in the gable. */

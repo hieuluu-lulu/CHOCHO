@@ -1,9 +1,10 @@
-import { BufferAttribute, BufferGeometry, IcosahedronGeometry, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
 import type { PatchStage, PlotId } from '../../../data/farm';
 import { BED_SIZE } from '../../../data/garden';
 import { PALETTE } from '../../../data/palette';
 import { createRandom } from '../../../utils/createRandom';
 import { mergeColoredParts, type ColoredPart } from '../../../utils/mergeColoredParts';
+import { ellipsoid } from '../../../utils/ellipsoid';
 import { tube } from '../../world/kit/shapes';
 import { BED_TOP, createCropGeometry } from '../Garden/cropModels';
 
@@ -23,7 +24,7 @@ const pick = <T>(list: readonly [T, ...T[]], random: Random): T =>
   list[Math.floor(random() * list.length)] ?? list[0];
 
 const lump = (wide: number, high = wide, deep = wide, detail = 1): BufferGeometry =>
-  new IcosahedronGeometry(1, detail).scale(wide, high, deep);
+  ellipsoid(wide, high, deep, detail);
 
 /**
  * A blade of grass or rice: it rises from a point, bends over to one side and ends in a tip. Seen

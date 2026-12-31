@@ -1,5 +1,6 @@
 import { BED_SIZE } from '../../../data/garden';
-import type { HomePlaces, NameBoardPlace } from '../../pastimes/HomePlaces';
+import type { BackyardPlace, HomePlaces, NameBoardPlace } from '../../pastimes/HomePlaces';
+import type { Bounds } from '../../physics/CollisionWorld';
 import { BAMBOO_BED, BED_HEIGHT } from '../kit/bambooBed';
 import { COUNTRY_GATE_PILLAR } from '../kit/countryGate';
 import { VERANDA_FLOOR } from '../kit/countryHouseFrame';
@@ -70,6 +71,62 @@ function atGate(compound: CompoundOptions): NameBoardPlace {
 }
 /** Na's house stands by the village yard without a gate: hers hangs from the beam of the veranda. */
 const AT_VERANDA: NameBoardPlace = { x: HOUSE_H.x, y: 1.87, z: H_FRONT - 0.16, yaw: 0 };
+
+/** The yard behind the house of a compound. */
+function backyardOf(compound: CompoundOptions): BackyardPlace {
+  const at = within(compound);
+  const { back } = HOME;
+  const spot = ({ x, z }: { readonly x: number; readonly z: number }) => at(x, z);
+  /** Whoever stands at `from` looks at `to`. */
+  const stand = (
+    from: { readonly x: number; readonly z: number },
+    to: { readonly x: number; readonly z: number },
+  ) => {
+    const [here, there] = [spot(from), spot(to)];
+    return { ...here, yaw: Math.atan2(here.x - there.x, here.z - there.z) };
+  };
+  const area = ({ minX, minZ, maxX, maxZ }: Bounds) => onMap(compound, minX, minZ, maxX, maxZ);
+  const { sty, coop, pond, hut, mud } = back;
+  // Compounds are turned by quarter turns: along the lane or across it.
+  const across = Math.abs(Math.sin(compound.yaw)) > 0.5;
+  const deep = (z: number) => ({ x: 0, z });
+  return {
+    bounds: area(back.bounds),
+    door: stand(back.door, deep(30)),
+    gate: stand(back.gate, deep(0)),
+    sty: {
+      floor: area(sty.floor),
+      gap: spot(sty.gap),
+      trough: stand(sty.trough, sty.stand),
+      stand: stand(sty.stand, sty.trough),
+      beds: sty.beds.map(spot),
+    },
+    mud: { ...spot(mud), radius: mud.radius },
+    coop: {
+      hatch: spot(coop.hatch),
+      nest: { ...spot(coop.nest), y: coop.nest.y },
+      stand: stand(coop.stand, coop.nest),
+    },
+    pan: spot(back.pan),
+    strew: stand(back.strew, back.pan),
+    pond: {
+      ...spot(pond),
+      halfX: across ? pond.halfZ : pond.halfX,
+      halfZ: across ? pond.halfX : pond.halfZ,
+      level: pond.level,
+      bank: spot(pond.bank),
+      stand: stand(pond.stand, pond),
+    },
+    hut: {
+      hatch: spot(hut.hatch),
+      nest: { ...spot(hut.nest), y: hut.nest.y },
+      stand: stand(hut.stand, hut.nest),
+    },
+    bran: stand(back.bran, back.jar),
+    pole: stand(back.pole, { x: back.pole.x, z: 15 }),
+    solid: back.solid.map(area),
+  };
+}
 
 /** Everything of a home that is laid out like the player's, in whichever compound it is. */
 export function homePlacesOf(
@@ -147,6 +204,7 @@ export function homePlacesOf(
     },
     // Row after row, each from the hedge towards the way in.
     garden: { beds: beds.z.flatMap((z) => beds.x.map((x) => at(x, z))), yaw },
+    backyard: backyardOf(compound),
     puppy: {
       nest: { ...at(puppy.nest.x, puppy.nest.z), yaw: yaw + 0.5 },
       bowl: at(puppy.bowl.x, puppy.bowl.z),

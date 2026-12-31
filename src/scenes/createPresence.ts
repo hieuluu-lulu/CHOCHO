@@ -125,6 +125,9 @@ export function createPresence({
     get heist() {
       return pastimes.games.heist?.acting ?? null;
     },
+    get stock() {
+      return pastimes.stock?.acting ?? null;
+    },
     get race() {
       return pastimes.games.race?.pastime.moment ?? null;
     },

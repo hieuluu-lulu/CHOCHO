@@ -21,6 +21,7 @@ import { NEIGHBORHOOD_FAIR } from './fairGround';
 import { GIFT_SPOTS } from './giftStalls';
 import { MARKET_HIDING } from './marketHiding';
 import { FACING, MEADOW } from './layout';
+import { STOCK_PLACE } from './stockStall';
 import { DELIVERY_PLACES, FISH_BUYERS, PRODUCE_BUYERS, WAGES_SPOT } from './workPlaces';
 
 /** The boat lies along the south side of either landing. */
@@ -123,4 +124,5 @@ export const NEIGHBORHOOD_PASTIMES: Omit<AreaPastimes, 'boat' | 'tea'> = {
   bikes: BIKE_GROUND,
   fair: NEIGHBORHOOD_FAIR,
   heist: HEIST_PLACE,
+  livestock: STOCK_PLACE,
 };

@@ -1,4 +1,4 @@
-import { BoxGeometry, Mesh } from 'three';
+import { Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
 import { COURSE_IDS, courseOf, pointOn } from '../../shared/bikeCourses';
 import { YARD_DOGS } from '../../src/data/dogs';
@@ -30,8 +30,8 @@ import * as story from '../../src/game/world/neighborhood/neighborhoodStory';
 import * as life from '../../src/game/world/neighborhood/villageLife';
 import { NEIGHBORHOOD_PASTIMES } from '../../src/game/world/neighborhood/neighborhoodPastimes';
 import { contains, overlaps } from '../../src/game/world/paddy/paddyPlots';
-import { withoutUndersides } from '../../src/game/world/undersides';
 import { WorldBuilder } from '../../src/game/world/WorldBuilder';
+import { cornersOf } from './cornersOf';
 import { createFakeMaterials } from './fakeAssets';
 import { createNeighborhoodNav, HOP, roam } from './neighborhoodMap';
 
@@ -265,23 +265,29 @@ describe('what was there before', () => {
 });
 
 describe('what it costs', () => {
+  const trianglesOf = (world: WorldBuilder): number => {
+    let triangles = 0;
+    world.build('piece', createFakeMaterials(), { castShadow: false }).traverse((child) => {
+      if (child instanceof Mesh) triangles += cornersOf((child as Mesh).geometry).length / 3;
+    });
+    return triangles;
+  };
+
   it('is drawn with the mound next to it, and is light enough for that', () => {
     const own = new WorldBuilder();
     buildDogYard(own);
-    let triangles = 0;
-    own.build('dog-yard', createFakeMaterials(), { castShadow: false }).traverse((child) => {
-      if (child instanceof Mesh)
-        triangles += (child as Mesh).geometry.getAttribute('position').count / 3;
-    });
-    expect(triangles).toBeLessThan(20_000);
+    expect(trianglesOf(own)).toBeLessThan(20_000);
   });
 
   it('leaves out the underside of what stands on the ground, and nothing else', () => {
-    const cornersOf = (y: number): number =>
-      withoutUndersides(new BoxGeometry(1, 1, 1).translate(0, y, 0)).getAttribute('position').count;
-    // Ten of its twelve triangles, each with corners of its own.
-    expect(cornersOf(0.5)).toBe(30);
-    // One that hangs in the air is given back as it was, with four corners to a side.
-    expect(cornersOf(1.5)).toBe(24);
+    const boxAt = (y: number): number => {
+      const world = new WorldBuilder();
+      world.place({ y }, (prop) => {
+        prop.box('#FFFFFF', 1, 1, 1);
+      });
+      return trianglesOf(world);
+    };
+    expect(boxAt(0)).toBe(10);
+    expect(boxAt(1)).toBe(12);
   });
 });

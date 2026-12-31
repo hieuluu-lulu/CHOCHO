@@ -305,6 +305,7 @@ On a PC in Chromium (D-132), on a Mac.
 - [x] No flicker: seconds lie between two flashes, also over forty different storms. (Unit test)
 - [x] Rain falls on roofs and not through them. (Unit test; pictures)
 - [x] Nobody is left working in the rain: of the whole crowd one at the most, who picks tea and is hemmed in by the bushes, holds their hands over their head. (Unit test on the real map; a count in the browser: 284 people in the open before, none who does not run once it pours)
+- [x] Nobody takes a tree for a roof, and one minute into a storm nobody at all is left in the open: crowd, children at their games, school, people of the story, and whoever waits for the ferry on either side. (Unit tests; a count in the browser at three hours of the day, 2026-12-31: 0 of about 350)
 - [x] The children at trốn tìm, kéo co, hái rau and football, the keeper of the ô ăn quan board and the school are under a roof, and back afterwards. (Unit and play tests; pictures)
 - [x] Whoever has something to tell the player waits with an umbrella, and can be talked to. (Play test; pictures)
 - [x] Nobody runs faster than people run, and no two stand on one spot under a roof. (Unit test on the real map)
@@ -359,6 +360,25 @@ On a PC in Chromium (D-132), on a Mac. Friends are windows on one machine; nothi
 - [x] The words fit on a phone, upright and on its side. (Pictures at 390×844 and 844×390)
 - [ ] The whistle, the sandals and the dogs begging sound right. (For the owner to hear)
 - [ ] It is fun with three or four people. (For the owner to try with friends)
+
+## Hens, ducks and pigs behind the house: acceptance (2026-12-31, D-362 to D-366)
+- [x] Everybody finds a yard behind their house, out of the kitchen by the back door, and nothing in it blocks the way. (Unit tests; walked in the browser)
+- [x] O Lành sells chicks, ducklings and piglets; what is bought is seen in the cage on the way home, and comes out of it in the yard. (Browser)
+- [x] Everything that is done there is seen in one's hands: the cage, the tray of grain, the ladle and the bucket, the brush, the eggs, the rope, the pole, the pig. Friends see it too. (Pictures, also from the other window of a room)
+- [x] An animal that was forgotten is hungry and nothing worse, and no word in the game speaks of eating or slaughtering one. (By design, D-363 and D-364; unit tests)
+- [x] Nothing can be earned twice: one feeding a day counts, eggs are laid once a night, and helping a friend pays nothing. (Unit tests)
+- [x] A pig that has got out is always caught in the end, or goes home by itself, and never leaves the yard for good. (Unit tests; chased in the browser, alone and by two)
+- [x] In the evening and in a storm all of them are in their houses, and they go there on foot. (Unit tests; browser)
+- [x] Two windows of one room see the same yard; what a friend does there is done, and they are thanked. (Two browsers)
+- [x] Panel, prompts and buttons fit on a phone, upright and on its side. (Pictures at 390×844 and 844×390)
+- [x] Saves from before are read, with an empty yard. (Unit tests)
+- [ ] The hens, ducks and pigs sound right. (For the owner to hear)
+- [ ] It is fun to come back to for many days. (For the owner to try)
+
+## Opening the game: acceptance (2026-12-31, D-367)
+- [x] The title is up in less than half the time it took, on the same computer. (Production build, measured one after the other with the one that is online)
+- [x] Nothing stands still while it loads: no task is longer than about a tenth of a second. (Measured)
+- [x] What is made later is never seen to be missing. (Unit tests)
 
 ## Performance checks
 Record device/browser, resolution, quality preset, average FPS, worst observed hitch, initial download size and memory trend. Do not claim a target is met without measurement.

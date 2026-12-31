@@ -130,7 +130,7 @@ const calm = ({ pack }: Window): void => {
 describe('lấy lại dép in a room', () => {
   it('has three share the work, and tells the dogs of it once in every window', async () => {
     // Older windows would not know the game.
-    expect(PROTOCOL).toBe(15);
+    expect(PROTOCOL).toBeGreaterThanOrEqual(15);
     const { windows, run, until, begin, fetch } = await windowsOf(3);
     const [ti, na, sau] = [at(windows, 0), at(windows, 1), at(windows, 2)];
     begin([meeting, lure, lookout]);

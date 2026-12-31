@@ -1,5 +1,6 @@
 import { enFair } from './enFair';
 import { enHeist } from './enHeist';
+import { enStock } from './enStock';
 import { enLifePastimes } from './enLife';
 import type { UiStrings } from './vi';
 
@@ -35,6 +36,7 @@ export const enPastimes: UiStrings['play']['pastimes'] = {
     tea: 'the tea',
   },
   lanterns: enFair.lanterns,
+  stock: enStock.targets,
   cattle: { buffalo: 'the buffalo', cow: 'the cow' },
   hosts: { 'host-mother': 'your friend’s mum', 'host-father': 'your friend’s dad' },
   customers: {
@@ -371,10 +373,10 @@ export const enPastimes: UiStrings['play']['pastimes'] = {
       money: true,
     },
     produce: {
-      title: 'Selling vegetables',
+      title: 'Selling greens and eggs',
       lines: {
         weigh: '“Let me have a look… Home-grown, and as fresh as can be!”',
-        sold: '“Here is your money. Bring me more when you have picked some.”',
+        sold: '“Here is your money. Bring me more whenever you have some.”',
       },
     },
     litter: {
@@ -513,6 +515,10 @@ export const enPastimes: UiStrings['play']['pastimes'] = {
     },
     choi: enFair.choi,
     heist: enHeist.pastime,
+    'stock-shop': enStock.shop,
+    yard: enStock.yard,
+    flock: enStock.flock,
+    runaway: enStock.runaway,
     lantern: enFair.lantern,
     bikes: {
       title: 'Bike race',

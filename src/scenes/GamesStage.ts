@@ -26,6 +26,7 @@ import type { FairNight } from '../game/systems/FairNight';
 import type { Hush } from '../game/systems/Hush';
 import type { Passerby } from '../game/systems/Passerby';
 import type { Area } from '../game/world/Area';
+import { AT_ONCE } from '../utils/Works';
 import { BikeStage } from './BikeStage';
 import { ChoiStage, type ChoiFellow } from './fair/ChoiStage';
 import type { PosedFellow } from '../game/entities/Heist/PlayerHands';
@@ -115,9 +116,10 @@ export class GamesStage {
     Record<'hiding' | 'raid' | 'tug' | 'race' | 'bikes' | 'choi' | 'heist', readonly Spot[]>
   >;
 
-  constructor({ area, onToot, onAlarm, folk, animator, hour, animals, ...shared }: GamesSources) {
+  constructor({ area, onToot, onAlarm, folk, animator, hour, animals, ...rest }: GamesSources) {
     const { hiding, raid, tug, football, race, bikes, fair, heist } = area.pastimes;
-    const { world } = area;
+    const { world, works = AT_ONCE } = area;
+    const shared = { ...rest, works };
     this.hide = hiding ? new HideStage({ ...shared, place: hiding, world, folk, onToot }) : null;
     this.raid = raid
       ? new RaidStage({ ...shared, place: raid, world, hour, animator, onAlarm })

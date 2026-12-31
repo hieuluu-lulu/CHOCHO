@@ -23,6 +23,8 @@ export const CASTS: Readonly<Record<Cast, readonly Player[]>> = {
   ],
   /** Those who wait for their sandals, at lấy lại dép. */
   barefoot: HEIST_VICTIMS.map(({ name }, index) => ({ id: String(index), name })),
+  /** At the stall of young animals. */
+  seller: [{ id: 'o-lanh', name: 'O Lành' }],
   villager: numbered('Người', [3, 8, 12, 17, 21, 26, 31, 41]),
   dog: DOG_IDS.map((id) => ({ id, name: DOG_PROFILES[id].displayName })),
   puppy: PUPPY_COATS.map((id) => ({ id, name: PUPPY_COAT_NAMES[id] })),

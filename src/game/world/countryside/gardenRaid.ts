@@ -10,6 +10,22 @@ const NEAR_SIDE = 0.27;
 /** The way through the middle of the garden, and the last bed of the part that is raided. */
 const WAY = -33;
 const LAST_ROW = 13;
+/**
+ * What is ripe on the beds in the east, by shares of their length. Its front is the yard behind the
+ * player's house, but for one bed; the short ones have one each, and next to the jar and to the
+ * corner of the bamboo it lies farther in.
+ */
+const IN_EAST: readonly (readonly [row: number, shares: readonly number[]])[] = [
+  [0, [0.2]],
+  [6, [0.34, 0.86]],
+  [7, [0.18, 0.88]],
+  [8, [0.42]],
+  [9, [0.78]],
+  [10, [0.72]],
+  [11, [0.18, 0.66]],
+  [12, [0.12, 0.82]],
+  [LAST_ROW, [0.42, 0.88]],
+];
 
 /** Something ripe on a bed, so far along it, and the furrow from which one gets at it. */
 function ripeOn(side: GardenSide, row: number, share: number): RipeSpot {
@@ -21,15 +37,13 @@ function ripeOn(side: GardenSide, row: number, share: number): RipeSpot {
   return { x, z: z + NEAR_SIDE, y: BED.height, crop, stand };
 }
 
-/** Two on each bed in the west, and one on each in the east, in turns at either end. */
+/** Two on each bed in the west, in turns at either end. */
 const RIPE: readonly RipeSpot[] = [
   ...[1, 2, 3, 4, 5, 6, 7].flatMap((row) => [
     ripeOn('west', row, row % 2 === 0 ? 0.16 : 0.32),
     ripeOn('west', row, row % 2 === 0 ? 0.88 : 0.78),
   ]),
-  ...Array.from({ length: LAST_ROW + 1 }, (_, row) =>
-    ripeOn('east', row, [0.2, 0.72, 0.42, 0.86][row % 4] ?? 0.5),
-  ),
+  ...IN_EAST.flatMap(([row, shares]) => shares.map((share) => ripeOn('east', row, share))),
 ];
 
 /** The day bed under the gourds, where `buildGardenFrames` has put it; and its edge to the south. */
@@ -59,8 +73,8 @@ export const GARDEN_RAID: RaidPlace = {
     { x: WAY, z: rowAt(0.5) },
     { x: -38.2, z: rowAt(4.5) + 0.05 },
     { x: -38.4, z: rowAt(1.5) - 0.1 },
-    { x: -27.4, z: rowAt(2.5) },
-    { x: -27.2, z: rowAt(6.5) },
+    { x: -30.2, z: rowAt(3.5) },
+    { x: -27.4, z: rowAt(6.5) },
     { x: -26.9, z: rowAt(10.5) },
     { x: WAY - 0.4, z: rowAt(12.5) },
   ],

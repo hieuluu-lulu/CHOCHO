@@ -36,6 +36,7 @@ const HOME: HomePlaces = {
   furnishings: NEIGHBORHOOD_HOME.furnishings,
   garden: NEIGHBORHOOD_HOME.garden,
   puppy: NEIGHBORHOOD_HOME.puppy,
+  backyard: NEIGHBORHOOD_HOME.backyard,
 };
 
 interface Room {

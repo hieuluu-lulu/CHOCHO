@@ -1,15 +1,23 @@
-import { CatmullRomCurve3, TubeGeometry, Vector3 } from 'three';
+import { CatmullRomCurve3, TubeGeometry, Vector3, type BufferGeometry } from 'three';
 import type { RaceColors } from '../../../data/race';
 import type { ColoredPart } from '../../../utils/mergeColoredParts';
-import { carve, egg, join, limb, sculpt, type Distance, type Layer } from '../../world/kit/sculpt';
+import {
+  carve,
+  chisel,
+  egg,
+  join,
+  limb,
+  painted,
+  type Carving,
+  type Distance,
+} from '../../world/kit/sculpt';
 import type { Point } from '../../world/kit/shapes';
 
 /**
  * The head and the tail of a dragon, as they are carved for the ends of a racing boat: out of one
  * piece with its neck, painted, with horns, a mane like flames and a mouth that laughs.
  */
-const SHADE = '#3A1512';
-const SHINE = '#FFF6DC';
+const FINISH = { shade: '#3A1512', shine: '#FFF6DC' } as const;
 const SIDES = [-1, 1] as const;
 
 const both = (make: (side: number) => Distance): Distance => {
@@ -85,22 +93,54 @@ const BEARD: Distance = all(
   both((side) => limb([side * 0.05, 1.04, -3.72], [side * 0.075, 0.9, -3.66], 0.032, 0.01)),
 );
 
-export function dragonHead({ hull, scale, trim }: RaceColors): ColoredPart[] {
-  const layers: Layer[] = [
-    { distance: HEAD, color: hull, gloss: 0.35 },
-    { distance: MANE, color: scale, gloss: 0.3 },
-    { distance: HORNS, color: trim, gloss: 0.4 },
-    { distance: BROWS, color: trim, gloss: 0.3 },
-    { distance: BEARD, color: scale, gloss: 0.2 },
-    { distance: EYES, color: '#FFFFFF', gloss: 0.6 },
-    { distance: PUPILS, color: '#1B1513', gloss: 0.9 },
-    { distance: GUMS, color: '#E8574A', gloss: 0.3 },
-    { distance: TEETH, color: '#FFFDF2', gloss: 0.4 },
-  ];
-  const geometry = sculpt({
-    ...{ layers, min: [-0.36, 0.34, -4.0], max: [0.36, 1.76, -2.94], cell: 0.024 },
-    ...{ shade: SHADE, shine: SHINE },
-  });
+/** A layer of either end, in the colour that a boat has for it, or in one that all of them have. */
+type Paint = keyof Pick<RaceColors, 'hull' | 'scale' | 'trim'> | `#${string}`;
+type Coat = readonly [distance: Distance, paint: Paint, gloss: number];
+
+const HEAD_COATS: readonly Coat[] = [
+  [HEAD, 'hull', 0.35],
+  [MANE, 'scale', 0.3],
+  [HORNS, 'trim', 0.4],
+  [BROWS, 'trim', 0.3],
+  [BEARD, 'scale', 0.2],
+  [EYES, '#FFFFFF', 0.6],
+  [PUPILS, '#1B1513', 0.9],
+  [GUMS, '#E8574A', 0.3],
+  [TEETH, '#FFFDF2', 0.4],
+];
+
+/** Both ends of a boat, before they are painted. */
+export interface CarvedDragon {
+  readonly head: Carving;
+  readonly tail: Carving;
+}
+
+/** Takes long: whoever builds several boats has it carved once for all of them. */
+export function carveDragon(): CarvedDragon {
+  const layersOf = (coats: readonly Coat[]) =>
+    coats.map(([distance, color, gloss]) => ({ distance, color, gloss }));
+  return {
+    head: chisel({
+      ...{ layers: layersOf(HEAD_COATS), ...FINISH, cell: 0.024 },
+      ...{ min: [-0.36, 0.34, -4.0], max: [0.36, 1.76, -2.94] },
+    }),
+    tail: chisel({
+      ...{ layers: layersOf(TAIL_COATS), ...FINISH, cell: 0.026 },
+      ...{ min: [-0.2, 0.36, 3.06], max: [0.2, 1.68, 3.94] },
+    }),
+  };
+}
+
+const paint = (carving: Carving, coats: readonly Coat[], colors: RaceColors): BufferGeometry =>
+  painted(
+    carving,
+    coats.map(([, tone]) => (tone in colors ? colors[tone as keyof RaceColors] : tone)),
+    FINISH,
+  );
+
+export function dragonHead(carving: Carving, colors: RaceColors): ColoredPart[] {
+  const geometry = paint(carving, HEAD_COATS, colors);
+  const { trim } = colors;
   // Long whiskers, which the wind of the race blows back.
   const whiskers = SIDES.map((side) => {
     const spots: readonly Point[] = [
@@ -116,7 +156,7 @@ export function dragonHead({ hull, scale, trim }: RaceColors): ColoredPart[] {
 }
 
 /** The tail goes up from the stern, and ends in three flames. */
-export function dragonTail({ hull, scale, trim }: RaceColors): ColoredPart[] {
+const TAIL_COATS: readonly Coat[] = (() => {
   const low = limb([0, 0.5, 3.24], [0, 0.94, 3.62], 0.13, 0.09);
   const high = limb([0, 0.94, 3.62], [0, 1.3, 3.56], 0.09, 0.055);
   const stem: Distance = (x, y, z) => join(low(x, y, z), high(x, y, z), 0.1);
@@ -129,14 +169,13 @@ export function dragonTail({ hull, scale, trim }: RaceColors): ColoredPart[] {
     limb([0, 0.98, 3.68], [0, 1.02, 3.88], 0.045, 0.01),
     limb([0, 0.78, 3.6], [0, 0.78, 3.82], 0.045, 0.01),
   );
-  const geometry = sculpt({
-    layers: [
-      { distance: stem, color: hull, gloss: 0.35 },
-      { distance: flames, color: scale, gloss: 0.3 },
-      { distance: fins, color: trim, gloss: 0.3 },
-    ],
-    ...{ min: [-0.2, 0.36, 3.06], max: [0.2, 1.68, 3.94], cell: 0.026 },
-    ...{ shade: SHADE, shine: SHINE },
-  });
-  return [{ geometry, color: '#FFFFFF' }];
+  return [
+    [stem, 'hull', 0.35],
+    [flames, 'scale', 0.3],
+    [fins, 'trim', 0.3],
+  ];
+})();
+
+export function dragonTail(carving: Carving, colors: RaceColors): ColoredPart[] {
+  return [{ geometry: paint(carving, TAIL_COATS, colors), color: '#FFFFFF' }];
 }

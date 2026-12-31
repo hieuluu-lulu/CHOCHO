@@ -65,12 +65,19 @@ describe('the English words', () => {
       expect(placeholders(en.get(path) ?? ''), path).toEqual(placeholders(text));
   });
 
+  it('leave no gap beside the key that nothing would ever fill', () => {
+    const filled = ['{amount}', '{name}'];
+    for (const [action, said] of Object.entries(stringsOf('vi').play.prompt))
+      for (const gap of placeholders(said)) expect(filled, action).toContain(gap);
+  });
+
   it('are English: translated wherever a translation is due', () => {
-    // Names of the game and of people stay, and so does what is printed on a key; nearly
-    // everything else differs.
+    // Names of the game and of people stay, and so does what is printed on a key, or is only
+    // filled in; nearly everything else differs.
     const onKey = /^(?:[A-Z0-9]|Shift|Enter|Esc|…)$/;
+    const hasWords = (text: string): boolean => /\p{L}/u.test(text.replace(/\{\w+\}/g, ''));
     const same = [...vi]
-      .filter(([path, text]) => en.get(path) === text && !onKey.test(text))
+      .filter(([path, text]) => en.get(path) === text && !onKey.test(text) && hasWords(text))
       .map(([path]) => path);
     expect(same.length).toBeLessThan(30);
     const diacritics = /[ăâđêôơưĂÂĐÊÔƠƯạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/;

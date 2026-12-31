@@ -1,11 +1,12 @@
 import { MathUtils, Vector3 } from 'three';
 import { FOLK_CONFIG } from '../../data/folk';
 import { FERRY_CONFIG as CONFIG } from '../../data/pastimes';
+import { SHELTER_CONFIG } from '../../data/storm';
 import { createRandom } from '../../utils/createRandom';
 import { moveTowardsAngle } from '../../utils/moveTowardsAngle';
-import type { Footing } from '../navigation/Footway';
+import type { Footing, Footway } from '../navigation/Footway';
 import type { HomeRoads, Trip } from '../navigation/HomeRoads';
-import type { Shelters } from '../navigation/Shelters';
+import type { Shelters, ShelterTrip } from '../navigation/Shelters';
 import type { Spot } from '../navigation/Spot';
 import { SideStep, type Passer } from '../entities/Folk/SideStep';
 import type { Bounds } from '../physics/CollisionWorld';
@@ -34,6 +35,8 @@ export interface FerryState {
   readonly night?: boolean;
   /** Whether a storm keeps it at its landing: then they wait ashore, and nobody sits in it. */
   readonly laidUp?: boolean;
+  /** Whether that storm still goes on: whoever stands ashore runs for a roof, and waits there. */
+  readonly stormy?: boolean;
   /** For how many seconds one could have come aboard since the last storm. */
   readonly open?: number;
 }
@@ -64,6 +67,8 @@ const TURN_RATE = 7;
 const STRIDE = 4.6;
 /** Each of them walks home a little faster or slower than the next, and opens the door from here. */
 const HOMEWARD = { least: 1.15, spread: 0.3, door: 2.6, seed: 517 } as const;
+/** From the rain they run one after another, so many meters apart. */
+const APART = 1.1;
 
 type MovingCylinder = { -readonly [Key in keyof CylinderSolid]: CylinderSolid[Key] };
 
@@ -92,6 +97,10 @@ export class FerryPerson implements Passerby {
   /** Their way home and how far along it they are; undefined until they look for one. */
   trip: Trip | null | undefined = undefined;
   gone = 0;
+  /** The roof they run to in a storm; undefined until they look for one, null if there is none. */
+  refuge: ShelterTrip | null | undefined = undefined;
+  /** Whether they stand under it, or are in the house. */
+  dry = false;
   /** Seconds for which they still face whoever greeted them, and where that was. */
   greeting = 0;
   readonly greeter = { x: 0, z: 0 };
@@ -213,6 +222,8 @@ export class FerryCrew {
   readonly #footing: Footing = { x: 0, z: 0, yaw: 0 };
   /** How far along his way ashore the ferryman is, in meters. */
   #ashore: number;
+  /** Whether somebody has looked for a roof in this step: no more than one does. */
+  #looked = false;
   readonly #seat = new Vector3();
   readonly #to = new Vector3();
 
@@ -255,6 +266,11 @@ export class FerryCrew {
     return this.people;
   }
 
+  /** Whether any of the passengers is under a roof, or on the way there or back. */
+  get sheltering(): boolean {
+    return this.passengers.some(({ refuge }) => refuge != null);
+  }
+
   /** Whether the boat can go: everybody who comes along sits down, and he is at the oars. */
   isReady({ since, open = Infinity }: FerryState): boolean {
     return Math.min(since, open + ON) >= this.settledAfter && this.#ashore <= 0;
@@ -268,6 +284,7 @@ export class FerryCrew {
   /** Puts everybody where they belong at once, e.g. at the start. */
   settle(state: FerryState): void {
     this.#ashore = this.#isExpected(state) ? this.#home.length : 0;
+    for (const person of this.passengers) if (person.refuge) this.#leaveRoof(person);
     this.update(0, state);
     for (const person of this.people) {
       person.previousPosition.copy(person.position);
@@ -291,6 +308,7 @@ export class FerryCrew {
 
     const side: FerrySide = trip % 2 === 0 ? 'village' : 'islet';
     const across: FerrySide = side === 'village' ? 'islet' : 'village';
+    this.#looked = false;
     this.passengers.forEach((person, index) => {
       const number = index % PARTY;
       const party = Math.floor(index / PARTY);
@@ -299,6 +317,7 @@ export class FerryCrew {
       const { off, on } = this.#ways[turn === 1 ? across : side][number] ?? this.#nowhere();
       const { along, aside } = CONFIG.bench;
       const place = number === 0 ? -aside : aside;
+      if (this.#keepsDry(dt, person, index, state.stormy === true)) return;
       if (this.#walksHome(dt, person, index)) return;
       if ((night || laidUp) && !crossing && !person.abed) {
         // Whoever was about to go stays, and gets up again if they sat already.
@@ -330,7 +349,7 @@ export class FerryCrew {
 
   /** On the way home, until they are through their door. Returns whether they are. */
   #walksHome(dt: number, person: FerryPerson, index: number): boolean {
-    const { trip, position, previousPosition } = person;
+    const { trip, position } = person;
     if (!trip || person.abed) return false;
     const { x, z } = position;
     const arrived = person.gone >= trip.way.length;
@@ -340,28 +359,86 @@ export class FerryCrew {
       person.abed = true;
       return false;
     }
+    this.#walk(dt, person, trip, this.#paces[index] ?? HOMEWARD.least);
+    return true;
+  }
+
+  /**
+   * In a storm whoever stands ashore runs to the nearest roof, waits there until it is over, and
+   * comes back to the landing. Returns whether they are anywhere but there.
+   */
+  #keepsDry(dt: number, person: FerryPerson, index: number, storms: boolean): boolean {
+    if (!person.refuge) {
+      if (!storms) person.refuge = undefined;
+      const waits = person.landed && !person.abed && !person.trip;
+      if (!storms || !waits || person.refuge === null || this.#looked) return false;
+      this.#looked = true;
+      const { x, z } = person.position;
+      person.refuge = this.homeward?.shelters?.lead({ x, z }, HOMEWARD.seed + index) ?? null;
+      if (!person.refuge) return false;
+      person.gone = -APART * (index % PARTY);
+    }
+    const { refuge } = person;
+    const { way, door, yaw } = refuge;
+    if (storms) {
+      if (person.dry) {
+        this.#walk(0, person, refuge, 0);
+        if (!door) person.yaw = moveTowardsAngle(person.yaw, yaw, TURN_RATE * dt);
+        return true;
+      }
+      const { least, spread } = SHELTER_CONFIG.run;
+      this.#walk(dt, person, refuge, least + (spread * index) / this.passengers.length);
+      person.dry = person.gone >= way.length;
+      person.abed = person.dry && door !== null;
+      return true;
+    }
+    person.dry = person.abed = false;
+    this.#walk(dt, person, refuge, -(this.#paces[index] ?? HOMEWARD.least));
+    if (person.gone > 0) return true;
+    this.#leaveRoof(person);
+    return false;
+  }
+
+  #leaveRoof(person: FerryPerson): void {
+    person.refuge?.leave();
+    person.refuge = undefined;
+    person.dry = person.abed = false;
+    // They stand at the very end of their way ashore again, whichever boat they wait for by now.
+    person.ashore = Infinity;
+  }
+
+  /** So fast along a way over land, or back along it; and through the door it leads to. */
+  #walk(
+    dt: number,
+    person: FerryPerson,
+    { way, door }: { readonly way: Footway; readonly door: Trip['door'] },
+    speed: number,
+  ): void {
+    const { position, previousPosition, aside } = person;
+    const { x, z } = position;
     previousPosition.copy(position);
     person.previousYaw = person.yaw;
-    const { door } = HOMEWARD;
-    const speed = this.#paces[index] ?? HOMEWARD.least;
-    const { aside } = person;
-    if (!aside.active) person.gone = Math.min(person.gone + speed * dt, trip.way.length);
-    trip.way.at(person.gone, this.#footing);
+    if (!aside.active) person.gone = Math.min(person.gone + speed * dt, way.length);
+    way.at(person.gone, this.#footing);
     position.set(this.#footing.x, 0, this.#footing.z);
     position.y = this.#floorAt(position.x, position.z);
     person.landed = true;
     person.shift();
     const moved = Math.hypot(position.x - x, position.z - z);
-    if (trip.door && trip.way.length - person.gone < door) this.homeward?.doors.open(trip.door);
-    const yaw = aside.active ? aside.heading : this.#footing.yaw;
-    person.yaw = moveTowardsAngle(person.yaw, yaw, TURN_RATE * dt);
+    if (door && way.length - person.gone < HOMEWARD.door) this.homeward?.doors.open(door);
+    const ahead = this.#footing.yaw + (speed < 0 ? Math.PI : 0);
+    if (moved > 1e-4)
+      person.yaw = moveTowardsAngle(
+        person.yaw,
+        aside.active ? aside.heading : ahead,
+        TURN_RATE * dt,
+      );
     person.stride += moved * STRIDE;
-    person.pace = MathUtils.damp(person.pace, arrived || moved < 1e-4 ? 0 : 1, 12, dt);
+    person.pace = MathUtils.damp(person.pace, moved < 1e-4 ? 0 : 1, 12, dt);
     person.aboard = false;
     this.#answer(dt, person);
     // They walk out of where anybody would look for the body of a passenger.
     sink(person.solid);
-    return true;
   }
 
   /** The player waves: passengers near enough wave back, those ashore and those in the boat. */

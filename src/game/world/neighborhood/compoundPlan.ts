@@ -31,7 +31,7 @@ const FADED = PALETTE.wallPink;
  * A: first on the left behind the village gate, where the player lives. Areca palms in the corner of
  * its yard, and the water jar between them, by the vegetable beds; the door is open, and everything
  * of the player's is inside. Its house is the deepest in the hamlet, with a living room, a kitchen
- * and two bedrooms: with its back it stands in the garden of compound C.
+ * and two bedrooms, and behind it lies the yard with the animals, as far as the garden by the dike.
  */
 export const HOME_COMPOUND: CompoundOptions = {
   x: -MAIN,
@@ -43,7 +43,8 @@ export const HOME_COMPOUND: CompoundOptions = {
   house: {
     width: HOME.house.width,
     depth: HOME.house.depth,
-    rear: [HOME.windows.kitchen, HOME.windows.parents],
+    rear: [HOME.windows.parents],
+    back: HOME.back.door.x,
     gable: HOME.windows.bedroom,
     wall: PALETTE.limewash,
     yard: 4,
@@ -77,8 +78,8 @@ export const VANG_COMPOUND: CompoundOptions = {
 };
 
 /**
- * C: in the south-west corner, behind woven bamboo, where Tí lives. A path along the edge of the
- * hamlet leads to the garden behind the house, with its haystack and kitchen hut.
+ * C: in the south-west corner, behind woven bamboo, where Tí lives. Beside the house, up to the
+ * bamboo of the hamlet, is the garden with its haystack and kitchen hut.
  */
 export const COMPOUND_C: CompoundOptions = {
   x: (EDGE.west - BLOCK_SPLIT) / 2,
@@ -92,9 +93,9 @@ export const COMPOUND_C: CompoundOptions = {
     addArecaPalm(world, { x: 3.55, z: 1, yaw: 1.3, height: 7.2 });
     addClayJar(world, { x: 3.45, z: 2.1 });
     addDryingTray(world, { x: -3.35, z: 0.95, yaw: 0.7, load: 'peanut' });
-    addHaystack(world, { x: -2.6, z: 12.4 });
-    addShed(world, { x: -1.22, z: 14.8, width: 2, depth: 2.4 });
-    addBananaPlant(world, { x: -3.2, z: 15.2, yaw: 0.6, scale: BANANA, solid: true });
+    addHaystack(world, { x: -4.74, z: 6.85, scale: 0.9 });
+    addShed(world, { x: -4.85, z: 2.2, yaw: FACING.east, width: 2, depth: 1.9 });
+    addBananaPlant(world, { x: -5.4, z: 4.3, yaw: 0.6, scale: BANANA, solid: true });
   },
 };
 

@@ -41,6 +41,25 @@ describe('RoomClient', () => {
     expect(host.getSnapshot()).toBe(NO_COMPANY);
   });
 
+  it('keeps what friends have done for its animals until it is asked, but not without end', async () => {
+    const { host, guest, meet, wait } = setup();
+    await meet();
+    expect(host.nextCare()).toBeNull();
+    let told = 0;
+    for (let time = 0; time < 40; time += 1) {
+      wait(4);
+      await vi.advanceTimersByTimeAsync(20);
+      guest.care(0, time % 6);
+      told += 1;
+    }
+    await vi.advanceTimersByTimeAsync(20);
+    const heard: number[] = [];
+    for (let done = host.nextCare(); done; done = host.nextCare()) heard.push(done.deed);
+    // In the order in which it was done.
+    expect(heard.slice(0, 7)).toEqual([0, 1, 2, 3, 4, 5, 0]);
+    expect(heard.length).toBeLessThan(told);
+  });
+
   it('opens a room, and tells the UI who is in it as they come, pause and go', async () => {
     const { host, guest, codeOf } = setup();
     const phases: string[] = [];

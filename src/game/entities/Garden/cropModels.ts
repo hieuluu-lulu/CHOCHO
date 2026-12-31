@@ -1,9 +1,10 @@
-import { IcosahedronGeometry, type BufferGeometry } from 'three';
+import { type BufferGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { BED_SIZE, type CropId, type CropStage } from '../../../data/garden';
 import { PALETTE } from '../../../data/palette';
 import { createRandom } from '../../../utils/createRandom';
 import { mergeColoredParts, type ColoredPart } from '../../../utils/mergeColoredParts';
+import { ellipsoid } from '../../../utils/ellipsoid';
 import { tube, type Point } from '../../world/kit/shapes';
 import { PUMPKIN_ORANGE, pumpkinBody } from '../../world/kit/vegetables';
 
@@ -22,7 +23,7 @@ type Sizes = readonly [tall: number, size: number, count: number];
 
 /** A lump with few sides, so wide, high and deep. */
 const lump = (wide: number, high = wide, deep = wide): BufferGeometry =>
-  new IcosahedronGeometry(1, 0).scale(wide, high, deep);
+  ellipsoid(wide, high, deep, 0);
 
 /** A leaf that grows out of a point: so long and wide, turned to `angle`, its tip raised by `lift`. */
 function leaf(

@@ -1,5 +1,5 @@
 /**
- * What dogs, cats, cattle, cocks, people and storms sound like is recorded, not synthesised (the band at the feast
+ * What dogs, cats, cattle, cocks, pigs, chicks, people and storms sound like is recorded, not synthesised (the band at the feast
  * is, but ahead of time): nothing drawn in tones passes for a dog, let alone for a monk at his
  * prayers or a child whose shorts are being torn (`ow`: "Đau!"). Each is a file
  * `public/assets/audio/<name>.wav`, cut from a CC0 recording that `ASSET_CREDITS.md` names, with
@@ -29,6 +29,18 @@ export const RECORDINGS = {
   'crow-1': 0.44,
   'crow-2': 0.42,
   'crow-3': 0.38,
+  'grunt-1': 0.4,
+  'grunt-2': 0.4,
+  'grunt-3': 0.42,
+  'grunt-4': 0.36,
+  'squeal-1': 0.3,
+  'squeal-2': 0.3,
+  guzzle: 0.36,
+  'peep-1': 0.11,
+  'peep-2': 0.11,
+  'peep-3': 0.11,
+  'cheep-1': 0.12,
+  'cheep-2': 0.12,
   'ow-1': 0.42,
   'ow-2': 0.4,
   'ow-3': 0.38,
@@ -82,6 +94,18 @@ export const CALLS = {
   crow: ['crow-1', 'crow-2', 'crow-3'],
 } as const satisfies Record<string, readonly RecordedCue[]>;
 
+/** And pigs, chicks and ducklings, behind the houses. */
+export const BARN_CALLS = {
+  grunt: ['grunt-1', 'grunt-2', 'grunt-3', 'grunt-4'],
+  squeal: ['squeal-1', 'squeal-2'],
+  guzzle: ['guzzle'],
+  peep: ['peep-1', 'peep-2', 'peep-3'],
+  cheep: ['cheep-1', 'cheep-2'],
+} as const satisfies Record<string, readonly RecordedCue[]>;
+
+export const isBarnCall = (call: string): call is keyof typeof BARN_CALLS =>
+  Object.hasOwn(BARN_CALLS, call);
+
 export function isRecorded(cue: string): cue is RecordedCue {
   return Object.hasOwn(RECORDINGS, cue);
 }
@@ -89,9 +113,10 @@ export function isRecorded(cue: string): cue is RecordedCue {
 const ALL = Object.keys(RECORDINGS).filter(isRecorded);
 
 const ANIMALS: readonly RecordedCue[] = Object.values(CALLS).flat();
+const BARN: readonly RecordedCue[] = Object.values(BARN_CALLS).flat();
 const PUPILS: readonly RecordedCue[] = Object.values(SCHOOL_VOICES);
 const STORM: readonly RecordedCue[] = [RAIN, ...Object.values(THUNDER)];
-const LATER: readonly RecordedCue[] = [...ANIMALS, ...PUPILS, ...STORM, CHANT, FEAST_TUNE];
+const LATER: readonly RecordedCue[] = [...ANIMALS, ...BARN, ...PUPILS, ...STORM, CHANT, FEAST_TUNE];
 
 /**
  * What is fetched together: the dogs do not wait for the cats and cattle, nor for the monk, the
@@ -105,6 +130,8 @@ export const BATCHES: readonly (readonly RecordedCue[])[] = [
   STORM,
   [CHANT],
   [FEAST_TUNE],
+  // Nobody has a pig before they have been to the market.
+  BARN,
 ];
 
 /** A file fails at most this often before the game goes on without it. */

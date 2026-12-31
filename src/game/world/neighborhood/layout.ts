@@ -21,7 +21,7 @@ import type { Bounds } from '../../physics/CollisionWorld';
  *             |        |  compound B     | e  |shop | yard  |       :
  *             | comp.  |  (Vàng)         |    +-----+-------+ comp. :
  *             |   C    +-----------------+    |  compound D |   E   :
- *             |        |  compound A     |    |             |       :
+ *        yard behind A |  compound A     |    |             |       :
  *   z = 0     +bamboo--+-----------------+gate+-------------+bamboo-+
  *                 tea stall          dike road
  *   z = 10    ~~~~~~~~~~~~~~~~~~~~~~ ditch ~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -39,6 +39,14 @@ export const HEDGE = 0.5;
 export const FENCE_HEIGHT = 1;
 /** Depth of the bamboo hedge around the hamlet. */
 export const BAMBOO = 1.4;
+
+/**
+ * In the south-west the hamlet reaches out into the garden by the dike: with the yard behind the
+ * player's house as far as the hedge round that, see `HOME.back`; and with Tí's garden, for which
+ * the bamboo stands farther out beside their house.
+ */
+export const HOME_YARD: Bounds = { minX: -28.4, maxX: -17.9, minZ: -9.62, maxZ: -1.68 };
+export const TI_GARDEN: Bounds = { minX: -23.9, maxX: -20.75, minZ: -17.6, maxZ: -9.75 };
 
 /** Inner faces of what surrounds the hamlet. */
 export const EDGE = { west: -22, east: 22, north: -46, south: -0.3 } as const;

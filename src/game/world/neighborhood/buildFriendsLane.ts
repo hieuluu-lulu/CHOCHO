@@ -12,7 +12,7 @@ import { addStoneBench } from '../kit/props';
 import { addSignpost } from '../kit/signs';
 import { addUtilityPole, addWires } from '../kit/utilities';
 import type { WorldBuilder } from '../WorldBuilder';
-import { addCompound, addFence, houseOf, type BuildersOf } from './compounds';
+import { addCompound, addFence, type BuildersOf } from './compounds';
 import { FRIEND_COMPOUNDS } from './friendsLane';
 import { EDGE, FACING, FENCE, HEDGE, ROAD } from './layout';
 
@@ -79,14 +79,12 @@ function addGreen(world: WorldBuilder): void {
 export function buildFriendsLane(world: WorldBuilder, part: LanePart, open: BuildersOf): void {
   const south = part === 'south';
   const [from, to] = south ? [0, SPLIT] : [SPLIT, FRIEND_COMPOUNDS.length];
-  const { front, south: first, width } = FRIEND_LOTS;
+  const { front, south: first, width, depth } = FRIEND_LOTS;
   for (const compound of FRIEND_COMPOUNDS.slice(from, to)) addCompound(world, compound, open);
-  // Hedges and bamboo in turns, from the lane to the back of the houses.
+  // Hedges and bamboo in turns, from the lane to the far end of the yards behind the houses.
   for (let side = south ? 0 : SPLIT + 1; side <= to; side += 1) {
     const z = first - side * width;
-    const next = FRIEND_COMPOUNDS[Math.min(side, FRIEND_COMPOUNDS.length - 1)];
-    if (!next) continue;
-    addFence(world, side % 2 === 0 ? 'hedge' : 'bamboo', front + HEDGE, z, houseOf(next).maxX, z);
+    addFence(world, side % 2 === 0 ? 'hedge' : 'bamboo', front + HEDGE, z, front + depth, z);
   }
   if (south) addWaysIn(world);
   else {

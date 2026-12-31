@@ -32,8 +32,17 @@ export const HOME_LOOKS = 5 ** 5;
 export const GARDEN_LOOKS = 16 ** 6;
 /** The patches in the fields that are their own; see `farmCode`. As many as a double can tell. */
 export const FARM_LOOKS = 7 ** 18;
+/** The hens, ducks and pigs behind their house, and how those are; see `yardCode`. */
+export const YARD_LOOKS = 5 ** 5 * 2 * 7 * 4 * (4 ** 5 * 2 * 7) * (4 ** 2 * 2 * 2);
+/** Which of their pigs is out of its sty, by its place there, and one more; and what it is up to. */
+export const PIG_COUNT = 2;
+export const PIG_DOING_COUNT = 8;
+/** What is in the bamboo cage that they carry; see `cageCode`. */
+export const CAGE_LOOKS = 1 + 3 * 2 * 5;
+/** What a friend can do for somebody's animals; see `CARE_DEEDS`. */
+export const CARE_COUNT = 6;
 /** What somebody can have in their hands for their work: a hoe, a broom, two fingers and the like. */
-export const TOOL_COUNT = 8;
+export const TOOL_COUNT = 18;
 /** The lanterns that somebody can carry; see `LANTERN_KINDS`. */
 export const LANTERN_COUNT = 5;
 /** How far somebody is with one that they make: of which kind, and what is on it; `craftCode`. */
